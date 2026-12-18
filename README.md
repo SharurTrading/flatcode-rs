@@ -181,13 +181,13 @@ The second command starts the headless service. Type `help` for commands and `sh
 
 Start with the business rule. Ask the catalog for the reusable part. For example, `backend.time_window` checks an inclusive interval without timestamp overflow. The agent decides which events qualify, chooses the duration and names the operation in the caller’s language.
 
-Search by task or API name. Use `--json` for pinned versions, interfaces, assumptions and compatibility. A result marked `module` can stand alone. A result marked `unresolved` needs a decision before use.
+Search for one operation at a time. Use `--modules` to restrict results to standalone parts. Read `brief` before requesting full source. Use `--json` for pinned versions, interfaces, assumptions and compatibility. A result marked `module` can stand alone. A result marked `unresolved` needs a decision before use.
 
 ```sh
-cargo run --locked -- search --json --limit 3 "inclusive time window"
+cargo run --locked -- search --modules --limit 3 "inclusive time window"
 cargo run --locked -- preview backend.time_window
 cargo run --locked -- verify backend.time_window
-cargo run --locked -- search "wait until a user stops typing"
+cargo run --locked -- search --modules "wait until a user stops typing"
 cargo run --locked -- brief backend.debounce
 cargo run --locked -- assemble data.page_count ../paging --with data.page_range --with backend.debounce
 cargo run --locked -- replay ../paging
@@ -196,6 +196,8 @@ cargo run --locked -- replay ../paging
 `preview` prints the source and tests. `verify` runs local checks in a temporary directory. Neither installs an application. Use `assemble` when you want a library of several parts.
 
 Each selected module arrives as a readable [Rust file](examples/catalog) with its contract tests. Assembly checks the library. You still need to test how the parts interact in your application and review egui controls in context.
+
+For agent-written Rust, `flatcode fix billing.rs --with data.page_count` prints a proposed revision. It checks one module in an isolated temporary crate with the selected `app_components` imports. Omit `--with` for standard-library code. Only machine-applicable Clippy insertions of `#[must_use]` are supported. The command leaves the input untouched. Review the output and run the consuming project’s tests and lints before accepting it.
 
 ### Try the job example
 

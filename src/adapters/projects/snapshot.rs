@@ -95,6 +95,10 @@ pub(super) fn run(command: &mut Command) -> io::Result<String> {
 impl ProjectTools for LocalProjects {
     type Stage = StagedProject;
 
+    fn suggest_fixes(&self, path: &str, modules: Option<&Library>) -> io::Result<String> {
+        super::fixes::suggest(path, modules)
+    }
+
     fn preview_component(&self, library: &Library) -> io::Result<String> {
         let mut pins = library.pins();
         let Some(pin) = pins.next() else {

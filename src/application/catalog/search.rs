@@ -13,6 +13,8 @@ pub struct SearchRequest {
     pub(super) target: Option<String>,
     /// Required facts, including the origin of each requirement.
     pub(super) requirements: Vec<Requirement>,
+    /// Restrict results to standalone modules before ranking and paging.
+    pub modules_only: bool,
     /// Offset within deterministically ranked results.
     pub offset: usize,
     /// Maximum result count, including rejected near matches.
@@ -27,6 +29,7 @@ impl SearchRequest {
             query: query.into(),
             target: None,
             requirements: Vec::new(),
+            modules_only: false,
             offset: 0,
             limit: 12,
         }
@@ -307,6 +310,9 @@ impl Catalog {
             || self.packages.keys().any(|pin| pin.id == query);
         let mut results = Vec::new();
         for (pin, package) in &self.packages {
+            if request.modules_only && super::Item::lookup(&pin.to_string()).is_none() {
+                continue;
+            }
             let exact_match = pin.id == query || pin.to_string() == query;
             let relevance = if exact_identity {
                 if !exact_match {

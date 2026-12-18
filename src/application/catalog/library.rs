@@ -1,3 +1,5 @@
+use std::{collections::BTreeMap, sync::LazyLock};
+
 use super::{
     Attribute, Availability, Completion, Constraint, Package, PackageKind, PackagePin, Variant,
 };
@@ -19,9 +21,13 @@ impl Item {
     }
 
     pub fn lookup(query: &str) -> Option<&'static Self> {
-        ITEMS
-            .iter()
-            .find(|item| item.pin == query || item.id() == query)
+        static INDEX: LazyLock<BTreeMap<&str, &Item>> = LazyLock::new(|| {
+            ITEMS
+                .iter()
+                .flat_map(|item| [(item.pin, item), (item.id(), item)])
+                .collect()
+        });
+        INDEX.get(query).copied()
     }
 
     pub fn package(&self) -> Package {
@@ -399,6 +405,139 @@ pub(crate) static ITEMS: &[Item] = &[
             "minimum interval",
             "leading edge",
             "limit refresh frequency",
+        ],
+    },
+    Item {
+        pin: "data.latest_by_key@0.1.0",
+        interface: "latest_by_key(items, key, revision) -> ordered map from key to record reference",
+        name: "Latest record per key",
+        purpose: "Select the highest revision of each key. Keep the first record on ties, sorted by key.",
+        assumption: "Keys and revisions must have consistent order. Apply any status filter after resolving versions.",
+        example: "Build a current inventory from out-of-order stock updates.",
+        aliases: &[
+            "latest per group",
+            "newest by id",
+            "deduplicate by key",
+            "greatest revision",
+            "last version",
+            "most recent events",
+            "latest state per device",
+        ],
+    },
+    Item {
+        pin: "data.top_k_by_group@0.1.0",
+        interface: "top_k_by_group(items, k, group, rank) -> ordered map of reference lists",
+        name: "Top K per group",
+        purpose: "Keep the highest ranked records in each group, resolving ties in input order.",
+        assumption: "Ordered groups and ranks. A zero limit yields an empty map.",
+        example: "Show three leading entries for each category.",
+        aliases: &[
+            "rank by group",
+            "grouped leaderboard",
+            "top k per key",
+            "best in each category",
+        ],
+    },
+    Item {
+        pin: "data.merge_ranges@0.1.0",
+        interface: "merge_ranges(ranges) -> combined ranges or InvalidRange",
+        name: "Merge overlapping intervals",
+        purpose: "Combine overlapping or touching half-open ranges into sorted disjoint blocks.",
+        assumption: "Unsigned 64-bit endpoints. Ignore empty ranges and reject reversed endpoints.",
+        example: "Consolidate periods of machine activity before computing utilisation.",
+        aliases: &[
+            "merge intervals",
+            "interval union",
+            "range merge",
+            "coalesce ranges",
+            "overlapping time intervals",
+            "union of intervals",
+            "combine adjacent ranges",
+        ],
+    },
+    Item {
+        pin: "data.frequency_rank@0.1.0",
+        interface: "frequency_rank(items) -> list of (reference, count)",
+        name: "Frequency ranking",
+        purpose: "Rank distinct values by occurrence count, breaking ties by first appearance.",
+        assumption: "Consistent ordering defines equivalence. The result borrows the first instance of each value.",
+        example: "Find the most common search queries.",
+        aliases: &[
+            "most frequent values",
+            "count occurrences",
+            "frequency table",
+            "histogram",
+            "mode",
+        ],
+    },
+    Item {
+        pin: "data.peak_window@0.1.0",
+        interface: "peak_window(items, width) -> optional (start, total)",
+        name: "Peak moving total",
+        purpose: "Find the earliest full sliding window with the largest saturated unsigned sum.",
+        assumption: "Positive width. Unsigned samples and 64-bit capped totals. Short inputs have no result.",
+        example: "Identify the busiest stretch of traffic.",
+        aliases: &[
+            "maximum rolling sum",
+            "largest moving sum",
+            "peak readings",
+            "maximum window sum",
+        ],
+    },
+    Item {
+        pin: "backend.retry_plan@0.1.0",
+        interface: "retry_plan(initial_ms, max_delay_ms, max_retries, budget_ms) -> iterator of offsets",
+        name: "Bounded retry schedule",
+        purpose: "Plan cumulative retry offsets within a time budget, with capped doubling delays.",
+        assumption: "Milliseconds. Offsets include the budget boundary. The caller executes the attempts.",
+        example: "Plan reconnect times for a limited retry period.",
+        aliases: &[
+            "retry plan",
+            "backoff schedule",
+            "retry offsets",
+            "exponential delay budget",
+        ],
+    },
+    Item {
+        pin: "backend.expiring_cache@0.1.0",
+        interface: "ExpiringCache::new(capacity), insert(key, value, ttl_ms, now_ms), get(key, now_ms), prune(now_ms)",
+        name: "Bounded cache with per-entry expiry",
+        purpose: "Expire stale records and evict the oldest live insertion when full.",
+        assumption: "Positive capacity and lifetimes. Use one nondecreasing millisecond clock. Reads do not reorder live entries.",
+        example: "Retain recent responses until their individual deadlines.",
+        aliases: &[
+            "ttl cache",
+            "expiring cache",
+            "time to live",
+            "fifo eviction",
+        ],
+    },
+    Item {
+        pin: "backend.batch_buffer@0.1.0",
+        interface: "BatchBuffer::new(max_items, max_age_ms), push(item, now_ms), poll(now_ms)",
+        name: "Batch by size or time",
+        purpose: "Flush ordered items on reaching the item limit or the oldest item age.",
+        assumption: "Positive bounds and a monotonic millisecond clock. Poll during quiet periods. A triggering push joins the batch.",
+        example: "Flush buffered telemetry even when incoming events slow down.",
+        aliases: &[
+            "batch events",
+            "size or age",
+            "timed flush",
+            "batch timeout",
+        ],
+    },
+    Item {
+        pin: "backend.keyed_throttle@0.1.0",
+        interface: "KeyedThrottle::new(capacity, interval_ms), try_acquire(key, now_ms), prune(now_ms)",
+        name: "Per-key throttle",
+        purpose: "Limit each key independently and report retry delays without evicting active keys.",
+        assumption: "Positive capacity and interval. Use one nondecreasing millisecond clock for all keys.",
+        example: "Limit notification frequency separately for each recipient.",
+        aliases: &[
+            "throttle by key",
+            "per user rate limit",
+            "per key cooldown",
+            "per client throttle",
         ],
     },
     Item {

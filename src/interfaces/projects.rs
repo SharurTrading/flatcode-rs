@@ -6,6 +6,19 @@ use crate::application::transactions::{self, Build, ProjectTools};
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
         "search" | "catalog" => super::discovery::search(action == "catalog", args),
+        "fix" => match args {
+            [file] => projects
+                .suggest_fixes(file, None)
+                .map_err(|e| e.to_string()),
+            [file, flag, pin, rest @ ..] if flag == "--with" => match Build::select(pin, rest) {
+                Ok(Build::Library(modules)) => projects
+                    .suggest_fixes(file, Some(&modules))
+                    .map_err(|e| e.to_string()),
+                Ok(_) => Err("expected standalone modules after --with".into()),
+                Err(error) => Err(error.to_string()),
+            },
+            _ => Err("expected fix SOURCE [--with MODULE]...".into()),
+        },
         "brief" => match args {
             [pin] => transactions::brief(pin).map_err(|e| e.to_string()),
             _ => Err("expected brief PACKAGE".into()),
@@ -35,6 +48,15 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
         },
         _ => Err("unsupported project command".into()),
     };
+    if action == "fix"
+        && let Ok(source) = &outcome
+    {
+        return if io::stdout().lock().write_all(source.as_bytes()).is_ok() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
     print_result(outcome)
 }
 

@@ -177,6 +177,16 @@ pub trait ProjectStore {
 pub trait ProjectTools {
     /// An isolated project owned by this operation.
     type Stage: ProjectStore;
+    /// Return a candidate source with supported machine-applicable edits, without installation.
+    ///
+    /// # Errors
+    /// Rejects invalid input, unsupported edits and failed language checks.
+    fn suggest_fixes(
+        &self,
+        path: &str,
+        modules: Option<&Library>,
+    ) -> Result<String, <Self::Stage as ProjectStore>::Failure>;
+
     /// Read one embedded implementation, including its checks, without running it.
     ///
     /// # Errors

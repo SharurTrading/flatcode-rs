@@ -6,8 +6,8 @@ use crate::{
 };
 
 pub(super) const UI_DEPENDENCY: &str = r#"eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }"#;
-const TOOLCHAIN: &str = include_str!("../../../rust-toolchain.toml");
-const DEPENDENCIES: &str = include_str!("../../../Cargo.lock");
+pub(super) const TOOLCHAIN: &str = include_str!("../../../rust-toolchain.toml");
+pub(super) const DEPENDENCIES: &str = include_str!("../../../Cargo.lock");
 
 pub(super) fn materialize(root: &Path, build: &Build) -> io::Result<()> {
     fs::write(root.join("rust-toolchain.toml"), TOOLCHAIN)?;

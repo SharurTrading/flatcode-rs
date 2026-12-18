@@ -85,7 +85,7 @@ impl<'a> Toolchain<'a> {
         Ok(tools)
     }
 
-    fn command(&self, tool: &str) -> Command {
+    pub(super) fn command(&self, tool: &str) -> Command {
         let mut command = Command::new(self.bin.join(tool));
         command
             .current_dir(self.root)

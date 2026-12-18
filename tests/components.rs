@@ -1,6 +1,8 @@
 //! Compile every development component with the repository's lint profile.
 #[path = "../examples/catalog/backend/backoff.rs"]
 pub mod backoff;
+#[path = "../examples/catalog/backend/batch_buffer.rs"]
+pub mod batch_buffer;
 #[path = "../examples/catalog/backend/bounded_queue.rs"]
 pub mod bounded_queue;
 #[path = "../examples/catalog/data/chunk_ranges.rs"]
@@ -15,20 +17,30 @@ pub mod debounce;
 pub mod empty_state;
 #[path = "../examples/catalog/data/equal_range.rs"]
 pub mod equal_range;
+#[path = "../examples/catalog/backend/expiring_cache.rs"]
+pub mod expiring_cache;
 #[path = "../examples/catalog/backend/expiry.rs"]
 pub mod expiry;
 #[path = "../examples/catalog/egui/filter_tabs.rs"]
 pub mod filter_tabs;
+#[path = "../examples/catalog/data/frequency_rank.rs"]
+pub mod frequency_rank;
 #[path = "../examples/catalog/data/group_by_key.rs"]
 pub mod group_by_key;
 #[path = "../examples/catalog/backend/idempotency.rs"]
 pub mod idempotency;
 #[path = "../examples/catalog/data/intersect_sorted.rs"]
 pub mod intersect_sorted;
+#[path = "../examples/catalog/backend/keyed_throttle.rs"]
+pub mod keyed_throttle;
+#[path = "../examples/catalog/data/latest_by_key.rs"]
+pub mod latest_by_key;
 #[path = "../examples/catalog/data/lower_bound.rs"]
 pub mod lower_bound;
 #[path = "../examples/catalog/backend/lru_cache.rs"]
 pub mod lru_cache;
+#[path = "../examples/catalog/data/merge_ranges.rs"]
+pub mod merge_ranges;
 #[path = "../examples/catalog/data/merge_sorted.rs"]
 pub mod merge_sorted;
 #[path = "../examples/catalog/data/page_count.rs"]
@@ -37,6 +49,8 @@ pub mod page_count;
 pub mod page_range;
 #[path = "../examples/catalog/data/partition_by.rs"]
 pub mod partition_by;
+#[path = "../examples/catalog/data/peak_window.rs"]
+pub mod peak_window;
 #[path = "../examples/catalog/data/prefix_range.rs"]
 pub mod prefix_range;
 #[path = "../examples/catalog/backend/progress.rs"]
@@ -47,6 +61,8 @@ pub mod progress_track;
 pub mod rate_limit;
 #[path = "../examples/catalog/backend/retry_budget.rs"]
 pub mod retry_budget;
+#[path = "../examples/catalog/backend/retry_plan.rs"]
+pub mod retry_plan;
 #[path = "../examples/catalog/backend/revision_gate.rs"]
 pub mod revision_gate;
 #[path = "../examples/catalog/backend/ring_buffer.rs"]
@@ -69,3 +85,5 @@ pub mod throttle;
 pub mod time_window;
 #[path = "../examples/catalog/data/top_k.rs"]
 pub mod top_k;
+#[path = "../examples/catalog/data/top_k_by_group.rs"]
+pub mod top_k_by_group;

@@ -200,7 +200,7 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
         .iter()
         .filter(|entry| entry["use"] == "module")
         .collect();
-    assert_eq!(modules.len(), 35);
+    assert_eq!(modules.len(), 44);
     for module in modules {
         assert!(module["interfaces"][0].is_string());
         assert!(module["assumptions"][0].is_string());
@@ -448,4 +448,83 @@ fn backend_documentation_examples_run_in_the_generated_library() {
         );
         assert!(evidence.contains(&format!("Passed backend.{name}@0.1.0.contract")));
     }
+}
+
+#[test]
+fn module_search_filters_before_paging_and_exposes_the_contract() {
+    let browse = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).expect("report")
+    };
+    let all = browse(&["catalog", "--modules", "--json"]);
+    let modules = all["results"].as_array().expect("modules");
+    assert_eq!(modules.len(), 44);
+    assert!(modules.iter().all(|entry| entry["use"] == "module"));
+    let page = browse(&[
+        "catalog",
+        "--modules",
+        "--json",
+        "--offset",
+        "20",
+        "--limit",
+        "5",
+    ]);
+    assert_eq!(page["results"], serde_json::json!(&modules[20..25]));
+    assert_eq!(page["total"], all["total"]);
+    assert_eq!(
+        browse(&["search", "--modules", "--json", "job.runner"])["total"],
+        0
+    );
+    let combined = success(&flatcode(&[
+        "search",
+        "--modules",
+        "--limit",
+        "4",
+        "scheduler reservation interval range device registry revision active",
+    ]));
+    assert!(combined.contains("data.merge_ranges@"));
+    assert!(combined.contains("data.latest_by_key@"));
+    for (query, pin) in [
+        ("merge overlapping intervals", "data.merge_ranges"),
+        ("latest record per key", "data.latest_by_key"),
+        ("top k per group", "data.top_k_by_group"),
+        ("most frequent values", "data.frequency_rank"),
+        ("maximum rolling sum", "data.peak_window"),
+        ("retry schedule", "backend.retry_plan"),
+        ("ttl cache", "backend.expiring_cache"),
+        ("batch events", "backend.batch_buffer"),
+        ("per user rate limit", "backend.keyed_throttle"),
+    ] {
+        let result = browse(&["search", "--modules", "--json", "--limit", "1", query]);
+        let best = &result["results"][0];
+        assert_eq!(best["pin"], format!("{pin}@0.1.0"), "{query}");
+        let compact = success(&flatcode(&["search", "--modules", "--limit", "1", query]));
+        assert!(compact.contains(best["purpose"].as_str().expect("description")));
+    }
+}
+
+#[test]
+fn fix_proposes_only_checked_insertions_and_leaves_the_original_untouched() {
+    let parent = tempfile::tempdir().expect("scratch");
+    let path = parent.path().join("billing.rs");
+    let file = path.to_str().expect("UTF-8");
+    let source = "// Café\nuse app_components::page_count::page_count;\n\npub fn invoices(n: u64, width: std::num::NonZeroU64) -> u64 {\n    page_count(n, width)\n}\n\npub fn count() -> usize {\n    2\n}\n";
+    fs::write(&path, source).expect("write source");
+    let propose = || flatcode(&["fix", file, "--with", "data.page_count"]);
+    let suggestion = success(&propose());
+    assert_eq!(suggestion, source.replace("pub fn", "#[must_use]\npub fn"));
+    assert_eq!(fs::read_to_string(&path).expect("original"), source);
+    fs::write(&path, &suggestion).expect("accept copy");
+    assert_eq!(success(&propose()), suggestion);
+    for broken in ["pub fn broken(", "pub fn broken() -> usize { unknown() }"] {
+        fs::write(&path, broken).expect("write invalid input");
+        let failure = propose();
+        assert!(!failure.status.success());
+        assert_eq!(failure.stdout, b"");
+        assert_eq!(fs::read_to_string(&path).expect("untouched"), broken);
+    }
+    assert!(
+        !flatcode(&["fix", file, "--with", "job.egui"])
+            .status
+            .success()
+    );
 }

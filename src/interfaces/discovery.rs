@@ -6,8 +6,7 @@ use crate::application::{
     transactions::Build,
 };
 
-const USAGE: &str =
-    "expected search [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
+const USAGE: &str = "expected search [--modules] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
 
 fn route(item: &SearchResult<'_>) -> &'static str {
     if item.compatibility != Compatibility::Compatible {
@@ -72,6 +71,7 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
     let mut limit = if browse { usize::MAX } else { 12 };
     let mut offset = 0;
     let mut slot = None;
+    let mut modules_only = false;
     let mut details = false;
     let mut structured = false;
     while let [flag, rest @ ..] = words {
@@ -80,6 +80,7 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
         }
         words = rest;
         match flag.as_str() {
+            "--modules" => modules_only = true,
             "--json" if !details => structured = true,
             "--details" if !structured => details = true,
             "--limit" | "--offset" | "--slot" => {
@@ -111,6 +112,7 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
         Some(target) => SearchRequest::for_slot(&query, target).map_err(|e| e.to_string())?,
         None => SearchRequest::new(&query),
     };
+    request.modules_only = modules_only;
     request.limit = limit;
     request.offset = offset;
     let catalog = Catalog::pilot().map_err(|e| e.to_string())?;
@@ -132,6 +134,10 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
         report.total_matches
     )];
     for item in &report.results {
+        if modules_only {
+            rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
+            continue;
+        }
         rows.push(format!(
             "{} [{}]  {} · {:?} · {}",
             item.package.pin,

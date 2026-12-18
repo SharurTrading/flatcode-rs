@@ -8,13 +8,14 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
-    flatcode catalog [--json] [--limit N] [--offset N]
-    flatcode search [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
+    flatcode catalog [--modules] [--json] [--limit N] [--offset N]
+    flatcode search [--modules] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
     flatcode brief PACKAGE
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry reuse PACKAGE RELEASE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode assemble PACKAGE NEW_DIRECTORY [OPTIONS]
+    flatcode fix SOURCE [--with MODULE]...  (print a proposed revision to stdout)
     flatcode replay DIRECTORY
     flatcode inspect PACKAGE
     flatcode preview PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
@@ -61,7 +62,7 @@ pub fn run(
     if let Some((action, rest)) = args.split_first()
         && matches!(
             action.as_str(),
-            "catalog" | "search" | "brief" | "assemble" | "replay"
+            "catalog" | "search" | "brief" | "assemble" | "replay" | "fix"
         )
     {
         return super::projects::dispatch(action, rest, projects);
