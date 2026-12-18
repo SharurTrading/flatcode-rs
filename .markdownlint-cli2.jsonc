@@ -1,0 +1,16 @@
+{
+  // Line length is not a gate; tables and links intentionally run long.
+  // A first-line heading is not required: imported reference documents may
+  // carry a copyright header before their H1.
+  "globs": [
+    "**/*.md"
+  ],
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD041": false
+  },
+  "ignores": [
+    "target/**"
+  ]
+}

@@ -1,0 +1,35 @@
+# Domain
+
+> The pure, language-neutral core of Flatcode.
+
+The `domain` layer defines the language-neutral model and invariants that the outer layers may depend on. It is the innermost layer and has no I/O, process, filesystem, network, database, UI, model-provider or language-tooling dependencies.
+
+> [!IMPORTANT]
+> Reserved module boundary. Not wired into the crate yet.
+
+## What it owns
+
+- Language-neutral entities, value objects, relationships and invariants
+- The pure models of its subareas
+
+## What it does not own
+
+- Dependencies on any other Flatcode layer or on I/O, processes, filesystems, networks, databases, UIs, model providers or language tooling
+- Rust syntax, ASTs, Cargo and verifier details — see the [adapters layer](../adapters/README.md)
+
+## Subareas
+
+Subareas grow only when a concept is needed.
+
+| Subarea | Owns |
+| --- | --- |
+| [architecture](architecture/README.md) | The intended architecture and its comparison with observed code |
+| [snippets](snippets/README.md) | Versioned snippet packages and their composition model |
+| [validation](validation/README.md) | Guarantees, validation requirements, obligations, evidence and statuses |
+| [slots](slots/README.md) | Typed implementation slots |
+| [symbols](symbols/README.md) | The observed symbol model |
+
+## Related documents
+
+- [Repository README](../../README.md)
+- [AGENTS.md](../../AGENTS.md) — repository law, including Law 3 (`LAW-LAYERS`)

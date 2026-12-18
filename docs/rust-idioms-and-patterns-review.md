@@ -20,13 +20,13 @@ purpose: the Functional Programming and Additional Resources chapters are refere
 material, not review gates.
 
 This is a pure Rust guide. It records Rust idioms, patterns and anti-patterns, not
-repository-specific rulings. Repository rules live in [AGENTS.md](../../AGENTS.md) and
+repository-specific rulings. Repository rules live in [AGENTS.md](../AGENTS.md) and
 are cited from there; this guide must never be edited to store them.
 
 The book's examples use `panic!`, `unwrap`, `unsafe` and `f64` freely because they
 illustrate a shape, not a production contract. Do not copy them without applying the
-repository's own rules and the checks below. This copy governs `SharurMinus`; its review
-obligation is carried by **STYLE-IDIOMS** in AGENTS.md.
+repository's own rules and the checks below. This copy governs Flatcode; its review
+obligation is carried by **STYLE-IDIOMS** in [AGENTS.md](../AGENTS.md).
 
 ## How to use this guide
 
@@ -873,7 +873,7 @@ is recorded as not applicable in the review summary.
 - [Idioms](https://rust-unofficial.github.io/patterns/idioms/)
 - [Design Patterns](https://rust-unofficial.github.io/patterns/patterns/index.html)
 - [Anti-patterns](https://rust-unofficial.github.io/patterns/anti_patterns/index.html)
-- [This repository's agent and contributor guide](../../AGENTS.md)
+- [This repository's agent and contributor guide](../AGENTS.md)
 
 The book pages were retrieved on 2026-10-20; the site reports its last change as
 2026-09-21. When the book changes, re-read this guide against the affected chapter in the

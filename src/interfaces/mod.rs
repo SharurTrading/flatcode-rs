@@ -1,0 +1,8 @@
+//! Inbound interfaces for Flatcode.
+//!
+//! This layer depends inward on the application API, never on concrete
+//! adapters; the composition root wires adapters. The command-line interface is
+//! the first entry point. MCP, the native GUI and the native harness are
+//! deferred.
+
+pub mod cli;
