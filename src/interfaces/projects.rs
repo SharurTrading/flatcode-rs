@@ -43,7 +43,15 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
                 .and_then(|build| {
                     transactions::assemble(projects, &build, directory)
                         .map(|revision| {
-                            format!("Created {} in {directory} at {revision}", build.pin())
+                            let mut message =
+                                format!("Created {} in {directory} at {revision}", build.pin());
+                            if let Build::Library(library) = &build {
+                                for import in library.imports() {
+                                    message.push('\n');
+                                    message.push_str(import);
+                                }
+                            }
+                            message
                         })
                         .map_err(|e| e.to_string())
                 }),

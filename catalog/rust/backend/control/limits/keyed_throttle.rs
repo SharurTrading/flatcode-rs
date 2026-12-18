@@ -11,13 +11,13 @@ pub enum ThrottleDecision {
     Allowed,
     /// The key is still cooling down.
     Throttled {
-        /// Milliseconds until the key can be admitted again.
-        retry_after_ms: u64,
+        /// Ticks until the key can be admitted again.
+        retry_after_ticks: u64,
     },
     /// The key is unseen and all tracked keys are still cooling down.
     CapacityExhausted {
-        /// Milliseconds until the earliest currently tracked key expires.
-        retry_after_ms: u64,
+        /// Ticks until the earliest currently tracked key expires.
+        retry_after_ticks: u64,
     },
 }
 
@@ -46,7 +46,7 @@ impl std::error::Error for ThrottleError {}
 
 /// A throttle with an independent cooldown for each admitted key.
 ///
-/// All keys share one nondecreasing millisecond timeline. Expired cooldowns
+/// All keys share one monotonic tick clock. Expired cooldowns
 /// are removed before admission; active ones cannot be evicted. A rejected
 /// event advances observed time without restarting any cooldown. Retry delays
 /// are relative to the supplied timestamp, even if its sum with a delay would
@@ -58,9 +58,9 @@ impl std::error::Error for ThrottleError {}
 #[derive(Debug)]
 pub struct KeyedThrottle<K> {
     capacity: usize,
-    interval_ms: u64,
+    interval_ticks: u64,
     admissions: VecDeque<(K, u64)>,
-    last_observed_ms: Option<u64>,
+    last_observed_tick: Option<u64>,
 }
 
 impl<K: Eq> KeyedThrottle<K> {
@@ -68,18 +68,18 @@ impl<K: Eq> KeyedThrottle<K> {
     ///
     /// # Errors
     /// Returns an error if either bound is zero.
-    pub fn new(capacity: usize, interval_ms: u64) -> Result<Self, ThrottleError> {
+    pub fn new(capacity: usize, interval_ticks: u64) -> Result<Self, ThrottleError> {
         if capacity == 0 {
             return Err(ThrottleError::ZeroCapacity);
         }
-        if interval_ms == 0 {
+        if interval_ticks == 0 {
             return Err(ThrottleError::ZeroInterval);
         }
         Ok(Self {
             capacity,
-            interval_ms,
+            interval_ticks,
             admissions: VecDeque::new(),
-            last_observed_ms: None,
+            last_observed_tick: None,
         })
     }
 
@@ -94,31 +94,31 @@ impl<K: Eq> KeyedThrottle<K> {
     pub fn try_acquire<Q: Eq + ToOwned<Owned = K> + ?Sized>(
         &mut self,
         key: &Q,
-        now_ms: u64,
+        now_tick: u64,
     ) -> Result<ThrottleDecision, ThrottleError>
     where
         K: Borrow<Q>,
     {
-        self.prune(now_ms)?;
-        if let Some((_, admitted_at_ms)) = self
+        self.prune(now_tick)?;
+        if let Some((_, admitted_at)) = self
             .admissions
             .iter()
             .find(|(stored, _)| <K as Borrow<Q>>::borrow(stored) == key)
         {
             return Ok(ThrottleDecision::Throttled {
-                retry_after_ms: self.remaining_ms(*admitted_at_ms, now_ms),
+                retry_after_ticks: self.remaining_ticks(*admitted_at, now_tick),
             });
         }
-        if let Some((_, admitted_at_ms)) = self
+        if let Some((_, admitted_at)) = self
             .admissions
             .front()
             .filter(|_| self.admissions.len() == self.capacity)
         {
             return Ok(ThrottleDecision::CapacityExhausted {
-                retry_after_ms: self.remaining_ms(*admitted_at_ms, now_ms),
+                retry_after_ticks: self.remaining_ticks(*admitted_at, now_tick),
             });
         }
-        self.admissions.push_back((key.to_owned(), now_ms));
+        self.admissions.push_back((key.to_owned(), now_tick));
         Ok(ThrottleDecision::Allowed)
     }
 
@@ -126,19 +126,19 @@ impl<K: Eq> KeyedThrottle<K> {
     ///
     /// # Errors
     /// Returns an error without changing state if time regresses.
-    pub fn prune(&mut self, now_ms: u64) -> Result<usize, ThrottleError> {
+    pub fn prune(&mut self, now_tick: u64) -> Result<usize, ThrottleError> {
         if self
-            .last_observed_ms
-            .is_some_and(|last_ms| now_ms < last_ms)
+            .last_observed_tick
+            .is_some_and(|last_tick| now_tick < last_tick)
         {
             return Err(ThrottleError::ClockMovedBackward);
         }
-        self.last_observed_ms = Some(now_ms);
+        self.last_observed_tick = Some(now_tick);
         let before = self.admissions.len();
         while self
             .admissions
             .front()
-            .is_some_and(|(_, admitted_at_ms)| self.remaining_ms(*admitted_at_ms, now_ms) == 0)
+            .is_some_and(|(_, admitted_at)| self.remaining_ticks(*admitted_at, now_tick) == 0)
         {
             self.admissions.pop_front();
         }
@@ -157,9 +157,9 @@ impl<K: Eq> KeyedThrottle<K> {
         self.admissions.is_empty()
     }
 
-    fn remaining_ms(&self, admitted_at_ms: u64, now_ms: u64) -> u64 {
-        self.interval_ms
-            .saturating_sub(now_ms.saturating_sub(admitted_at_ms))
+    fn remaining_ticks(&self, admitted_at: u64, now_tick: u64) -> u64 {
+        self.interval_ticks
+            .saturating_sub(now_tick.saturating_sub(admitted_at))
     }
 }
 
@@ -184,11 +184,15 @@ mod tests {
         assert_eq!(throttle.len(), 2);
         assert_eq!(
             throttle.try_acquire("a", 2),
-            Ok(ThrottleDecision::Throttled { retry_after_ms: 8 })
+            Ok(ThrottleDecision::Throttled {
+                retry_after_ticks: 8
+            })
         );
         assert_eq!(
             throttle.try_acquire("c", 5),
-            Ok(ThrottleDecision::CapacityExhausted { retry_after_ms: 5 })
+            Ok(ThrottleDecision::CapacityExhausted {
+                retry_after_ticks: 5
+            })
         );
         assert_eq!(
             throttle.try_acquire("a", 4),
@@ -196,12 +200,16 @@ mod tests {
         );
         assert_eq!(
             throttle.try_acquire("b", 9),
-            Ok(ThrottleDecision::Throttled { retry_after_ms: 3 })
+            Ok(ThrottleDecision::Throttled {
+                retry_after_ticks: 3
+            })
         );
         assert_eq!(throttle.try_acquire("c", 10), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             throttle.try_acquire("a", 11),
-            Ok(ThrottleDecision::CapacityExhausted { retry_after_ms: 1 })
+            Ok(ThrottleDecision::CapacityExhausted {
+                retry_after_ticks: 1
+            })
         );
         assert_eq!(throttle.prune(12), Ok(1));
         assert_eq!(throttle.try_acquire("b", 12), Ok(ThrottleDecision::Allowed));
@@ -222,7 +230,9 @@ mod tests {
         assert_eq!(tied.try_acquire(&2, 0), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             tied.try_acquire(&3, 9),
-            Ok(ThrottleDecision::CapacityExhausted { retry_after_ms: 1 })
+            Ok(ThrottleDecision::CapacityExhausted {
+                retry_after_ticks: 1
+            })
         );
         assert_eq!(tied.prune(10), Ok(2));
         assert_eq!(tied.try_acquire(&1, 10), Ok(ThrottleDecision::Allowed));
@@ -236,13 +246,13 @@ mod tests {
         assert_eq!(
             extreme.try_acquire(&1, u64::MAX),
             Ok(ThrottleDecision::Throttled {
-                retry_after_ms: u64::MAX
+                retry_after_ticks: u64::MAX
             })
         );
         assert_eq!(
             extreme.try_acquire(&2, u64::MAX),
             Ok(ThrottleDecision::CapacityExhausted {
-                retry_after_ms: u64::MAX
+                retry_after_ticks: u64::MAX
             })
         );
         assert_eq!(extreme.len(), 1);

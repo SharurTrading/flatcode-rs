@@ -1,10 +1,10 @@
 modules! {
     "backend.expiring_cache@0.1.0" => "expiring_cache.rs" {
         binding: stringify!(use app_components::expiring_cache::ExpiringCache;),
-        interface: "ExpiringCache::new(capacity), insert(key, value, ttl_ms, now_ms), get(key, now_ms), prune(now_ms)",
+        interface: "ExpiringCache::new(capacity), insert(key, value, ttl_ticks, now_tick), get(key, now_tick), prune(now_tick)",
         name: "Bounded cache with per-entry expiry",
         purpose: "Expire stale records and evict the oldest live insertion when full.",
-        assumption: "Positive capacity and lifetimes. Use one nondecreasing millisecond clock. Reads do not reorder live entries.",
+        assumption: "Positive capacity and lifetimes. Use one nondecreasing clock with a consistent tick unit. Reads do not reorder live entries.",
         example: "Retain recent responses until their individual deadlines.",
         requires: &[],
         aliases: &[

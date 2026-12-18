@@ -1,13 +1,13 @@
 //! Inclusive elapsed-time windows for caller-supplied timestamps.
 
-/// Returns whether `now_ms` falls between the start and the last allowed millisecond.
+/// Returns whether `now_tick` falls inside the inclusive window.
 ///
-/// Both timestamps must use the same clock. A zero duration includes only the
+/// Use the same clock and unit for all inputs. A zero duration includes only the
 /// start. A window extending past the timestamp range never wraps to zero.
 /// For example, a window starting at 90 with duration 10 includes 100 but not 101.
 #[must_use]
-pub fn within_window(start_ms: u64, now_ms: u64, duration_ms: u64) -> bool {
-    start_ms <= now_ms && now_ms <= start_ms.saturating_add(duration_ms)
+pub fn within_window(start_tick: u64, now_tick: u64, duration_ticks: u64) -> bool {
+    start_tick <= now_tick && now_tick <= start_tick.saturating_add(duration_ticks)
 }
 
 #[cfg(test)]

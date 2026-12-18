@@ -257,6 +257,8 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
             "{pin}"
         );
         assert!(binding.ends_with(';'), "{pin}");
+        assert_eq!(module["import"], *binding, "{pin}");
+        assert_eq!(module["parameters"], serde_json::json!([]), "{pin}");
     }
     assert!(sources.is_empty(), "unindexed sources: {sources:?}");
     let page = browse(&["catalog", "--limit", "2", "--offset", "3", "--json"]);
@@ -616,7 +618,7 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
     let primary = "data.common_availability";
     let brief = success(&flatcode(&["brief", primary]));
     assert!(brief.contains("data.coverage@0.1.0"));
-    success(&flatcode(&[
+    let assembled = success(&flatcode(&[
         "assemble",
         primary,
         out,
@@ -625,6 +627,15 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
         "--with",
         "data.merge_ranges",
     ]));
+    let imports = assembled.lines().skip(1).collect::<Vec<_>>();
+    assert_eq!(
+        imports,
+        [
+            "use app_components::common_availability::common_availability;",
+            "use app_components::available_slots::available_slots;",
+            "use app_components::merge_ranges::merge_ranges;",
+        ]
+    );
     let lock: serde_json::Value =
         serde_json::from_slice(&fs::read(path.join(".flatcode/snippets.lock")).expect("snapshot"))
             .expect("lock JSON");
@@ -663,6 +674,8 @@ fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
         "flatcode search --modules",
         "flatcode brief data.merge_ranges@0.1.0",
         "flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0",
+        "merge_ranges as merge_shifts",
+        "Edited copies need fresh checks",
         "cargo test",
         "cargo clippy",
     ] {
@@ -932,7 +945,7 @@ fn recommendations_are_not_inherited_checks_or_assembly_inputs() {
     let pin = "data.current_ranked_page";
     let answer = success(&flatcode(&["find", task]));
     assert!(answer.contains("Related (optional) backend.next_periodic_tick@"));
-    assert!(answer.contains("milliseconds on the same clock"));
+    assert!(answer.contains("same clock and unit for all inputs"));
     let selected: serde_json::Value =
         serde_json::from_str(&success(&flatcode(&["select", "--json", pin, task]))).unwrap();
     assert_eq!(

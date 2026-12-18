@@ -72,8 +72,8 @@ pub enum InsertOutcome<K, V> {
 struct Entry<K, V> {
     key: K,
     value: V,
-    inserted_at_ms: u64,
-    ttl_ms: u64,
+    inserted_at: u64,
+    ttl_ticks: u64,
 }
 
 /// A small in-memory cache whose lifetime starts at each insertion.
@@ -83,8 +83,8 @@ struct Entry<K, V> {
 /// the oldest live insertion, and replacing an entry makes it newest. Lookups
 /// never refresh lifetimes or affect eviction order. Expired entries are
 /// dropped without being returned. Keys must obey their `Eq` and `Borrow`
-/// contracts. Each timed operation uses the same nondecreasing millisecond
-/// timeline. Storage is bounded by entry count; operations scan the collection.
+/// contracts. Each timed operation uses the same monotonic clock
+/// and tick unit. Storage is bounded by entry count; operations scan the collection.
 ///
 /// Use `insert` to write a value and `get` at a later timestamp to read it
 /// only while its configured lifetime remains.
@@ -92,7 +92,7 @@ struct Entry<K, V> {
 pub struct ExpiringCache<K, V> {
     capacity: usize,
     entries: VecDeque<Entry<K, V>>,
-    last_observed_ms: Option<u64>,
+    last_observed_tick: Option<u64>,
 }
 
 impl<K: Eq, V> ExpiringCache<K, V> {
@@ -107,11 +107,11 @@ impl<K: Eq, V> ExpiringCache<K, V> {
         Ok(Self {
             capacity,
             entries: VecDeque::new(),
-            last_observed_ms: None,
+            last_observed_tick: None,
         })
     }
 
-    /// Inserts a value for the specified lifetime in milliseconds.
+    /// Inserts a value for the specified lifetime in ticks.
     ///
     /// A live replacement retains the original equivalent key and returns
     /// its previous value. Capacity eviction is reported only for live entries.
@@ -123,13 +123,13 @@ impl<K: Eq, V> ExpiringCache<K, V> {
         &mut self,
         key: K,
         value: V,
-        ttl_ms: u64,
-        now_ms: u64,
+        ttl_ticks: u64,
+        now_tick: u64,
     ) -> Result<InsertOutcome<K, V>, InsertError<K, V>> {
-        if ttl_ms == 0 {
+        if ttl_ticks == 0 {
             return Err(InsertError::ZeroTtl(key, value));
         }
-        if self.prune(now_ms).is_err() {
+        if self.prune(now_tick).is_err() {
             return Err(InsertError::ClockMovedBackward(key, value));
         }
         if let Some(previous) = self
@@ -141,8 +141,8 @@ impl<K: Eq, V> ExpiringCache<K, V> {
             self.entries.push_back(Entry {
                 key: previous.key,
                 value,
-                inserted_at_ms: now_ms,
-                ttl_ms,
+                inserted_at: now_tick,
+                ttl_ticks,
             });
             return Ok(InsertOutcome::Replaced(previous.value));
         }
@@ -154,8 +154,8 @@ impl<K: Eq, V> ExpiringCache<K, V> {
         self.entries.push_back(Entry {
             key,
             value,
-            inserted_at_ms: now_ms,
-            ttl_ms,
+            inserted_at: now_tick,
+            ttl_ticks,
         });
         Ok(evicted.map_or(InsertOutcome::Inserted, |entry| {
             InsertOutcome::Evicted(entry.key, entry.value)
@@ -169,12 +169,12 @@ impl<K: Eq, V> ExpiringCache<K, V> {
     pub fn get<Q: Eq + ?Sized>(
         &mut self,
         key: &Q,
-        now_ms: u64,
+        now_tick: u64,
     ) -> Result<Option<&V>, ClockMovedBackward>
     where
         K: Borrow<Q>,
     {
-        self.prune(now_ms)?;
+        self.prune(now_tick)?;
         Ok(self
             .entries
             .iter()
@@ -186,17 +186,17 @@ impl<K: Eq, V> ExpiringCache<K, V> {
     ///
     /// # Errors
     /// Returns an error without changing state if time regresses.
-    pub fn prune(&mut self, now_ms: u64) -> Result<usize, ClockMovedBackward> {
+    pub fn prune(&mut self, now_tick: u64) -> Result<usize, ClockMovedBackward> {
         if self
-            .last_observed_ms
-            .is_some_and(|last_ms| now_ms < last_ms)
+            .last_observed_tick
+            .is_some_and(|last_tick| now_tick < last_tick)
         {
             return Err(ClockMovedBackward);
         }
-        self.last_observed_ms = Some(now_ms);
+        self.last_observed_tick = Some(now_tick);
         let before = self.entries.len();
         self.entries
-            .retain(|entry| now_ms.saturating_sub(entry.inserted_at_ms) < entry.ttl_ms);
+            .retain(|entry| now_tick.saturating_sub(entry.inserted_at) < entry.ttl_ticks);
         Ok(before.saturating_sub(self.entries.len()))
     }
 

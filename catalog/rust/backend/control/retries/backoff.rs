@@ -1,4 +1,4 @@
-//! Deterministic capped exponential backoff in milliseconds.
+//! Deterministic capped exponential backoff in ticks.
 
 use std::fmt;
 
@@ -27,36 +27,39 @@ impl std::error::Error for BackoffError {}
 /// A delay schedule with no jitter and a fixed upper bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Backoff {
-    initial_ms: u64,
-    max_ms: u64,
+    initial_ticks: u64,
+    max_ticks: u64,
 }
 
 impl Backoff {
-    /// Creates a schedule using two positive delays in milliseconds.
+    /// Creates a schedule using two positive delays in ticks.
     ///
     /// # Errors
     ///
     /// Returns an error if the initial delay is zero or the maximum is less
     /// than the initial delay.
-    pub fn new(initial_ms: u64, max_ms: u64) -> Result<Self, BackoffError> {
-        if initial_ms == 0 {
+    pub fn new(initial_ticks: u64, max_ticks: u64) -> Result<Self, BackoffError> {
+        if initial_ticks == 0 {
             return Err(BackoffError::ZeroInitialDelay);
         }
-        if max_ms < initial_ms {
+        if max_ticks < initial_ticks {
             return Err(BackoffError::MaximumBelowInitial);
         }
-        Ok(Self { initial_ms, max_ms })
+        Ok(Self {
+            initial_ticks,
+            max_ticks,
+        })
     }
 
-    /// Returns `min(initial_ms * 2^retry_index, max_ms)` without overflow.
+    /// Returns `min(initial_ticks * 2^retry_index, max_ticks)` without overflow.
     ///
     /// The first retry has index zero. This computes a delay only.
     #[must_use]
-    pub fn delay_ms(&self, retry_index: u32) -> u64 {
+    pub fn delay_ticks(&self, retry_index: u32) -> u64 {
         2_u64
             .checked_pow(retry_index)
-            .and_then(|multiplier| self.initial_ms.checked_mul(multiplier))
-            .map_or(self.max_ms, |delay| delay.min(self.max_ms))
+            .and_then(|multiplier| self.initial_ticks.checked_mul(multiplier))
+            .map_or(self.max_ticks, |delay| delay.min(self.max_ticks))
     }
 }
 
@@ -70,18 +73,18 @@ mod tests {
         assert_eq!(Backoff::new(20, 19), Err(BackoffError::MaximumBelowInitial));
 
         let backoff = Backoff::new(10, 75).unwrap();
-        let delays: Vec<_> = (0..6).map(|index| backoff.delay_ms(index)).collect();
+        let delays: Vec<_> = (0..6).map(|index| backoff.delay_ticks(index)).collect();
         assert_eq!(delays, [10, 20, 40, 75, 75, 75]);
-        assert_eq!(backoff.delay_ms(u32::MAX), 75);
+        assert_eq!(backoff.delay_ticks(u32::MAX), 75);
 
         let flat = Backoff::new(25, 25).unwrap();
-        assert_eq!(flat.delay_ms(0), 25);
-        assert_eq!(flat.delay_ms(1), 25);
+        assert_eq!(flat.delay_ticks(0), 25);
+        assert_eq!(flat.delay_ticks(1), 25);
 
         let full_range = Backoff::new(1, u64::MAX).unwrap();
-        assert_eq!(full_range.delay_ms(63), 0x8000_0000_0000_0000);
-        assert_eq!(full_range.delay_ms(64), u64::MAX);
+        assert_eq!(full_range.delay_ticks(63), 0x8000_0000_0000_0000);
+        assert_eq!(full_range.delay_ticks(64), u64::MAX);
         let large_initial = Backoff::new(0x8000_0000_0000_0000, u64::MAX).unwrap();
-        assert_eq!(large_initial.delay_ms(1), u64::MAX);
+        assert_eq!(large_initial.delay_ticks(1), u64::MAX);
     }
 }

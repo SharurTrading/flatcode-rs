@@ -513,6 +513,9 @@ macro_rules! folders {
 
 include!("../catalog/rust/index.rs");
 
+#[path = "scenarios/callers.rs"]
+mod callers;
+
 #[path = "scenarios/graph.rs"]
 mod graph;
 

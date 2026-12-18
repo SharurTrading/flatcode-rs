@@ -18,7 +18,7 @@ pub enum RetryDecision {
 pub enum RetryBudgetError {
     /// The supplied time precedes the last observed time.
     ClockMovedBackward,
-    /// The retry time cannot be represented as a millisecond timestamp.
+    /// The retry time cannot be represented as a timestamp.
     RetryTimeOverflow,
 }
 
@@ -35,14 +35,14 @@ impl std::error::Error for RetryBudgetError {}
 
 /// A budget for retry reservations following an initial attempt.
 ///
-/// The caller supplies timestamps from one monotonic millisecond timeline
+/// The caller supplies timestamps from one monotonic clock
 /// and is responsible for executing reserved retries at the intended times.
 #[derive(Debug)]
 pub struct RetryBudget {
     remaining_retries: u32,
-    max_elapsed_ms: u64,
-    started_at_ms: u64,
-    last_observed_ms: u64,
+    max_elapsed_ticks: u64,
+    started_at: u64,
+    last_observed_tick: u64,
 }
 
 impl RetryBudget {
@@ -51,12 +51,12 @@ impl RetryBudget {
     /// Zero retries disables retries. A zero time limit permits only
     /// zero-delay reservations at the starting time.
     #[must_use]
-    pub fn new(max_retries: u32, max_elapsed_ms: u64, started_at_ms: u64) -> Self {
+    pub fn new(max_retries: u32, max_elapsed_ticks: u64, started_at: u64) -> Self {
         Self {
             remaining_retries: max_retries,
-            max_elapsed_ms,
-            started_at_ms,
-            last_observed_ms: started_at_ms,
+            max_elapsed_ticks,
+            started_at,
+            last_observed_tick: started_at,
         }
     }
 
@@ -78,22 +78,22 @@ impl RetryBudget {
     /// sum of the supplied timestamp and delay overflows.
     pub fn reserve_retry(
         &mut self,
-        now_ms: u64,
-        delay_ms: u64,
+        now_tick: u64,
+        delay_ticks: u64,
     ) -> Result<RetryDecision, RetryBudgetError> {
-        if now_ms < self.last_observed_ms {
+        if now_tick < self.last_observed_tick {
             return Err(RetryBudgetError::ClockMovedBackward);
         }
-        if now_ms.checked_add(delay_ms).is_none() {
+        if now_tick.checked_add(delay_ticks).is_none() {
             return Err(RetryBudgetError::RetryTimeOverflow);
         }
-        self.last_observed_ms = now_ms;
+        self.last_observed_tick = now_tick;
         if self.remaining_retries == 0 {
             return Ok(RetryDecision::Exhausted);
         }
-        let elapsed_ms = now_ms.saturating_sub(self.started_at_ms);
-        if elapsed_ms > self.max_elapsed_ms
-            || delay_ms > self.max_elapsed_ms.saturating_sub(elapsed_ms)
+        let elapsed_ticks = now_tick.saturating_sub(self.started_at);
+        if elapsed_ticks > self.max_elapsed_ticks
+            || delay_ticks > self.max_elapsed_ticks.saturating_sub(elapsed_ticks)
         {
             return Ok(RetryDecision::DeadlineExceeded);
         }

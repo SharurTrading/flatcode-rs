@@ -17,4 +17,6 @@ These are the unpublished modules built into Flatcode. Open a folder’s `index.
 
 Use Rust directly when a standard operation already fits. For example, use `Iterator::partition` to split a list. Reach for a component when the order of operations, failure handling or interaction deserves its own tests. [Current records](data/records/revisions/current_records.rs) resolve revisions before filtering so a deleted record cannot reappear.
 
+Keep inputs, outputs and policy in the caller. A module exposes the smallest useful operation and its assumptions. Use caller-defined ticks for clock arithmetic. Specify a fixed unit when the implementation converts values or calls an API that requires it. Supply a usable import so the caller can name the operation with Rust’s `as` syntax.
+
 To add a module, put the file and its entry together, include it in the [test crate](../../tests/components.rs) and add any new folder to the [folder index](index.rs). Follow the [validation criteria](../../docs/design/snippets.md#how-much-validation-is-enough) before proposing a [registry package](../../registry/rust/README.md).

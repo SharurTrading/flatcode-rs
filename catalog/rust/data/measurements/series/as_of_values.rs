@@ -5,7 +5,7 @@
 pub fn as_of_values<'a, T>(
     readings: &'a [(u64, T)],
     ticks: &[u64],
-    max_age_ms: u64,
+    max_age_ticks: u64,
 ) -> Option<Vec<Option<&'a T>>> {
     if !ticks.is_sorted() || !readings.is_sorted_by(|a, b| a.0 <= b.0) {
         return None;
@@ -19,7 +19,7 @@ pub fn as_of_values<'a, T>(
         }
         out.push(
             latest
-                .filter(|(time, _)| tick.saturating_sub(*time) <= max_age_ms)
+                .filter(|(time, _)| tick.saturating_sub(*time) <= max_age_ticks)
                 .map(|(_, value)| value),
         );
     }

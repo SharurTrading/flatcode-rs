@@ -1,6 +1,6 @@
 //! A lazy schedule of cumulative retry offsets under count and time limits.
 
-/// Returns relative millisecond offsets from the start of the retry schedule.
+/// Returns relative tick offsets from the start of the retry schedule.
 ///
 /// The first delay is the smaller of the initial and maximum delays. Each
 /// subsequent delay doubles, capped at the maximum. Retries are yielded up to
@@ -11,22 +11,22 @@
 /// For example, `retry_plan(10, 25, 5, 55)` yields offsets 10, 30 and 55.
 /// The caller is responsible for scheduling operations at these offsets.
 pub fn retry_plan(
-    initial_ms: u64,
-    max_delay_ms: u64,
+    initial_ticks: u64,
+    max_delay_ticks: u64,
     max_retries: u32,
-    budget_ms: u64,
+    budget_ticks: u64,
 ) -> impl Iterator<Item = u64> {
     (0..max_retries)
         .scan(
-            (0_u64, initial_ms.min(max_delay_ms)),
-            move |(elapsed_ms, delay_ms), _| {
-                let next_ms = elapsed_ms.checked_add(*delay_ms)?;
-                if next_ms > budget_ms {
+            (0_u64, initial_ticks.min(max_delay_ticks)),
+            move |(elapsed_ticks, delay_ticks), _| {
+                let next_tick = elapsed_ticks.checked_add(*delay_ticks)?;
+                if next_tick > budget_ticks {
                     return None;
                 }
-                *elapsed_ms = next_ms;
-                *delay_ms = delay_ms.saturating_mul(2).min(max_delay_ms);
-                Some(next_ms)
+                *elapsed_ticks = next_tick;
+                *delay_ticks = delay_ticks.saturating_mul(2).min(max_delay_ticks);
+                Some(next_tick)
             },
         )
         .fuse()

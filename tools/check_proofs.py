@@ -10,7 +10,7 @@ import tempfile
 
 MUTATIONS = {
     "data.page_range": ("start..end", "end..start"),
-    "backend.time_window": ("start_ms <= now_ms", "start_ms < now_ms"),
+    "backend.time_window": ("start_tick <= now_tick", "start_tick < now_tick"),
     "backend.next_periodic_tick": ("return Some(origin);", "return Some(now);"),
 }
 

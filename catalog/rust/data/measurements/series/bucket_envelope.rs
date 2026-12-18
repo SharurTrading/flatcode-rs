@@ -7,8 +7,8 @@ use std::num::NonZeroU64;
 #[must_use]
 pub fn bucket_envelope<T: Ord + Copy>(
     samples: &[(u64, T)],
-    origin_ms: u64,
-    width_ms: NonZeroU64,
+    origin_tick: u64,
+    width_ticks: NonZeroU64,
 ) -> Option<Vec<(u64, T)>> {
     if !samples.is_sorted_by(|a, b| a.0 < b.0) {
         return None;
@@ -18,12 +18,12 @@ pub fn bucket_envelope<T: Ord + Copy>(
     while let Some(first) = input.next() {
         let bucket = first
             .0
-            .checked_sub(origin_ms)?
-            .checked_div(width_ms.get())?;
+            .checked_sub(origin_tick)?
+            .checked_div(width_ticks.get())?;
         let mut low = first;
         let mut high = first;
         while let Some(item) =
-            input.next_if(|(tick, _)| tick.saturating_sub(origin_ms) / width_ms == bucket)
+            input.next_if(|(tick, _)| tick.saturating_sub(origin_tick) / width_ticks == bucket)
         {
             if item.1 < low.1 {
                 low = item;

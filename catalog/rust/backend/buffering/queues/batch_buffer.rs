@@ -59,17 +59,17 @@ impl<T: fmt::Debug> std::error::Error for PushError<T> {}
 /// Accumulates items until the configured size or age is reached.
 ///
 /// Age is measured from the first pending item, using caller-supplied
-/// nondecreasing millisecond timestamps. Batches preserve insertion order
+/// nondecreasing clock ticks. Batches preserve insertion order
 /// and are returned to the caller, which owns delivery and retry handling.
 /// There is no background timer. Use `push` as items arrive and `poll` to
 /// flush by age when there are no arrivals. Pending batches are item-bounded.
 #[derive(Debug)]
 pub struct BatchBuffer<T> {
     max_items: usize,
-    max_age_ms: u64,
+    max_age_ticks: u64,
     items: Vec<T>,
-    started_at_ms: Option<u64>,
-    last_observed_ms: Option<u64>,
+    started_at: Option<u64>,
+    last_observed_tick: Option<u64>,
 }
 
 impl<T> BatchBuffer<T> {
@@ -77,19 +77,19 @@ impl<T> BatchBuffer<T> {
     ///
     /// # Errors
     /// Returns an error if either limit is zero.
-    pub fn new(max_items: usize, max_age_ms: u64) -> Result<Self, BatchConfigError> {
+    pub fn new(max_items: usize, max_age_ticks: u64) -> Result<Self, BatchConfigError> {
         if max_items == 0 {
             return Err(BatchConfigError::ZeroItems);
         }
-        if max_age_ms == 0 {
+        if max_age_ticks == 0 {
             return Err(BatchConfigError::ZeroAge);
         }
         Ok(Self {
             max_items,
-            max_age_ms,
+            max_age_ticks,
             items: Vec::new(),
-            started_at_ms: None,
-            last_observed_ms: None,
+            started_at: None,
+            last_observed_tick: None,
         })
     }
 
@@ -100,15 +100,15 @@ impl<T> BatchBuffer<T> {
     ///
     /// # Errors
     /// If time regresses, returns the rejected item without changing state.
-    pub fn push(&mut self, item: T, now_ms: u64) -> Result<Option<Vec<T>>, PushError<T>> {
-        if self.observe_time(now_ms).is_err() {
+    pub fn push(&mut self, item: T, now_tick: u64) -> Result<Option<Vec<T>>, PushError<T>> {
+        if self.observe_time(now_tick).is_err() {
             return Err(PushError { item });
         }
         if self.items.is_empty() {
-            self.started_at_ms = Some(now_ms);
+            self.started_at = Some(now_tick);
         }
         self.items.push(item);
-        Ok(self.flush_if_ready(now_ms))
+        Ok(self.flush_if_ready(now_tick))
     }
 
     /// Returns a pending batch if its age has reached the configured limit.
@@ -118,9 +118,9 @@ impl<T> BatchBuffer<T> {
     ///
     /// # Errors
     /// Returns an error without changing state if time regresses.
-    pub fn poll(&mut self, now_ms: u64) -> Result<Option<Vec<T>>, ClockMovedBackward> {
-        self.observe_time(now_ms)?;
-        Ok(self.flush_if_ready(now_ms))
+    pub fn poll(&mut self, now_tick: u64) -> Result<Option<Vec<T>>, ClockMovedBackward> {
+        self.observe_time(now_tick)?;
+        Ok(self.flush_if_ready(now_tick))
     }
 
     /// Returns the pending item count.
@@ -135,25 +135,25 @@ impl<T> BatchBuffer<T> {
         self.items.is_empty()
     }
 
-    fn observe_time(&mut self, now_ms: u64) -> Result<(), ClockMovedBackward> {
+    fn observe_time(&mut self, now_tick: u64) -> Result<(), ClockMovedBackward> {
         if self
-            .last_observed_ms
-            .is_some_and(|last_ms| now_ms < last_ms)
+            .last_observed_tick
+            .is_some_and(|last_tick| now_tick < last_tick)
         {
             return Err(ClockMovedBackward);
         }
-        self.last_observed_ms = Some(now_ms);
+        self.last_observed_tick = Some(now_tick);
         Ok(())
     }
 
-    fn flush_if_ready(&mut self, now_ms: u64) -> Option<Vec<T>> {
-        let started_at_ms = self.started_at_ms?;
+    fn flush_if_ready(&mut self, now_tick: u64) -> Option<Vec<T>> {
+        let started_at = self.started_at?;
         if self.items.len() < self.max_items
-            && now_ms.saturating_sub(started_at_ms) < self.max_age_ms
+            && now_tick.saturating_sub(started_at) < self.max_age_ticks
         {
             return None;
         }
-        self.started_at_ms = None;
+        self.started_at = None;
         Some(mem::take(&mut self.items))
     }
 }

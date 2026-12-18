@@ -2,9 +2,9 @@
 
 /// Returns pairs of consecutive timestamps too far apart or none for invalid ordering.
 #[must_use]
-pub fn sample_gaps(ticks_ms: &[u64], max_gap_ms: u64) -> Option<Vec<(u64, u64)>> {
+pub fn sample_gaps(ticks: &[u64], max_gap_ticks: u64) -> Option<Vec<(u64, u64)>> {
     let mut gaps = Vec::new();
-    for pair in ticks_ms.windows(2) {
+    for pair in ticks.windows(2) {
         let &[left, right] = pair else {
             return None;
         };
@@ -12,7 +12,7 @@ pub fn sample_gaps(ticks_ms: &[u64], max_gap_ms: u64) -> Option<Vec<(u64, u64)>>
         if gap == 0 {
             return None;
         }
-        if gap > max_gap_ms {
+        if gap > max_gap_ticks {
             gaps.push((left, right));
         }
     }

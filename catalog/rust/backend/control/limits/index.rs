@@ -16,10 +16,10 @@ modules! {
     }
     "backend.keyed_throttle@0.1.0" => "keyed_throttle.rs" {
         binding: stringify!(use app_components::keyed_throttle::KeyedThrottle;),
-        interface: "KeyedThrottle::new(capacity, interval_ms), try_acquire(key, now_ms), prune(now_ms)",
+        interface: "KeyedThrottle::new(capacity, interval_ticks), try_acquire(key, now_tick), prune(now_tick)",
         name: "Per-key throttle",
         purpose: "Limit each key independently and report retry delays without evicting active keys.",
-        assumption: "Positive capacity and interval. Use one nondecreasing millisecond clock for all keys.",
+        assumption: "Positive capacity and interval. Use one nondecreasing clock with a consistent tick unit for all keys.",
         example: "Limit notification frequency separately for each recipient.",
         requires: &[],
         aliases: &[
@@ -31,10 +31,10 @@ modules! {
     }
     "backend.rate_limit@0.1.0" => "rate_limit.rs" {
         binding: stringify!(use app_components::rate_limit::FixedWindowRateLimiter;),
-        interface: "FixedWindowRateLimiter::new(max_requests, window_ms, now_ms), try_acquire(now_ms)",
+        interface: "FixedWindowRateLimiter::new(max_requests, window_ticks, now_tick), try_acquire(now_tick)",
         name: "Fixed window rate limiter",
         purpose: "Admit requests up to the configured quota in each anchored time window.",
-        assumption: "Use a monotonic clock in milliseconds. State belongs to one limiter.",
+        assumption: "Use a monotonic clock and one tick unit. State belongs to one limiter.",
         example: "Throttle submissions to a per-minute quota.",
         requires: &[],
         aliases: &[
@@ -46,10 +46,10 @@ modules! {
     }
     "backend.throttle@0.1.0" => "throttle.rs" {
         binding: stringify!(use app_components::throttle::Throttle;),
-        interface: "Throttle::new(interval_ms), try_acquire(now_ms)",
+        interface: "Throttle::new(interval_ticks), try_acquire(now_tick)",
         name: "Leading edge throttle",
         purpose: "Allow an immediate event then enforce a minimum delay between accepted events.",
-        assumption: "Use a monotonic clock and a positive millisecond interval.",
+        assumption: "Use a monotonic clock and a positive interval in the same ticks.",
         example: "Limit how often input events trigger a refresh.",
         requires: &[],
         aliases: &[

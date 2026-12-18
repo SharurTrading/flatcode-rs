@@ -1,10 +1,10 @@
 modules! {
     "backend.batch_buffer@0.1.0" => "batch_buffer.rs" {
         binding: stringify!(use app_components::batch_buffer::BatchBuffer;),
-        interface: "BatchBuffer::new(max_items, max_age_ms), push(item, now_ms), poll(now_ms)",
+        interface: "BatchBuffer::new(max_items, max_age_ticks), push(item, now_tick), poll(now_tick)",
         name: "Batch by size or time",
         purpose: "Flush ordered items on reaching the item limit or the oldest item age.",
-        assumption: "Positive bounds and a monotonic millisecond clock. Poll during quiet periods. A triggering push joins the batch.",
+        assumption: "Positive bounds and a monotonic clock with a consistent tick unit. Poll during quiet periods. A triggering push joins the batch.",
         example: "Flush buffered telemetry even when incoming events slow down.",
         requires: &[],
         aliases: &[

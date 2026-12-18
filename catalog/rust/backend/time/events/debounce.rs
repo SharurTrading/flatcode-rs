@@ -1,7 +1,6 @@
 //! Trailing-edge event coalescing driven by injected timestamps.
 
 use std::fmt;
-use std::time::Duration;
 
 /// Invalid debounce time input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,24 +19,24 @@ impl std::error::Error for DebounceError {}
 
 /// Coalesces triggers into a single notification after a quiet interval.
 ///
-/// Timestamps must be nondecreasing and come from one millisecond timeline.
+/// Timestamps must be nondecreasing and come from one clock and tick unit.
 /// The caller drives both triggering and polling. A new trigger replaces a
 /// pending one, including one whose quiet interval elapsed before a poll.
 #[derive(Debug)]
 pub struct Debouncer {
-    quiet_interval: Duration,
-    last_observed_ms: Option<u64>,
-    pending_since_ms: Option<u64>,
+    quiet_ticks: u64,
+    last_observed_tick: Option<u64>,
+    pending_since_tick: Option<u64>,
 }
 
 impl Debouncer {
     /// Creates an idle debouncer. A zero quiet interval permits immediate polls.
     #[must_use]
-    pub fn new(quiet_ms: u64) -> Self {
+    pub fn new(quiet_ticks: u64) -> Self {
         Self {
-            quiet_interval: Duration::from_millis(quiet_ms),
-            last_observed_ms: None,
-            pending_since_ms: None,
+            quiet_ticks,
+            last_observed_tick: None,
+            pending_since_tick: None,
         }
     }
 
@@ -46,9 +45,9 @@ impl Debouncer {
     /// # Errors
     ///
     /// Returns an error without changing state if time moves backward.
-    pub fn trigger(&mut self, now_ms: u64) -> Result<(), DebounceError> {
-        self.observe_time(now_ms)?;
-        self.pending_since_ms = Some(now_ms);
+    pub fn trigger(&mut self, now_tick: u64) -> Result<(), DebounceError> {
+        self.observe_time(now_tick)?;
+        self.pending_since_tick = Some(now_tick);
         Ok(())
     }
 
@@ -60,30 +59,30 @@ impl Debouncer {
     /// # Errors
     ///
     /// Returns an error without changing state if time moves backward.
-    pub fn poll(&mut self, now_ms: u64) -> Result<bool, DebounceError> {
-        self.observe_time(now_ms)?;
-        let ready = self.pending_since_ms.is_some_and(|started_ms| {
-            Duration::from_millis(now_ms.saturating_sub(started_ms)) >= self.quiet_interval
-        });
+    pub fn poll(&mut self, now_tick: u64) -> Result<bool, DebounceError> {
+        self.observe_time(now_tick)?;
+        let ready = self
+            .pending_since_tick
+            .is_some_and(|start_tick| now_tick.saturating_sub(start_tick) >= self.quiet_ticks);
         if ready {
-            self.pending_since_ms = None;
+            self.pending_since_tick = None;
         }
         Ok(ready)
     }
 
     /// Clears a pending trigger, returning whether one was present.
     pub fn cancel(&mut self) -> bool {
-        self.pending_since_ms.take().is_some()
+        self.pending_since_tick.take().is_some()
     }
 
-    fn observe_time(&mut self, now_ms: u64) -> Result<(), DebounceError> {
+    fn observe_time(&mut self, now_tick: u64) -> Result<(), DebounceError> {
         if self
-            .last_observed_ms
-            .is_some_and(|last_ms| now_ms < last_ms)
+            .last_observed_tick
+            .is_some_and(|last_tick| now_tick < last_tick)
         {
             return Err(DebounceError::ClockMovedBackward);
         }
-        self.last_observed_ms = Some(now_ms);
+        self.last_observed_tick = Some(now_tick);
         Ok(())
     }
 }

@@ -1,17 +1,18 @@
 //! Reset-aware rates per second.
 
 use crate::counter_deltas::counter_deltas;
-/// Returns (end milliseconds, whole units per second, reset) per interval or none for invalid times.
+/// Takes timestamps in milliseconds and returns the end time, whole units per
+/// second and reset flag for each interval. Invalid times return none.
 #[must_use]
 pub fn counter_rates(samples: &[(u64, u64)]) -> Option<Vec<(u64, u128, bool)>> {
     counter_deltas(samples)?
         .into_iter()
         .map(|delta| {
-            let ms = delta.to_ms.checked_sub(delta.from_ms)?;
+            let ms = delta.to_tick.checked_sub(delta.from_tick)?;
             let rate = u128::from(delta.increase)
                 .checked_mul(1000)?
                 .checked_div(u128::from(ms))?;
-            Some((delta.to_ms, rate, delta.reset))
+            Some((delta.to_tick, rate, delta.reset))
         })
         .collect()
 }

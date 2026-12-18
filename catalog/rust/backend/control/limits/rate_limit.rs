@@ -12,8 +12,8 @@ pub enum RateLimitDecision {
     },
     /// The current window has no remaining admissions.
     Limited {
-        /// Milliseconds until the next window starts.
-        retry_after_ms: u64,
+        /// Ticks until the next window starts.
+        retry_after_ticks: u64,
     },
 }
 
@@ -42,36 +42,40 @@ impl std::error::Error for RateLimitError {}
 
 /// An in-memory limiter with discrete windows anchored at construction time.
 ///
-/// The caller supplies nondecreasing timestamps from one millisecond timeline.
+/// The caller supplies nondecreasing timestamps from one clock and tick unit.
 /// Windows are independent, so admissions can occur on either side of a
 /// window boundary in quick succession.
 #[derive(Debug)]
 pub struct FixedWindowRateLimiter {
     max_requests: u32,
-    window_ms: u64,
-    window_start_ms: u64,
-    last_observed_ms: u64,
+    window_ticks: u64,
+    window_start_tick: u64,
+    last_observed_tick: u64,
     remaining: u32,
 }
 
 impl FixedWindowRateLimiter {
-    /// Creates a limiter whose first window starts at `now_ms`.
+    /// Creates a limiter whose first window starts at `now_tick`.
     ///
     /// # Errors
     ///
     /// Returns an error if either limit or duration is zero.
-    pub fn new(max_requests: u32, window_ms: u64, now_ms: u64) -> Result<Self, RateLimitError> {
+    pub fn new(
+        max_requests: u32,
+        window_ticks: u64,
+        now_tick: u64,
+    ) -> Result<Self, RateLimitError> {
         if max_requests == 0 {
             return Err(RateLimitError::ZeroLimit);
         }
-        if window_ms == 0 {
+        if window_ticks == 0 {
             return Err(RateLimitError::ZeroWindow);
         }
         Ok(Self {
             max_requests,
-            window_ms,
-            window_start_ms: now_ms,
-            last_observed_ms: now_ms,
+            window_ticks,
+            window_start_tick: now_tick,
+            last_observed_tick: now_tick,
             remaining: max_requests,
         })
     }
@@ -85,20 +89,20 @@ impl FixedWindowRateLimiter {
     /// # Errors
     ///
     /// Returns an error without changing state if time moves backward.
-    pub fn try_acquire(&mut self, now_ms: u64) -> Result<RateLimitDecision, RateLimitError> {
-        if now_ms < self.last_observed_ms {
+    pub fn try_acquire(&mut self, now_tick: u64) -> Result<RateLimitDecision, RateLimitError> {
+        if now_tick < self.last_observed_tick {
             return Err(RateLimitError::ClockMovedBackward);
         }
-        self.last_observed_ms = now_ms;
-        let elapsed_ms = now_ms.saturating_sub(self.window_start_ms);
-        let offset_ms = elapsed_ms.rem_euclid(self.window_ms);
-        if elapsed_ms >= self.window_ms {
-            self.window_start_ms = now_ms.saturating_sub(offset_ms);
+        self.last_observed_tick = now_tick;
+        let elapsed_ticks = now_tick.saturating_sub(self.window_start_tick);
+        let offset_ticks = elapsed_ticks.rem_euclid(self.window_ticks);
+        if elapsed_ticks >= self.window_ticks {
+            self.window_start_tick = now_tick.saturating_sub(offset_ticks);
             self.remaining = self.max_requests;
         }
         if self.remaining == 0 {
             return Ok(RateLimitDecision::Limited {
-                retry_after_ms: self.window_ms.saturating_sub(offset_ms),
+                retry_after_ticks: self.window_ticks.saturating_sub(offset_ticks),
             });
         }
         self.remaining = self.remaining.saturating_sub(1);
@@ -138,11 +142,15 @@ mod tests {
         );
         assert_eq!(
             limiter.try_acquire(3),
-            Ok(RateLimitDecision::Limited { retry_after_ms: 10 })
+            Ok(RateLimitDecision::Limited {
+                retry_after_ticks: 10
+            })
         );
         assert_eq!(
             limiter.try_acquire(12),
-            Ok(RateLimitDecision::Limited { retry_after_ms: 1 })
+            Ok(RateLimitDecision::Limited {
+                retry_after_ticks: 1
+            })
         );
         assert_eq!(
             limiter.try_acquire(11),
@@ -162,7 +170,9 @@ mod tests {
         );
         assert_eq!(
             limiter.try_acquire(37),
-            Ok(RateLimitDecision::Limited { retry_after_ms: 6 })
+            Ok(RateLimitDecision::Limited {
+                retry_after_ticks: 6
+            })
         );
 
         let mut extreme = FixedWindowRateLimiter::new(1, u64::MAX, u64::MAX).unwrap();
@@ -173,7 +183,7 @@ mod tests {
         assert_eq!(
             extreme.try_acquire(u64::MAX),
             Ok(RateLimitDecision::Limited {
-                retry_after_ms: u64::MAX
+                retry_after_ticks: u64::MAX
             })
         );
     }

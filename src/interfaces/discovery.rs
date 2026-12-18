@@ -56,6 +56,7 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
     let module = Item::lookup(&item.package.pin.to_string());
     serde_json::json!({
         "pin":item.package.pin.to_string(),
+        "import":module.map(|item|item.binding),
         "boundary":module.and_then(|item|item.boundary).map(navigation::boundary),
         "overflow":module.and_then(|item|item.overflow).map(navigation::overflow),
         "folder":Item::folder(&item.package.pin.to_string()),

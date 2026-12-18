@@ -27,8 +27,8 @@ impl std::error::Error for CircuitConfigError {}
 pub enum CircuitError<E> {
     /// The requested call was rejected during a cooldown.
     Open {
-        /// Milliseconds until another call can probe recovery.
-        retry_after_ms: u64,
+        /// Ticks until another call can probe recovery.
+        retry_after_ticks: u64,
     },
     /// The supplied time precedes the last observed time.
     ClockMovedBackward,
@@ -39,8 +39,8 @@ pub enum CircuitError<E> {
 impl<E: fmt::Display> fmt::Display for CircuitError<E> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Open { retry_after_ms } => {
-                write!(formatter, "circuit open for {retry_after_ms} ms")
+            Self::Open { retry_after_ticks } => {
+                write!(formatter, "circuit open for {retry_after_ticks} ticks")
             }
             Self::ClockMovedBackward => formatter.write_str("circuit clock moved backward"),
             Self::Operation(error) => write!(formatter, "circuit operation failed: {error}"),
@@ -60,7 +60,7 @@ impl<E: std::error::Error + 'static> std::error::Error for CircuitError<E> {
 #[derive(Debug)]
 enum State {
     Closed { consecutive_failures: u32 },
-    Open { opened_at_ms: u64 },
+    Open { opened_at: u64 },
 }
 
 /// A breaker that opens after a configured number of consecutive failures.
@@ -68,7 +68,7 @@ enum State {
 /// Calls execute synchronously through exclusive mutable access. A success
 /// clears the failure count. When the cooldown elapses, the next call is a
 /// recovery probe: success closes the circuit and failure starts a new cooldown.
-/// The caller supplies nondecreasing millisecond timestamps at call admission.
+/// The caller supplies nondecreasing clock ticks at call admission.
 /// A cooldown starts at the admission time of the failing call, so time spent
 /// executing that call counts toward the cooldown.
 /// Operations must report failures by returning `Err`. Panics are not classified
@@ -80,15 +80,15 @@ enum State {
 /// let mut fail = || Err::<(), _>("failure");
 /// let mut recover = || Ok::<_, &str>(());
 /// assert_eq!(breaker.call(0, &mut fail), Err(CircuitError::Operation("failure")));
-/// assert_eq!(breaker.call(9, &mut recover), Err(CircuitError::Open { retry_after_ms: 1 }));
+/// assert_eq!(breaker.call(9, &mut recover), Err(CircuitError::Open { retry_after_ticks: 1 }));
 /// assert_eq!(breaker.call(10, &mut recover), Ok(()));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]
 pub struct CircuitBreaker {
     failure_threshold: u32,
-    cooldown_ms: u64,
-    last_observed_ms: Option<u64>,
+    cooldown_ticks: u64,
+    last_observed_tick: Option<u64>,
     state: State,
 }
 
@@ -97,17 +97,17 @@ impl CircuitBreaker {
     ///
     /// # Errors
     /// Returns an error if either the threshold or cooldown is zero.
-    pub fn new(failure_threshold: u32, cooldown_ms: u64) -> Result<Self, CircuitConfigError> {
+    pub fn new(failure_threshold: u32, cooldown_ticks: u64) -> Result<Self, CircuitConfigError> {
         if failure_threshold == 0 {
             return Err(CircuitConfigError::ZeroThreshold);
         }
-        if cooldown_ms == 0 {
+        if cooldown_ticks == 0 {
             return Err(CircuitConfigError::ZeroCooldown);
         }
         Ok(Self {
             failure_threshold,
-            cooldown_ms,
-            last_observed_ms: None,
+            cooldown_ticks,
+            last_observed_tick: None,
             state: State::Closed {
                 consecutive_failures: 0,
             },
@@ -125,25 +125,25 @@ impl CircuitBreaker {
     /// the operation returns an error. Clock regression leaves state unchanged.
     pub fn call<T, E>(
         &mut self,
-        now_ms: u64,
+        now_tick: u64,
         operation: &mut impl FnMut() -> Result<T, E>,
     ) -> Result<T, CircuitError<E>> {
         if self
-            .last_observed_ms
-            .is_some_and(|last_ms| now_ms < last_ms)
+            .last_observed_tick
+            .is_some_and(|last_tick| now_tick < last_tick)
         {
             return Err(CircuitError::ClockMovedBackward);
         }
-        self.last_observed_ms = Some(now_ms);
+        self.last_observed_tick = Some(now_tick);
         let failures = match self.state {
             State::Closed {
                 consecutive_failures,
             } => consecutive_failures.saturating_add(1),
-            State::Open { opened_at_ms } => {
-                let elapsed_ms = now_ms.saturating_sub(opened_at_ms);
-                if elapsed_ms < self.cooldown_ms {
+            State::Open { opened_at } => {
+                let elapsed_ticks = now_tick.saturating_sub(opened_at);
+                if elapsed_ticks < self.cooldown_ticks {
                     return Err(CircuitError::Open {
-                        retry_after_ms: self.cooldown_ms.saturating_sub(elapsed_ms),
+                        retry_after_ticks: self.cooldown_ticks.saturating_sub(elapsed_ticks),
                     });
                 }
                 self.failure_threshold
@@ -159,7 +159,7 @@ impl CircuitBreaker {
             Err(error) => {
                 self.state = if failures >= self.failure_threshold {
                     State::Open {
-                        opened_at_ms: now_ms,
+                        opened_at: now_tick,
                     }
                 } else {
                     State::Closed {
@@ -210,11 +210,15 @@ mod tests {
         );
         assert_eq!(
             breaker.call(3, &mut pass),
-            Err(CircuitError::Open { retry_after_ms: 10 })
+            Err(CircuitError::Open {
+                retry_after_ticks: 10
+            })
         );
         assert_eq!(
             breaker.call(12, &mut pass),
-            Err(CircuitError::Open { retry_after_ms: 1 })
+            Err(CircuitError::Open {
+                retry_after_ticks: 1
+            })
         );
         assert_eq!(
             breaker.call(11, &mut pass),
@@ -227,7 +231,9 @@ mod tests {
         );
         assert_eq!(
             breaker.call(22, &mut pass),
-            Err(CircuitError::Open { retry_after_ms: 1 })
+            Err(CircuitError::Open {
+                retry_after_ticks: 1
+            })
         );
         assert_eq!(breaker.call(23, &mut pass), Ok(()));
         assert_eq!(calls.get(), 2);
@@ -246,7 +252,7 @@ mod tests {
         assert_eq!(
             extreme.call(u64::MAX, &mut pass),
             Err(CircuitError::Open {
-                retry_after_ms: u64::MAX
+                retry_after_ticks: u64::MAX
             })
         );
         let mut boundary = CircuitBreaker::new(1, u64::MAX).unwrap();

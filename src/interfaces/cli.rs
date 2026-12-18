@@ -33,9 +33,10 @@ FILTERS:
 
 PACKAGE:
     numeric.floor_div@1.0.0     optional FUNCTION DIVIDEND DIVISOR QUOTIENT
-    Use brief PACKAGE to discover optional --set NAME=VALUE bindings.
+    Job examples only: brief PACKAGE lists optional --set NAME=VALUE settings.
     Versions may be omitted for local fixtures.
-    Library modules support preview and assemble with optional --with MODULE.
+    Preview prints Rust and tests. Assemble adds dependencies and prints caller imports.
+    Use --with MODULE to add another module. Supply application data in your own code.
     Verify a library module or numeric.floor_div. Registry commands apply to numeric.floor_div.
 
 OPTIONS:

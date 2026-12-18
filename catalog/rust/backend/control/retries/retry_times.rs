@@ -1,22 +1,22 @@
-//! Absolute millisecond retry timestamps under count and elapsed-time limits.
+//! Absolute retry timestamps under count and elapsed-time limits.
 
 use crate::retry_plan::retry_plan;
 
 /// Returns lazy absolute timestamps for a capped exponential retry schedule.
 ///
-/// Each relative offset from [`retry_plan`] is added to `start_ms`. The
+/// Each relative offset from [`retry_plan`] is added to `start_tick`. The
 /// elapsed-time budget includes its endpoint, and the iteration ends at the
 /// first timestamp that cannot be represented as a `u64`. Zero delays yield
-/// repeated timestamps at `start_ms`, subject to the retry count.
+/// repeated timestamps at `start_tick`, subject to the retry count.
 pub fn retry_times(
-    start_ms: u64,
-    initial_ms: u64,
-    max_delay_ms: u64,
+    start_tick: u64,
+    initial_ticks: u64,
+    max_delay_ticks: u64,
     max_retries: u32,
-    budget_ms: u64,
+    budget_ticks: u64,
 ) -> impl Iterator<Item = u64> {
-    retry_plan(initial_ms, max_delay_ms, max_retries, budget_ms)
-        .map_while(move |offset_ms| start_ms.checked_add(offset_ms))
+    retry_plan(initial_ticks, max_delay_ticks, max_retries, budget_ticks)
+        .map_while(move |offset_ticks| start_tick.checked_add(offset_ticks))
         .fuse()
 }
 
@@ -68,34 +68,38 @@ mod tests {
             [u64::MAX]
         );
 
-        for start_ms in [0, 9, u64::MAX.saturating_sub(5), u64::MAX] {
-            for initial_ms in 0..=4 {
-                for max_delay_ms in 0..=4 {
+        for start_tick in [0, 9, u64::MAX.saturating_sub(5), u64::MAX] {
+            for initial_ticks in 0..=4 {
+                for max_delay_ticks in 0..=4 {
                     for max_retries in 0..=5 {
-                        for budget_ms in 0..=12 {
+                        for budget_ticks in 0..=12 {
                             let expected: Vec<_> = (1..=max_retries)
                                 .map(|count| {
                                     (0..count)
                                         .map(|index| {
-                                            u128::from(initial_ms)
+                                            u128::from(initial_ticks)
                                                 .saturating_mul(2_u128.pow(index))
-                                                .min(u128::from(max_delay_ms))
+                                                .min(u128::from(max_delay_ticks))
                                         })
                                         .sum::<u128>()
                                 })
-                                .take_while(|&offset_ms| offset_ms <= u128::from(budget_ms))
-                                .map_while(|offset_ms| {
-                                    u64::try_from(u128::from(start_ms).saturating_add(offset_ms))
-                                        .ok()
+                                .take_while(|&offset_ticks| {
+                                    offset_ticks <= u128::from(budget_ticks)
+                                })
+                                .map_while(|offset_ticks| {
+                                    u64::try_from(
+                                        u128::from(start_tick).saturating_add(offset_ticks),
+                                    )
+                                    .ok()
                                 })
                                 .collect();
                             assert_eq!(
                                 retry_times(
-                                    start_ms,
-                                    initial_ms,
-                                    max_delay_ms,
+                                    start_tick,
+                                    initial_ticks,
+                                    max_delay_ticks,
                                     max_retries,
-                                    budget_ms
+                                    budget_ticks
                                 )
                                 .collect::<Vec<_>>(),
                                 expected

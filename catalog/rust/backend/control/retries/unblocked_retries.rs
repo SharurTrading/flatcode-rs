@@ -9,7 +9,7 @@ use crate::{
 
 /// Returns absolute retry timestamps outside every supplied blackout interval.
 ///
-/// Intervals are absolute millisecond ranges on the same timeline as `start_ms`.
+/// Intervals are absolute tick ranges on the same timeline as `start_tick`.
 /// They may be unordered, overlapping, touching or empty. A timestamp equal to
 /// a range's start is blocked, whereas one equal to its end is outside that
 /// range. Blocked retries consume their original positions in the schedule,
@@ -21,30 +21,34 @@ use crate::{
 /// Returns [`InvalidRange`] if any interval's start exceeds its end, regardless
 /// of whether the interval intersects the schedule or any retries are available.
 pub fn unblocked_retries(
-    start_ms: u64,
-    initial_ms: u64,
-    max_delay_ms: u64,
+    start_tick: u64,
+    initial_ticks: u64,
+    max_delay_ticks: u64,
     max_retries: u32,
-    budget_ms: u64,
+    budget_ticks: u64,
     blocked: &[Range<u64>],
 ) -> Result<impl Iterator<Item = u64> + use<>, InvalidRange> {
     let blocked = merge_ranges(blocked)?;
-    let is_blocked = move |retry_ms: &u64| {
+    let is_blocked = move |retry_tick: &u64| {
         blocked
-            .get(blocked.partition_point(|range| range.end <= *retry_ms))
-            .is_some_and(|range| range.contains(retry_ms))
+            .get(blocked.partition_point(|range| range.end <= *retry_tick))
+            .is_some_and(|range| range.contains(retry_tick))
     };
 
     // Zero-delay schedules repeat a single timestamp for every retry.
-    let max_retries = if initial_ms.min(max_delay_ms) == 0 && is_blocked(&start_ms) {
+    let max_retries = if initial_ticks.min(max_delay_ticks) == 0 && is_blocked(&start_tick) {
         0
     } else {
         max_retries
     };
-    Ok(
-        retry_times(start_ms, initial_ms, max_delay_ms, max_retries, budget_ms)
-            .filter(move |retry_ms| !is_blocked(retry_ms)),
+    Ok(retry_times(
+        start_tick,
+        initial_ticks,
+        max_delay_ticks,
+        max_retries,
+        budget_ticks,
     )
+    .filter(move |retry_tick| !is_blocked(retry_tick)))
 }
 
 #[cfg(test)]
@@ -91,11 +95,11 @@ mod tests {
             Err(InvalidRange)
         ));
 
-        for (initial_ms, max_delay_ms) in [(0, 5), (5, 0), (0, 0)] {
+        for (initial_ticks, max_delay_ticks) in [(0, 5), (5, 0), (0, 0)] {
             let mut blocked = unblocked_retries(
                 100,
-                initial_ms,
-                max_delay_ms,
+                initial_ticks,
+                max_delay_ticks,
                 u32::MAX,
                 0,
                 from_ref(&(100..101)),
@@ -103,8 +107,15 @@ mod tests {
             assert_eq!(blocked.next(), None);
             assert_eq!(blocked.next(), None);
             assert_eq!(
-                unblocked_retries(100, initial_ms, max_delay_ms, 3, 0, from_ref(&(0..100)))?
-                    .collect::<Vec<_>>(),
+                unblocked_retries(
+                    100,
+                    initial_ticks,
+                    max_delay_ticks,
+                    3,
+                    0,
+                    from_ref(&(0..100))
+                )?
+                .collect::<Vec<_>>(),
                 [100; 3]
             );
         }
@@ -138,7 +149,7 @@ mod tests {
                 let blocked = [first.clone(), second.clone()];
                 let expected: Vec<_> = [2, 4, 6, 8]
                     .into_iter()
-                    .filter(|time_ms| !blocked.iter().any(|range| range.contains(time_ms)))
+                    .filter(|timestamp| !blocked.iter().any(|range| range.contains(timestamp)))
                     .collect();
                 assert_eq!(
                     unblocked_retries(1, 1, 2, 4, 7, &blocked)?.collect::<Vec<_>>(),

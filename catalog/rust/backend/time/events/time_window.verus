@@ -1,1 +1,1 @@
-result == (start_ms <= now_ms && now_ms as int <= start_ms as int + duration_ms as int),
+result == (start_tick <= now_tick && now_tick as int <= start_tick as int + duration_ticks as int),

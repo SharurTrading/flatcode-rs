@@ -75,6 +75,13 @@ impl Library {
         self.additional.is_empty().then_some(self.primary.pin)
     }
 
+    /// Caller imports for explicit selections. Internal dependencies stay in the library.
+    pub(crate) fn imports(&self) -> impl Iterator<Item = &'static str> + '_ {
+        std::iter::once(self.primary)
+            .chain(self.additional.iter().copied())
+            .map(|item| item.binding)
+    }
+
     /// Explicit components first, followed by shared dependencies in pin order.
     pub fn pins(&self) -> impl Iterator<Item = &'static str> + '_ {
         std::iter::once(self.primary.pin)

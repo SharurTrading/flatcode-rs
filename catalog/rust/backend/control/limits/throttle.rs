@@ -1,4 +1,4 @@
-//! Leading-edge throttling using injected millisecond timestamps.
+//! Leading-edge throttling using injected clock ticks.
 
 use std::fmt;
 
@@ -9,8 +9,8 @@ pub enum ThrottleDecision {
     Allowed,
     /// The event is too close to the last admission.
     Throttled {
-        /// Milliseconds remaining before another event can be admitted.
-        retry_after_ms: u64,
+        /// Ticks remaining before another event can be admitted.
+        retry_after_ticks: u64,
     },
 }
 
@@ -36,27 +36,27 @@ impl std::error::Error for ThrottleError {}
 
 #[derive(Debug)]
 struct Admission {
-    last_observed_ms: u64,
-    admitted_at_ms: u64,
+    last_observed_tick: u64,
+    admitted_at: u64,
 }
 
 /// Admits events separated by at least the configured interval.
 ///
 /// The first event is admitted immediately. Rejected events are dropped by
 /// the caller; the throttle neither queues events nor schedules a later one.
-/// All timestamps must come from one nondecreasing millisecond timeline.
+/// All timestamps must come from one monotonic tick clock.
 ///
 /// ```
 /// use app_components::throttle::{Throttle, ThrottleDecision};
 /// let mut throttle = Throttle::new(10)?;
 /// assert_eq!(throttle.try_acquire(5)?, ThrottleDecision::Allowed);
-/// assert_eq!(throttle.try_acquire(10)?, ThrottleDecision::Throttled { retry_after_ms: 5 });
+/// assert_eq!(throttle.try_acquire(10)?, ThrottleDecision::Throttled { retry_after_ticks: 5 });
 /// assert_eq!(throttle.try_acquire(15)?, ThrottleDecision::Allowed);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]
 pub struct Throttle {
-    interval_ms: u64,
+    interval_ticks: u64,
     admission: Option<Admission>,
 }
 
@@ -65,12 +65,12 @@ impl Throttle {
     ///
     /// # Errors
     /// Returns an error if the interval is zero.
-    pub fn new(interval_ms: u64) -> Result<Self, ThrottleError> {
-        if interval_ms == 0 {
+    pub fn new(interval_ticks: u64) -> Result<Self, ThrottleError> {
+        if interval_ticks == 0 {
             return Err(ThrottleError::ZeroInterval);
         }
         Ok(Self {
-            interval_ms,
+            interval_ticks,
             admission: None,
         })
     }
@@ -84,22 +84,22 @@ impl Throttle {
     ///
     /// # Errors
     /// Returns an error without changing state if time regresses.
-    pub fn try_acquire(&mut self, now_ms: u64) -> Result<ThrottleDecision, ThrottleError> {
+    pub fn try_acquire(&mut self, now_tick: u64) -> Result<ThrottleDecision, ThrottleError> {
         if let Some(admission) = &mut self.admission {
-            if now_ms < admission.last_observed_ms {
+            if now_tick < admission.last_observed_tick {
                 return Err(ThrottleError::ClockMovedBackward);
             }
-            admission.last_observed_ms = now_ms;
-            let elapsed_ms = now_ms.saturating_sub(admission.admitted_at_ms);
-            if elapsed_ms < self.interval_ms {
+            admission.last_observed_tick = now_tick;
+            let elapsed_ticks = now_tick.saturating_sub(admission.admitted_at);
+            if elapsed_ticks < self.interval_ticks {
                 return Ok(ThrottleDecision::Throttled {
-                    retry_after_ms: self.interval_ms.saturating_sub(elapsed_ms),
+                    retry_after_ticks: self.interval_ticks.saturating_sub(elapsed_ticks),
                 });
             }
         }
         self.admission = Some(Admission {
-            last_observed_ms: now_ms,
-            admitted_at_ms: now_ms,
+            last_observed_tick: now_tick,
+            admitted_at: now_tick,
         });
         Ok(ThrottleDecision::Allowed)
     }
@@ -116,11 +116,15 @@ mod tests {
         assert_eq!(throttle.try_acquire(3), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             throttle.try_acquire(3),
-            Ok(ThrottleDecision::Throttled { retry_after_ms: 10 })
+            Ok(ThrottleDecision::Throttled {
+                retry_after_ticks: 10
+            })
         );
         assert_eq!(
             throttle.try_acquire(12),
-            Ok(ThrottleDecision::Throttled { retry_after_ms: 1 })
+            Ok(ThrottleDecision::Throttled {
+                retry_after_ticks: 1
+            })
         );
         assert_eq!(
             throttle.try_acquire(11),
@@ -129,12 +133,16 @@ mod tests {
         assert_eq!(throttle.try_acquire(13), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             throttle.try_acquire(14),
-            Ok(ThrottleDecision::Throttled { retry_after_ms: 9 })
+            Ok(ThrottleDecision::Throttled {
+                retry_after_ticks: 9
+            })
         );
         assert_eq!(throttle.try_acquire(60), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             throttle.try_acquire(60),
-            Ok(ThrottleDecision::Throttled { retry_after_ms: 10 })
+            Ok(ThrottleDecision::Throttled {
+                retry_after_ticks: 10
+            })
         );
         assert_eq!(throttle.try_acquire(70), Ok(ThrottleDecision::Allowed));
 
@@ -144,7 +152,7 @@ mod tests {
         assert_eq!(
             largest.try_acquire(u64::MAX),
             Ok(ThrottleDecision::Throttled {
-                retry_after_ms: u64::MAX
+                retry_after_ticks: u64::MAX
             })
         );
     }

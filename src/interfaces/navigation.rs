@@ -38,10 +38,11 @@ Use plain Rust for simple operations. Run flatcode find with the full task. Matc
 
 Filter by --completion sync|async, --boundary inclusive|exclusive or --overflow reject|saturate|return_none. --proof means a check is available. Run flatcode prove with Verus on PATH.
 
-Compare via flatcode search --modules or flatcode brief data.merge_ranges@0.1.0. Add app_components as a Cargo path dependency. Keep generated files unchanged, including Cargo.toml.
+Compare via flatcode search --modules or flatcode brief data.merge_ranges@0.1.0. Use preview for editable Rust and tests. For reuse, add app_components as a Cargo path dependency. Keep the assembled files unchanged for replay.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
 
-Use business names and keep policy in the caller. Test a business case and a boundary. Run cargo test and cargo clippy. Fix failures or report them.",map(false))
+Assembly prints imports. Name them in the caller, e.g. use app_components::merge_ranges::merge_ranges as merge_shifts;
+Keep inputs, unit conversions, business rules and outputs in your app. Edited copies need fresh checks. Test a business case and a boundary. Run cargo test and cargo clippy. Fix failures or report them.",map(false))
 }
 
 pub(super) fn boundary(value: Boundary) -> &'static str {

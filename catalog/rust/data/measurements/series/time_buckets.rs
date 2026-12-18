@@ -5,13 +5,13 @@ use std::{collections::BTreeMap, num::NonZeroU64};
 #[must_use]
 pub fn time_buckets<T>(
     samples: &[(u64, T)],
-    origin_ms: u64,
-    width_ms: NonZeroU64,
+    origin_tick: u64,
+    width_ticks: NonZeroU64,
 ) -> Option<BTreeMap<u64, Vec<&T>>> {
     let mut buckets = BTreeMap::<_, Vec<_>>::new();
     for (timestamp, value) in samples {
-        let offset = timestamp.checked_sub(origin_ms)?;
-        let start = timestamp.checked_sub(offset % width_ms)?;
+        let offset = timestamp.checked_sub(origin_tick)?;
+        let start = timestamp.checked_sub(offset % width_ticks)?;
         buckets.entry(start).or_default().push(value);
     }
     Some(buckets)

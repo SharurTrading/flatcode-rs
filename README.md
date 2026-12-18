@@ -20,13 +20,13 @@ The name comes from flatpack furniture. The parts come with instructions for put
 
 The aim is for someone new to the project to read the code in the customer's vocabulary, find the rule they need to change and know which tests protect it. The architecture, decisions and evidence travel with the code so the next developer or model can pick up where the last one stopped.
 
-**[Try the desktop demo](#development)** with `cargo run --locked --example job_desktop -- --demo`. Search the local catalog, bind a business rule and generate a standalone Rust project. The examples use development fixtures. No registry packages have been published.
+**[Try the desktop demo](#development)** with `cargo run --locked --example job_desktop -- --demo`. Search the local catalog, assemble checked modules and write your business rules in Rust. The examples use development fixtures. No registry packages have been published.
 
 ## The idea
 
 A state machine is still a state machine when it governs a job lifecycle. A bounded queue is still a bounded queue when it carries jobs to workers. What changes between businesses is who owns the state, which transitions are allowed, what the messages mean and what happens when something goes wrong.
 
-Flatcode packages those reusable mechanisms as **snippets**. The architect selects compatible parts and gives them names, types and settings that fit the project. The engine applies those choices to the code, documentation and checks together. A **slot** marks a precise piece of work that remains.
+Flatcode packages those reusable mechanisms as **snippets**. Flatcode supplies the architecture, code and checks. The caller names the parts, supplies inputs and decides what each result means. A **slot** marks a precise piece of work that remains.
 
 Suppose a customer says, “No job may start before its scheduled time.” The model needs to understand when a job becomes eligible. It can leave queue management, worker supervision and shutdown to components that already carry those checks.
 
@@ -218,7 +218,23 @@ cargo run --locked -- assemble data.current_ranked_page ../orders --with backend
 cargo run --locked -- replay ../orders
 ```
 
-`verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Keep business names, decisions and acceptance tests in your application. Review egui controls in context.
+`verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Assembly prints imports for your selections. The JSON field `import` gives the same line per module. Review egui controls in context.
+
+### Keep business rules in the caller
+
+`flatcode preview backend.time_window` prints ordinary Rust and tests. To reuse the checked library, run `flatcode assemble backend.time_window ../components`. Give the import a business name in your own code.
+
+```rust
+use app_components::time_window::within_window as inside_inspection_window;
+
+fn can_assign(scheduled_minute: u64, current_minute: u64, inspector_available: bool) -> bool {
+    inspector_available && inside_inspection_window(scheduled_minute, current_minute, 15)
+}
+```
+
+The template checks an inclusive interval on one clock. [Two callers](tests/scenarios/callers.rs) use the same code for inspections in minutes and delivery retries in milliseconds. Each owns its data, units, decisions and acceptance tests. Where units affect the calculation, follow the contract. For example, `data.counter_rates` converts milliseconds to rates per second.
+
+A Rust alias leaves the checked source unchanged. For a custom implementation, edit a copy and run fresh checks. The original evidence covers only the original mechanism.
 
 For a repeatable search measurement, build with `cargo build --locked --release` and run `python3 tools/benchmark_search.py target/release/flatcode`. It reports how often the expected module appeared first or in the top three on saved queries, plus CLI latency including startup.
 
@@ -248,12 +264,12 @@ cargo fetch --locked
 cargo run --locked -- search "egui desktop job dashboard"
 cargo run --locked -- search --details job.egui
 cargo run --locked -- brief job.egui
-cargo run --locked -- assemble job.egui ../dispatch --set workspace.title=Dispatch --set eligibility.window=75s
+cargo run --locked -- assemble job.egui ../dispatch
 cargo run --locked -- replay ../dispatch
 cargo run --locked --manifest-path ../dispatch/Cargo.toml -- --demo
 ```
 
-`brief` lists the settings, limits and conditional checks declared by the example. The original `--title` and `--window-ms` aliases still work. Here the title appears in the window and header. The [configured scheduler](examples/job_runner/windowed_eligibility.rs.in) accepts a dispatch from its scheduled instant through 75 seconds later. A future job or a full queue requires an explicit retry. Omit the window to allow any later dispatch. Use `job.runner` for a headless example or `job.service` for the command service.
+The demo accepts dispatch at or after the scheduled instant. A future job or a full queue requires an explicit retry. Only the job examples expose optional settings such as `eligibility.window` through `brief`. Use `job.runner` for a headless example or `job.service` for the command service.
 
 Flatcode checks the selected parts, runs the project tests and creates a Git commit with ordinary Rust files, `.flatcode/snippets.lock` and local results. The evidence lists executed checks and any outstanding visual review. Replay rebuilds from embedded sources with isolated Cargo settings. It reports drift and leaves edits untouched. It checks the original snapshot only.
 
