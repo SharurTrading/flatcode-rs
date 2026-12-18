@@ -45,8 +45,6 @@ The aim is wider than generating new applications. Flatcode is intended to be th
 > [!IMPORTANT]
 > Flatcode is an initial scaffold. The crate shell, CLI option handling, repository laws, layer boundaries and documentation style exist. The snippet registry, registry CI/CD, architecture engine, composition engine, verification system, performance measurement, documentation rendering and inference roles described here are the intended system and are not implemented yet.
 
-The examples in this README use a trading engine: market-data services, independent account ledgers, a risk engine and an execution gateway. Flatcode is not trading-specific; the domain is used because its invariants and failure costs are concrete.
-
 ## Rust MVP goal
 
 The post-M1 goal is a Rust MVP: a working snippet generation and validation pipeline plus **250 frontier-validated, composable Rust snippets**. The target is proposed and awaits a later frontier review in [#4](https://github.com/SharurTrading/flatcode-rs/issues/4); it is not part of M1.
@@ -57,7 +55,7 @@ Current: **0 / 250** (0%). Progress advances only when a snippet is accepted und
 
 ## The idea
 
-Most software engineering applies a small set of established mechanisms to particular requirements. A state machine is still a state machine when it governs an order lifecycle. A bounded queue is still a bounded queue when it carries execution commands. What changes from system to system is the naming, types, configuration, topology and business rules around those mechanisms.
+Most software engineering applies a small set of established mechanisms to particular requirements. A state machine is still a state machine when it governs a job lifecycle. A bounded queue is still a bounded queue when it carries jobs to workers. What changes from system to system is the naming, types, configuration, topology and business rules around those mechanisms.
 
 Flatcode treats the mechanisms as reusable engineering knowledge and the differences as bindings, parameters and business logic. At each level of the design, the architect can select a snippet that satisfies the current requirement. The engine resolves dependencies, binds names and types, composes the chosen pieces and leaves explicit implementation slots where only application-specific logic remains.
 
@@ -147,20 +145,20 @@ The reusable mechanism stays standard where it can. Naming, type bindings, confi
 
 | Reusable mechanism | Example instance |
 | --- | --- |
-| State machine | `OrderLifecycle` |
-| Service supervisor | `MarketDataSupervisor` |
-| Bounded channel | `ExecutionCommandQueue` |
-| Sorted collection | `PriceLevelIndex` |
-| State snapshot | `AccountSnapshot` |
-| Event dispatcher | `TradeEventDispatcher` |
-| Isolated state owner | `AccountLedger` |
-| Rate limiter | `BrokerRequestLimiter` |
+| State machine | `JobLifecycle` |
+| Service supervisor | `WorkerSupervisor` |
+| Bounded channel | `JobCommandQueue` |
+| Sorted collection | `JobScheduleIndex` |
+| State snapshot | `JobStateSnapshot` |
+| Event dispatcher | `JobEventDispatcher` |
+| Isolated state owner | `JobStore` |
+| Rate limiter | `RequestLimiter` |
 
 The implementation agent's attention belongs on the right-hand column and on the rules that make those instances correct, not on rebuilding the mechanism on the left.
 
 ## A simplified Rust snippet
 
-This sketch shows the central exchange. The reusable snippet is deliberately generic: it knows about division, not trading. The trading engine supplies the business meaning through the binding. The example is illustrative and small.
+This sketch shows one binding inside a job runner. The reusable snippet is deliberately generic: it knows about division, not pagination. The job list supplies the business meaning through the binding. The example is illustrative and small.
 
 ### In the registry
 
@@ -206,21 +204,21 @@ proptest! {
 
 ### In the project
 
-The risk engine binds that snippet under a domain-specific name and input semantics: `contracts_for_budget(risk_budget, risk_per_contract)`. The implementation and proof are emitted with those names:
+The job list binds that snippet under page-oriented names and input semantics: `full_pages_for_items(item_count, page_size)`. The implementation and proof are emitted with those names:
 
 ```rust
 use vstd::prelude::*;
 
 verus! {
 
-pub fn contracts_for_budget(risk_budget: u64, risk_per_contract: u64) -> (size: u64)
+pub fn full_pages_for_items(item_count: u64, page_size: u64) -> (pages: u64)
     requires
-        risk_per_contract > 0,
+        page_size > 0,
     ensures
-        size as int * risk_per_contract as int <= risk_budget as int,
-        (size as int + 1) * risk_per_contract as int > risk_budget as int,
+        pages as int * page_size as int <= item_count as int,
+        (pages as int + 1) * page_size as int > item_count as int,
 {
-    risk_budget / risk_per_contract
+    item_count / page_size
 }
 
 } // verus!
@@ -233,40 +231,39 @@ use proptest::prelude::*;
 
 proptest! {
     #[test]
-    fn contracts_never_exceed_risk_budget(
-        risk_budget in any::<u64>(),
-        risk_per_contract in 1u64..=u64::MAX,
+    fn full_pages_cover_at_most_items(
+        item_count in any::<u64>(),
+        page_size in 1u64..=u64::MAX,
     ) {
-        let size = contracts_for_budget(risk_budget, risk_per_contract);
+        let pages = full_pages_for_items(item_count, page_size);
         prop_assert!(
-            u128::from(size) * u128::from(risk_per_contract)
-                <= u128::from(risk_budget)
+            u128::from(pages) * u128::from(page_size)
+                <= u128::from(item_count)
         );
     }
 }
 ```
 
-The snippet proves the arithmetic relation; the names and the requirement that position size must respect a risk budget come from the trading engine's bindings and architecture. A domain-specific snippet such as a position-sizing rule is a higher-level composition of generic mechanisms like this, not a replacement for them.
+The snippet proves the arithmetic relation; the job list supplies the names and the meaning of the quotient as a count of full pages. A higher-level snippet such as a paginated job list composes generic mechanisms like this; it does not replace them.
 
-The precondition `risk_per_contract > 0` is not proved by the snippet; it becomes a composition obligation at the call site. If the risk engine cannot establish it, the completion claim is blocked. Requirements about application behaviour, such as "no order reaches the gateway without risk approval", are separate obligations, established by composition evidence rather than inherited from this snippet's proof. Generic internal checks can remain referenced in the registry; the project receives the checks its concrete binding needs.
+The precondition `page_size > 0` is not proved by the snippet; it becomes a composition obligation at the call site. If the caller cannot establish it, the completion claim is blocked. Requirements about application behaviour, such as "no job runs before its scheduled time", are separate obligations, established by composition evidence rather than inherited from this snippet's proof. Generic internal checks can remain referenced in the registry; the project receives the checks its concrete binding needs.
 
 ## A high-level example
 
 This walkthrough is illustrative. It shows how a high-level requirement becomes an architecture, and how that architecture is decomposed into smaller pieces without the architect designing every node by hand.
 
-The requirement is a single-process trading engine: market-data services, independent account state, a risk engine, an execution gateway and an egui front end that stays responsive while backend work runs.
+The requirement is a single-process job runner: a job store, a scheduler, a worker pool and an egui front end that stays responsive while backend work runs.
 
 The architect selects the high-level snippet `desktop.async.dedicated_runtime`. It contributes the process skeleton and its lifecycle tests: an egui front end on the main thread, a dedicated backend runtime, bounded command channels, immutable state snapshots, supervision, cancellation and graceful shutdown. The engine instantiates the skeleton, compiles it and records the architecture and its open slots:
 
 ```text
-trading_engine                       desktop.async.dedicated_runtime
+job_runner                           desktop.async.dedicated_runtime
 ├── frontend                         from the architecture snippet
 ├── backend                          from the architecture snippet
 │   ├── supervisor                   from the architecture snippet
-│   ├── market_data                  architecture slot
-│   ├── risk                         architecture slot
-│   ├── execution                    architecture slot
-│   └── accounts                     architecture slot
+│   ├── job_store                    architecture slot
+│   ├── scheduler                    architecture slot
+│   └── workers                      architecture slot
 ├── infrastructure                   from the architecture snippet
 │   ├── command channel              bounded, nonblocking
 │   ├── state publication            immutable snapshots
@@ -280,27 +277,26 @@ The architect fills each architecture slot with a smaller pattern, or with an ex
 
 | Slot | Filled with | Remaining work |
 | --- | --- | --- |
-| `risk` | `risk.single_threaded_engine` | Risk rules, position sizing, approval requirements |
-| `execution` | `execution.order_gateway` | Order state machine, broker adapter, idempotency |
-| `accounts` | `account.single_owner_ledger` | Ledger operations, snapshot publication |
-| `market_data` | `market_data.provider_service` | Provider adapters, normalization, reconnection |
+| `job_store` | `state.single_owner_store` | Job validation, job state operations, snapshot publication |
+| `scheduler` | `scheduler.single_threaded_engine` | Scheduled times, priority rules, retry policy |
+| `workers` | `workers.worker_pool` | Job execution, timeouts, cancellation |
 
-The pattern names in that table are proposed starters, not committed registry entries. Each expansion introduces its own requirements, child slots and validation obligations. "No order reaches a broker without risk approval" attaches to `execution` and `risk`; if existing snippet evidence does not establish it, the engine creates a verification slot rather than letting an implementation agent assert it.
+The pattern names in that table are proposed starters, not committed registry entries. Each expansion introduces its own requirements, child slots and validation obligations. "No job runs before its scheduled time" attaches to `scheduler` and `workers`; if existing snippet evidence does not establish it, the engine creates a verification slot rather than letting an implementation agent assert it.
 
 The architect owns the choice at each architectural slot. The specialist can search, compare and propose candidates first; the engine checks compatibility and contracts; the architect approves or replaces the proposal. Known structures can be expanded from a snippet; new structures remain explicit architecture slots. Implementation stops when each leaf is a validated snippet or a bounded implementation slot.
 
-The first demo stays in one process. Its services are ownership boundaries inside that process, connected by typed messages and immutable snapshots. Service-oriented and distributed deployments can later reuse the same boundaries with a different transport pattern; starting there would add IPC and failure complexity before the foundation is proven.
+The first demo stays in one process. Its components are ownership boundaries inside that process, connected by typed messages and immutable snapshots. Distributed deployments can later reuse the same boundaries with a different transport pattern; starting there would add IPC and failure complexity before the foundation is proven.
 
 ### First pattern set
 
-The first registry entries should be small, exercise every validation mechanism and compose into the demo above. This is the proposed starting set:
+The first registry entries should be small, exercise every validation mechanism and compose into the job runner above. This is the proposed starting set:
 
 | First pattern | What it exercises |
 | --- | --- |
 | `numeric.floor_div` | Formal proof and property validation |
 | `collections.binary_search` | A precondition-bearing algorithm and concrete instantiation validation |
 | `concurrency.bounded_channel` | Loom or Shuttle, Miri and property tests |
-| `state.order_lifecycle` | A domain state machine with transition invariants |
+| `state.job_lifecycle` | A job state machine with transition invariants |
 | `desktop.async.dedicated_runtime` | High-level composition and UI/backend isolation tests |
 
 The architecture snippet composes supporting patterns: a runtime supervisor, bounded channels, immutable snapshot publication, cancellation and graceful shutdown, typed errors and tracing. Those are built alongside it, not assumed to exist.
@@ -343,7 +339,7 @@ Every meaningful source entity also has a stable identity and an architectural o
 | Identity | Purpose |
 | --- | --- |
 | Stable entity ID | Permanent reference for contracts, evidence and relationships |
-| Architectural address | Human-readable location such as `execution.risk_engine` |
+| Architectural address | Human-readable location such as `scheduler.schedule_index` |
 | Language symbol path | Language-level name, such as a Rust path |
 | Source location | Current file and span |
 | Snippet instance ID | Provenance for the implementation that currently fills the role |
@@ -369,16 +365,16 @@ An agent can complete a task, commit it and stop. The next agent, or a human, ca
 
 Architecture constraints are executable rules, not documentation. Examples include:
 
-- The front end cannot depend on the broker gateway.
-- Every order must pass through the risk engine.
-- The account ledger exclusively owns account state.
-- Market data cannot mutate account state.
+- The front end cannot depend on the worker pool.
+- Every job must pass through the scheduler.
+- The job store exclusively owns job state.
+- Workers cannot mutate job state.
 - The domain cannot depend on infrastructure.
-- The risk engine must not allocate per order and must meet its p99 latency budget.
+- The scheduler must not allocate per job and must meet its p99 latency budget.
 
 The engine checks a proposed change before applying it and rejects a prohibited dependency, ownership violation or incompatible interface. A deliberate architectural change needs the appropriate human or architect approval and becomes the subject of its own transaction.
 
-Some constraints are structural and can be checked from the graph. Others, such as "no order reaches the gateway without risk approval", are behavioral and require proofs, tests or runtime validation. Performance requirements are enforced through measured benchmarks at a declared workload and environment. The engine records which kind of enforcement a constraint has; it never presents a graph check as a proof of behavior. The enforcement model is in [the architecture design](docs/design/architecture-model.md).
+Some constraints are structural and can be checked from the graph. Others, such as "no job runs before its scheduled time", are behavioral and require proofs, tests or runtime validation. Performance requirements are enforced through measured benchmarks at a declared workload and environment. The engine records which kind of enforcement a constraint has; it never presents a graph check as a proof of behavior. The enforcement model is in [the architecture design](docs/design/architecture-model.md).
 
 ## Source and architecture stay in sync
 
@@ -413,11 +409,11 @@ An instantiation request names the target entity and bindings, not lines of sour
 ```yaml
 operation: snippet.instantiate
 snippet: collections.binary_search
-target: market_data.orderbook.find_price
+target: scheduler.schedule_index.find_due_job
 bindings:
-  collection: price_levels
-  target: requested_price
-  result: price_level_index
+  collection: scheduled_jobs
+  target: current_time
+  result: job_index
 ```
 
 The engine applies the AST change, instantiates the snippet's validators, updates provenance and invalidates affected evidence. The model does not generate source merely to rename an object or insert an established implementation. Application-specific logic still enters through implementation slots; that is the generation that remains.
@@ -432,7 +428,7 @@ A registry is useful only if an agent can find the right snippet without knowing
 | --- | --- |
 | Semantic intent | "Fast search" |
 | Capability | Sorted collection lookup |
-| Type compatibility | A lookup over a slice of price levels |
+| Type compatibility | A lookup over a slice of scheduled jobs |
 | Contract compatibility | No allocation |
 | Performance requirement | Logarithmic complexity |
 | Measured performance | P99 latency below a requested profile budget |
