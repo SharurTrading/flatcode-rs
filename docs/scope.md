@@ -77,6 +77,7 @@ M1 is complete when:
 
 ## Related documents
 
+- [Documentation hub](README.md)
 - [Repository workflow](workflow.md)
 - [Design documents](design/README.md)
 - [Frontier review checklist](../.github/REVIEW_CHECKLIST.md)

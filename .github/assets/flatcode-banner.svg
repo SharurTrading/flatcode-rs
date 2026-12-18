@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Flatcode</title>
+  <desc id="banner-desc">Flatcode wordmark above the line "Software synthesis for small language models", beside a modular composition motif with a verified parent block connected to three snippet blocks.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07101E"/>
+      <stop offset="0.55" stop-color="#0B1A2E"/>
+      <stop offset="1" stop-color="#10233E"/>
+    </linearGradient>
+    <radialGradient id="teal-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amber-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#F5B544" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#F5B544" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="verified-block" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E7490"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+    <pattern id="blueprint" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#9DB7D5" stroke-opacity="0.06"/>
+    </pattern>
+    <clipPath id="frame-clip">
+      <rect x="1" y="1" width="1198" height="238" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="238" rx="22" fill="url(#background)" stroke="#274262" stroke-width="1.5"/>
+  <g clip-path="url(#frame-clip)">
+    <rect x="0" y="0" width="1200" height="240" fill="url(#blueprint)"/>
+    <circle cx="1004" cy="112" r="212" fill="url(#teal-glow)"/>
+    <circle cx="1160" cy="26" r="132" fill="url(#amber-glow)"/>
+    <circle cx="964" cy="120" r="158" fill="none" stroke="#5EEAD4" stroke-opacity="0.08"/>
+    <circle cx="964" cy="120" r="198" fill="none" stroke="#5EEAD4" stroke-opacity="0.05"/>
+  </g>
+
+  <g font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="64" y="62" fill="#5EEAD4" font-size="16" font-weight="600" letter-spacing="3.2">ARCHITECTURE-FIRST  ·  VERIFICATION-DRIVEN</text>
+    <text x="61" y="141" font-size="92" font-weight="700" letter-spacing="-2.5"><tspan fill="#F8FAFC">Flat</tspan><tspan fill="#5EEAD4">code</tspan></text>
+    <rect x="64" y="160" width="52" height="3" rx="1.5" fill="#F5B544"/>
+    <text x="64" y="191" fill="#AFC1D9" font-size="20" font-weight="500" letter-spacing="0.2">Software synthesis for small language models</text>
+  </g>
+
+  <g>
+    <rect x="756" y="30" width="404" height="180" rx="26" fill="#FFFFFF" fill-opacity="0.035" stroke="#9DB7D5" stroke-opacity="0.12"/>
+    <path d="M960 98V118M836 118H1084M836 118V148M960 118V148M1084 118V148" fill="none" stroke="#9DB7D5" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="960" cy="118" r="2.5" fill="#9DB7D5" fill-opacity="0.65"/>
+
+    <rect x="872" y="52" width="176" height="46" rx="12" fill="url(#verified-block)" stroke="#5EEAD4" stroke-opacity="0.65" stroke-width="1.5"/>
+    <path d="M894 75l8 8 16-18" fill="none" stroke="#ECFEFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="932" y="68" width="54" height="6" rx="3" fill="#ECFEFF" fill-opacity="0.8"/>
+    <rect x="932" y="80" width="34" height="6" rx="3" fill="#ECFEFF" fill-opacity="0.42"/>
+
+    <g>
+      <rect x="784" y="148" width="104" height="42" rx="11" fill="#0F2238" stroke="#60A5FA" stroke-opacity="0.7" stroke-width="1.5"/>
+      <circle cx="804" cy="169" r="6" fill="#60A5FA"/>
+      <rect x="822" y="163" width="46" height="5" rx="2.5" fill="#CBD5E1" fill-opacity="0.45"/>
+      <rect x="822" y="173" width="28" height="5" rx="2.5" fill="#CBD5E1" fill-opacity="0.24"/>
+    </g>
+    <g>
+      <rect x="908" y="148" width="104" height="42" rx="11" fill="#0F2238" stroke="#F5B544" stroke-opacity="0.7" stroke-width="1.5"/>
+      <circle cx="928" cy="169" r="6" fill="#F5B544"/>
+      <rect x="946" y="163" width="46" height="5" rx="2.5" fill="#CBD5E1" fill-opacity="0.45"/>
+      <rect x="946" y="173" width="28" height="5" rx="2.5" fill="#CBD5E1" fill-opacity="0.24"/>
+    </g>
+    <g>
+      <rect x="1032" y="148" width="104" height="42" rx="11" fill="#0F2238" stroke="#FB7185" stroke-opacity="0.7" stroke-width="1.5"/>
+      <circle cx="1052" cy="169" r="6" fill="#FB7185"/>
+      <rect x="1070" y="163" width="46" height="5" rx="2.5" fill="#CBD5E1" fill-opacity="0.45"/>
+      <rect x="1070" y="173" width="28" height="5" rx="2.5" fill="#CBD5E1" fill-opacity="0.24"/>
+    </g>
+  </g>
+</svg>

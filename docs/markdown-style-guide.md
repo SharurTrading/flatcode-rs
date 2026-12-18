@@ -24,6 +24,8 @@ Every README or guide starts with:
 2. A one-line `>` summary of why the page exists.
 3. A short introduction: what it covers, who it is for, and the boundary it owns.
 
+The root README is the one exception: it may open with a banner image before the title and place one row of workflow status badges after the summary. No other page carries a banner or badge.
+
 Then use the sections that fit the content. An area README usually has "What it owns" and "What it does not own"; a guide usually has its rules or steps and a checklist.
 
 - Use `##` for sections and `###` for detail. Do not skip heading levels or use bold paragraphs as headings.
@@ -38,7 +40,7 @@ Then use the sections that fit the content. An area README usually has "What it 
 - Use the exact names and identifiers from the repository law. Put code, paths, flags, status strings, law IDs and check IDs in `inline code`.
 - Explain each thing once. Link to the heading that owns it instead of repeating it.
 - Address the reader directly when giving instructions. Keep the tone plain: avoid marketing adjectives, "simply", "just", "obviously", and jokes.
-- Do not use emojis. Do not add badges beyond the root CI badge.
+- Do not use emojis. The root README may carry one banner image and one status badge per workflow defined in `.github/workflows/`, in one row after the summary. Do not add third-party, per-job or vanity badges, including download, version, coverage, license and star badges. Workflow status badges are the only hotlinked images; commit the banner and any other images to the repository instead of hotlinking them, and give every image descriptive alt text.
 - Verify a fact against the code or the canonical document before restating it. A restyle must not change a fact; a changed fact gets its own review.
 
 ## Tables
@@ -133,7 +135,7 @@ The repository uses `markdownlint-cli2` with [its configuration](../.markdownlin
 npx markdownlint-cli2@0.23.3
 ```
 
-The configuration keeps the default rules. Line length (MD013) is off because tables and links run long; a first-line heading (MD041) is not required because imported reference documents may carry a copyright header before their H1. Do not disable another rule to make a page pass; fix the page instead.
+The configuration keeps the default rules. Line length (MD013) is off because tables and links run long; a first-line heading (MD041) is not required because imported reference documents may carry a copyright header before their H1 and the root README may open with a banner. Do not disable another rule to make a page pass; fix the page instead.
 
 Previews need a renderer that understands GitHub callouts and Mermaid, such as GitHub or a Markdown viewer extension. Check the rendered page for broken tables, alerts, diagrams and anchors before finishing.
 
@@ -149,6 +151,6 @@ A documentation change is ready when lint passes, links and anchors resolve, dia
 - [ ] Caveats are in a single callout beside the action, with no adjacent alerts.
 - [ ] A Mermaid diagram is used only where it clarifies, and it renders.
 - [ ] Links and anchors resolve; shared content is not copied.
-- [ ] There are no emojis or badges beyond the root CI badge.
+- [ ] There are no emojis. Any banner and badges are on the root README only; badges are workflow status badges linked to their workflow, and every image has descriptive alt text.
 - [ ] Facts were checked against the code or canonical document.
 - [ ] `npx markdownlint-cli2@0.23.3` passes.

@@ -166,6 +166,7 @@ The initial workflow, labels, templates, scripts and policy were pushed directly
 
 ## Related documents
 
+- [Documentation hub](README.md)
 - [Scope and M1](scope.md)
 - [Design documents](design/README.md)
 - [Frontier review checklist](../.github/REVIEW_CHECKLIST.md)

@@ -49,6 +49,7 @@ A design document is a contract for implementation, not evidence that the implem
 
 ## Related repository documents
 
+- [Documentation hub](../README.md) — map of the repository's documents by reader goal
 - [Scope and M1](../scope.md) — product scope, M1 definition of done and scope control
 - [Repository workflow](../workflow.md) — issues, labels, pull requests, CI gates, snippet batches and frontier review
 - [Frontier review checklist](../../.github/REVIEW_CHECKLIST.md) — what a frontier reviewer at Astra 6.3 or better checks before approval

@@ -1,22 +1,42 @@
+![Flatcode banner: architecture-first, verification-driven software synthesis](.github/assets/flatcode-banner.svg)
+
 # Flatcode
 
-> Architecture-driven, verified software composition optimized for small language models.
+> Architecture-first, verification-driven software synthesis for small language models.
 
-Flatcode is a software synthesis engine. A human and an architect model describe a system from the top down; a registry of independently validated snippets supplies the established engineering mechanisms; and small implementation models spend their effort on the business logic that is genuinely unique.
+[![CI workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
+
+Flatcode is a software synthesis engine. A human and an architect model describe a system from the top down; a registry of independently validated snippets supplies the established engineering mechanisms; and implementation models spend their effort on the business logic that is genuinely unique.
 
 The name comes from flatpack furniture: a kit of parts and instructions that anyone can assemble. Flatcode applies that idea to software. It is like Lego for code, with architecture, contracts and validation evidence supplied alongside the pieces.
 
+## Documentation
+
+The [documentation hub](docs/README.md) maps the repository's documents and sub-indices. Start with:
+
+| If you want to… | Read |
+| --- | --- |
+| Understand a mechanism | [Design documents](docs/design/README.md) |
+| Know what M1 commits to | [Scope and M1](docs/scope.md) |
+| Change the repository | [Repository workflow](docs/workflow.md) and [repository law](AGENTS.md) |
+| Write or review Rust | [Rust idioms and patterns review](docs/rust-idioms-and-patterns-review.md) |
+| Edit documentation | [Markdown style guide](docs/markdown-style-guide.md) |
+| Review a change | [Frontier review checklist](.github/REVIEW_CHECKLIST.md) |
+| Browse the source and registry maps | [Sub-indices](docs/README.md#sub-indices) |
+
 ## What we are trying to achieve
+
+Flatcode does not distill frontier models into smaller ones. Instead, frontier-authored snippets carry the proofs, tests and benchmarks that apply to them, and the engine composes them. Smaller, cheaper or local models fill the remaining routine implementation slots; a frontier agent can focus on architecture, trade-offs or novel business logic, and frontier tokens are spent on reusable engineering rather than repeated output.
 
 Flatcode has three practical goals:
 
 | Goal | What changes |
 | --- | --- |
 | Fewer output tokens | Models emit requirements, bindings and unresolved business logic instead of whole implementations; validated snippets supply the rest. |
-| Frontier-quality code from smaller models | Idioms, error handling, concurrency, tests and proofs come from the snippet and the engine, not from the model's recall. |
+| Frontier-quality code from smaller models | Idioms, error handling, concurrency, tests and proofs come from frontier-authored snippets and the engine, not from the model's recall. |
 | Less duplicated validation | Registry CI/CD validates and benchmarks snippets centrally. Consuming projects can trust that evidence or import and run the checks and benchmarks they choose, instead of duplicating the whole snippet suite in their own CI/CD. |
 
-All three goals come from the same move: shift established engineering work out of generation and into the registry, and let the model spend its capacity on the choices that remain. Shared validation extends that move from implementation to evidence: a snippet's checks and benchmarks, like its code, are established in the registry and can be reused within their recorded scope.
+All three goals come from the same move: shift established engineering work out of generation and into the registry as validated snippets, and let models spend their capacity on the choices that remain. Shared validation extends that move from implementation to evidence: a snippet's checks and benchmarks, like its code, are established in the registry and can be reused within their recorded scope.
 
 Shared registry validation reduces duplicated work; it does not remove project validation or force consumers to use the registry's evidence. For each snippet, a consuming project can either trust the published registry-stage evidence within its recorded scope and trust policy, or import the validation and benchmark sources it wants and run them in its own CI/CD. Both choices are supported. Registry-stage receipts cover only the registry-stage obligations of the pinned package, bindings, environment and profile they record. A project still establishes its instantiation, composition, project-stage acceptance and target-environment performance obligations. A project that imports tests owns their execution and evidence; imported tests remain protected snippet content, and rewriting them is a new version or variant. The rules are in [verification](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
 
@@ -452,6 +472,8 @@ The engine also minimizes what the model writes. Infrastructure, error handling,
 | Implementation models | Fill narrowly scoped slots and contribute candidate tests, proofs or benchmarks |
 | Deterministic engine | Construction, indexing, validation, measurement, scheduling, certification and enforcement |
 
+Roles are responsibilities, not a fixed model assignment: a frontier agent can take the architect or specialist role, or work on business logic that needs stronger reasoning, while cheaper or local models fill the remaining implementation slots.
+
 The engine is the stable product; model providers are replaceable clients. The direct typed API works without any inference model, and a generic model can fill the specialist role before a fine-tuned one exists.
 
 ## The specialist research agent
@@ -469,7 +491,7 @@ A useful brief states candidate architectures, compatible and incompatible compo
 
 For a performance-sensitive request, the specialist does not estimate speed from complexity labels. It filters candidates for correctness and architectural compatibility, checks benchmark evidence on a compatible environment and workload, and can request measurements for eligible candidates. It reports the profile and environment with the result and does not present measurements from unrelated hardware as evidence for the target environment. The benchmark design is in [the performance design](docs/design/performance.md).
 
-Fine-tuning comes later. A generic model can fill the role first; a specialist trained for the job learns to operate the engine, plan queries and benchmark profiles, and escalate, not to memorize registry contents. The design is in [the specialist document](docs/design/specialist.md).
+Fine-tuning comes later, and it targets engine operation rather than distilling a coding model. A generic model can fill the role first; a specialist trained for the job learns to operate the engine, plan queries and benchmark profiles, and escalate, not to memorize registry contents. The design is in [the specialist document](docs/design/specialist.md).
 
 ## Correctness is part of the artifact
 
@@ -607,7 +629,7 @@ The end state is not a faster way to generate the same software. It is to shrink
 
 ## Repository
 
-Flatcode is an initial scaffold. The engine is arranged in four layers, and its snippet content is reserved under the registry. The layer and registry READMEs describe the intended boundaries and ownership of each area.
+Flatcode is an initial scaffold. The engine is arranged in four layers, and its snippet content is reserved under the registry. The layer and registry READMEs describe the intended boundaries and ownership of each area; the [documentation hub](docs/README.md) maps the guides, design documents and sub-indices.
 
 ### Repository law
 
@@ -625,7 +647,7 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 
 ### Repository workflow
 
-Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:*` and `area:*` labels are mandatory. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes need a recorded review by a frontier reviewer at Astra 6.3 or better for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
+Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:*` and `area:*` labels are mandatory. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes, and changes to the paths listed under [frontier review](docs/workflow.md#frontier-review) (including this README), need a recorded review by a frontier reviewer at Astra 6.3 or better for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
 
 [The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise the scope, goals, CI/CD and small-model experiment ideas. The bootstrap commit was pushed directly at maintainer direction; branch protection is [a tracked follow-up](https://github.com/SharurTrading/flatcode-rs/issues/2).
 
@@ -639,10 +661,11 @@ Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:
 | [`src/interfaces/`](src/interfaces/README.md) | Inbound interfaces; currently the CLI |
 | [`src/main.rs`](src/main.rs) | Entry point and composition root |
 | [`registry/`](registry/README.md) | Snippet packages, grouped by target language |
+| [`docs/`](docs/README.md) | Documentation hub: reading order, guides, design sub-index and review documents |
 | [`docs/design/`](docs/design/README.md) | Mechanism design documents and their index |
 | [`docs/scope.md`](docs/scope.md) | Product scope, M1 scope, definition of done and scope control |
 | [`docs/workflow.md`](docs/workflow.md) | Issues, labels, PR format, gates, snippet batches and frontier review |
-| [`.github/`](.github/workflow-policy.json) | Issue and PR templates, workflow policy, gate scripts and CI workflows |
+| [`.github/`](.github/) | Issue and PR templates, workflow policy, gate scripts, CI workflows and README artwork |
 
 ### Languages
 
@@ -669,31 +692,6 @@ cargo +1.100.1 run -- --version
 ```
 
 The crate currently has no dependencies.
-
-### Design documents
-
-The mechanism designs are indexed in [docs/design/README.md](docs/design/README.md). These documents describe intended behavior; none of the mechanisms is implemented yet.
-
-| Document | Covers |
-| --- | --- |
-| [Architecture model](docs/design/architecture-model.md) | Identity, ownership, enforcement, reconciliation and human views |
-| [Provenance and storage](docs/design/provenance.md) | Durable project records, source identity, snippet pinning, evidence storage and the query index |
-| [Snippets](docs/design/snippets.md) | Recursive composition, slots, discovery, versions and upgrades |
-| [Performance](docs/design/performance.md) | Characteristics, benchmarks, policies, adapters, reuse and selection |
-| [Documentation and comments](docs/design/documentation.md) | API documentation, required sections, comments, rendering and preservation |
-| [Semantic editing](docs/design/semantic-editing.md) | Semantic operations, transactions and parallel isolation |
-| [Development lifecycle](docs/design/development-lifecycle.md) | Skeleton-first construction, gates and slot scheduling |
-| [Verification](docs/design/verification.md) | Incremental evidence, registry CI/CD reuse, states and caching |
-| [Specialist](docs/design/specialist.md) | Research agent, discovery interface and training |
-| [Evaluation](docs/design/evaluation.md) | Metrics and benchmark design |
-
-### Documentation
-
-Documentation follows [the Markdown style guide](docs/markdown-style-guide.md). Check the Markdown with:
-
-```sh
-npx markdownlint-cli2@0.23.3
-```
 
 ## License
 
