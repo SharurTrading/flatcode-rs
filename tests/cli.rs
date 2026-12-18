@@ -1,0 +1,34 @@
+use std::process::Command;
+
+fn flatcode() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+}
+
+#[test]
+fn version_reports_the_package_version() {
+    let output = flatcode().arg("--version").output().expect("run flatcode");
+
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        format!("flatcode {}", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
+fn help_exits_successfully() {
+    let output = flatcode().arg("--help").output().expect("run flatcode");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("USAGE:"));
+    assert!(stdout.contains("--version"));
+}
+
+#[test]
+fn unknown_argument_exits_with_usage_error() {
+    let output = flatcode().arg("nonsense").output().expect("run flatcode");
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unrecognised argument"));
+}

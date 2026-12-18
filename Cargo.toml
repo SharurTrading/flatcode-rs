@@ -1,0 +1,8 @@
+[package]
+name = "flatcode"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "An architecture-first, verification-driven software synthesis engine for small coding models."
+
+[dependencies]
