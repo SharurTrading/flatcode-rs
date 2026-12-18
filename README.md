@@ -191,7 +191,18 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 ### Find and combine modules
 
-Start the agent with the output of `flatcode guide`. Ask it to run `flatcode find` for each multi-step operation before coding. The first match includes its Rust import, call, assumptions and example. The agent checks whether those match the business rule.
+Give the agent `flatcode guide` at startup. It lists catalog areas and the first few proof targets. Run `find` with the task description. The first match includes its import, interface and assumptions. Related suggestions address other terms in the task. Check units and business rules before adding a suggestion with `--with`.
+
+Use `explore` to narrow the list and `select` to inspect one module. Add a task after the ID to get related suggestions. Both commands support `--json`.
+
+```sh
+cargo run --locked -- explore backend/scheduling
+cargo run --locked -- explore --proof --boundary exclusive backend
+cargo run --locked -- select --overflow return_none periodic_deadline
+cargo run --locked -- select data.current_ranked_page "rank upcoming recurring deadlines"
+```
+
+Filters narrow the available implementations. `--completion` takes `sync` or `async`. Where a contract declares a cutoff, `--boundary` takes `inclusive` or `exclusive`. For arithmetic overflow, use `--overflow` with `reject`, `saturate` or `return_none`. A missing declaration never matches a requested rule. `--proof` requires an available formal check on the selected function itself. [Run the check](#check-a-formal-guarantee) to obtain evidence.
 
 Use Rust directly for everyday operations such as splitting a list or counting pages with `div_ceil`. Search the [development catalog](catalog/rust/README.md) for the larger operation. For example, `data.current_ranked_page` resolves revisions, filters the current records, ranks them and returns a page and total. The caller decides which orders are visible and what makes an order urgent.
 
@@ -207,7 +218,7 @@ cargo run --locked -- assemble data.current_ranked_page ../orders --with backend
 cargo run --locked -- replay ../orders
 ```
 
-`verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Keep business names, decisions and acceptance tests in your application. Review egui controls in context.
+`verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Keep business names, decisions and acceptance tests in your application. Review egui controls in context.
 
 For a repeatable search measurement, build with `cargo build --locked --release` and run `python3 tools/benchmark_search.py target/release/flatcode`. It reports how often the expected module appeared first or in the top three on saved queries, plus CLI latency including startup.
 

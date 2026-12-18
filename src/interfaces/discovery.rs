@@ -348,13 +348,14 @@ fn select(
             .iter()
             .map(|part| {
                 serde_json::json!({
-                    "pin":part.pin,
-                    "interface":part.interface,
-                    "completion":navigation::completion(part.completion),
-                    "boundary":part.boundary.map(navigation::boundary),
-                    "overflow":part.overflow.map(navigation::overflow),
-                    "proof_available":part.proof
-                })
+                        "pin":part.pin,
+                        "interface":part.interface,
+                "assumption":part.assumption,
+                        "completion":navigation::completion(part.completion),
+                        "boundary":part.boundary.map(navigation::boundary),
+                        "overflow":part.overflow.map(navigation::overflow),
+                        "proof_available":part.proof
+                    })
             })
             .collect::<Vec<_>>();
         return Ok(serde_json::json!({

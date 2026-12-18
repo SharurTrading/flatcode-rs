@@ -932,6 +932,7 @@ fn recommendations_are_not_inherited_checks_or_assembly_inputs() {
     let pin = "data.current_ranked_page";
     let answer = success(&flatcode(&["find", task]));
     assert!(answer.contains("Related (optional) backend.next_periodic_tick@"));
+    assert!(answer.contains("milliseconds on the same clock"));
     let selected: serde_json::Value =
         serde_json::from_str(&success(&flatcode(&["select", "--json", pin, task]))).unwrap();
     assert_eq!(
@@ -946,6 +947,7 @@ fn recommendations_are_not_inherited_checks_or_assembly_inputs() {
     assert!(lock.contains("data.page_range@0.1.0.contract"));
     for suggestion in selected["related"].as_array().unwrap() {
         let optional = suggestion["pin"].as_str().unwrap();
+        assert!(suggestion["assumption"].is_string());
         assert!(!lock.contains(optional));
         assert!(
             !selected["selected"]["requires"]

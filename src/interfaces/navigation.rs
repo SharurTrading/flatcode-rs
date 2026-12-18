@@ -28,7 +28,7 @@ pub(super) fn guide() -> String {
 
 Proof targets include {targets}
 
-Use plain Rust for simple operations. Run flatcode find with the full task. Match each distinct operation, including calculations inside callbacks. Related suggestions are optional. Prefer matching proof targets.
+Use plain Rust for simple operations. Run flatcode find with the full task. Match each distinct operation, including calculations inside callbacks. Related suggestions are optional. Check units and assumptions. Prefer matching proof targets.
 
   flatcode find 'merge overlapping intervals'
   flatcode explore backend/scheduling
@@ -36,9 +36,9 @@ Use plain Rust for simple operations. Run flatcode find with the full task. Matc
   flatcode catalog --modules --architectures
   flatcode catalog --proof
 
-Filter by --completion sync|async, --boundary inclusive|exclusive or --overflow reject|saturate|return_none. --proof means a check is available. Run flatcode prove to check a function.
+Filter by --completion sync|async, --boundary inclusive|exclusive or --overflow reject|saturate|return_none. --proof means a check is available. Run flatcode prove with Verus on PATH.
 
-Compare via flatcode search --modules or flatcode brief data.merge_ranges@0.1.0. Assemble once, then add app_components as a Cargo path dependency.
+Compare via flatcode search --modules or flatcode brief data.merge_ranges@0.1.0. Add app_components as a Cargo path dependency. Keep generated files unchanged, including Cargo.toml.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
 
 Use business names and keep policy in the caller. Test a business case and a boundary. Run cargo test and cargo clippy. Fix failures or report them.",map(false))
@@ -95,10 +95,11 @@ pub(super) fn suggestions(
 pub(super) fn append_related(brief: &mut String, related: &[&Item]) {
     for item in related {
         let suggestion = format!(
-            "\nRelated (optional) {} [{}] · {}",
+            "\nRelated (optional) {} [{}] · {} · {}",
             item.pin,
             summary(item),
-            item.interface
+            item.interface,
+            item.assumption
         );
         brief.push_str(&suggestion);
     }
