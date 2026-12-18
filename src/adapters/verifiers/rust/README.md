@@ -4,8 +4,7 @@
 
 This subarea holds the Rust verification and documentation check adapters. The parent [verifiers](../README.md) directory describes the shared boundary and rules.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The [page verifier](pages.rs) runs the emitted Rust tests and doctest. Z3 checks the two mathematical quotient bounds separately.
 
 ## What it owns
 

@@ -6,7 +6,7 @@ The `interfaces` layer is the inbound side of Flatcode: entry points that drive 
 
 ## What it owns
 
-- The command-line interface, currently limited to help and version output
+- The [CLI](cli.rs) for package inspection, source previews, verification, help and version output
 
 ## What it does not own
 

@@ -4,8 +4,7 @@
 
 The `rust` language adapter keeps Rust syntax, AST types and source transformations out of the language-neutral core.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The [page renderer](pages.rs) supports one fixture and validates its names. Editing existing source through an AST remains planned.
 
 ## What it owns
 

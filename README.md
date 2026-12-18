@@ -20,7 +20,7 @@ The name comes from flatpack furniture. The parts come with instructions for put
 
 The aim is for someone new to the project to read the code in the customer's vocabulary, find the rule they need to change and know which tests protect it. The architecture, decisions and evidence travel with the code so the next developer or model can pick up where the last one stopped.
 
-**Where we are today.** The Rust CLI supports `--help` and `--version`. The engine and registry pipeline are still designs. There are no published packages or model results yet. The [Rust MVP](#rust-mvp-goal) starts with a job runner and grows to cover egui and backend architectures.
+**Try it today.** [Preview and check a Rust function](#development) or run the [job runner example](examples/job_runner/main.rs). These are local development fixtures. Catalog search, automatic application assembly, project transactions and registry publication remain planned.
 
 ## The idea
 
@@ -130,7 +130,7 @@ The registry knows about division. The job list knows about pages. A **binding**
 | Precondition | `divisor > 0` | `page_size > 0` |
 | Guarantee | Largest whole quotient | Number of completely filled pages |
 
-Here is the bound contract in illustrative Rust with Verus annotations. It shows what the verifier would need to establish. No proof has been run.
+This illustration uses Verus annotations. The [working demo](#development) uses `NonZeroU64`, Rust tests and a separate mathematical check in Z3.
 
 ```rust
 use vstd::prelude::*;
@@ -168,11 +168,27 @@ Follow the [build plan](docs/scope.md#rust-mvp) and [track progress on #4](https
 
 ## Development
 
-With rustup, Node and Python installed, try the current CLI and run the local checks.
+With rustup installed, inspect the contract, print the generated Rust and run the independent job runner example. Preview writes to standard output.
 
 ```sh
-cargo run --locked -- --help
-cargo run --locked -- --version
+cargo run --locked -- inspect numeric.floor_div
+cargo run --locked -- preview numeric.floor_div
+cargo run --locked -- preview numeric.floor_div full_boxes units box_size boxes
+cargo run --locked --example job_runner
+cargo test --locked --example job_runner
+```
+
+The [scheduler rule](examples/job_runner/eligibility.rs) decides when a job becomes eligible. The [runner tests](examples/job_runner/acceptance.rs) check the worker under load, failure and cancellation. This example uses one process and a bounded queue. A full queue leaves work pending for the caller to retry.
+
+With `z3` on your path, run the protected checks for the embedded fixture. The verifier compiles and tests the generated Rust in a temporary directory. Z3 checks both bounds for mathematical division over the declared input range. The Rust tests give sampled evidence. If Z3 is unavailable, verification reports `Unsupported` and fails.
+
+```sh
+cargo run --locked -- verify numeric.floor_div@1.0.0
+```
+
+Run the [repository checks](docs/workflow.md#direct-pushes-through-mvp) with Node and Python installed. Run the command above separately for the solver result.
+
+```sh
 ./check
 ```
 

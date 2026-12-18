@@ -4,8 +4,7 @@
 
 The `verifiers` directory contains adapters that execute verification tools and documentation checks and normalize their output into evidence. Language-specific tooling lives beneath the language it serves.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The [Rust pilot](rust/pages.rs) runs the local page checks. Publication and evidence reuse remain planned.
 
 ## What it owns
 

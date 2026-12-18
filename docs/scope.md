@@ -2,7 +2,7 @@
 
 > What we are building first, how we will judge it and when to revisit the design.
 
-[M1](https://github.com/SharurTrading/flatcode-rs/milestone/1) settles the design and workflow. The [Rust MVP](#rust-mvp) tests them with a real application. Today the repository contains a CLI scaffold and the designs.
+[M1](https://github.com/SharurTrading/flatcode-rs/milestone/1) settles the design and workflow. The [Rust MVP](#rust-mvp) tests them with a real application. The [local demo](../README.md#development) exercises one binding and a separate job runner. The plan below also covers work still to come.
 
 ## The goals
 

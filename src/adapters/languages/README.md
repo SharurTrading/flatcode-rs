@@ -4,8 +4,7 @@
 
 The `languages` directory holds the adapters that teach Flatcode to understand and modify a target language. Rust is the only language present at this point. A new language adds its own subtree here, together with its verifier and snippet subtrees; the core layers stay language-neutral.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The [Rust renderer](rust/pages.rs) produces a standalone page calculation with its examples and tests.
 
 ## What it owns
 

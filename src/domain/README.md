@@ -4,8 +4,7 @@
 
 The `domain` layer defines the language-neutral model and invariants that the outer layers may depend on. It is the innermost layer and has no I/O, process, filesystem, network, database, UI, model-provider or language-tooling dependencies.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+[Snippet contracts](snippets/contract.rs) validate declarations and check mappings. The remaining subareas describe planned boundaries.
 
 ## What it owns
 

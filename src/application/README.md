@@ -4,8 +4,7 @@
 
 The `application` layer owns use cases and orchestration. It may depend on the [domain layer](../domain/README.md) but not on the [adapters](../adapters/README.md) or [interfaces](../interfaces/README.md) layers. Outbound port traits are defined here, or in the use-case module that needs them; adapters implement them.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+[Pages](pages.rs) handles contract inspection, binding previews and local verification. Project transactions are still planned.
 
 ## What it owns
 

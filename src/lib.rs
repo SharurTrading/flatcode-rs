@@ -1,11 +1,12 @@
 //! Flatcode is an architecture-first, verification-driven software synthesis
 //! engine intended for small local coding models.
 //!
-//! The crate is organised into four layers: `domain`, `application`, `adapters`
-//! and `interfaces`. Only the inbound interface layer is wired so far; the
-//! remaining directories are reserved module boundaries described by their
-//! READMEs. See the repository `README.md` for the layout and status.
+//! The pilot connects a pinned local fixture to the typed inspection, preview
+//! and verification paths. It does not publish packages or certify projects.
 
+pub mod adapters;
+pub mod application;
+pub mod domain;
 pub mod interfaces;
 
 /// The version reported by this build.

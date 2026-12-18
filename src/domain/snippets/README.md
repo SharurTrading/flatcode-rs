@@ -4,8 +4,7 @@
 
 The `snippets` subarea owns the language-neutral snippet package model and how snippets compose.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+[Contract](contract.rs) checks the mapping between guarantees and required checks. Package composition remains planned.
 
 ## What it owns
 

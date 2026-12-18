@@ -1,11 +1,19 @@
-//! Command-line interface for Flatcode.
+//! Command-line access to the pinned development fixture.
 
 use std::io::{self, Write};
 use std::process::ExitCode;
 
+use crate::application::{Bindings, PageTools, Pages, PilotError};
+
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode inspect PACKAGE
+    flatcode preview PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+    flatcode verify PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+
+PACKAGE:
+    numeric.floor_div or numeric.floor_div@1.0.0 (local development fixture)
 
 OPTIONS:
     -h, --help       Print this help
@@ -14,54 +22,120 @@ OPTIONS:
 
 /// Runs the command-line interface with the arguments after the program name.
 ///
-/// Returns exit code 2 for invalid usage and 1 if writing the response fails.
-pub fn run<I>(args: I) -> ExitCode
-where
-    I: IntoIterator<Item = String>,
-{
-    write_response(args.into_iter(), io::stdout(), io::stderr()).unwrap_or(ExitCode::FAILURE)
+/// Returns exit code 2 for invalid usage and 1 for package, verification or I/O failures.
+pub fn run(args: impl IntoIterator<Item = String>, tools: &dyn PageTools) -> ExitCode {
+    let args: Vec<_> = args.into_iter().collect();
+    write_response(&args, tools, io::stdout(), io::stderr()).unwrap_or(ExitCode::FAILURE)
 }
 
 fn write_response(
-    mut args: impl Iterator<Item = String>,
+    args: &[String],
+    tools: &dyn PageTools,
     mut stdout: impl Write,
     mut stderr: impl Write,
 ) -> io::Result<ExitCode> {
-    match (args.next().as_deref(), args.next()) {
-        (Some("-h" | "--help"), None) => {
+    let Some((action, rest)) = args.split_first() else {
+        write!(stderr, "flatcode: no command given\n\n{USAGE}")?;
+        return Ok(ExitCode::from(2));
+    };
+    match (action.as_str(), rest) {
+        ("-h" | "--help", []) => {
             write!(
                 stdout,
                 "flatcode - architecture-first software synthesis\n\n{USAGE}"
             )?;
-            Ok(ExitCode::SUCCESS)
         }
-        (Some("-V" | "--version"), None) => {
-            writeln!(stdout, "flatcode {}", crate::version())?;
-            Ok(ExitCode::SUCCESS)
+        ("-V" | "--version", []) => writeln!(stdout, "flatcode {}", crate::version())?,
+        ("inspect", [pin]) => match Pages::inspect(pin, tools) {
+            Ok(package) => write_contract(&package, &mut stdout)?,
+            Err(error) => return report(&error, stderr),
+        },
+        (operation @ ("preview" | "verify"), [pin, names @ ..]) if matches!(names.len(), 0 | 4) => {
+            let bindings = match names {
+                [function, dividend, divisor, quotient] => Bindings {
+                    function: function.clone(),
+                    dividend: dividend.clone(),
+                    divisor: divisor.clone(),
+                    quotient: quotient.clone(),
+                },
+                _ => Bindings::job_list(),
+            };
+            let result = Pages::inspect(pin, tools).and_then(|package| {
+                if operation == "verify" {
+                    package.verify(&bindings)
+                } else {
+                    package.preview(&bindings)
+                }
+            });
+            match result {
+                Ok(output) => write!(stdout, "{output}")?,
+                Err(error) => return report(&error, stderr),
+            }
         }
-        (Some(argument), _) => {
+        _ => {
             write!(
                 stderr,
-                "flatcode: unrecognised argument `{argument}`\n\n{USAGE}"
+                "flatcode: unrecognised argument or invalid usage {action:?}\n\n{USAGE}"
             )?;
-            Ok(ExitCode::from(2))
-        }
-        (None, _) => {
-            write!(stderr, "flatcode: no command given\n\n{USAGE}")?;
-            Ok(ExitCode::from(2))
+            return Ok(ExitCode::from(2));
         }
     }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn report(error: &PilotError, mut stderr: impl Write) -> io::Result<ExitCode> {
+    writeln!(stderr, "flatcode: {error}")?;
+    Ok(ExitCode::FAILURE)
+}
+
+fn write_contract(package: &Pages<'_>, out: &mut impl Write) -> io::Result<()> {
+    writeln!(out, "{} (local fixture, no certification)", Pages::PIN)?;
+    for guarantee in package.contract().guarantees() {
+        writeln!(
+            out,
+            "{}  {}  assuming {}",
+            guarantee.id(),
+            guarantee.statement(),
+            guarantee.assumptions().join(", ")
+        )?;
+    }
+    for check in package.contract().checks() {
+        writeln!(
+            out,
+            "required  {}  for {}",
+            check.id(),
+            check.guarantees().join(", ")
+        )?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    struct NoTools;
+
+    impl PageTools for NoTools {
+        fn check_pin(&self) -> Result<(), PilotError> {
+            Err(PilotError::ChangedInputs)
+        }
+
+        fn render(&self, _: &Bindings) -> Result<String, PilotError> {
+            panic!("version output must not render")
+        }
+
+        fn verify(&self, _: &str, _: &Bindings) -> Result<String, PilotError> {
+            panic!("version output must not verify")
+        }
+    }
+
     #[test]
     fn version_output_reports_write_failure() {
-        let args = [String::from("--version")].into_iter();
+        let args = [String::from("--version")];
         let full_buffer: &mut [u8] = &mut [];
-        let error = write_response(args, full_buffer, io::sink()).expect_err("no output capacity");
+        let error = write_response(&args, &NoTools, full_buffer, io::sink())
+            .expect_err("no output capacity");
 
         assert_eq!(error.kind(), io::ErrorKind::WriteZero);
     }
