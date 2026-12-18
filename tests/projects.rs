@@ -341,6 +341,7 @@ fn recipe_parameters_are_discoverable_and_aliases_share_one_contract() {
     for command in ["brief", "inspect"] {
         let backend = success(&flatcode(&[command, "job.runner"]));
         assert!(backend.contains("--set eligibility.window="));
+        assert!(backend.contains("inclusive eligibility window"));
         assert!(!backend.contains("workspace.title"));
         let desktop = success(&flatcode(&[command, "job.egui"]));
         assert!(desktop.contains("--set workspace.title="));
@@ -412,4 +413,39 @@ fn reusable_module_verifies_without_creating_a_consumer() {
         .status
         .success()
     );
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn backend_documentation_examples_run_in_the_generated_library() {
+    let parent = tempfile::tempdir().expect("temporary parent");
+    let project = parent.path().join("components");
+    let examples = [
+        "bounded_queue",
+        "circuit_breaker",
+        "concurrency_limit",
+        "lru_cache",
+        "ring_buffer",
+        "throttle",
+    ];
+    let mut args = vec![
+        "assemble".to_owned(),
+        format!("backend.{}", examples[0]),
+        project.to_str().expect("UTF-8").to_owned(),
+    ];
+    for name in &examples[1..] {
+        args.extend(["--with".into(), format!("backend.{name}")]);
+    }
+    success(&flatcode(
+        &args.iter().map(String::as_str).collect::<Vec<_>>(),
+    ));
+    let evidence =
+        fs::read_to_string(project.join(".flatcode/evidence/local.txt")).expect("report");
+    for name in examples {
+        assert!(
+            evidence.contains(&format!("src/{name}.rs - {name}::")),
+            "missing doctest for {name}"
+        );
+        assert!(evidence.contains(&format!("Passed backend.{name}@0.1.0.contract")));
+    }
 }

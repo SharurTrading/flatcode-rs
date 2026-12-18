@@ -61,6 +61,10 @@ impl fmt::Display for Parameter {
         if let Some(alias) = self.alias {
             write!(f, ", alias {alias}")?;
         }
-        write!(f, "). {} Default: {}.", self.description, self.default)
+        write!(f, "). {} Default: {}.", self.description, self.default)?;
+        if let Some(slot) = &self.slot {
+            write!(f, " Requires the {} check when set.", slot.check)?;
+        }
+        Ok(())
     }
 }
