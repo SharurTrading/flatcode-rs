@@ -243,8 +243,9 @@ fn check_proof_output(output: &Output) -> Result<String, VerifyError> {
     let result = String::from_utf8_lossy(&output.stdout);
     let mut lines = result.lines();
     let version = lines.next().and_then(|line| {
-        line.strip_prefix("(:version ")
-            .and_then(|line| line.strip_suffix(')'))
+        line.strip_prefix("(:version \"")
+            .and_then(|line| line.strip_suffix("\")"))
+            .filter(|version| !version.trim().is_empty())
     });
     let verdict = lines.next();
     if verdict == Some("timeout") {
@@ -309,17 +310,36 @@ pub fn verify_pages(source: &str, bindings: &Bindings) -> Result<String, VerifyE
         .close()
         .map_err(|error| execution_error("isolation cleanup", error))?;
     Ok(format!(
-        "Passed: Rust compilation ({version}; edition 2024, overflow checks enabled).\n\
-         Passed: quotient.property, both quotient bounds over 90 positive-divisor input pairs drawn from [0, 1, 2, 5, 6, 7, 12, 13, u64::MAX - 1, u64::MAX], using checked u128 arithmetic; caller zero rejection and boundary cases.\n\
+        "Passed: Rust compilation ({version}, edition 2024, overflow checks enabled).\n\
+         Passed: quotient.property, both quotient bounds over 90 positive-divisor input pairs drawn from [0, 1, 2, 5, 6, 7, 12, 13, u64::MAX - 1, u64::MAX], using checked u128 arithmetic, caller zero rejection and boundary cases.\n\
          Passed: quotient.example, executable rustdoc for 13 divided by 6 and zero rejection.\n\
          Proven: quotient.proof, Z3 {prover} returned UNSAT (5-second solver limit) for a counterexample to either quotient bound over mathematical integer division on unsigned 64-bit inputs and a positive divisor.\n\
-         Scope: isolated source and mathematical model; Rust execution evidence is sampled.\n"
+         Scope: isolated source and mathematical model. Rust execution evidence is sampled.\n"
     ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solver_must_supply_a_version_and_an_unambiguous_verdict() {
+        let mut output = Output {
+            status: std::process::ExitStatus::default(),
+            stdout: Vec::new(),
+            stderr: Vec::new(),
+        };
+        for verdict in ["sat", "unknown", "timeout", "", "unsat\nsat"] {
+            output.stdout = format!("(:version \"5.5.0\")\n{verdict}\n").into_bytes();
+            assert!(check_proof_output(&output).is_err());
+        }
+        output.stdout = b"unsat\n".to_vec();
+        assert!(check_proof_output(&output).is_err());
+        output.stdout = b"(:version \"5.5.0\")\nunsat\n".to_vec();
+        assert!(check_proof_output(&output).is_ok());
+        output.stderr = b"diagnostic".to_vec();
+        assert!(check_proof_output(&output).is_err());
+    }
 
     #[test]
     fn empty_or_filtered_runs_cannot_establish_a_guarantee() {
