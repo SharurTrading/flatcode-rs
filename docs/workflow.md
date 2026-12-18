@@ -2,7 +2,7 @@
 
 > How Flatcode turns issues, pull requests, CI checks and frontier review into reviewed, traceable changes.
 
-This is the initial repository workflow. [AGENTS.md](../AGENTS.md) Law 7 (`WF-GITHUB`) is binding; this guide explains how to satisfy it. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks GPT 6.3 Astra to finalise the scope, goals, CI/CD process and small-model experiment ideas, so this workflow is also part of that review.
+This is the initial repository workflow. [AGENTS.md](../AGENTS.md) Law 7 (`WF-GITHUB`) is binding; this guide explains how to satisfy it. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise the scope, goals, CI/CD process and small-model experiment ideas, so this workflow is also part of that review.
 
 The process has three simple rules: work and follow-ups live in issues; every change carries its mandatory labels and evidence; architecture, workflow and snippet changes need a recorded frontier approval for the exact reviewed commit.
 
@@ -91,7 +91,7 @@ CI runs the PR head, so its definitions are themselves code under review; a PR t
 
 ## Frontier review
 
-Changes to architecture, workflow and registry content need a recorded frontier review by GPT 6.3 Astra. The trigger is a PR with `type:architecture`, `type:workflow` or `type:snippet`, or a change to any of these paths:
+Changes to architecture, workflow and registry content need a recorded review by a frontier reviewer at Astra 6.3 or better. The trigger is a PR with `type:architecture`, `type:workflow` or `type:snippet`, or a change to any of these paths:
 
 - `README.md`
 - `AGENTS.md`
@@ -101,7 +101,7 @@ Changes to architecture, workflow and registry content need a recorded frontier 
 - `docs/workflow.md`
 - `registry/**`
 
-The reviewer reads the linked issue, the PR, the changed design and the [frontier review checklist](../.github/REVIEW_CHECKLIST.md). The verdict is a PR comment in this exact shape:
+The frontier reviewer reads the linked issue, the PR, the changed design and the [frontier review checklist](../.github/REVIEW_CHECKLIST.md). The verdict is a PR comment in this exact shape; the example names the minimum reviewer version, and any later accepted frontier model is valid:
 
 ```text
 <!-- flatcode:frontier-review -->
@@ -113,17 +113,17 @@ Findings: <blocking and non-blocking findings, with issue links; "None" when cle
 Agent: <reviewer agent name>; Model: GPT 6.3 Astra; Thinking: <level>
 ```
 
-`Approved` is the only approving verdict. A conditional approval is not an approval. The `Reviewed commit` must equal the PR head commit. The final line is the Law 5 attribution; omit the thinking or effort field or use `Effort:` when the harness exposes one, and never invent a model identifier.
+`Approved` is the only approving verdict. A conditional approval is not an approval. The `Reviewed commit` must equal the PR head commit. `Reviewer` and the attribution `Model` must name the same exact accepted frontier model. The minimum is Astra 6.3; later Astra versions qualify automatically, and another model family can be added to `reviewer.accepted_models` in `.github/workflow-policy.json` by a reviewed policy change. The final line is the Law 5 attribution; omit the thinking or effort field or use `Effort:` when the harness exposes one, and never invent a model identifier.
 
 The maintainer records the review comment and applies `review:astra-approved` only after the review approves the current commit. The PR Gate requires:
 
 1. the `review:astra-approved` label applied by a configured maintainer, checked from the label event;
-2. a review record comment by a configured maintainer, containing the marker, the configured reviewer, `Verdict: Approved`, the current head commit, `Scope`, `Findings` (issue links or `None`) and the Law 5 attribution naming `Model: GPT 6.3 Astra`;
+2. a review record comment by a configured maintainer, containing the marker, an accepted reviewer at Astra 6.3 or better, `Verdict: Approved`, the current head commit, `Scope`, `Findings` (issue links or `None`), matching `Reviewer` and attribution `Model`, and the Law 5 attribution;
 3. a full 40-character commit SHA in `Reviewed commit`.
 
-The configured maintainers are listed in `.github/workflow-policy.json`; currently this is `BurnOutTrader`. A new commit makes the old approval stale: the label alone never passes the gate. The gate fails when the review label or review comment was posted by someone other than a configured maintainer, when the record names a different commit, reviewer or verdict, when `Scope` or `Findings` is missing, or when findings do not link issues. The maintainer removes or replaces the label if a later state invalidates it.
+The configured maintainers are listed in `.github/workflow-policy.json`; currently this is `BurnOutTrader`. A new commit makes the old approval stale: the label alone never passes the gate. The gate fails when the review label or review comment was posted by someone other than a configured maintainer, when the record uses an unaccepted reviewer, when `Reviewer` and `Model` disagree, when the record names a different commit or verdict, when `Scope` or `Findings` is missing, or when findings do not link issues. The maintainer removes or replaces the label if a later state invalidates it.
 
-The M1 baseline was pushed directly before this PR process existed. Its review is tracked by [the first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1), using the same record fields and Law 5 attribution. The maintainer applies the approval label to that issue only after the review; the issue stays open until M1 is complete. The Issue Gate does not validate baseline approval records; this is a manual maintainer step, and the first issue asks Astra to decide whether the baseline approval should be gate-enforced.
+The M1 baseline was pushed directly before this PR process existed. Its review is tracked by [the first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1), using the same record fields and Law 5 attribution. The maintainer applies the approval label to that issue only after the review; the issue stays open until M1 is complete. The Issue Gate does not validate baseline approval records; this is a manual maintainer step, and the first issue asks the frontier reviewer to decide whether the baseline approval should be gate-enforced.
 
 ## Snippet batches
 
@@ -132,18 +132,18 @@ A snippet batch enters through a PR containing:
 - one or more packages under `registry/<language>/...`;
 - at least one batch manifest under `registry/batches/<batch-id>.toml`.
 
-The PR adds `type:snippet`, one `difficulty:*` label and at least `area:registry`, links the batch issue and requests Astra review. The PR Gate enforces `area:registry` for a snippet PR. The full manifest format and minimum package structure are in [the snippet batch guide](../registry/batches/README.md).
+The PR adds `type:snippet`, one `difficulty:*` label and at least `area:registry`, links the batch issue and requests frontier review. The PR Gate enforces `area:registry` for a snippet PR. The full manifest format and minimum package structure are in [the snippet batch guide](../registry/batches/README.md).
 
 The PR Gate validates that:
 
 - a changed manifest's file name matches its `id`;
 - `schema` is supported, packages have unique snippet IDs, exact versions and safe paths under `registry/`;
-- every listed package has `manifest.toml`, `implementation/`, `validation/` and at least one file under `evidence/registry/`; the gate checks structural presence, while receipt contents and scope are reviewed by Astra and will be schema-checked when the engine exists;
+- every listed package has `manifest.toml`, `implementation/`, `validation/` and at least one file under `evidence/registry/`; the gate checks structural presence, while receipt contents and scope are reviewed by the frontier reviewer and will be schema-checked when the engine exists;
 - every changed package file belongs to a listed package;
 - every changed package file is covered by a changed batch manifest; the registry, language and batch README files are exempt, and `registry/batches/` contains only batch manifests and its README;
 - the PR has `type:snippet` when it changes registry content.
 
-The batch review checks the package claims, validators, benchmarks, protected specification, versioning, provenance and evidence. The PR Gate is structural at this stage: the engine, registry CI/CD execution and validator runs are not implemented. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks Astra to confirm how registry CI/CD executes snippet validators and benchmarks, and how these gates evolve as the engine lands.
+The batch review checks the package claims, validators, benchmarks, protected specification, versioning, provenance and evidence. The PR Gate is structural at this stage: the engine, registry CI/CD execution and validator runs are not implemented. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks the frontier reviewer to confirm how registry CI/CD executes snippet validators and benchmarks, and how these gates evolve as the engine lands.
 
 ## Registry CI/CD and consumer choice
 
@@ -162,7 +162,7 @@ Follow-ups are issues. This includes a review finding that does not block the cu
 
 ## Bootstrap status
 
-The initial workflow, labels, templates, scripts and policy were pushed directly to `main` at maintainer direction. The PR Gate and Issue Gate are designed to run on later changes; branch protection is not enabled yet. [The follow-up issue](https://github.com/SharurTrading/flatcode-rs/issues/2) for enabling it and requiring `CI / docs`, `CI / rust` and `PR Gate / policy` is in the M1 milestone. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) collects the draft scope, goals, CI/CD, architecture decisions and small-model experiment ideas for Astra to finalise.
+The initial workflow, labels, templates, scripts and policy were pushed directly to `main` at maintainer direction. The PR Gate and Issue Gate are designed to run on later changes; branch protection is not enabled yet. [The follow-up issue](https://github.com/SharurTrading/flatcode-rs/issues/2) for enabling it and requiring `CI / docs`, `CI / rust` and `PR Gate / policy` is in the M1 milestone. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) collects the draft scope, goals, CI/CD, architecture decisions and small-model experiment ideas for the frontier reviewer to finalise.
 
 ## Related documents
 

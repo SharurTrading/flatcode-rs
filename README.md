@@ -617,9 +617,9 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 
 ### Repository workflow
 
-Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:*` and `area:*` labels are mandatory. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes need a recorded GPT 6.3 Astra review for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
+Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:*` and `area:*` labels are mandatory. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes need a recorded review by a frontier reviewer at Astra 6.3 or better for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
 
-[The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks GPT 6.3 Astra to finalise the scope, goals, CI/CD and small-model experiment ideas. The bootstrap commit was pushed directly at maintainer direction; branch protection is [a tracked follow-up](https://github.com/SharurTrading/flatcode-rs/issues/2).
+[The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise the scope, goals, CI/CD and small-model experiment ideas. The bootstrap commit was pushed directly at maintainer direction; branch protection is [a tracked follow-up](https://github.com/SharurTrading/flatcode-rs/issues/2).
 
 ### Layout
 

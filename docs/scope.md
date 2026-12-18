@@ -2,7 +2,7 @@
 
 > What Flatcode is building, what the first milestone covers, and what "complete" means.
 
-This is the draft scope for the first milestone. [The M1 milestone](https://github.com/SharurTrading/flatcode-rs/milestone/1) tracks it, and [the first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks GPT 6.3 Astra to finalise this scope, the product goals, the CI/CD process and the small-model experiment ideas. The baseline was pushed directly at maintainer direction; direct pushing does not count as approval.
+This is the draft scope for the first milestone. [The M1 milestone](https://github.com/SharurTrading/flatcode-rs/milestone/1) tracks it, and [the first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise this scope, the product goals, the CI/CD process and the small-model experiment ideas. The minimum frontier reviewer is Astra 6.3; later accepted frontier models qualify. The baseline was pushed directly at maintainer direction; direct pushing does not count as approval.
 
 ## Product scope
 
@@ -34,7 +34,7 @@ The third goal is optional for consumers. A project may trust the registry-stage
 
 ## M1 scope
 
-M1 completes the architecture, the product scope and the repository workflow, and has them reviewed by GPT 6.3 Astra. It does not implement the engine.
+M1 completes the architecture, the product scope and the repository workflow, and has them reviewed by a frontier reviewer at Astra 6.3 or better. It does not implement the engine.
 
 In scope:
 
@@ -43,7 +43,7 @@ In scope:
 - Establish the repository workflow: mandatory issue labels, issue and pull-request templates, the PR gate, snippet-batch validation, the frontier review record and the issue gate.
 - Establish the initial registry CI/CD design, including optional consumer reuse and the snippet batch format.
 - Establish the first milestone issue and any follow-up issues, including [branch-protection activation](https://github.com/SharurTrading/flatcode-rs/issues/2).
-- Obtain a recorded GPT 6.3 Astra approval for the reviewed commit.
+- Obtain a recorded approval from a frontier reviewer at Astra 6.3 or better for the reviewed commit.
 
 Out of scope for M1:
 
@@ -58,11 +58,11 @@ Out of scope for M1:
 M1 is complete when:
 
 - [ ] Every M1 issue is closed, and every follow-up is an issue rather than a note in prose.
-- [ ] The product scope, goals, workflow and CICD are finalised with Astra.
+- [ ] The product scope, goals, workflow and CICD are finalised with the frontier reviewer.
 - [ ] Every design document is reviewed against the laws and has no unresolved in-scope question.
 - [ ] The workflow runs from the base revision: labels, issue gate, PR gate, CI and snippet-batch validation.
 - [ ] Branch protection enforces the required checks, with the bypass policy recorded.
-- [ ] GPT 6.3 Astra records `Verdict: Approved` for a named commit, with Law 5 attribution, and the maintainer applies `review:astra-approved`.
+- [ ] A frontier reviewer at Astra 6.3 or better records `Verdict: Approved` for a named commit, with Law 5 attribution, and the maintainer applies `review:astra-approved`.
 - [ ] The approved scope and architecture have no open hidden follow-up; deferred work has issues and a milestone.
 
 "Architecture complete" means every in-scope area has an owning design, every design decision is recorded, every open question has a decision, and out-of-scope work is explicit. It does not mean every idea has been implemented.
