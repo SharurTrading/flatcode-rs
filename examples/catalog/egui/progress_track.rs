@@ -15,8 +15,12 @@ pub fn progress_track(ui: &mut Ui, label: &str, percent: u8) -> Response {
             ui.label(RichText::new(format!("{percent}%")).monospace());
             description
         });
+        // Use the theme's paired foreground and background, even on white panels.
+        let selection = ui.visuals().selection;
+        ui.visuals_mut().extreme_bg_color = selection.bg_fill;
         ui.add(
             ProgressBar::new(f32::from(percent) / 100.0)
+                .fill(selection.stroke.color)
                 .desired_width(ui.available_width().max(0.0))
                 .desired_height(6.0)
                 .corner_radius(0),
@@ -29,11 +33,15 @@ pub fn progress_track(ui: &mut Ui, label: &str, percent: u8) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{Context, Pos2, RawInput, Rect, Shape, Vec2, Visuals};
+    use eframe::egui::{Color32, Context, Pos2, RawInput, Rect, Shape, Vec2, Visuals};
 
     #[test]
     fn contract() {
-        for visuals in [Visuals::light(), Visuals::dark()] {
+        let mut desktop = Visuals::light();
+        desktop.extreme_bg_color = Color32::WHITE;
+        desktop.selection.bg_fill = Color32::from_rgb(235, 238, 252);
+        desktop.selection.stroke.color = Color32::from_rgb(80, 88, 182);
+        for visuals in [Visuals::light(), Visuals::dark(), desktop] {
             let context = Context::default();
             context.set_visuals(visuals.clone());
             for (input, expected_text, fraction) in [
@@ -63,6 +71,12 @@ mod tests {
                 assert!(output.shapes.iter().any(|clipped| {
                     matches!(&clipped.shape, Shape::Rect(rect)
                         if rect.fill == visuals.selection.bg_fill
+                            && rect.rect == track_rect)
+                }));
+                assert!(output.shapes.iter().any(|clipped| {
+                    matches!(&clipped.shape, Shape::Rect(rect)
+                        if rect.fill == visuals.selection.stroke.color
+                            && rect.fill != visuals.selection.bg_fill
                             && rect.rect.min == track_rect.min
                             && (rect.rect.width() - track_rect.width() * fraction).abs() < 0.01)
                 }));
