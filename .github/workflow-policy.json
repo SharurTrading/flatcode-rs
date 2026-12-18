@@ -80,7 +80,11 @@
   "review": {
     "approved_label": "review:astra-approved",
     "requested_label": "review:astra-requested",
-    "reviewer": "GPT 6.3 Astra",
+    "reviewer": {
+      "family": "Astra",
+      "minimum_version": "6.3",
+      "accepted_models": []
+    },
     "required_labels": [
       "type:architecture",
       "type:workflow",

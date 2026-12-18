@@ -1,6 +1,6 @@
 # Frontier review checklist
 
-> What GPT 6.3 Astra checks before a frontier approval is recorded.
+> What a frontier reviewer at Astra 6.3 or better checks before an approval is recorded.
 
 The review process is in [docs/workflow.md](../docs/workflow.md#frontier-review). This checklist applies the repository laws and the M1 scope to architecture, workflow and snippet-batch changes. It is a guide for the recorded verdict, not a replacement for reading the change.
 
@@ -61,4 +61,6 @@ Agent: <reviewer agent name>; Model: GPT 6.3 Astra; Thinking: <level>
 
 The last line is the Law 5 attribution. If the harness does not expose a thinking or effort level, use `Effort:` or omit the level field as the law requires. Do not invent a model identifier.
 
-The maintainer posts or relays the record and applies `review:astra-approved`. The PR Gate requires both the label and a matching record for the current commit, with `Scope` and `Findings` present and findings linked to issues; a later commit invalidates the approval. The baseline review on the first M1 issue is a manual maintainer step, not validated by the Issue Gate.
+The minimum frontier reviewer is Astra 6.3; later accepted frontier models qualify. Use the exact model identifier in both `Reviewer` and the attribution `Model`; they must match.
+
+The maintainer posts or relays the record and applies `review:astra-approved`. The PR Gate requires both the label and a matching record for the current commit, with an accepted reviewer, `Scope` and `Findings` present and findings linked to issues; a later commit invalidates the approval. The baseline review on the first M1 issue is a manual maintainer step, not validated by the Issue Gate.

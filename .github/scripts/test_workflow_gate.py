@@ -1,4 +1,5 @@
 import contextlib
+import copy
 import io
 import unittest
 import urllib.parse
@@ -58,6 +59,73 @@ class ReviewRecordTest(unittest.TestCase):
         )
         found, errors = review_record_problems(body, HEAD, POLICY)
         self.assertTrue(found)
+        self.assertEqual(errors, [])
+
+    def test_later_astra_version_is_accepted(self):
+        body = (
+            "<!-- flatcode:frontier-review -->\n"
+            "Reviewer: GPT 6.4 Astra\n"
+            "Verdict: Approved\n"
+            f"Reviewed commit: {HEAD}\n"
+            "Scope: M1 baseline\n"
+            "Findings: None\n"
+            "Agent: astra-reviewer; Model: GPT 6.4 Astra\n"
+        )
+        _, errors = review_record_problems(body, HEAD, POLICY)
+        self.assertEqual(errors, [])
+
+    def test_newer_astra_major_version_is_accepted(self):
+        body = (
+            "<!-- flatcode:frontier-review -->\n"
+            "Reviewer: GPT 7 Astra\n"
+            "Verdict: Approved\n"
+            f"Reviewed commit: {HEAD}\n"
+            "Scope: M1 baseline\n"
+            "Findings: None\n"
+            "Agent: astra-reviewer; Model: GPT 7 Astra\n"
+        )
+        _, errors = review_record_problems(body, HEAD, POLICY)
+        self.assertEqual(errors, [])
+
+    def test_older_astra_version_is_rejected(self):
+        body = (
+            "<!-- flatcode:frontier-review -->\n"
+            "Reviewer: GPT 6.2 Astra\n"
+            "Verdict: Approved\n"
+            f"Reviewed commit: {HEAD}\n"
+            "Scope: M1 baseline\n"
+            "Findings: None\n"
+            "Agent: astra-reviewer; Model: GPT 6.2 Astra\n"
+        )
+        _, errors = review_record_problems(body, HEAD, POLICY)
+        self.assertTrue(any("must be Astra 6.3 or better" in error for error in errors))
+
+    def test_reviewer_and_model_must_match(self):
+        body = (
+            "<!-- flatcode:frontier-review -->\n"
+            "Reviewer: GPT 6.4 Astra\n"
+            "Verdict: Approved\n"
+            f"Reviewed commit: {HEAD}\n"
+            "Scope: M1 baseline\n"
+            "Findings: None\n"
+            "Agent: astra-reviewer; Model: GPT 6.3 Astra\n"
+        )
+        _, errors = review_record_problems(body, HEAD, POLICY)
+        self.assertIn("review record Reviewer and attribution Model must match", errors)
+
+    def test_policy_can_accept_an_additional_frontier_model(self):
+        policy = copy.deepcopy(POLICY)
+        policy["review"]["accepted_models"] = ["GPT 6.2 Astra"]
+        body = (
+            "<!-- flatcode:frontier-review -->\n"
+            "Reviewer: GPT 6.2 Astra\n"
+            "Verdict: Approved\n"
+            f"Reviewed commit: {HEAD}\n"
+            "Scope: M1 baseline\n"
+            "Findings: None\n"
+            "Agent: astra-reviewer; Model: GPT 6.2 Astra\n"
+        )
+        _, errors = review_record_problems(body, HEAD, policy)
         self.assertEqual(errors, [])
 
     def test_scope_and_findings_are_required(self):

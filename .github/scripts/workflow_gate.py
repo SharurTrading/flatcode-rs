@@ -38,6 +38,37 @@ def load_policy() -> dict[str, Any]:
     return json.loads(POLICY_PATH.read_text(encoding="utf-8"))
 
 
+def version_tuple(value: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in value.split("."))
+
+
+def reviewer_version(model: str, family: str) -> tuple[int, ...] | None:
+    name = re.escape(family)
+    patterns = (
+        rf"(?i)^GPT[\s-]*(?P<version>\d+(?:\.\d+)*)[\s-]*{name}$",
+        rf"(?i)^{name}[\s-]*(?:GPT[\s-]*)?(?P<version>\d+(?:\.\d+)*)$",
+    )
+    for pattern in patterns:
+        match = re.fullmatch(pattern, model.strip())
+        if match:
+            return version_tuple(match.group("version"))
+    return None
+
+
+def frontier_reviewer_label(policy: dict[str, Any]) -> str:
+    reviewer = policy["review"]["reviewer"]
+    return f"{reviewer['family']} {reviewer['minimum_version']} or better"
+
+
+def accepted_reviewer_model(model: str, policy: dict[str, Any]) -> bool:
+    review = policy["review"]
+    if model.strip() in review.get("accepted_models", []):
+        return True
+    reviewer = review["reviewer"]
+    version = reviewer_version(model, reviewer["family"])
+    return version is not None and version >= version_tuple(reviewer["minimum_version"])
+
+
 def strip_html_comments(text: str) -> str:
     return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
 
@@ -156,8 +187,8 @@ def review_record_problems(body: str, head_sha: str | None, policy: dict[str, An
     for key, label in review["fields"].items():
         if not fields.get(key):
             errors.append(f"review record is missing {label}")
-    if fields.get("reviewer") and fields["reviewer"] != review["reviewer"]:
-        errors.append(f"review record reviewer must be {review['reviewer']}")
+    if fields.get("reviewer") and not accepted_reviewer_model(fields["reviewer"], policy):
+        errors.append(f"review record reviewer must be {frontier_reviewer_label(policy)}")
     if fields.get("verdict") and fields["verdict"] != review["approved_verdict"]:
         errors.append(f"review record verdict must be {review['approved_verdict']}")
     if fields.get("commit"):
@@ -179,8 +210,11 @@ def review_record_problems(body: str, head_sha: str | None, policy: dict[str, An
             values = [attribution.group("agent"), attribution.group("model"), attribution.group("level") or ""]
             if any(any(char in value for char in "<>") for value in values):
                 errors.append("review record attribution contains a placeholder")
-            if attribution.group("model").strip() != review["reviewer"]:
-                errors.append(f"review record attribution model must be {review['reviewer']}")
+            model = attribution.group("model").strip()
+            if not accepted_reviewer_model(model, policy):
+                errors.append(f"review record attribution model must be {frontier_reviewer_label(policy)}")
+            if fields.get("reviewer") and model != fields["reviewer"]:
+                errors.append("review record Reviewer and attribution Model must match")
     return True, errors
 
 
@@ -480,7 +514,7 @@ def check_review_record(api: Api, number: int, head_sha: str, pr: dict[str, Any]
     review = policy["review"]
     labels = {label["name"] for label in pr.get("labels", [])}
     if review["approved_label"] not in labels:
-        return [f"review is required; apply {review['approved_label']} only after an Astra approval of this commit"]
+        return [f"review is required; apply {review['approved_label']} only after a frontier approval of this commit"]
     maintainers = set(review.get("maintainers") or [])
     if not maintainers:
         return ["review policy has no configured maintainers; refusing to accept approval"]

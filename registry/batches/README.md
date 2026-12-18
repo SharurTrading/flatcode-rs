@@ -4,7 +4,7 @@
 
 A snippet batch is submitted by pull request. The PR adds one or more snippet packages under `registry/<language>/...` and a batch manifest under `registry/batches/`. The PR Gate validates the manifest and the minimum package structure; the frontier review in [the repository workflow](../../docs/workflow.md#frontier-review) decides whether the batch is approved. `registry/batches/` holds batch manifests and its README; package content and evidence stay in the package directories.
 
-The maintainer may adjust this format after the first Astra review of [M1](../../docs/scope.md); until then the gate enforces the format below.
+The maintainer may adjust this format after the first frontier review of [M1](../../docs/scope.md); until then the gate enforces the format below.
 
 ## Manifest
 
@@ -50,7 +50,7 @@ The complete package design remains [the snippet design](../../docs/design/snipp
 2. Add the packages and the batch manifest.
 3. Open a PR labelled `type:snippet`, with one `difficulty:*` label and at least `area:registry`. Link the issue, complete the PR template, and add `review:astra-requested`.
 4. The PR Gate checks the batch manifest, package minimum, `area:registry`, labels, links, follow-up issues and review record. CI checks documentation and the repository tests.
-5. GPT 6.3 Astra reviews the batch and records the verdict as described in [the workflow](../../docs/workflow.md#frontier-review). The maintainer posts the record and applies `review:astra-approved` only for an approving review of the current commit.
+5. A frontier reviewer at Astra 6.3 or better reviews the batch and records the verdict as described in [the workflow](../../docs/workflow.md#frontier-review). The maintainer posts the record and applies `review:astra-approved` only for an approving review of the current commit.
 6. Record any follow-up as an issue before the PR is accepted. A follow-up is not hidden in the PR body or review comment.
 
 ## Registry CI/CD

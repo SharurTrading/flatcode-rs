@@ -24,7 +24,7 @@ body:
     id: review
     attributes:
       label: Frontier review and CI/CD questions
-      description: What should Astra review, and which checks should registry CI/CD run before approval?
+      description: What should the frontier reviewer check, and which checks should registry CI/CD run before approval?
   - type: dropdown
     id: priority
     attributes:
