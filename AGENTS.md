@@ -47,6 +47,12 @@ Code and tool specifics stay outside the inner layers: Rust syntax, ASTs, Cargo 
 
 This law governs Flatcode's implementation. It does not constrain the architecture of projects the harness generates.
 
+## Law 4 — Module layout (STYLE-MODS)
+
+Every directory module uses a `mod.rs` file. Do not declare a module through a sibling `<name>.rs` file and a `<name>/` directory.
+
+A `mod.rs` file contains only module documentation, attributes, `mod` declarations and re-exports. Type definitions, functions, constants, macros and tests live in sibling files. The crate roots `src/lib.rs` and `src/main.rs` keep their entry-point role and are not `mod.rs` files.
+
 ## Applying the laws
 
 - Read this file and the guide before changing Rust or a Rust snippet.

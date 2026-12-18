@@ -1,0 +1,51 @@
+Copyright (C) 2026 Kevin Monaghan. All rights reserved.
+
+This file is proprietary and confidential.
+Unauthorized copying, use, modification, distribution, or disclosure of this file,
+via any medium, is strictly prohibited except under a written agreement with the
+copyright owner.
+
+PROPRIETARY LICENSE
+
+1. Ownership and scope
+
+Kevin Monaghan ("Licensor") retains all right, title, and interest in the
+software, source code, object code, documentation, and other original materials
+in this repository (the "Materials"). All rights are reserved. This notice
+applies only to rights held by the Licensor; third-party materials are
+addressed in section 5.
+
+2. No grant of rights
+
+No license or other permission to use the Materials is granted by this notice.
+Except as expressly authorized by a written agreement with the Licensor, or
+as permitted by applicable law notwithstanding these restrictions, you may not
+use, copy, modify, create derivative works from, publish, distribute,
+sublicense, sell, or disclose any part of the Materials in any medium.
+
+Access to this repository, possession of a copy, or payment for a product or
+service does not by itself grant rights to the Materials or transfer ownership.
+Any authorized use is limited to the rights expressly granted in the applicable
+written agreement. All other rights remain reserved.
+
+3. Confidentiality
+
+The Flatcode source code and other non-public Materials are proprietary
+and confidential. They may not be disclosed or made available to others,
+including through public repositories or mirrors, except under a written
+agreement with the Licensor or as required by applicable law.
+
+4. Commercial products and hosted services
+
+The Licensor may offer proprietary applications and software-as-a-service
+(SaaS) products under separate written terms. Customer rights to access or use
+such products or services are governed by those terms. This repository notice
+does not grant customer access, source-code rights, or redistribution rights.
+
+5. Third-party materials
+
+Third-party software, dependencies, assets, and other materials remain the
+property of their respective owners and are governed by their own licenses and
+notices. This notice does not replace, restrict, or override rights or
+obligations under those licenses. It does not claim ownership of third-party
+materials.

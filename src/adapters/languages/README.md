@@ -1,0 +1,33 @@
+# Languages
+
+> Per-language source adapters, one subtree per target language.
+
+The `languages` directory holds the adapters that teach Flatcode to understand and modify a target language. Rust is the only language present at this point. A new language adds its own subtree here, together with its verifier and snippet subtrees; the core layers stay language-neutral.
+
+> [!IMPORTANT]
+> Reserved module boundary. Not wired into the crate yet.
+
+## What it owns
+
+- Per-language source indexing, symbol extraction, syntax and AST types
+- Deterministic source edits and language-specific code generation
+
+## What it does not own
+
+- Verification tool drivers live in [verifiers](../verifiers/README.md), grouped by language.
+- Snippet content lives in [registry/rust](../../../registry/rust/README.md) for Rust.
+- Architecture policy, snippet choice and correctness decisions belong to the inner layers.
+
+## Subareas
+
+| Subarea | Owns |
+| --- | --- |
+| [rust](rust/README.md) | Rust indexing, symbol extraction and AST-backed edits |
+
+A new language adapter is added beside `rust/` without changing the language-neutral core.
+
+## Related documents
+
+- [Adapters layer](../README.md)
+- [Repository README](../../../README.md)
+- [AGENTS.md](../../../AGENTS.md) — repository law, including Law 3 (`LAW-LAYERS`)

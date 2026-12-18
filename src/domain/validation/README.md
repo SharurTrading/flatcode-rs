@@ -17,6 +17,7 @@ The `validation` subarea owns the validation model. It defines what counts as ev
 ## What it does not own
 
 - Tool invocation, freshness orchestration and gating belong to [application/verification](../../application/verification/README.md) and [adapters/verifiers](../../adapters/verifiers/README.md).
+- Performance-specific obligations, benchmark policies and measurement evidence live in [performance](../performance/README.md); the shared evidence and status rules still apply to them.
 
 > [!NOTE]
 > `Proven` and `passed` remain distinct states.
@@ -24,5 +25,6 @@ The `validation` subarea owns the validation model. It defines what counts as ev
 ## Related documents
 
 - [Domain layer](../README.md)
+- [Performance](../performance/README.md)
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 2 (`LAW-VALIDATION`)

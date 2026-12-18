@@ -18,6 +18,7 @@ The `verification` subarea orchestrates validation for the current claim: derivi
 
 - [domain/validation](../../domain/validation/README.md) defines status semantics.
 - [adapters/verifiers](../../adapters/verifiers/README.md) run verification tools directly.
+- Performance obligations, benchmark orchestration and performance gates belong to [performance](../performance/README.md).
 - Validation travels with the snippet, as Law 2 (`LAW-VALIDATION`) requires; see [AGENTS.md](../../../AGENTS.md).
 
 ## Related documents

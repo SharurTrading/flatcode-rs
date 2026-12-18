@@ -1,5 +1,5 @@
 <!--
-Copyright (C) 2026 Sharur. All rights reserved.
+Copyright (C) 2026 Kevin Monaghan. All rights reserved.
 
 This file is proprietary and confidential.
 Unauthorized copying, use, modification, distribution, or disclosure of this file,

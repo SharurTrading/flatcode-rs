@@ -17,8 +17,8 @@ The `architecture` subarea owns the intended architecture of a target project â€
 
 ## What it does not own
 
-- Source-fact extraction lives in [adapters/rust](../../adapters/rust/README.md).
-- Code editing lives in [application/editing](../../application/editing/README.md) and [adapters/rust](../../adapters/rust/README.md).
+- Source-fact extraction lives in [adapters/languages/rust](../../adapters/languages/rust/README.md).
+- Code editing lives in [application/editing](../../application/editing/README.md) and [adapters/languages/rust](../../adapters/languages/rust/README.md).
 - Running validators lives in [adapters/verifiers](../../adapters/verifiers/README.md).
 
 ## Related documents

@@ -14,7 +14,7 @@ The `symbols` subarea owns the observed symbol model.
 
 ## What it does not own
 
-- Source extraction (rust-analyzer, syntax parsing, compiler data) lives in [adapters/rust](../../adapters/rust/README.md).
+- Source extraction (rust-analyzer, syntax parsing, compiler data) lives in [adapters/languages/rust](../../adapters/languages/rust/README.md).
 - The model is derived data and does not define intent.
 - Querying and context assembly belong to the [application layer](../../application/README.md), with context assembly in [application/context](../../application/context/README.md).
 

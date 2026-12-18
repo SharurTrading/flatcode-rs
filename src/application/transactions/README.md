@@ -14,7 +14,7 @@ The `transactions` subarea coordinates atomic changes across the architecture gr
 
 ## What it does not own
 
-- Individual source edits belong to [application/editing](../editing/README.md) and [adapters/rust](../../adapters/rust/README.md).
+- Individual source edits belong to [application/editing](../editing/README.md) and [adapters/languages/rust](../../adapters/languages/rust/README.md).
 - Architecture rules belong to [domain/architecture](../../domain/architecture/README.md).
 - Validators belong to [adapters/verifiers](../../adapters/verifiers/README.md).
 

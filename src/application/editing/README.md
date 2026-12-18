@@ -15,7 +15,7 @@ The `editing` subarea owns semantic edit plans and the source-edit port passed t
 
 ## What it does not own
 
-- AST manipulation lives in [adapters/rust](../../adapters/rust/README.md).
+- AST manipulation lives in [adapters/languages/rust](../../adapters/languages/rust/README.md).
 - Permissions come from [architecture](../../domain/architecture/README.md) and [snippets](../../domain/snippets/README.md).
 - [Verification](../verification/README.md) establishes correctness.
 

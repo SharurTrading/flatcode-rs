@@ -15,7 +15,7 @@ The `application` layer owns use cases and orchestration. It may depend on the [
 ## What it does not own
 
 - Dependencies on `adapters` or `interfaces`
-- Rust syntax, Cargo, verifier, storage, model-provider or LLM types
+- Rust syntax, Cargo, verifier, benchmark-tool, storage, model-provider or LLM types
 
 ## Subareas
 
@@ -25,6 +25,7 @@ Subareas present now:
 | --- | --- |
 | [editing](editing/README.md) | Semantic edit plans and the source-edit port |
 | [verification](verification/README.md) | Obligation orchestration, freshness and gates |
+| [performance](performance/README.md) | Performance obligations, benchmark orchestration, comparison and gates |
 | [transactions](transactions/README.md) | Atomic plan, edit, verify and commit or rollback |
 | [context](context/README.md) | Task-scoped context assembly |
 

@@ -2,14 +2,12 @@
 
 > Outbound implementations of the ports defined by the application layer.
 
-The `adapters` layer implements the outbound ports defined by the [application layer](../application/README.md). Adapters may depend on the application and [domain](../domain/README.md) layers.
-
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The `adapters` layer implements the outbound ports defined by the [application layer](../application/README.md). Adapters may depend on the application and [domain](../domain/README.md) layers. Language-specific adapters, verification tools and benchmark measurement tools are grouped by target language.
 
 ## What it owns
 
 - Implementations of outbound ports defined by the application layer
+- Language adapters, verification tool adapters and performance measurement adapters, grouped by language
 
 ## What it does not own
 
@@ -19,16 +17,16 @@ The `adapters` layer implements the outbound ports defined by the [application l
 
 ## Subareas
 
-Subareas present now:
-
 | Subarea | Owns |
 | --- | --- |
-| [rust](rust/README.md) | Rust source indexing, symbol extraction and deterministic AST edits |
-| [verifiers](verifiers/README.md) | Adapters for Verus, Kani, Loom, Shuttle, Miri, proptest, fuzzing, test runners and performance measurement |
+| [languages](languages/README.md) | Per-language source indexing, symbol extraction and AST edits; currently Rust |
+| [verifiers](verifiers/README.md) | Verification tool adapters grouped by language; currently Rust |
+| [performance](performance/README.md) | Benchmark and measurement tool adapters grouped by language; currently Rust |
 
 Storage, Git and model-provider adapters are added when their ports exist.
 
 ## Related documents
 
+- [Performance design](../../docs/design/performance.md)
 - [Repository README](../../README.md)
 - [AGENTS.md](../../AGENTS.md) — repository law, including Law 3 (`LAW-LAYERS`)
