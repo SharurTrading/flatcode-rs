@@ -10,6 +10,7 @@ The `verification` subarea orchestrates validation for the current claim: derivi
 ## What it owns
 
 - Reading snippet validation requirements and deriving obligations
+- Negotiating the selected verification profile against test-category, runner-capability and tool requirements
 - Invoking verifier ports
 - Recording and refreshing evidence, and invalidating stale results
 - Blocking a claim whose obligations are not established

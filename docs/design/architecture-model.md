@@ -4,6 +4,20 @@
 
 This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
 
+## At a glance
+
+```mermaid
+flowchart TB
+    Intent["Intent and decisions"] --> Intended["Intended architecture"]
+    Source["Source, tests and dependencies"] --> Observed["Observed architecture"]
+    Intended --> Reconcile["Reconciliation"]
+    Observed --> Reconcile
+    Reconcile -->|Aligned| Current["Current architecture and queries"]
+    Reconcile -->|Drift or violation| Decision["Adopt, restore or supersede"]
+    Decision -->|Approved transaction| Intended
+    Decision -->|Approved transaction| Source
+```
+
 ## Two views of the software
 
 Flatcode keeps two representations that answer different questions.
@@ -20,7 +34,7 @@ Requirements attach to architecture nodes and carry the evidence classes needed 
 
 ## Identity and ownership
 
-Every meaningful source-level entity has a stable identity and exactly one architectural owner. This covers modules, functions, structs, enums, traits, trait implementations, constants, static items and important state objects. Local variables, expressions and temporary values are ephemeral and stay inside their containing entity.
+Every meaningful source-level entity has a stable identity and exactly one architectural owner. This covers modules, functions, structs, enums, traits, trait implementations, constants, static items and important state objects. Local variables, expressions and temporary values are ephemeral and stay inside their containing entity. Entities that exist only inside a generated snippet instance may keep instance-scoped identities until they carry a project contract, requirement or ownership decision; promoting one to a project entity is an explicit change.
 
 The owner is the lowest architecture node responsible for the entity. An entity may participate in relationships with many other nodes; it still has one owner.
 
@@ -30,13 +44,13 @@ The owner is the lowest architecture node responsible for the entity. An entity 
 | Architectural address | Human-readable location such as `execution.risk_engine.functions.validate_order` | May change when the design changes |
 | Language symbol path | Language-level name such as `crate::risk::validate_order` | Changes on rename or module move |
 | Source location | File and span in the current checkout | Ephemeral; never a durable reference |
-| Snippet instance ID | Provenance for a managed implementation | Changes when a new instance or version is adopted |
+| Snippet instance ID | Provenance for a managed implementation | Changes when a new instance is created, including upgrade, replacement, reconfiguration or slot fill |
 
-Stable IDs are opaque. They are never derived from a name, path or line number. A function that moves to another file is still the same entity; replacing its implementation through a new snippet version updates provenance while preserving the entity ID when the architectural role is unchanged.
+Stable IDs are opaque. They are never derived from a name, path or line number. A function that moves to another file is still the same entity; replacing its implementation through a new snippet version updates provenance while preserving the entity ID when the architectural role is unchanged. An ID is preserved only while the role and owner are unchanged and the interface change is compatible or approved. Splitting one entity, merging entities or changing the role is an identity decision: the engine records which IDs continue, retires the rest and never reuses them. The basis for a recovered or moved identity is recorded with the decision.
 
-For semantic operations, the engine carries identity through the change. For out-of-band edits, it reindexes the source and attempts deterministic re-identification. When names, paths and signatures cannot identify an entity unambiguously, the result is drift for a human or architect to reconcile, not a silently reassigned ID.
+For semantic operations, the engine carries identity through the change. For out-of-band edits, it reindexes the source and attempts deterministic re-identification. Source markers and committed source-binding hints help carry identity and are advisory anchors, not authority: a marker never creates or overrides a committed ID. Missing, duplicate or conflicting markers are drift. When names, paths, signatures and committed hints cannot identify an entity unambiguously, the result is drift for a human or architect to reconcile, not a silently reassigned ID. Storage and marker rules are in [provenance and storage](provenance.md#source-markers).
 
-A stable entity record might look like this, with illustrative names:
+A query view of an entity might look like this, with illustrative names:
 
 ```yaml
 entity:
@@ -54,6 +68,8 @@ entity:
       - validate_order
 ```
 
+This is a view, not a committed record. The source location and relationships are observed facts, and inherited contracts remain owned by the pinned snippet.
+
 ## Hierarchy and graph
 
 Ownership forms a hierarchy. Relationships form a graph over the same entities. The hierarchy answers "who owns this"; the graph answers "what does it touch".
@@ -68,6 +84,8 @@ Ownership forms a hierarchy. Relationships form a graph over the same entities. 
 | instantiated_from, verified_by | Snippet provenance and evidence |
 
 Relationships can cross ownership boundaries; that is why they are separate from the hierarchy. An edge that crosses a boundary marked as forbidden is an architecture violation.
+
+Documentation overlays that supply project-specific purpose, parameter meanings and units use the same entity IDs. They are architecture state, not local source comments, so they survive an implementation replacement. Observed doc comments are attached to symbols in the symbol model. See [Documentation and comments](documentation.md).
 
 ## Architecture is an enforced contract
 
@@ -97,7 +115,9 @@ Drift is reported with its expected owner and required action. Examples:
 | Removed entity | A required function deleted | Restore it or obtain an approved architecture change |
 | Changed interface | A public signature changed | Update contracts and revalidate evidence |
 | New dependency or ownership violation | GUI imports the gateway | Reject, or approve an architecture change |
-| Managed implementation changed | A generated snippet body was edited directly | Invalidate provenance and evidence; repair or detach |
+| Generated region changed | A generated snippet body was edited directly | Report `source_modified`; affected inherited evidence is not current; repair, replace or detach |
+| Protected artifact changed | A validator, contract, acceptance criterion, required documentation or pinned benchmark was edited | Report `protected_artifact_modified`; block certification until approved and revalidated |
+| Marker conflict | A marker is duplicated or names an unknown entity | Resolve the identity; never reassign silently |
 | Stale evidence | A contract or dependency changed | Revalidate the affected obligations |
 
 Reconciliation never silently rewrites the intended architecture to match the source. It produces a diff, labels violations, invalidates affected evidence and offers transactions: adopt the observed change, restore the intended design, or supersede the design. Those transactions follow [semantic editing](semantic-editing.md) and are subject to validation.
@@ -121,14 +141,16 @@ Useful views include the architecture hierarchy, dependency and call graphs, dat
 
 ## Open questions
 
-- How are out-of-band renames and moves matched without embedding intrusive markers in source?
+- How much recovery can be automatic when a marker is lost during an out-of-band rename or move?
 - Which constraints can be represented declaratively, and which need a proof or a runtime check?
 - How much historical identity and architecture state must survive destructive refactors?
-- Which parts of the model need to be stored as text in the repository rather than only in an index?
+- How should identity conflicts between concurrently developed branches be resolved without blocking unrelated work?
 
 ## Related documents
 
 - [Snippets](snippets.md)
+- [Provenance and storage](provenance.md)
 - [Performance](performance.md)
+- [Documentation and comments](documentation.md)
 - [Semantic editing](semantic-editing.md)
 - [Verification](verification.md)

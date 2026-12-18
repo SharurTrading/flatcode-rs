@@ -4,6 +4,19 @@
 
 This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
 
+## At a glance
+
+```mermaid
+flowchart TB
+    Req["Requirements and architecture"] --> Skeleton["Compilable skeleton and open slots"]
+    Skeleton --> Baseline["Baseline validation and commit"]
+    Baseline --> Review["Architect review"]
+    Review --> Slots["Ready independent slots"]
+    Slots --> Impl["Small-model implementation"]
+    Impl --> Verified["Incremental validation and verified commits"]
+    Verified -.->|Next slots| Slots
+```
+
 ## Stages
 
 The intended flow for a new system or a substantial change is:
@@ -14,7 +27,7 @@ The intended flow for a new system or a substantial change is:
 4. **Snippet selection and parameter binding.** Components and mechanisms are bound to snippets, with parameters, types, names, performance profiles and compatibility checked.
 5. **Compilable skeleton.** The engine instantiates interfaces, types, ownership, communication, lifecycle management, required baseline tests and, where required, benchmark harnesses and profiles.
 6. **Baseline validation.** The skeleton must compile, respect architecture constraints, pass the tests that the high-level snippet provides and, where required, establish its initial performance baseline.
-7. **Baseline commit.** The validated skeleton and its architecture graph become a known-good commit with open slots and performance baselines recorded.
+7. **Baseline commit.** The validated skeleton, its architecture and provenance records, transaction claims, lockfile and evidence become a known-good commit with open slots and performance baselines recorded.
 8. **Implementation slot scheduling.** The engine derives ready slots from dependencies and, where independent, can schedule several at once.
 9. **Small-model implementation.** Each agent receives one bounded slot and fills it; the model writes only the remaining application-specific logic.
 10. **Incremental validation and commits.** Each change is verified against its obligations, including any required performance budgets, invalidates only affected evidence and commits as a verified increment.
@@ -36,7 +49,7 @@ The architect reviews the skeleton before significant inference is spent on impl
 
 ## Baseline commit
 
-The baseline commit records source, the intended architecture, snippet instances, open slots, evidence and performance baselines established so far. Later work happens as transactions against that baseline. A different model, or a human, can resume from the commit and the graph without relying on a previous conversation.
+The baseline commit records source and ID markers, the intended architecture, immutable snippet instances and lockfile, transaction claims, open slots, evidence receipts and performance baselines established so far. The architecture, provenance and evidence records are committed with the source, so a clone can rebuild the query index without the original machine or database; inherited knowledge, conformance and evidence reuse also require the pinned snippet packages, required artifacts and the recorded materialization. Later work happens as transactions against that baseline. A different model, or a human, can resume from the commit and the graph without relying on a previous conversation. The storage model is in [provenance and storage](provenance.md).
 
 The baseline is a starting point, not a claim that the application is complete. Its open slots and disabled capabilities are part of its state.
 
@@ -53,13 +66,14 @@ The engine distinguishes a skeleton from a finished feature and a finished featu
 - Unimplemented behavior is registered as a slot. It is never represented by a silently wrong default, a dummy value or `todo!` in a production path.
 - A completion claim for a component requires the obligations that component declares, including required performance budgets. The shared [validation rules](../../AGENTS.md) apply.
 - A release requires no open release-blocking slots, no fresh-evidence gaps for required properties or performance budgets and no disabled capabilities that the release claims to provide.
+- Required public documentation is present, its examples pass as required tests and rustdoc builds without the warnings or broken links the repository requires.
 - Disabled capabilities are visible to the user and cannot be switched on without the corresponding validated implementation.
 
 These gates are claims about evidence, not about how much code exists.
 
 ## After the baseline
 
-Implementation proceeds slot by slot. Each increment runs its required validation and benchmark measurements, updates evidence and commits. If a change invalidates a proof, contract, architecture rule or measurement input, only the affected obligations are rechecked; unrelated evidence is retained. See [Verification](verification.md) and [Performance](performance.md).
+Implementation proceeds slot by slot. Each increment runs its required validation and benchmark measurements, commits source, records, lockfile, claims and fresh receipts together, and rebuilds the local index afterward. If a change invalidates a proof, contract, architecture rule or measurement input, only the affected obligations are rechecked; unrelated evidence is retained. Merged trees are validated as new inputs. See [Verification](verification.md), [Performance](performance.md) and [Provenance and storage](provenance.md#transactions-git-and-merges).
 
 ## Open questions
 
@@ -72,6 +86,8 @@ Implementation proceeds slot by slot. Each increment runs its required validatio
 ## Related documents
 
 - [Snippets](snippets.md)
+- [Provenance and storage](provenance.md)
 - [Performance](performance.md)
+- [Documentation and comments](documentation.md)
 - [Semantic editing](semantic-editing.md)
 - [Verification](verification.md)

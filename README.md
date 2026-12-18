@@ -4,6 +4,8 @@
 
 Flatcode is a software synthesis engine. A human and an architect model describe a system from the top down; a registry of independently validated snippets supplies the established engineering mechanisms; and small implementation models spend their effort on the business logic that is genuinely unique.
 
+The name comes from flatpack furniture: a kit of parts and instructions that anyone can assemble. Flatcode applies that idea to software. It is like Lego for code, with architecture, contracts and validation evidence supplied alongside the pieces.
+
 ## What we are trying to achieve
 
 Flatcode has two practical goals:
@@ -18,7 +20,7 @@ Both goals come from the same move: shift established engineering work out of ge
 The aim is wider than generating new applications. Flatcode is intended to be the environment in which software is understood, changed, verified, upgraded and retired over its lifetime. Generation is one operation inside that environment, not the definition of it.
 
 > [!IMPORTANT]
-> Flatcode is an initial scaffold. The crate shell, CLI option handling, repository laws, layer boundaries and documentation style exist. The snippet registry, architecture engine, composition engine, verification system, performance measurement and inference roles described here are the intended system and are not implemented yet.
+> Flatcode is an initial scaffold. The crate shell, CLI option handling, repository laws, layer boundaries and documentation style exist. The snippet registry, architecture engine, composition engine, verification system, performance measurement, documentation rendering and inference roles described here are the intended system and are not implemented yet.
 
 The examples in this README use a trading engine: market-data services, independent account ledgers, a risk engine and an execution gateway. Flatcode is not trading-specific; the domain is used because its invariants and failure costs are concrete.
 
@@ -69,13 +71,14 @@ A snippet is a versioned package, not a code fragment. It can describe anything 
 | Parameters and bindings | Names, types and configuration that fit it to the project |
 | Architecture | Entities, interfaces and relationships it introduces |
 | Contracts | Preconditions, postconditions and assumptions |
+| Documentation | Idiomatic API summaries, input descriptions, required sections and examples |
 | Validation | Executable tests, property checks and formal proofs where they apply |
 | Performance | Optional declared time, space, allocation and resource characteristics |
 | Benchmarks | Optional reproducible workloads and measurement configurations |
 | Slots | Explicit places where application-specific logic remains |
 | Provenance | Version, dependencies and the evidence attached to this instance |
 
-Implementation, validation and benchmarks are versioned together and instantiated from the same bindings. Renaming a symbol or changing a bound is a deterministic configuration change. Changing an algorithm is a new version, and the affected correctness and performance evidence is no longer current.
+Implementation, documentation, validation and benchmarks are versioned together and instantiated from the same bindings. Renaming a symbol or changing a bound is a deterministic configuration change. Changing an algorithm is a new version, and the affected correctness and performance evidence is no longer current.
 
 ## Snippets compose recursively
 
@@ -316,6 +319,19 @@ Every meaningful source entity also has a stable identity and an architectural o
 
 The stable ID is not the name, architectural address, language path or file location. Those change as a system is refactored; the ID persists through semantic moves and renames. A function that moves to another file is still the same architectural entity. Replacing its implementation with another snippet version updates provenance without changing the entity's role. Out-of-band edits are reindexed and reconciled, as described below.
 
+### Provenance is part of the repository
+
+The graph is not a transient local database. Canonical project records and a snippet lockfile live in `.flatcode/` beside the source and are committed with it. Project-level generated and adopted entities carry a minimal stable-ID marker in source, and a local index combines the committed records with observed source facts into the queryable graph. The index can be deleted and rebuilt, so cloning the repository restores purpose, ownership, provenance, bindings and evidence without the original machine or model. Evidence is a receipt, not a stored certificate: certification is recomputed from current inputs and accepted evidence.
+
+| Storage | Role | Committed to Git |
+| --- | --- | --- |
+| Project records and snippet lockfile | Declared architecture, identity, bindings, contracts, decisions, transaction claims and exact snippet package pins | Yes |
+| Source and ID markers | Implementation and stable entity anchors | Yes |
+| Evidence receipts | Scoped validation results and artifact references | Yes |
+| Local index | Query projection, observed facts and verification cache | No |
+
+Observed locations, signatures and call relationships are authoritative only when re-extracted, not persisted as current facts; committed source bindings are recovery hints. A marker is a hint, not proof: removed, duplicated or conflicting markers are reconciled or reported as drift. Code that diverges from its generated implementation makes its inherited evidence not current until it is repaired, replaced or detached. The storage model, merge rules and query guarantees are in [provenance and storage](docs/design/provenance.md).
+
 An agent can complete a task, commit it and stop. The next agent, or a human, can recover the same state from the architecture. The graph is also the map the human navigates, from the whole system down to a function. The full model is in [the architecture design](docs/design/architecture-model.md).
 
 ## The architecture is enforced
@@ -392,6 +408,7 @@ A registry is useful only if an agent can find the right snippet without knowing
 | Architectural compatibility | Backend-only |
 | Dependency compatibility | No new runtime dependency |
 | Verification requirement | Formally proven correctness |
+| Runner capability | Isolated processes or per-test timeout |
 | Resource constraint | Bounded memory |
 
 Capability hierarchy and semantic ranking help navigate; hard constraints are checked exactly. The engine excludes an incompatible candidate even when it looks semantically close, and reports why. For performance-sensitive choices, it can measure eligible candidates under the requested profile and return measured results with their environment provenance. When nothing matches, it reports a missing capability or creates an explicit slot rather than silently choosing a near match. The specialist investigates trade-offs among the remaining candidates.
@@ -451,15 +468,21 @@ Validation has four stages: evidence shipped with the snippet, evidence for the 
 
 Specifications, required checks and acceptance criteria are protected and established independently of implementation agents. Implementation agents may contribute exploratory tests, regression tests and formal proofs against those specifications, but they cannot change the proposition being proven, weaken the criteria or certify their own work. The deterministic engine executes the required validators and alone determines certification. Evidence is tied to its inputs and becomes stale when any of them changes.
 
+### Test runners are execution profiles
+
+A caller can select a test runner such as `cargo nextest` through a project verification profile. The runner executes the snippet's tests without rewriting them. The snippet declares the required test categories and runner capabilities, such as isolated processes or per-test timeouts; the engine checks that the selected runner covers them. A required category the runner does not execute must be run through another capable tool, or the profile is incomplete. The tests, harnesses and validators remain protected: changing them to suit a runner is a new snippet version or variant, not caller configuration. Application-specific acceptance tests may be added independently, but they do not replace required evidence.
+
+Tool-specific checks are not runner choices. A Verus proof, a Kani bounded proof, a Loom model check or a Miri execution is a required evidence class; another test runner cannot substitute for it. Runner version, configuration, timeouts, retries and filters are recorded as evidence inputs. A retried pass is not silently treated as a clean first-attempt pass, a timeout is not a pass, and changing the profile makes the affected evidence stale. The rules are in [verification](docs/design/verification.md#execution-profiles-and-tool-choice).
+
 ### Verification is incremental
 
-Every result records its inputs: source and specification hashes, snippet version and bindings, dependencies, toolchain, verifier configuration, environment and assumptions. When an input changes, only evidence that depends on it becomes stale. A changed function invalidates its own evidence, then dependent contracts, composition arguments and affected integration tests; unrelated evidence is retained and reused. Cached results are valid only for exactly those inputs.
+Every result records its inputs: source and specification hashes, snippet version and bindings, dependencies, toolchain, test runner and execution profile, coverage, feature flags and build settings, verifier configuration, environment and assumptions. When an input changes, only evidence that depends on it becomes stale. A changed function invalidates its own evidence, then dependent contracts, composition arguments and affected integration tests; unrelated evidence is retained and reused. Cached results are valid only for exactly those inputs.
 
 Results carry explicit states. A proof, a bounded proof and a passing empirical check remain distinct; failed, stale, pending, unsupported, timed-out, errored and blocked obligations never satisfy a required guarantee. Certification is derived from current evidence rather than stored as an approval flag. See [verification](docs/design/verification.md).
 
 ## Performance is part of the artifact
 
-Performance is an optional first-class capability, not an afterthought in the manifest. A snippet may declare time and space characteristics, allocation behavior, throughput or other resource profiles, and may carry executable benchmarks. An architect can require benchmarks for a performance-critical component even when the snippet marks them optional. Implementation, validation and benchmarks share the same parameter bindings and are versioned together.
+Performance is an optional first-class capability, not an afterthought in the manifest. A snippet may declare time and space characteristics, allocation behavior, throughput or other resource profiles, and may carry executable benchmarks. An architect can require benchmarks for a performance-critical component even when the snippet marks them optional. Implementation, documentation, validation and benchmarks share the same parameter bindings and are versioned together.
 
 Benchmarks can exist at every architectural level: function, data structure, component, subsystem, architecture and application. A high-level backend and front-end snippet might measure backend throughput while rendering load is applied, giving evidence about the architecture's isolation under that workload rather than a claim about every workload.
 
@@ -476,15 +499,25 @@ Most snippets can use informational benchmarks; performance-critical components 
 
 Benchmarks run through extensible measurement adapters, separate from verifier adapters: statistical timing tools, instruction and cache simulators, allocation profilers, hardware counters and custom harnesses. Results are evidence only for the environment, workload, bindings, toolchain and configuration under which they were measured. They record CPU architecture, compiler flags, dependency versions, operating system, measurement settings and the statistical method. A result from another machine is not automatically evidence for the deployment hardware.
 
+Test-runner choice and benchmark-framework choice are not the same. Criterion and Divan benchmarks are different source programs; selecting a Divan adapter does not make a Criterion benchmark runnable. A snippet can ship variants for different frameworks with comparable workloads and parameter bindings, and the caller selects among the declared variants. External measurement tools can instrument or wrap a declared benchmark, but they do not replace its implementation. Test and benchmark source remains versioned with the snippet, not rewritten by the caller.
+
 When several snippets satisfy the same functional contract and architectural constraints, the engine can run their validators and benchmarks and select the candidate that best meets the architect's objective. The model supplies the objective and constraints; it does not need to invent the implementation. Candidate comparison and selection are recorded decisions.
 
 A correct implementation that fails a required performance budget is not certified for that requirement. A fast implementation that fails a contract or violates a boundary is still rejected. The design, policies, adapters and reproducibility requirements are in [the performance design](docs/design/performance.md).
 
+## Documentation is part of the interface
+
+Public documentation is generated from the function's purpose and protected contract, not improvised from its implementation. A snippet supplies idiomatic documentation for its mechanism; the project supplies domain purpose and input meanings for the bound interface; the engine renders the result with the current bindings and required sections. The implementation model writes the unique logic and its local "why" comments; it does not have to invent summaries for known mechanisms.
+
+Rust documentation follows rustdoc conventions: `///` for items and `//!` for modules, with a one-sentence summary on the first line and input descriptions in prose. There are no `@param` or `@return` tags. Fallible functions have `# Errors`, panicking functions `# Panics`, unsafe functions `# Safety`, and public examples live under `# Examples` and compile and run. The contract drives these sections; documentation cannot omit or weaken them, and the engine can check required sections, links and examples. Doc examples are tests, so they remain required even when a selected runner such as Nextest does not execute doctests.
+
+Implementation comments explain why, invariants or trade-offs; they do not restate the code. `// SAFETY:` comments and lint-justification comments are required. Provenance and review metadata stay out of prose comments: committed records hold snippet versions and evidence, while a stable-ID marker is a machine-managed anchor that carries only the entity ID. Semantic edits preserve comments attached to entities and regenerate generated documentation; project narrative that must survive snippet replacement is stored as an overlay. See [documentation and comments](docs/design/documentation.md).
+
 ## Snippet lifecycle and upgrades
 
-Published snippet versions are immutable. Every instance records its snippet ID, version and bindings, so Flatcode can audit which projects and entities use a version and act on all of them.
+Published snippet versions are immutable. Every instance records its snippet ID, exact version, bindings and lineage, and the project pins the whole evidence-bearing package in a committed lockfile, so Flatcode can audit which projects and entities use a version and act on all of them. Instance records are immutable: upgrade, replace, reconfigure and slot fill create a new instance while the entity ID stays with its role.
 
-A managed instance remains linked to its snippet and can be upgraded or reconfigured. A detached instance has been deliberately converted into locally maintained code; it keeps its provenance but no longer receives automatic upgrades. The available operations include instantiate, upgrade, replace, reconfigure, detach, audit, deprecate and revalidate. A breaking upgrade requires an architectural decision. Editing managed generated code directly breaks provenance and invalidates correctness and performance evidence; the engine requires repair, reconfiguration, upgrade or detach rather than silently accepting the patch.
+A managed entity stays linked to its snippet and can be upgraded or reconfigured; filling a declared slot is managed composition with separately identified custom code in a new parent instance. A detached entity has been deliberately converted into locally maintained code; it keeps its provenance but no longer receives automatic upgrades, and its current inherited guarantees and evidence end, so project-stage evidence is required. Detach is an authority decision, not an edit remedy. The available operations include instantiate, upgrade, replace, reconfigure, detach, audit, deprecate and revalidate. A breaking upgrade requires an architectural decision. Editing generated code outside an authorized slot breaks provenance: the engine reports `source_modified` and makes the affected inherited evidence not current; it requires repair, a new version or variant, or detach. Editing protected documentation, validators, contracts or acceptance criteria blocks certification until approved and revalidated; detach is not a remedy for that case.
 
 The registry accumulates engineering knowledge over time. A frontier model can author and verify new snippets offline; independent acceptance establishes their evidence and every later agent can use them. Automated detection of repeated implementations may propose new snippets, but a proposal is not a publication: it needs contracts, validation, qualification and independent acceptance. The lifecycle is specified in [the snippet system](docs/design/snippets.md).
 
@@ -542,6 +575,7 @@ Task success requires independent acceptance, valid architectural constraints, r
 | Business logic over boilerplate | Focus intelligence on unique requirements |
 | Verification by construction | Inherit reusable correctness evidence |
 | Performance as evidence | Select and gate on measured budgets, not estimates of speed |
+| Documentation as interface | Render API docs from the contract and purpose; keep examples executable |
 | Independent acceptance | Prevent self-certification |
 | Context isolation | Make large systems approachable for small models |
 | Minimal token generation | Reduce inference cost and latency |
@@ -566,6 +600,8 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 | [Law 2](AGENTS.md#law-2--validation-travels-with-the-snippet-law-validation) | `LAW-VALIDATION` | Validation travels with the snippet. |
 | [Law 3](AGENTS.md#law-3--dependency-direction-law-layers) | `LAW-LAYERS` | Dependencies point inward through `domain`, `application`, `adapters` and `interfaces`. |
 | [Law 4](AGENTS.md#law-4--module-layout-style-mods) | `STYLE-MODS` | Directory modules use `mod.rs`; it contains only declarations and re-exports. |
+| [Law 5](AGENTS.md#law-5--agent-attribution-attr-agents) | `ATTR-AGENTS` | AI-authored GitHub bodies name the agent, exact model and known thinking or effort level. |
+| [Law 6](AGENTS.md#law-6--concise-code-and-comments-style-comments) | `STYLE-COMMENTS` | Code names and structure carry the business logic; implementation comments stay concise. |
 
 ### Layout
 
@@ -612,8 +648,10 @@ The mechanism designs are indexed in [docs/design/README.md](docs/design/README.
 | Document | Covers |
 | --- | --- |
 | [Architecture model](docs/design/architecture-model.md) | Identity, ownership, enforcement, reconciliation and human views |
+| [Provenance and storage](docs/design/provenance.md) | Durable project records, source identity, snippet pinning, evidence storage and the query index |
 | [Snippets](docs/design/snippets.md) | Recursive composition, slots, discovery, versions and upgrades |
 | [Performance](docs/design/performance.md) | Characteristics, benchmarks, policies, adapters and selection |
+| [Documentation and comments](docs/design/documentation.md) | API documentation, required sections, comments, rendering and preservation |
 | [Semantic editing](docs/design/semantic-editing.md) | Semantic operations, transactions and parallel isolation |
 | [Development lifecycle](docs/design/development-lifecycle.md) | Skeleton-first construction, gates and slot scheduling |
 | [Verification](docs/design/verification.md) | Incremental evidence, states and caching |

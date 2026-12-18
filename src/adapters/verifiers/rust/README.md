@@ -1,8 +1,8 @@
 # Rust verifiers
 
-> Rust verification-tool adapters that normalize their output into per-guarantee evidence.
+> Rust verification and documentation check adapters that normalize their output into evidence.
 
-This subarea holds the Rust verification tool adapters. The parent [verifiers](../README.md) directory describes the shared boundary and rules.
+This subarea holds the Rust verification and documentation check adapters. The parent [verifiers](../README.md) directory describes the shared boundary and rules.
 
 > [!IMPORTANT]
 > Reserved module boundary. Not wired into the crate yet.
@@ -10,6 +10,7 @@ This subarea holds the Rust verification tool adapters. The parent [verifiers](.
 ## What it owns
 
 - Adapters for Verus, Kani, Loom, Shuttle, Miri, proptest, fuzzing and test runners (including Cargo and Nextest)
+- Documentation checks: rustdoc builds, intra-doc links and doctest execution
 - Invocation, toolchain requirements, budgets and raw logs, owned by each adapter
 - Per-guarantee evidence, and unsupported or errored states
 
@@ -22,6 +23,7 @@ This subarea holds the Rust verification tool adapters. The parent [verifiers](.
 ## Related documents
 
 - [Performance adapters](../../performance/README.md)
+- [Documentation and comments](../../../../docs/design/documentation.md)
 - [Verifiers](../README.md)
 - [Adapters layer](../../README.md)
 - [Repository README](../../../../README.md)

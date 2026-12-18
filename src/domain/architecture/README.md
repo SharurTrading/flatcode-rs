@@ -11,6 +11,7 @@ The `architecture` subarea owns the intended architecture of a target project â€
 
 - Stable entities and addresses
 - Ownership, dependencies, interfaces and contracts
+- Project documentation overlays for interfaces, keyed to entity identities
 - Invariants
 - Human-authored architecture rules
 - The comparison between intended and observed architecture
@@ -24,5 +25,6 @@ The `architecture` subarea owns the intended architecture of a target project â€
 ## Related documents
 
 - [Domain layer](../README.md)
+- [Documentation and comments](../../../docs/design/documentation.md) â€” project overlays, rendering and preservation
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) â€” repository law, including Law 3 (`LAW-LAYERS`)

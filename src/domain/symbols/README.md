@@ -10,6 +10,7 @@ The `symbols` subarea owns the observed symbol model.
 ## What it owns
 
 - Functions, types, traits, modules and their relationships
+- Observed doc comments and their attachment to symbols
 - Links from observed symbols to [architecture](../architecture/README.md) identities where possible
 
 ## What it does not own
@@ -21,5 +22,6 @@ The `symbols` subarea owns the observed symbol model.
 ## Related documents
 
 - [Domain layer](../README.md)
+- [Documentation and comments](../../../docs/design/documentation.md) — observed docs and attachment rules
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 3 (`LAW-LAYERS`)

@@ -7,7 +7,7 @@ This directory holds the content of the snippet registry. The package model and 
 ## What it owns
 
 - Versioned snippet packages, grouped first by target language and then by capability
-- The language-specific implementation, validation, benchmark and slot content of each package
+- The language-specific implementation, documentation, validation, benchmark and slot content of each package
 
 ## What it does not own
 
@@ -28,4 +28,5 @@ No snippets are published yet. A new target language adds a sibling of `rust/`, 
 
 - [Repository README](../README.md)
 - [Performance design](../docs/design/performance.md)
+- [Documentation and comments](../docs/design/documentation.md)
 - [AGENTS.md](../AGENTS.md) — repository law, including Law 2 (`LAW-VALIDATION`)

@@ -12,6 +12,7 @@ The `rust` language adapter keeps Rust syntax, AST types and source transformati
 - Semantic indexing through rust-analyzer, compiler data and syntax parsing
 - Symbol extraction for [domain/symbols](../../../domain/symbols/README.md)
 - Deterministic AST-backed edits for [application/editing](../../../application/editing/README.md): insert, replace, rename, imports and formatting
+- Rustdoc rendering, comment attachment and preservation, and stable-ID marker emission
 - Rust-specific syntax and AST types
 
 ## What it does not own
@@ -24,6 +25,8 @@ The `rust` language adapter keeps Rust syntax, AST types and source transformati
 
 - [Language adapters](../README.md)
 - [Adapters layer](../../README.md)
+- [Documentation and comments](../../../../docs/design/documentation.md) — rustdoc rendering and preservation
+- [Provenance and storage](../../../../docs/design/provenance.md) — source identity markers
 - [Repository README](../../../../README.md)
 - [AGENTS.md](../../../../AGENTS.md) — repository law, including Law 1 (`STYLE-IDIOMS`) and Law 3 (`LAW-LAYERS`)
 - [Rust idioms and patterns review guide](../../../../docs/rust-idioms-and-patterns-review.md)

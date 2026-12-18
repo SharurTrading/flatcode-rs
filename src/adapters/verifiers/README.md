@@ -1,15 +1,16 @@
 # Verifiers
 
-> Verification-tool adapters, grouped by target language.
+> Verification and documentation check adapters, grouped by target language.
 
-The `verifiers` directory contains adapters that execute verification tools and normalize their output into per-guarantee evidence. Language-specific tooling lives beneath the language it serves.
+The `verifiers` directory contains adapters that execute verification tools and documentation checks and normalize their output into evidence. Language-specific tooling lives beneath the language it serves.
 
 > [!IMPORTANT]
 > Reserved module boundary. Not wired into the crate yet.
 
 ## What it owns
 
-- Adapters that execute formal verifiers, model checkers and test runners
+- Adapters that execute formal verifiers, model checkers, test runners and documentation checks
+- Runner capability and test-category declarations for the selected verification profile
 - Invocation, toolchain requirements, budgets and raw logs, owned by each adapter
 - Per-guarantee evidence, and unsupported or errored states
 
@@ -26,13 +27,14 @@ The `verifiers` directory contains adapters that execute verification tools and 
 
 | Subarea | Owns |
 | --- | --- |
-| [rust](rust/README.md) | Rust verification tools, including Verus, Kani, Loom, Shuttle, Miri, proptest, fuzzing and test runners |
+| [rust](rust/README.md) | Rust verification tools, including Verus, Kani, Loom, Shuttle, Miri, proptest, fuzzing and test runners, plus rustdoc and doctest checks |
 
 A genuinely language-neutral tool adapter can be added at this level; language-specific tooling stays under the language it serves.
 
 ## Related documents
 
 - [Performance adapters](../performance/README.md)
+- [Documentation and comments](../../../docs/design/documentation.md)
 - [Adapters layer](../README.md)
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 2 (`LAW-VALIDATION`) and Law 3 (`LAW-LAYERS`)

@@ -4,6 +4,20 @@
 
 This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
 
+## At a glance
+
+```mermaid
+flowchart TB
+    Tasks["Fixed, held-out tasks"] --> Baseline["Same model without Flatcode"]
+    Tasks --> Treatment["Same model with Flatcode"]
+    Tasks --> Larger["Larger conventional model"]
+    Baseline --> Accept["Independent acceptance"]
+    Treatment --> Accept
+    Larger --> Accept
+    Accept --> Measures["Success, tokens, time, cost, coverage, compliance"]
+    Measures --> Report["Compare conditions and report failures"]
+```
+
 ## Claims to test
 
 The project's practical goals are to reduce generated output and to let smaller models deliver frontier-quality engineering. The wider claim is that an architecture-first environment lets inexpensive, interchangeable models maintain and evolve a large system.

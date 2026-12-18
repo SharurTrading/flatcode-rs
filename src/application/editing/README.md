@@ -11,6 +11,7 @@ The `editing` subarea owns semantic edit plans and the source-edit port passed t
 
 - Semantic edit plans
 - The use cases that produce them: insert, replace, rename, bind names and request import management as a transaction needs
+- Documentation rendering requests and comment-preserving edit plans
 - The source-edit port passed to adapters
 
 ## What it does not own
@@ -22,5 +23,6 @@ The `editing` subarea owns semantic edit plans and the source-edit port passed t
 ## Related documents
 
 - [Application layer](../README.md)
+- [Documentation and comments](../../../docs/design/documentation.md) — rendering, overlays and preservation
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 3 (`LAW-LAYERS`)

@@ -4,6 +4,20 @@
 
 This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
 
+## At a glance
+
+```mermaid
+flowchart TB
+    Request["Natural-language request"] --> Research["Specialist research"]
+    Direct["Direct typed API"] --> Engine["Engine and records"]
+    Research -->|Queries| Engine
+    Engine -->|Evidence and records| Research
+    Research --> Brief["Structured brief"]
+    Brief --> Architect["Architect decision"]
+    Architect -->|Approval| Transaction["Transaction"]
+    Transaction --> Engine
+```
+
 ## A research agent, not a wrapper
 
 The specialist is a semantic front end to the engineering environment. It can run many cheap engine queries, inspect contracts and candidates, follow dependencies and return a compressed, evidence-linked brief. The architect spends its reasoning on decisions rather than information gathering.

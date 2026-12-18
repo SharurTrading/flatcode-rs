@@ -12,6 +12,19 @@ Correctness, architecture and performance are complementary engineering objectiv
 | Architecture | Does it belong here and interact as intended? | Intended graph, constraints, interfaces and composition |
 | Performance | Does it meet its resource and execution budgets? | Declared characteristics, benchmarks and regression comparisons |
 
+## At a glance
+
+```mermaid
+flowchart TB
+    Candidates["Candidate snippets"] --> Filter["Correctness and architecture filter"]
+    Filter --> Measure["Benchmark on declared profile"]
+    Measure --> Evidence["Scoped performance evidence"]
+    Requirements["Architect budgets and policy"] --> Decide{"Meets policy?"}
+    Evidence --> Decide
+    Decide -->|Yes| Accept["Select and certify"]
+    Decide -->|No| Reject["Reject or leave unresolved"]
+```
+
 ## Snippet declarations
 
 Performance support is optional and first-class. A snippet can declare performance characteristics and carry executable benchmarks; it remains usable without them. An architect can require benchmarks for a performance-critical component even when the snippet marks them optional.
@@ -94,6 +107,8 @@ Benchmark execution is an extensible adapter boundary, separate from verificatio
 | Linux perf | Hardware performance counters |
 | Custom harnesses | Throughput, tail latency and system-level workloads |
 
+Benchmark frameworks are not runner profiles. Criterion and Divan benchmarks are different source programs; selecting a Divan measurement adapter does not make a Criterion benchmark runnable. A snippet that wants framework portability provides benchmark variants and profiles with comparable workloads and parameter bindings, and the caller selects among the declared variants. External measurement tools can wrap or instrument a declared benchmark where the metric and evidence profile match; they do not replace the benchmark implementation.
+
 The measurement adapter owns tool invocation, configuration, raw logs and normalization of results. The performance domain owns performance requirements, policies and performance-specific evidence semantics; the validation domain owns shared evidence and status rules. The application layer owns measurement orchestration, comparison and gating. The detailed adapter boundary follows [Law 3](../../AGENTS.md): tool specifics stay outside the inner layers.
 
 ## Discovery and selection
@@ -143,6 +158,7 @@ Benchmark workloads, budgets, baseline definitions and acceptance rules are part
 - How should reference hardware be configured and maintained so registry measurements stay comparable?
 - Which performance claims can be established analytically rather than empirically, and how are those proofs represented?
 - How should allocation and instruction-count measurements be combined with timing when tools disagree?
+- Should benchmark workloads be expressed independently of benchmark frameworks so that measurement adapters can generate Criterion, Divan or custom drivers?
 - When may automatic candidate selection change production code, and when must it be proposed for approval?
 
 ## Related documents

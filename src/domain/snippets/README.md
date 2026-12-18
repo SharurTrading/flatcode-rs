@@ -12,6 +12,7 @@ The `snippets` subarea owns the language-neutral snippet package model and how s
 - Manifests and parameter schemas
 - Guarantees and assumptions
 - Composition recipes
+- Documentation templates, required doc sections and doc examples in the package model
 - Optional performance declarations and benchmark references in the package model
 - Provenance and validity rules
 
@@ -28,5 +29,6 @@ The `snippets` subarea owns the language-neutral snippet package model and how s
 - [Domain layer](../README.md)
 - [Validation](../validation/README.md) — guarantees, assumptions, obligations and evidence
 - [Performance](../performance/README.md) — performance requirements, benchmarks and measurement evidence
+- [Documentation and comments](../../../docs/design/documentation.md) — API documentation, required sections and examples
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 2 (`LAW-VALIDATION`)

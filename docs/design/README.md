@@ -4,11 +4,37 @@
 
 These documents describe capabilities that are meant to shape the engine. None of them is implemented yet. [AGENTS.md](../../AGENTS.md) remains repository law, and the [README](../../README.md) is the overview; where a design document and a law disagree, the law wins.
 
+## At a glance
+
+```mermaid
+flowchart TB
+    subgraph Foundation["Foundation and reusable knowledge"]
+        Arch["Architecture model"]
+        Prov["Provenance and storage"]
+        Snip["Snippets"]
+        Perf["Performance"]
+        Doc["Documentation and comments"]
+    end
+    subgraph Change["Change and assurance"]
+        Edit["Semantic editing"]
+        Life["Development lifecycle"]
+        Ver["Verification"]
+    end
+    Spec["Specialist"] -.-> Foundation
+    Spec -.-> Change
+    Foundation --> Change
+    Change --> Eval["Evaluation"]
+```
+
+## Documents
+
 | Document | Covers |
 | --- | --- |
 | [Architecture model](architecture-model.md) | Intended and observed architecture, entity identity, ownership, enforcement, reconciliation and human views |
+| [Provenance and storage](provenance.md) | Durable project records, source identity, snippet pinning, evidence storage and the rebuildable query index |
 | [Snippets](snippets.md) | Recursive composition, typed slots, granularity, discovery, versions and upgrades |
 | [Performance](performance.md) | Performance characteristics, benchmarks, policies, adapters and selection |
+| [Documentation and comments](documentation.md) | API documentation, required sections, comments, rendering and preservation |
 | [Semantic editing](semantic-editing.md) | Semantic operations, transactions and parallel isolation |
 | [Development lifecycle](development-lifecycle.md) | Skeleton-first development, baseline commits, completeness gates and parallel slots |
 | [Verification](verification.md) | Incremental evidence, dependencies, caching and result states |
