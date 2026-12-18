@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="220" viewBox="0 0 1200 220" role="img" aria-labelledby="mvp-title mvp-desc">
+  <title id="mvp-title">Rust MVP progress</title>
+  <desc id="mvp-desc">0 of 250 frontier-validated snippets (0 percent). The proposed MVP target awaits a later frontier review. Markers show proof of concept at 50 snippets and MVP at 250; the M1 foundation is in review.</desc>
+  <defs>
+    <linearGradient id="mvp-background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07101E"/>
+      <stop offset="0.55" stop-color="#0B1A2E"/>
+      <stop offset="1" stop-color="#10233E"/>
+    </linearGradient>
+    <radialGradient id="mvp-teal" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mvp-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#F5B544" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#F5B544" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mvp-track" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B1B2C"/>
+      <stop offset="1" stop-color="#102A42"/>
+    </linearGradient>
+    <pattern id="mvp-blueprint" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#9DB7D5" stroke-opacity="0.05"/>
+    </pattern>
+    <clipPath id="mvp-clip">
+      <rect x="1" y="1" width="1198" height="218" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="218" rx="22" fill="url(#mvp-background)" stroke="#274262" stroke-width="1.5"/>
+  <g clip-path="url(#mvp-clip)">
+    <rect x="0" y="0" width="1200" height="220" fill="url(#mvp-blueprint)"/>
+    <circle cx="1088" cy="88" r="172" fill="url(#mvp-teal)"/>
+    <circle cx="1160" cy="12" r="112" fill="url(#mvp-amber)"/>
+  </g>
+
+  <g font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="64" y="38" fill="#5EEAD4" font-size="15" font-weight="600" letter-spacing="2.4">RUST MVP GOAL · PROPOSED</text>
+    <text x="64" y="82" fill="#F8FAFC" font-size="38" font-weight="700" letter-spacing="-0.8">Rust MVP progress</text>
+    <text x="64" y="108" fill="#AFC1D9" font-size="17" font-weight="500">250 frontier-validated, composable snippets</text>
+    <text x="1136" y="86" text-anchor="end" fill="#F8FAFC" font-size="48" font-weight="700">0<tspan fill="#AFC1D9" font-size="25" font-weight="500"> / 250</tspan></text>
+    <text x="1136" y="110" text-anchor="end" fill="#AFC1D9" font-size="15" font-weight="500">0% complete</text>
+  </g>
+
+  <g>
+    <rect x="64" y="138" width="1072" height="22" rx="11" fill="url(#mvp-track)" stroke="#2A4667" stroke-width="1.5"/>
+    <circle cx="75" cy="149" r="4.5" fill="#5EEAD4"/>
+    <circle cx="75" cy="149" r="13" fill="#2DD4BF" fill-opacity="0.14"/>
+    <line x1="278.4" y1="132" x2="278.4" y2="166" stroke="#9DB7D5" stroke-opacity="0.55" stroke-width="1.5"/>
+    <line x1="1136" y1="132" x2="1136" y2="166" stroke="#F5B544" stroke-opacity="0.75" stroke-width="1.5"/>
+    <text x="64" y="190" fill="#AFC1D9" font-size="15" font-weight="500">0 accepted</text>
+    <text x="278.4" y="190" text-anchor="middle" fill="#60A5FA" font-size="15" font-weight="500">Proof of concept · 50</text>
+    <text x="1136" y="190" text-anchor="end" fill="#F5B544" font-size="15" font-weight="500">MVP · 250</text>
+    <text x="64" y="211" fill="#7D95B4" font-size="13">Tracked in issue #4 · proposed target pending later frontier review · M1 foundation in review</text>
+  </g>
+</svg>

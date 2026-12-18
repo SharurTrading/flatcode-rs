@@ -27,6 +27,14 @@ The aim is wider than generating new applications. Flatcode is intended to be th
 
 The examples in this README use a trading engine: market-data services, independent account ledgers, a risk engine and an execution gateway. Flatcode is not trading-specific; the domain is used because its invariants and failure costs are concrete.
 
+## Rust MVP goal
+
+The post-M1 goal is a Rust MVP: a working snippet generation and validation pipeline plus **250 frontier-validated, composable Rust snippets**. The target is proposed and awaits a later frontier review in [#4](https://github.com/SharurTrading/flatcode-rs/issues/4); it is not part of M1.
+
+![Rust MVP progress: 0 of 250 frontier-validated snippets (0%). The bar is empty, with markers for proof of concept at 50 and MVP at 250.](.github/assets/rust-mvp-progress.svg)
+
+Current: **0 / 250** (0%). Progress advances only when a snippet is accepted under the criteria in [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). Tracked by the [MVP: Rust support milestone](https://github.com/SharurTrading/flatcode-rs/milestone/2).
+
 ## The idea
 
 Most software engineering applies a small set of established mechanisms to particular requirements. A state machine is still a state machine when it governs an order lifecycle. A bounded queue is still a bounded queue when it carries execution commands. What changes from system to system is the naming, types, configuration, topology and business rules around those mechanisms.
