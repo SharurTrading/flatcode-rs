@@ -65,3 +65,84 @@ fn commands_publish_before_reply_and_shutdown_closes_intake() {
     assert_eq!(report.jobs[&9], JobState::Pending);
     assert_eq!(report.worker_failure, None);
 }
+
+#[test]
+fn externally_advanced_progress_does_not_abort_the_worker_or_the_next_job() {
+    let service = Service::start(NonZeroUsize::MIN).expect("start service");
+    let request = |command| {
+        service
+            .request(command)
+            .expect("admitted")
+            .blocking_recv()
+            .expect("reply")
+    };
+    let submit = |id| {
+        assert_eq!(
+            request(Command::Submit {
+                id,
+                scheduled_at: 0,
+                now: 0
+            }),
+            Reply::Submitted {
+                id,
+                dispatch: Ok(Dispatch::Accepted)
+            }
+        );
+    };
+    submit(11);
+    for _ in 0..200 {
+        if service.snapshot().jobs[&11].state == JobState::Running {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(request(Command::Pause), Reply::Paused);
+    assert_eq!(service.snapshot().jobs[&11].state, JobState::Running);
+    submit(12);
+    let progress = |percent| {
+        request(Command::ReportProgress {
+            id: 11,
+            progress: percent,
+        })
+    };
+    assert_eq!(
+        progress(99),
+        Reply::ProgressReported {
+            id: 11,
+            result: Ok(())
+        }
+    );
+    assert_eq!(
+        progress(30),
+        Reply::ProgressReported {
+            id: 11,
+            result: Err(RunnerError::InvalidProgress)
+        }
+    );
+    assert_eq!(
+        progress(100),
+        Reply::ProgressReported {
+            id: 11,
+            result: Err(RunnerError::InvalidProgress)
+        }
+    );
+    assert_eq!(service.snapshot().jobs[&11].progress, 99);
+    assert_eq!(request(Command::Resume), Reply::Resumed);
+    for _ in 0..500 {
+        if service.snapshot().jobs[&11].state != JobState::Running {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(service.snapshot().jobs[&11].state, JobState::Completed);
+    assert_eq!(
+        progress(20),
+        Reply::ProgressReported {
+            id: 11,
+            result: Err(RunnerError::InvalidState)
+        }
+    );
+    let report = service.shutdown().expect("join");
+    assert_eq!(report.worker_failure, None);
+    assert_eq!(report.jobs[&12], JobState::Completed);
+}

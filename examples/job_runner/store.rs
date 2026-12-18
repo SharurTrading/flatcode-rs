@@ -52,6 +52,12 @@ impl JobStore {
         self.jobs.clone()
     }
 
+    pub(super) fn reach_milestone(&mut self, id: JobId, minimum: u8) -> Result<(), RunnerError> {
+        // A newer client report may already have advanced past this worker tick.
+        let observed = self.jobs.get(&id).ok_or(RunnerError::UnknownJob)?.progress;
+        self.report_progress(id, minimum.max(observed))
+    }
+
     pub(super) fn report_progress(&mut self, id: JobId, progress: u8) -> Result<(), RunnerError> {
         let job = self.jobs.get_mut(&id).ok_or(RunnerError::UnknownJob)?;
         if job.state != JobState::Running {

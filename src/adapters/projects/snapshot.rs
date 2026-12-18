@@ -1,15 +1,20 @@
-use std::{collections::BTreeMap, fs, io, path::Path, process::Command};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::Path,
+    process::Command,
+};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
-use super::files::materialize;
+use super::{checks, files::materialize, toolchain::Toolchain};
 use crate::{
     adapters::LocalPages,
     application::{
         Pages,
-        transactions::{Build, JobApp, ProjectStore, ProjectTools},
+        transactions::{Build, ProjectStore, ProjectTools, Resolution},
     },
 };
 
@@ -22,6 +27,8 @@ struct Snapshot {
     package: String,
     parameters: Vec<String>,
     composition: Vec<String>,
+    checks: BTreeSet<String>,
+    pending_review: BTreeSet<String>,
     files: BTreeMap<String, String>,
 }
 
@@ -32,10 +39,11 @@ pub struct LocalProjects;
 pub struct StagedProject {
     source: TempDir,
     build: Build,
+    resolution: Resolution,
     validated: Option<BTreeMap<String, String>>,
 }
 
-fn invalid(message: impl Into<String>) -> io::Error {
+pub(super) fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
@@ -70,7 +78,7 @@ fn inventory(root: &Path) -> io::Result<BTreeMap<String, String>> {
     Ok(files)
 }
 
-fn run(command: &mut Command) -> io::Result<String> {
+pub(super) fn run(command: &mut Command) -> io::Result<String> {
     let output = command.output()?;
     if !output.status.success() {
         return Err(io::Error::other(format!(
@@ -113,7 +121,11 @@ impl ProjectTools for LocalProjects {
         let snapshot: Snapshot = serde_json::from_slice(&fs::read(lock)?)?;
         let build =
             Build::select(&snapshot.package, &snapshot.parameters).map_err(io::Error::other)?;
-        if build.composition().map_err(io::Error::other)? != snapshot.composition {
+        let resolved = build.composition().map_err(io::Error::other)?;
+        if resolved.components != snapshot.composition
+            || resolved.checks != snapshot.checks
+            || resolved.pending_review != snapshot.pending_review
+        {
             return Err(invalid("stale catalog selection or rule"));
         }
         let mut actual = inventory(root)?;
@@ -128,12 +140,13 @@ impl ProjectTools for LocalProjects {
 
     fn stage(&self, build: &Build) -> io::Result<StagedProject> {
         let build = Build::select(build.pin(), &build.parameters()).map_err(io::Error::other)?;
-        build.composition().map_err(io::Error::other)?;
+        let resolution = build.composition().map_err(io::Error::other)?;
         let source = tempfile::tempdir()?;
         materialize(source.path(), &build)?;
         Ok(StagedProject {
             source,
             build,
+            resolution,
             validated: None,
         })
     }
@@ -144,92 +157,59 @@ impl ProjectStore for StagedProject {
 
     fn validate(&mut self) -> io::Result<()> {
         let root = self.source.path();
+        let tools = Toolchain::open(root)?;
+        // Prune unrelated packages from the embedded workspace lock before freezing it.
+        tools.cargo(&["tree", "--offline", "--depth", "0"])?;
+        let profile = tools.profile()?;
         let report = match &self.build {
-            Build::Pages(bindings) => Pages::inspect(Pages::PIN, &LocalPages)
-                .and_then(|pages| pages.verify(bindings))
-                .map_err(io::Error::other)?,
-            Build::Jobs { app, window_ms, .. } => {
-                let target = tempfile::tempdir()?;
-                // Cargo prunes unrelated packages from the embedded workspace lock.
-                let mut cargo = Command::new("cargo");
-                cargo
-                    .current_dir(root)
-                    .env("CARGO_TARGET_DIR", target.path());
-                run(cargo.args(["tree", "--offline", "--depth", "0"]))?;
-                run(Command::new("cargo")
-                    .current_dir(root)
-                    .args(["fmt", "--all", "--check"]))?;
-                let tests = run(Command::new("cargo")
-                    .current_dir(root)
-                    .env("CARGO_TARGET_DIR", target.path())
-                    .args([
-                        "test",
-                        "--frozen",
-                        "--all-targets",
-                        "--jobs",
-                        "3",
-                        "--",
-                        "--format=pretty",
-                    ]))?;
-                let cases: Vec<_> = tests
-                    .lines()
-                    .filter(|line| line.starts_with("test ") && line.ends_with(" ... ok"))
+            Build::Pages(bindings) => {
+                let pages = Pages::inspect(Pages::PIN, &LocalPages).map_err(io::Error::other)?;
+                let checks: BTreeSet<_> = pages
+                    .contract()
+                    .checks()
+                    .iter()
+                    .map(|check| check.id().to_owned())
                     .collect();
-                let required = [
-                    "acceptance::worker_starts_only_eligible_jobs_at_and_after_the_due_boundary",
-                    "acceptance::full_queue_preserves_pending_jobs_and_shutdown_drains_accepted_jobs_in_order",
-                    "acceptance::cancelled_queued_job_never_starts_and_duplicate_dispatch_cannot_start_twice",
-                    "acceptance::failed_worker_closes_dispatch_and_shutdown_accounts_for_all_outstanding_jobs",
-                    "store::tests::start_and_result_require_the_current_dispatch",
-                ];
-                let desktop = [
-                    "actions::tests::disabled_action_cannot_activate_with_enter",
-                    "actions::tests::focused_action_activates_with_enter",
-                    "tests::headless_form_accepts_keyboard_input",
-                    "acceptance::demo_uses_the_live_queue_and_resumes_only_accepted_work",
-                    "acceptance::completion_and_progress_are_correlated_and_late_reports_are_rejected",
-                    "acceptance::a_full_queue_keeps_controls_live_and_cancellation_survives_a_stale_snapshot",
-                ];
-                let missing = |name: &str| !cases.contains(&format!("test {name} ... ok").as_str());
-                if tests.contains(" ... ignored")
-                    || required.into_iter().any(missing)
-                    || (*app != JobApp::Runner
-                        && missing(
-                            "service_checks::commands_publish_before_reply_and_shutdown_closes_intake",
-                        ))
-                    || (*app == JobApp::Desktop && desktop.into_iter().any(missing))
-                    || (window_ms.is_some()
-                        && missing(
-                            "eligibility::tests::accepts_both_endpoints_and_rejects_outside_the_window",
-                        ))
-                {
-                    return Err(invalid("missing required application tests"));
+                if checks != self.resolution.checks {
+                    return Err(invalid("catalog checks do not match the protected package"));
                 }
-                let mut cases = cases;
-                cases.sort_unstable();
-                let version = run(Command::new("rustc").current_dir(root).arg("-Vv"))?;
+                pages.verify(bindings).map_err(io::Error::other)?
+            }
+            Build::Jobs { .. } => {
+                tools.cargo(&["fmt", "--all", "--check"])?;
+                let tests = tools.cargo(&[
+                    "test",
+                    "--frozen",
+                    "--all-targets",
+                    "--jobs",
+                    "3",
+                    "--",
+                    "--format=pretty",
+                ])?;
+                let evidence = checks::evidence(&self.resolution.checks, &tests)?;
                 format!(
-                    "Local execution only. No registry certification.\n{}\n{}\n{}\n",
-                    self.build.pin(),
-                    version,
-                    cases.join("\n")
+                    "cargo fmt --all --check passed. Frozen test profile, overflow checks enabled, all targets, three build jobs.\n{evidence}"
                 )
             }
         };
-        if matches!(self.build, Build::Pages(_)) {
-            run(Command::new("cargo").current_dir(root).args([
-                "tree",
-                "--offline",
-                "--depth",
-                "0",
-            ]))?;
+        let mut pending = String::new();
+        for review in &self.resolution.pending_review {
+            pending.push_str("Pending visual review: ");
+            pending.push_str(review);
+            pending.push('\n');
         }
+        let report = format!(
+            "Local execution only. No registry certification.\n{}\n{pending}{profile}\n{report}\n",
+            self.build.pin()
+        );
         fs::create_dir_all(root.join(".flatcode/evidence"))?;
         fs::write(root.join(REPORT), report)?;
         let snapshot = Snapshot {
             package: self.build.pin().into(),
             parameters: self.build.parameters(),
-            composition: self.build.composition().map_err(io::Error::other)?,
+            composition: self.resolution.components.clone(),
+            checks: self.resolution.checks.clone(),
+            pending_review: self.resolution.pending_review.clone(),
             files: inventory(root)?,
         };
         fs::write(root.join(LOCK), serde_json::to_vec_pretty(&snapshot)?)?;

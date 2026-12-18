@@ -316,7 +316,7 @@ impl ProgressReporter {
         self.store
             .lock()
             .await
-            .report_progress(self.id, progress)
+            .reach_milestone(self.id, progress)
             .map_err(|_| WorkerFailure::Protocol)
     }
 }

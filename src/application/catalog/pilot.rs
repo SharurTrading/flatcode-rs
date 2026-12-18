@@ -584,6 +584,7 @@ fn desktop() -> Package {
         ],
         &[
             "navigate and edit while worker is paused and queue full",
+            "observe job completion in the desktop",
             "cancel through backend",
             "ignore older snapshots",
             "account for jobs on shutdown",

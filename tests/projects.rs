@@ -98,10 +98,25 @@ fn frozen_project_replays_from_a_clean_clone_and_rejects_untrusted_changes() {
         &["clone", "--quiet", "--no-local", "project", "clone"],
     );
     success(&flatcode(&["replay", destination]));
+    let overridden = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .args(["replay", destination])
+        .env("RUSTFLAGS", "-C overflow-checks=no")
+        .output()
+        .expect("attempt to override checks");
+    assert!(!overridden.status.success());
+    assert!(
+        String::from_utf8_lossy(&overridden.stderr).contains("unsupported project tool override")
+    );
     let lock = clone.join(".flatcode/snippets.lock");
     let original = fs::read_to_string(&lock).expect("lock");
     assert!(original.contains("job.command_sender@0.1.0#immediate"));
     assert!(original.contains("job_runner.scheduler.is_due=within-45000-ms"));
+    fs::write(
+        &lock,
+        original.replace("accepted order", "altered requirement"),
+    )
+    .expect("change requirement");
+    assert!(!flatcode(&["replay", destination]).status.success());
     fs::write(&lock, original.replace("\"45000\"", "\"30000\"")).expect("alter binding");
     assert!(!flatcode(&["replay", destination]).status.success());
     fs::write(lock, original).expect("restore lock");

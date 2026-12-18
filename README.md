@@ -193,7 +193,7 @@ cargo run --locked --manifest-path ../dispatch/Cargo.toml -- --demo
 
 `brief` gives a model the exact fields to supply. Here the title appears in the window and header. The [scheduler](examples/job_runner/eligibility.rs) accepts a dispatch from its scheduled instant through 75 seconds later. A future job or a full queue requires an explicit retry. Omit the window to allow any later dispatch. Use `job.runner` for a headless example or `job.service` for the command service.
 
-Flatcode checks the selected parts, runs the project tests and creates a Git commit with ordinary Rust files, `.flatcode/snippets.lock` and local results. Replay rebuilds from embedded sources. It reports drift and leaves edits untouched. It checks the original snapshot only.
+Flatcode checks the selected parts, runs the project tests and creates a Git commit with ordinary Rust files, `.flatcode/snippets.lock` and local results. The evidence lists executed checks and any outstanding visual review. Replay rebuilds from embedded sources with isolated Cargo settings. It reports drift and leaves edits untouched. It checks the original snapshot only.
 
 ### Check a calculation
 

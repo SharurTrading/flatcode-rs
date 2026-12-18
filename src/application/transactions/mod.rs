@@ -4,4 +4,5 @@ mod brief;
 mod project;
 
 pub use brief::brief;
+pub(crate) use project::Resolution;
 pub use project::{Build, JobApp, ProjectStore, ProjectTools, SelectionError, assemble, replay};

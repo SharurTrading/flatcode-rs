@@ -1,4 +1,4 @@
-use std::{error::Error, fmt};
+use std::{collections::BTreeSet, error::Error, fmt};
 
 use crate::application::{
     Bindings,
@@ -30,6 +30,12 @@ pub enum Build {
         /// Optional product name for the desktop workspace.
         title: Option<String>,
     },
+}
+
+pub(crate) struct Resolution {
+    pub components: Vec<String>,
+    pub checks: BTreeSet<String>,
+    pub pending_review: BTreeSet<String>,
 }
 
 impl Build {
@@ -114,7 +120,7 @@ impl Build {
     ///
     /// # Errors
     /// Rejects unsupported, missing or ambiguous components and unknown obligations.
-    pub fn composition(&self) -> Result<Vec<String>, SelectionError> {
+    pub(crate) fn composition(&self) -> Result<Resolution, SelectionError> {
         let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
         let report = catalog.search(&SearchRequest::new(self.pin()));
         let [result] = report.results.as_slice() else {
@@ -123,16 +129,24 @@ impl Build {
         if result.compatibility != Compatibility::Compatible {
             return Err(SelectionError("incompatible component graph"));
         }
+        let mut checks: BTreeSet<_> = result.variant.required_checks.iter().cloned().collect();
         let mut selections = vec![format!("{}#{}", self.pin(), result.variant.name)];
         for part in &result.required_children {
             if part.compatibility() != Compatibility::Compatible {
                 return Err(SelectionError("incompatible child"));
             }
+            let variant = part
+                .variant
+                .ok_or(SelectionError("missing child variant"))?;
+            checks.extend(variant.required_checks.iter().cloned());
             selections.push(format!("{}#{}", part.child.pin, part.child.variant));
         }
         for slot in &result.open_slots {
             match (self, slot.address.as_str()) {
                 (Self::Jobs { window_ms, .. }, "job_runner.scheduler.is_due") => {
+                    if window_ms.is_some() {
+                        checks.insert("inclusive eligibility window".into());
+                    }
                     let rule = window_ms
                         .map_or_else(|| "at-or-after".to_owned(), |ms| format!("within-{ms}-ms"));
                     selections.push(format!("{}={rule}", slot.address));
@@ -141,7 +155,21 @@ impl Build {
             }
         }
         selections.sort();
-        Ok(selections)
+        let mut pending_review = BTreeSet::new();
+        for visual in [
+            "native window controls remain available",
+            "drag space excludes actions",
+            "visible focus",
+        ] {
+            if checks.remove(visual) {
+                pending_review.insert(visual.into());
+            }
+        }
+        Ok(Resolution {
+            components: selections,
+            checks,
+            pending_review,
+        })
     }
 
     /// Canonical inputs for reconstruction.

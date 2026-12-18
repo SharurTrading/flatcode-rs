@@ -1,6 +1,8 @@
 //! Reproducible local projects assembled from embedded, versioned inputs.
 
+mod checks;
 mod files;
 mod snapshot;
+mod toolchain;
 
 pub use snapshot::{LocalProjects, StagedProject};
