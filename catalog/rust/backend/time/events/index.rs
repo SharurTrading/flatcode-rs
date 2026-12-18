@@ -1,5 +1,6 @@
 modules! {
     "backend.debounce@0.1.0" => "debounce.rs" {
+        binding: stringify!(use app_components::debounce::Debouncer;),
         interface: "Debouncer::new(quiet_ms), trigger(now_ms), poll(now_ms), cancel()",
         name: "Trailing debounce",
         purpose: "Coalesce events and report readiness after a quiet interval.",
@@ -14,6 +15,7 @@ modules! {
         ],
     }
     "backend.expiry@0.1.0" => "expiry.rs" {
+        binding: stringify!(use app_components::expiry::Expiry;),
         interface: "Expiry::new(created_at_ms, ttl_ms), is_expired(now_ms), remaining_ms(now_ms)",
         name: "Expiry deadline",
         purpose: "Check a time to live and remaining milliseconds against a checked deadline.",
@@ -23,6 +25,7 @@ modules! {
         aliases: &["ttl", "time to live", "cache expiration", "expiry"],
     }
     "backend.time_window@0.1.0" => "time_window.rs" {
+        binding: stringify!(use app_components::time_window::within_window;),
         interface: "within_window(start_ms, now_ms, duration_ms)",
         name: "Inclusive time window",
         purpose: "Check elapsed time against an inclusive duration without timestamp overflow.",

@@ -1,5 +1,6 @@
 modules! {
     "data.coverage@0.1.0" => "coverage.rs" {
+        binding: stringify!(use app_components::coverage::coverage;),
         interface: "coverage(ranges: &[Range<u64>], bounds: Range<u64>) -> Result<Coverage, InvalidRange>",
         name: "Clipped interval coverage",
         purpose: "Merge busy intervals within bounds and count covered ticks once.",
@@ -15,6 +16,7 @@ modules! {
         ],
     }
     "data.merge_ranges@0.1.0" => "merge_ranges.rs" {
+        binding: stringify!(use app_components::merge_ranges::merge_ranges;),
         interface: "merge_ranges(ranges) -> combined ranges or InvalidRange",
         name: "Merge overlapping intervals",
         purpose: "Combine overlapping or touching half-open ranges into sorted disjoint blocks.",

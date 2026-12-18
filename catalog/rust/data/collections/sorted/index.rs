@@ -1,5 +1,6 @@
 modules! {
     "data.merge_sorted@0.1.0" => "merge_sorted.rs" {
+        binding: stringify!(use app_components::merge_sorted::merge_sorted;),
         interface: "merge_sorted(left, right)",
         name: "Merge sorted slices",
         purpose: "Merge two ascending inputs, keeping duplicates and preferring the left on ties.",
@@ -9,6 +10,7 @@ modules! {
         aliases: &["merge sorted", "merge two lists", "stable merge"],
     }
     "data.intersect_sorted@0.1.0" => "intersect_sorted.rs" {
+        binding: stringify!(use app_components::intersect_sorted::intersect_sorted;),
         interface: "intersect_sorted(left, right)",
         name: "Sorted multiset intersection",
         purpose: "Return common values from the left input, matching each occurrence once.",

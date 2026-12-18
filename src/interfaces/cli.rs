@@ -8,6 +8,7 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode guide
     flatcode catalog [--modules] [--folder PATH] [--json] [--limit N] [--offset N]
     flatcode search [--modules] [--folder PATH] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
     flatcode brief PACKAGE
@@ -62,7 +63,7 @@ pub fn run(
     if let Some((action, rest)) = args.split_first()
         && matches!(
             action.as_str(),
-            "catalog" | "search" | "brief" | "assemble" | "replay" | "fix"
+            "guide" | "catalog" | "search" | "brief" | "assemble" | "replay" | "fix"
         )
     {
         return super::projects::dispatch(action, rest, projects);

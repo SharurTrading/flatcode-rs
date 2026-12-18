@@ -1,5 +1,6 @@
 modules! {
     "data.group_by_key@0.1.0" => "group_by_key.rs" {
+        binding: stringify!(use app_components::group_by_key::group_by_key;),
         interface: "group_by_key(items, key)",
         name: "Group by key",
         purpose: "Collect records under a key while preserving input order within each group.",
@@ -9,6 +10,7 @@ modules! {
         aliases: &["group by", "bucket records", "index by key"],
     }
     "data.run_lengths@0.1.0" => "run_lengths.rs" {
+        binding: stringify!(use app_components::run_lengths::run_lengths;),
         interface: "run_lengths(items)",
         name: "Adjacent run lengths",
         purpose: "Iterate over consecutive equal values and their counts.",
@@ -18,6 +20,7 @@ modules! {
         aliases: &["run length encoding", "streaks", "consecutive duplicates"],
     }
     "data.stable_unique@0.1.0" => "stable_unique.rs" {
+        binding: stringify!(use app_components::stable_unique::stable_unique;),
         interface: "stable_unique(items)",
         name: "Remove duplicates in order",
         purpose: "Keep the first occurrence of each distinct value and preserve input order.",

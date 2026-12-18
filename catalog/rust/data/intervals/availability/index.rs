@@ -1,5 +1,6 @@
 modules! {
     "data.availability@0.1.0" => "availability.rs" {
+        binding: stringify!(use app_components::availability::availability;),
         interface: "availability(busy: &[Range<u64>], bounds: Range<u64>) -> Result<Vec<Range<u64>>, InvalidRange>",
         name: "Free intervals",
         purpose: "Find every maximal free gap between busy intervals within a window.",
@@ -9,6 +10,7 @@ modules! {
         aliases: &["calendar gaps", "complement", "free time", "idle periods"],
     }
     "data.available_slots@0.1.0" => "available_slots.rs" {
+        binding: stringify!(use app_components::available_slots::available_slots;),
         interface: "available_slots(busy: &[Range<u64>], bounds: Range<u64>, duration: NonZeroU64) -> Result<Vec<Range<u64>>, InvalidRange>",
         name: "Free intervals by duration",
         purpose: "Find maximal gaps long enough for a minimum duration in one busy schedule.",
@@ -23,6 +25,7 @@ modules! {
         ],
     }
     "data.common_availability@0.1.0" => "common_availability.rs" {
+        binding: stringify!(use app_components::common_availability::common_availability;),
         interface: "common_availability(calendars: &[&[Range<u64>]], bounds: Range<u64>) -> Result<Vec<Range<u64>>, InvalidRange>",
         name: "Shared free time",
         purpose: "Find sorted maximal free gaps across multiple busy calendars inside a window.",

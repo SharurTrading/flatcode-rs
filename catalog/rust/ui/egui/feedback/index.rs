@@ -1,5 +1,6 @@
 modules! {
     "ui.egui.empty_state@0.1.0" => "empty_state.rs" {
+        binding: stringify!(use app_components::empty_state::empty_state;),
         interface: "empty_state(ui, heading, detail, action_label)",
         name: "Empty state",
         purpose: "Show an empty list message and a next action.",
@@ -9,6 +10,7 @@ modules! {
         aliases: &["no results", "blank slate", "empty list"],
     }
     "ui.egui.progress_track@0.1.0" => "progress_track.rs" {
+        binding: stringify!(use app_components::progress_track::progress_track;),
         interface: "progress_track(ui, label, percent)",
         name: "Progress track",
         purpose: "Display progress in a compact egui control.",
@@ -18,6 +20,7 @@ modules! {
         aliases: &["progress bar", "percentage complete", "job progress"],
     }
     "ui.egui.status_badge@0.1.0" => "status_badge.rs" {
+        binding: stringify!(use app_components::status_badge::status_badge;),
         interface: "status_badge(ui, label, tone)",
         name: "Status badge",
         purpose: "Pair a short status label with a visual cue.",

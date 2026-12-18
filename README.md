@@ -179,6 +179,8 @@ The second command starts the headless service. Type `help` for commands and `sh
 
 ### Find and combine modules
 
+Give an implementation agent the output of `flatcode guide` before its task. Each module’s `brief` includes the Rust import to use after assembly.
+
 Use Rust directly for everyday operations such as splitting a list or counting pages with `div_ceil`. Search the [development catalog](catalog/rust/README.md) for the larger operation. For example, `data.current_ranked_page` resolves revisions, filters the current records, ranks them and returns a page and total. The caller decides which orders are visible and what makes an order urgent.
 
 Search one operation at a time. Read `brief` for the call and assumptions. Use `preview` for a single file’s source and tests, or `--json` on search for the folder, pinned dependencies and required checks. A result marked `unresolved` needs a decision.

@@ -1,5 +1,6 @@
 modules! {
     "ui.egui.filter_bar@0.1.0" => "filter_bar.rs" {
+        binding: stringify!(use app_components::filter_bar::filter_bar;),
         interface: "filter_bar(ui, id, search_label, labels, &mut FilterState) -> FilterBarResponse",
         name: "Search and filter bar",
         purpose: "Combine search input and filter tabs with a single change signal.",
@@ -9,6 +10,7 @@ modules! {
         aliases: &["search toolbar", "category tabs", "query controls"],
     }
     "ui.egui.filter_tabs@0.1.0" => "filter_tabs.rs" {
+        binding: stringify!(use app_components::filter_tabs::filter_tabs;),
         interface: "filter_tabs(ui, labels, selected)",
         name: "Filter tabs",
         purpose: "Switch between labelled filters while keeping selection in caller state.",
@@ -18,6 +20,7 @@ modules! {
         aliases: &["segmented control", "tab bar", "filter buttons"],
     }
     "ui.egui.search_field@0.1.0" => "search_field.rs" {
+        binding: stringify!(use app_components::search_field::search_field;),
         interface: "search_field(ui, id, label, query)",
         name: "Search field",
         purpose: "Edit a search query and clear it from a native egui field.",

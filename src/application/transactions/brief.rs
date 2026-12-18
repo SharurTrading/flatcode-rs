@@ -19,8 +19,14 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
                 )
             };
             return Ok(format!(
-                "{} · {} (local, unpublished)\n{} {}\nInterface: {}\nExample: {}{includes}",
-                item.pin, item.name, item.purpose, item.assumption, item.interface, item.example
+                "{} · {} (local, unpublished)\n{} {}\n{}\nInterface: {}\nExample: {}{includes}",
+                item.pin,
+                item.name,
+                item.purpose,
+                item.assumption,
+                item.binding,
+                item.interface,
+                item.example
             ));
         }
         Build::Pages(_) => {

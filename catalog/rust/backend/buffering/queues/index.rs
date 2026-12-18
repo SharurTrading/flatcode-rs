@@ -1,5 +1,6 @@
 modules! {
     "backend.batch_buffer@0.1.0" => "batch_buffer.rs" {
+        binding: stringify!(use app_components::batch_buffer::BatchBuffer;),
         interface: "BatchBuffer::new(max_items, max_age_ms), push(item, now_ms), poll(now_ms)",
         name: "Batch by size or time",
         purpose: "Flush ordered items on reaching the item limit or the oldest item age.",
@@ -14,6 +15,7 @@ modules! {
         ],
     }
     "backend.bounded_queue@0.1.0" => "bounded_queue.rs" {
+        binding: stringify!(use app_components::bounded_queue::BoundedQueue;),
         interface: "BoundedQueue::new(capacity), try_push(item), pop()",
         name: "Bounded FIFO queue",
         purpose: "Preserve insertion order and return rejected items when full.",
@@ -23,6 +25,7 @@ modules! {
         aliases: &["bounded queue", "fifo", "backpressure"],
     }
     "backend.ring_buffer@0.1.0" => "ring_buffer.rs" {
+        binding: stringify!(use app_components::ring_buffer::RingBuffer;),
         interface: "RingBuffer::new(capacity), push(item), pop(), iter()",
         name: "Recent history ring buffer",
         purpose: "Keep the most recent entries in order and return the oldest on eviction.",

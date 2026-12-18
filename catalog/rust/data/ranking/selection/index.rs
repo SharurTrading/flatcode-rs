@@ -1,5 +1,6 @@
 modules! {
     "data.frequency_rank@0.1.0" => "frequency_rank.rs" {
+        binding: stringify!(use app_components::frequency_rank::frequency_rank;),
         interface: "frequency_rank(items) -> list of (reference, count)",
         name: "Frequency ranking",
         purpose: "Rank distinct values by occurrence count, breaking ties by first appearance.",
@@ -15,6 +16,7 @@ modules! {
         ],
     }
     "data.top_k@0.1.0" => "top_k.rs" {
+        binding: stringify!(use app_components::top_k::top_k;),
         interface: "top_k(items, k, rank)",
         name: "Highest ranked items",
         purpose: "Select up to k highest ranked values with deterministic ties.",
@@ -24,11 +26,12 @@ modules! {
         aliases: &["top k", "largest values", "rank results", "leaderboard"],
     }
     "data.top_k_by_group@0.1.0" => "top_k_by_group.rs" {
-        interface: "top_k_by_group(items, k, group, rank) -> ordered map of reference lists",
+        binding: stringify!(use app_components::top_k_by_group::top_k_by_group;),
+        interface: "top_k_by_group(items: &[T], k: usize, group: FnMut(&T) -> K, rank: FnMut(&T) -> R) -> BTreeMap<K, Vec<&T>>",
         name: "Top K per group",
         purpose: "Keep the highest ranked records in each group, resolving ties in input order.",
-        assumption: "Ordered groups and ranks. A zero limit yields an empty map.",
-        example: "Show three leading entries for each category.",
+        assumption: "Groups ascend. Pass only the score as rank to keep ties stable, even at the cutoff. Adding an ID changes which records win. Zero k yields an empty map.",
+        example: "top_k_by_group(&rows, 3, |r| r.category, |r| r.score)",
         requires: &[],
         aliases: &[
             "rank by group",

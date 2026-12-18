@@ -1,5 +1,6 @@
 modules! {
     "data.equal_range@0.1.0" => "equal_range.rs" {
+        binding: stringify!(use app_components::equal_range::equal_range;),
         interface: "equal_range(items, needle)",
         name: "All equal values",
         purpose: "Find the range occupied by one key, including duplicates.",
@@ -14,6 +15,7 @@ modules! {
         ],
     }
     "data.lower_bound@0.1.0" => "lower_bound.rs" {
+        binding: stringify!(use app_components::lower_bound::lower_bound;),
         interface: "lower_bound(items, needle)",
         name: "Sorted insertion point",
         purpose: "Find the first position whose value is at least the target.",

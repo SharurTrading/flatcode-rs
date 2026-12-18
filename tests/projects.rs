@@ -245,6 +245,18 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
         let brief = success(&flatcode(&["brief", pin]));
         assert!(brief.contains(pin));
         assert!(brief.contains("unpublished"));
+        let imports: Vec<_> = brief
+            .lines()
+            .filter(|line| line.starts_with("use "))
+            .collect();
+        let [binding] = imports.as_slice() else {
+            panic!("expected one import for {pin}");
+        };
+        assert!(
+            binding.starts_with(&format!("use app_components::{name}::")),
+            "{pin}"
+        );
+        assert!(binding.ends_with(';'), "{pin}");
     }
     assert!(sources.is_empty(), "unindexed sources: {sources:?}");
     let page = browse(&["catalog", "--limit", "2", "--offset", "3", "--json"]);
@@ -638,4 +650,25 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
     success(&flatcode(&["replay", out]));
     fs::write(path.join("src/coverage.rs"), "stale").expect("simulate changed dependency");
     assert!(!flatcode(&["replay", out]).status.success());
+}
+
+#[test]
+fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
+    let guide = success(&flatcode(&["guide"]));
+    for step in [
+        "flatcode search --modules",
+        "flatcode brief PIN",
+        "flatcode assemble PIN",
+        "cargo test",
+        "cargo clippy",
+    ] {
+        assert!(guide.contains(step), "{step}");
+    }
+    assert!(!flatcode(&["guide", "unknown"]).status.success());
+    let brief = success(&flatcode(&["brief", "data.top_k_by_group"]));
+    assert!(brief.contains("use app_components::top_k_by_group::top_k_by_group;"));
+    assert!(brief.contains("only the score"));
+    let brief = success(&flatcode(&["brief", "backend.retry_plan"]));
+    assert!(brief.contains("use app_components::retry_plan::retry_plan;"));
+    assert!(brief.contains("checked_add"));
 }

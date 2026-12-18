@@ -1,5 +1,6 @@
 modules! {
     "backend.concurrency_limit@0.1.0" => "concurrency_limit.rs" {
+        binding: stringify!(use app_components::concurrency_limit::ConcurrencyLimit;),
         interface: "ConcurrencyLimit::new(limit), try_acquire(), active()",
         name: "Concurrent work permits",
         purpose: "Try to reserve capacity without waiting and return it when the permit drops.",
@@ -14,6 +15,7 @@ modules! {
         ],
     }
     "backend.keyed_throttle@0.1.0" => "keyed_throttle.rs" {
+        binding: stringify!(use app_components::keyed_throttle::KeyedThrottle;),
         interface: "KeyedThrottle::new(capacity, interval_ms), try_acquire(key, now_ms), prune(now_ms)",
         name: "Per-key throttle",
         purpose: "Limit each key independently and report retry delays without evicting active keys.",
@@ -28,6 +30,7 @@ modules! {
         ],
     }
     "backend.rate_limit@0.1.0" => "rate_limit.rs" {
+        binding: stringify!(use app_components::rate_limit::FixedWindowRateLimiter;),
         interface: "FixedWindowRateLimiter::new(max_requests, window_ms, now_ms), try_acquire(now_ms)",
         name: "Fixed window rate limiter",
         purpose: "Admit requests up to the configured quota in each anchored time window.",
@@ -42,6 +45,7 @@ modules! {
         ],
     }
     "backend.throttle@0.1.0" => "throttle.rs" {
+        binding: stringify!(use app_components::throttle::Throttle;),
         interface: "Throttle::new(interval_ms), try_acquire(now_ms)",
         name: "Leading edge throttle",
         purpose: "Allow an immediate event then enforce a minimum delay between accepted events.",

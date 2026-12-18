@@ -10,6 +10,7 @@ pub(crate) struct Item {
     pub pin: &'static str,
     pub name: &'static str,
     pub purpose: &'static str,
+    pub binding: &'static str,
     pub interface: &'static str,
     pub assumption: &'static str,
     pub example: &'static str,

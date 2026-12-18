@@ -103,3 +103,22 @@ pub mod time_window;
 pub mod top_k;
 #[path = "../catalog/rust/data/ranking/selection/top_k_by_group.rs"]
 pub mod top_k_by_group;
+
+// Resolve every advertised import against the same modules that run the contracts.
+extern crate self as app_components;
+
+macro_rules! modules {
+    ($($pin:literal => $file:literal {
+        binding: stringify!(use $path:path;), $($rest:tt)*
+    })*) => {
+        $(pub use $path;)*
+    };
+}
+
+macro_rules! folders {
+    ($($folder:literal,)*) => {
+        $(include!(concat!($folder, "/index.rs"));)*
+    };
+}
+
+include!("../catalog/rust/index.rs");

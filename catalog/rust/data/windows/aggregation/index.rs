@@ -1,5 +1,6 @@
 modules! {
     "data.peak_window@0.1.0" => "peak_window.rs" {
+        binding: stringify!(use app_components::peak_window::peak_window;),
         interface: "peak_window(items, width) -> optional (start, total)",
         name: "Peak moving total",
         purpose: "Find the earliest full sliding window with the largest saturated unsigned sum.",
@@ -14,6 +15,7 @@ modules! {
         ],
     }
     "data.rolling_sums@0.1.0" => "rolling_sums.rs" {
+        binding: stringify!(use app_components::rolling_sums::rolling_sums;),
         interface: "rolling_sums(items, window_size)",
         name: "Rolling sums",
         purpose: "Yield the start index and capped unsigned total of each full overlapping window.",

@@ -3,8 +3,20 @@ use std::process::ExitCode;
 
 use crate::application::transactions::{self, Build, ProjectTools};
 
+const GUIDE: &str = "Build with Flatcode
+
+Name functions, types and fields in the language of the business. Keep business decisions and acceptance tests in the caller.
+
+1. Use ordinary Rust for simple operations. For each larger operation run flatcode search --modules --limit 3 'inputs, behavior, constraints'. Search for one operation at a time.
+2. Run flatcode brief PIN on a returned pin. Check assumptions, ordering and failure behavior. Use flatcode preview PIN for exact source if needed. Reuse the parts that fit. If none fit, identify the missing behavior and use Rust directly.
+3. If the module is missing, run flatcode assemble PIN NEW_DIR and add the generated app_components library as a Cargo path dependency. Select additional modules in the same command with --with OTHER_PIN.
+4. Copy the import from the brief. Supply the missing rules and conversions. Avoid repeating work the component already handles.
+5. Test a business case and a boundary that would expose incorrect bindings. Run cargo test and cargo clippy in the caller. Fix failures or report them. Local module tests cover only their own contracts.";
+
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
+        "guide" if args.is_empty() => Ok(GUIDE.to_owned()),
+        "guide" => Err("expected guide without arguments".into()),
         "search" | "catalog" => super::discovery::search(action == "catalog", args),
         "fix" => match args {
             [file] => projects

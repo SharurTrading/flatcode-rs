@@ -1,5 +1,6 @@
 modules! {
     "data.page_range@0.1.0" => "page_range.rs" {
+        binding: stringify!(use app_components::page_range::page_range;),
         interface: "page_range(item_count, page_index, page_size)",
         name: "Page boundaries",
         purpose: "Select one zero-based page of a slice and clip its last index.",
@@ -13,6 +14,7 @@ modules! {
         ],
     }
     "data.ranked_page@0.1.0" => "ranked_page.rs" {
+        binding: stringify!(use app_components::ranked_page::ranked_page;),
         interface: "ranked_page(items: IntoIterator<Item=&T>, rank, page_index: usize, page_size: NonZeroUsize) -> RankedPage { rows: Vec<&T>, total: usize }",
         name: "Page ranked results",
         purpose: "Rank borrowed items in descending order and return one page with the total count.",

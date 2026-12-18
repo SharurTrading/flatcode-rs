@@ -1,5 +1,6 @@
 modules! {
     "backend.expiring_cache@0.1.0" => "expiring_cache.rs" {
+        binding: stringify!(use app_components::expiring_cache::ExpiringCache;),
         interface: "ExpiringCache::new(capacity), insert(key, value, ttl_ms, now_ms), get(key, now_ms), prune(now_ms)",
         name: "Bounded cache with per-entry expiry",
         purpose: "Expire stale records and evict the oldest live insertion when full.",
@@ -14,6 +15,7 @@ modules! {
         ],
     }
     "backend.lru_cache@0.1.0" => "lru_cache.rs" {
+        binding: stringify!(use app_components::lru_cache::LruCache;),
         interface: "LruCache::new(capacity), get(key), insert(key, value), remove(key)",
         name: "Least recently used cache",
         purpose: "Promote accessed entries and evict the least recently used when capacity is reached.",

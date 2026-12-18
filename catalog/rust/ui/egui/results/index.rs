@@ -1,5 +1,6 @@
 modules! {
     "ui.egui.page_controls@0.1.0" => "page_controls.rs" {
+        binding: stringify!(use app_components::page_controls::page_controls;),
         interface: "page_controls(ui, item_count, page_size: NonZeroUsize, &mut page_index) -> PageControlsResponse",
         name: "Page navigation",
         purpose: "Show a result count and previous and next controls with a clipped row range.",
@@ -9,6 +10,7 @@ modules! {
         aliases: &["pagination buttons", "pager", "previous next"],
     }
     "ui.egui.results_view@0.1.0" => "results_view.rs" {
+        binding: stringify!(use app_components::results_view::results_view;),
         interface: "results_view(ui, id, items, labels, &mut state, matches, render_item)",
         name: "Searchable results view",
         purpose: "Combine search, filter tabs, pagination and an empty state with caller-defined matching and row rendering.",
