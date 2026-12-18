@@ -36,7 +36,11 @@ pub(super) fn demo() -> ExitCode {
 }
 
 async fn run_demo() -> Result<ShutdownReport, RunnerError> {
-    let runner = Runner::new(NonZeroUsize::MIN, |_| async { Ok(()) })?;
+    let runner = Runner::with_progress(NonZeroUsize::MIN, |_, mut progress| async move {
+        progress.wait_until_resumed().await?;
+        progress.report(50).await
+    })?;
+    runner.set_paused(true);
     runner.submit(1, 500).await?;
     runner.submit(2, 500).await?;
     if runner.dispatch(1, 499).await? != Dispatch::NotDue
@@ -47,7 +51,15 @@ async fn run_demo() -> Result<ShutdownReport, RunnerError> {
     if runner.dispatch(1, 500).await? != Dispatch::Accepted {
         return Err(RunnerError::InvalidState);
     }
+    let paused = runner.snapshot().await;
+    if runner.worker_finished()
+        || paused.get(&1).map(|job| job.state) != Some(JobState::Queued)
+        || runner.report_progress(1, 50).await != Err(RunnerError::InvalidState)
+    {
+        return Err(RunnerError::InvalidState);
+    }
     runner.cancel(2).await?;
+    runner.set_paused(false);
     let report = runner.shutdown().await;
     if report.jobs.get(&1) != Some(&JobState::Completed)
         || report.jobs.get(&2) != Some(&JobState::Cancelled)

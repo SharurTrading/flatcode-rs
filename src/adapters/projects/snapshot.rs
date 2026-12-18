@@ -188,7 +188,7 @@ impl ProjectStore for StagedProject {
                 ])?;
                 let evidence = checks::evidence(&self.resolution.checks, &tests)?;
                 format!(
-                    "cargo fmt --all --check passed. Frozen test profile, overflow checks enabled, all targets, three build jobs.\n{evidence}"
+                    "cargo fmt --all --check passed. Frozen test profile, warnings denied, unsafe code forbidden, overflow checks enabled, all targets, three build jobs.\n{evidence}"
                 )
             }
         };

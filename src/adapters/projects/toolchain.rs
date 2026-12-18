@@ -96,6 +96,7 @@ impl<'a> Toolchain<'a> {
             .env("CARGO_TARGET_DIR", self.scratch.path().join("target"))
             .env("RUSTC", self.bin.join("rustc"))
             .env("CARGO_NET_OFFLINE", "true")
+            .env("RUSTFLAGS", "-Dwarnings -Funsafe-code")
             .env("CARGO_PROFILE_TEST_OVERFLOW_CHECKS", "true");
         command
     }
