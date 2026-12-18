@@ -115,7 +115,7 @@ class ReviewRecordTest(unittest.TestCase):
 
     def test_policy_can_accept_an_additional_frontier_model(self):
         policy = copy.deepcopy(POLICY)
-        policy["review"]["accepted_models"] = ["GPT 6.2 Astra"]
+        policy["review"]["reviewer"]["accepted_models"] = ["GPT 6.2 Astra"]
         body = (
             "<!-- flatcode:frontier-review -->\n"
             "Reviewer: GPT 6.2 Astra\n"

@@ -113,7 +113,7 @@ Findings: <blocking and non-blocking findings, with issue links; "None" when cle
 Agent: <reviewer agent name>; Model: GPT 6.3 Astra; Thinking: <level>
 ```
 
-`Approved` is the only approving verdict. A conditional approval is not an approval. The `Reviewed commit` must equal the PR head commit. `Reviewer` and the attribution `Model` must name the same exact accepted frontier model. The minimum is Astra 6.3; later Astra versions qualify automatically, and another model family can be added to `reviewer.accepted_models` in `.github/workflow-policy.json` by a reviewed policy change. The final line is the Law 5 attribution; omit the thinking or effort field or use `Effort:` when the harness exposes one, and never invent a model identifier.
+`Approved` is the only approving verdict. A conditional approval is not an approval. The `Reviewed commit` must equal the PR head commit. `Reviewer` and the attribution `Model` must name the same exact accepted frontier model. The minimum is Astra 6.3; later Astra versions qualify automatically, and another model family can be added to `review.reviewer.accepted_models` in `.github/workflow-policy.json` by a reviewed policy change. The final line is the Law 5 attribution; omit the thinking or effort field or use `Effort:` when the harness exposes one, and never invent a model identifier.
 
 The maintainer records the review comment and applies `review:astra-approved` only after the review approves the current commit. The PR Gate requires:
 

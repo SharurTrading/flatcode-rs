@@ -62,9 +62,9 @@ def frontier_reviewer_label(policy: dict[str, Any]) -> str:
 
 def accepted_reviewer_model(model: str, policy: dict[str, Any]) -> bool:
     review = policy["review"]
-    if model.strip() in review.get("accepted_models", []):
-        return True
     reviewer = review["reviewer"]
+    if model.strip() in reviewer.get("accepted_models", []):
+        return True
     version = reviewer_version(model, reviewer["family"])
     return version is not None and version >= version_tuple(reviewer["minimum_version"])
 
