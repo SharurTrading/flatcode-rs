@@ -1,0 +1,24 @@
+//! Business rule for automatic dispatch.
+
+const WINDOW_MS: u64 = {digits};
+
+/// Eligible from the scheduled instant through {limit} milliseconds later, inclusive.
+pub fn is_due(scheduled_at: u64, now: u64) -> bool {{
+    now.checked_sub(scheduled_at)
+        .is_some_and(|elapsed| elapsed <= WINDOW_MS)
+}}
+
+#[cfg(test)]
+mod tests {{
+    use super::is_due;
+
+    #[test]
+    fn accepts_both_endpoints_and_rejects_outside_the_window() {{
+        assert!(!is_due(1, 0));
+        assert!(is_due(u64::MAX, u64::MAX));
+        assert!(is_due(0, {digits}));
+        if let Some(late) = {digits}_u64.checked_add(1) {{
+            assert!(!is_due(0, late));
+        }}
+    }}
+}}

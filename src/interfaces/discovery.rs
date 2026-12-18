@@ -1,5 +1,8 @@
 use crate::application::{
-    catalog::{Attribute, Catalog, Compatibility, Constraint, SearchRequest, SearchResult},
+    catalog::{
+        Attribute, Catalog, Compatibility, Constraint, Parameter, ParameterKind, Recipe,
+        SearchRequest, SearchResult,
+    },
     transactions::Build,
 };
 
@@ -12,10 +15,27 @@ fn route(item: &SearchResult<'_>) -> &'static str {
     }
     match Build::select(&item.package.pin.to_string(), &[]) {
         Ok(Build::Library(_)) => "module",
-        Ok(Build::Jobs { .. }) => "application",
+        Ok(Build::Application(_)) => "application",
         Ok(Build::Pages(_)) => "binding",
         Err(_) => "component only",
     }
+}
+
+fn parameter_json(spec: &Parameter) -> serde_json::Value {
+    let constraints = match spec.kind {
+        ParameterKind::Duration { min_ms } => {
+            serde_json::json!({"type":"duration", "min_ms":min_ms, "units":["ms","s","min"], "default_unit":"ms"})
+        }
+        ParameterKind::Text { max_chars } => {
+            serde_json::json!({"type":"text", "max_chars":max_chars,"single_line":true, "min_chars":1})
+        }
+    };
+    serde_json::json!({
+        "key": spec.key, "alias":spec.alias, "constraints":constraints,
+        "description":spec.description, "default":spec.default, "example":spec.example,
+        "slot":spec.slot.as_ref().map(|slot|slot.address),
+        "required_check_when_set":spec.slot.as_ref().map(|slot|slot.check)
+    })
 }
 
 fn json(item: &SearchResult<'_>) -> serde_json::Value {
@@ -36,6 +56,8 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
         "purpose":item.package.purpose,
         "interfaces":values(Attribute::Interface),
         "assumptions":values(Attribute::Assumption),
+        "parameters":Recipe::lookup(&item.package.pin.to_string()).into_iter()
+            .flat_map(|recipe| recipe.parameters).map(parameter_json).collect::<Vec<_>>(),
         "use":route(item),
         "compatibility":format!("{:?}",item.compatibility),
         "availability":item.variant.availability.to_string(),

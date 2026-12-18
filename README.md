@@ -177,7 +177,27 @@ cargo run --locked --example job_runner -- --service 1
 
 The second command starts the headless service. Type `help` for commands and `shutdown` to finish. Both clients use the same in-memory runner. Each process owns its own session.
 
-### Build a project
+### Find and combine modules
+
+Start with the business rule. Ask the catalog for the reusable part. For example, `backend.time_window` checks an inclusive interval without timestamp overflow. The agent decides which events qualify, chooses the duration and names the operation in the caller’s language.
+
+Search by task or API name. Use `--json` for pinned versions, interfaces, assumptions and compatibility. A result marked `module` can stand alone. A result marked `unresolved` needs a decision before use.
+
+```sh
+cargo run --locked -- search --json --limit 3 "inclusive time window"
+cargo run --locked -- preview backend.time_window
+cargo run --locked -- verify backend.time_window
+cargo run --locked -- search "wait until a user stops typing"
+cargo run --locked -- brief backend.debounce
+cargo run --locked -- assemble data.page_count ../paging --with data.page_range --with backend.debounce
+cargo run --locked -- replay ../paging
+```
+
+`preview` prints the source and tests. `verify` runs local checks in a temporary directory. Neither installs an application. Use `assemble` when you want a library of several parts.
+
+Each selected module arrives as a readable [Rust file](examples/catalog) with its contract tests. Assembly checks the library. You still need to test how the parts interact in your application and review egui controls in context.
+
+### Try the job example
 
 On macOS or Linux, fetch dependencies once and choose a new directory. Assembly uses cached dependencies and a temporary workspace on the same filesystem as the destination.
 
@@ -186,29 +206,14 @@ cargo fetch --locked
 cargo run --locked -- search "egui desktop job dashboard"
 cargo run --locked -- search --details job.egui
 cargo run --locked -- brief job.egui
-cargo run --locked -- assemble job.egui ../dispatch --title Dispatch --window-ms 75000
+cargo run --locked -- assemble job.egui ../dispatch --set workspace.title=Dispatch --set eligibility.window=75s
 cargo run --locked -- replay ../dispatch
 cargo run --locked --manifest-path ../dispatch/Cargo.toml -- --demo
 ```
 
-`brief` gives a model the exact fields to supply. Here the title appears in the window and header. The [scheduler](examples/job_runner/eligibility.rs) accepts a dispatch from its scheduled instant through 75 seconds later. A future job or a full queue requires an explicit retry. Omit the window to allow any later dispatch. Use `job.runner` for a headless example or `job.service` for the command service.
+The example declares its own settings, constraints and checks. `brief` lists them. The original `--title` and `--window-ms` aliases still work. Here the title appears in the window and header. The [scheduler](examples/job_runner/eligibility.rs) accepts a dispatch from its scheduled instant through 75 seconds later. A future job or a full queue requires an explicit retry. Omit the window to allow any later dispatch. Use `job.runner` for a headless example or `job.service` for the command service.
 
 Flatcode checks the selected parts, runs the project tests and creates a Git commit with ordinary Rust files, `.flatcode/snippets.lock` and local results. The evidence lists executed checks and any outstanding visual review. Replay rebuilds from embedded sources with isolated Cargo settings. It reports drift and leaves edits untouched. It checks the original snapshot only.
-
-### Find and combine modules
-
-Search by task or API name. Use `--json` for pinned versions, interfaces, assumptions and compatibility. A result marked `module` can stand alone. A result marked `unresolved` needs a decision before use.
-
-```sh
-cargo run --locked -- catalog --json --limit 10
-cargo run --locked -- search "wait until a user stops typing"
-cargo run --locked -- brief backend.debounce
-cargo run --locked -- preview data.page_count
-cargo run --locked -- assemble data.page_count ../paging --with data.page_range --with backend.debounce
-cargo run --locked -- replay ../paging
-```
-
-Each selected module arrives as a readable [Rust file](examples/catalog) with its contract tests. Assembly checks the library. You still need to test how the parts interact in your application and review egui controls in context.
 
 ### Check a calculation
 

@@ -117,6 +117,8 @@ fn frozen_project_replays_from_a_clean_clone_and_rejects_untrusted_changes() {
     )
     .expect("change requirement");
     assert!(!flatcode(&["replay", destination]).status.success());
+    fs::write(&lock, original.replace("\"45000\"", "\"45s\"")).expect("noncanonical encoding");
+    assert!(!flatcode(&["replay", destination]).status.success());
     fs::write(&lock, original.replace("\"45000\"", "\"30000\"")).expect("alter binding");
     assert!(!flatcode(&["replay", destination]).status.success());
     fs::write(lock, original).expect("restore lock");
@@ -198,7 +200,7 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
         .iter()
         .filter(|entry| entry["use"] == "module")
         .collect();
-    assert_eq!(modules.len(), 21);
+    assert_eq!(modules.len(), 35);
     for module in modules {
         assert!(module["interfaces"][0].is_string());
         assert!(module["assumptions"][0].is_string());
@@ -297,6 +299,13 @@ fn plain_language_and_api_names_lead_to_the_relevant_contract() {
         ("egui search field", "ui.egui.search_field"),
         ("delay until a user stops typing", "backend.debounce"),
         ("top k", "data.top_k"),
+        ("inclusive time window", "backend.time_window"),
+        ("rolling sums", "data.rolling_sums"),
+        ("sliding windows", "data.sliding_ranges"),
+        ("bounded queue", "backend.bounded_queue"),
+        ("throttle events", "backend.throttle"),
+        ("circuit breaker", "backend.circuit_breaker"),
+        ("merge sorted", "data.merge_sorted"),
         ("FixedWindowRateLimiter", "backend.rate_limit"),
     ] {
         let report: serde_json::Value = serde_json::from_str(&success(&flatcode(&[
@@ -313,4 +322,94 @@ fn plain_language_and_api_names_lead_to_the_relevant_contract() {
             assert_eq!(best["compatibility"], "NeedsDecision");
         }
     }
+}
+
+#[test]
+fn recipe_parameters_are_discoverable_and_aliases_share_one_contract() {
+    use flatcode::application::transactions::Build;
+    let search = success(&flatcode(&["search", "--json", "job.egui"]));
+    let report: serde_json::Value = serde_json::from_str(&search).expect("catalog");
+    let settings = &report["results"][0]["parameters"];
+    assert_eq!(settings[0]["key"], "eligibility.window");
+    assert_eq!(settings[0]["constraints"]["min_ms"], 1);
+    assert_eq!(
+        settings[0]["required_check_when_set"],
+        "inclusive eligibility window"
+    );
+    assert_eq!(settings[1]["key"], "workspace.title");
+    assert_eq!(settings[1]["constraints"]["max_chars"], 24);
+    for command in ["brief", "inspect"] {
+        let backend = success(&flatcode(&[command, "job.runner"]));
+        assert!(backend.contains("--set eligibility.window="));
+        assert!(!backend.contains("workspace.title"));
+        let desktop = success(&flatcode(&[command, "job.egui"]));
+        assert!(desktop.contains("--set workspace.title="));
+    }
+    let select = |args: &[&str]| {
+        Build::select(
+            "job.egui",
+            &args.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>(),
+        )
+    };
+    let legacy = select(&["--title", "45s", "--window-ms", "45000"]).expect("legacy");
+    for spelling in [
+        &[
+            "--set",
+            "eligibility.window=45s",
+            "--set",
+            "workspace.title=45s",
+        ][..],
+        &["--title=45s", "--window-ms=45_000ms"],
+        &["--set=workspace.title=45s", "--window-ms", "45", "seconds"],
+        &[
+            "--set",
+            "workspace.title=45s",
+            "--set",
+            "eligibility.window=45_000",
+        ],
+    ] {
+        let build = select(spelling).expect("alternate spelling");
+        assert_eq!(build, legacy);
+        assert_eq!(
+            build.parameters(),
+            ["--window-ms", "45000", "--title", "45s"]
+        );
+    }
+    for invalid in [
+        &["--set", "eligibility.window=0ms"][..],
+        &["--set", "eligibility.window=1min", "--window-ms=60000"],
+        &["--set", "workspace.title=A", "--title", "B"],
+        &["--set", "workspace.title=1234567890123456789012345"],
+        &["--set", "workspace.title=\n"],
+        &["--set", "workspace.title="],
+        &["--set", "eligibility.window=18446744073709551615s"],
+        &["--set", "eligibility.window=5s", "ms"],
+        &["--set", "eligibility.window"],
+        &["--set", "unknown=2s"],
+        &["--title", "--window-ms=45s"],
+        &["--window-ms", "45", ""],
+    ] {
+        assert!(select(invalid).is_err(), "{invalid:?}");
+    }
+}
+
+#[test]
+fn reusable_module_verifies_without_creating_a_consumer() {
+    let output = success(&flatcode(&["verify", "backend.time_window"]));
+    assert!(output.contains("Passed local module checks for backend.time_window@0.1.0"));
+    assert!(
+        !flatcode(&["verify", "backend.time_window@9"])
+            .status
+            .success()
+    );
+    assert!(
+        !flatcode(&[
+            "verify",
+            "backend.time_window",
+            "--set",
+            "eligibility.window=10"
+        ])
+        .status
+        .success()
+    );
 }

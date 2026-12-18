@@ -214,6 +214,11 @@ impl fmt::Display for SearchReport<'_> {
                 "  {} (relevance {})",
                 result.package.purpose, result.relevance
             )?;
+            if let Some(recipe) = super::Recipe::lookup(&result.package.pin.to_string()) {
+                for parameter in recipe.parameters {
+                    writeln!(f, "  {parameter}")?;
+                }
+            }
             for fact in &result.variant.facts {
                 writeln!(f, "  {fact}")?;
             }

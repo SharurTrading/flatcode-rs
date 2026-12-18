@@ -22,13 +22,10 @@ USAGE:
 
 PACKAGE:
     numeric.floor_div@1.0.0     optional FUNCTION DIVIDEND DIVISOR QUOTIENT
-    job.runner@0.1.0            optional --window-ms MILLISECONDS
-    job.service@0.1.0           optional --window-ms MILLISECONDS
-    job.egui@0.1.0              optional --window-ms MILLISECONDS and --title NAME
-    Versions may be omitted for these local fixtures.
-    Job windows also accept grouped digits and ms, s or min units.
+    Use brief PACKAGE to discover optional --set NAME=VALUE bindings.
+    Versions may be omitted for local fixtures.
     Library modules support preview and assemble with optional --with MODULE.
-    Verify and registry commands apply to numeric.floor_div.
+    Verify a library module or numeric.floor_div. Registry commands apply to numeric.floor_div.
 
 OPTIONS:
     -h, --help       Print this help
@@ -70,16 +67,24 @@ pub fn run(
         return super::projects::dispatch(action, rest, projects);
     }
     if let [action, pin] = args.as_slice()
-        && matches!(action.as_str(), "preview" | "inspect")
-        && let Ok(crate::application::transactions::Build::Library(library)) =
-            crate::application::transactions::Build::select(pin, &[])
+        && matches!(action.as_str(), "preview" | "inspect" | "verify")
+        && let Ok(build) = crate::application::transactions::Build::select(pin, &[])
     {
-        let result = if action == "inspect" {
-            super::discovery::search(false, &["--details".into(), pin.clone()])
-        } else {
-            projects
+        use crate::application::transactions::{self, Build};
+        let result = match (action.as_str(), build) {
+            ("inspect", Build::Library(_) | Build::Application(_)) => {
+                super::discovery::search(false, &["--details".into(), pin.clone()])
+            }
+            ("preview", Build::Library(library)) => projects
                 .preview_component(&library)
-                .map_err(|e| e.to_string())
+                .map_err(|e| e.to_string()),
+            ("verify", Build::Library(library)) => {
+                transactions::verify_module(projects, library).map_err(|e| e.to_string())
+            }
+            _ => {
+                return write_response(&args, tools, io::stdout(), io::stderr())
+                    .unwrap_or(ExitCode::FAILURE);
+            }
         };
         return super::projects::print_result(result);
     }

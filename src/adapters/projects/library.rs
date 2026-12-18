@@ -4,6 +4,9 @@ use std::{fs, io, path::Path};
 
 pub(super) fn source(pin: &str) -> io::Result<&'static str> {
     match pin {
+        "data.rolling_sums@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/rolling_sums.rs"
+        )),
         "data.page_count@0.1.0" => Ok(include_str!("../../../examples/catalog/data/page_count.rs")),
         "data.page_range@0.1.0" => Ok(include_str!("../../../examples/catalog/data/page_range.rs")),
         "data.lower_bound@0.1.0" => Ok(include_str!(
@@ -56,6 +59,45 @@ pub(super) fn source(pin: &str) -> io::Result<&'static str> {
         )),
         "ui.egui.filter_tabs@0.1.0" => Ok(include_str!(
             "../../../examples/catalog/egui/filter_tabs.rs"
+        )),
+        "data.merge_sorted@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/merge_sorted.rs"
+        )),
+        "data.intersect_sorted@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/intersect_sorted.rs"
+        )),
+        "data.partition_by@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/partition_by.rs"
+        )),
+        "data.run_lengths@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/run_lengths.rs"
+        )),
+        "data.chunk_ranges@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/chunk_ranges.rs"
+        )),
+        "data.sliding_ranges@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/data/sliding_ranges.rs"
+        )),
+        "backend.time_window@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/time_window.rs"
+        )),
+        "backend.bounded_queue@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/bounded_queue.rs"
+        )),
+        "backend.ring_buffer@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/ring_buffer.rs"
+        )),
+        "backend.lru_cache@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/lru_cache.rs"
+        )),
+        "backend.concurrency_limit@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/concurrency_limit.rs"
+        )),
+        "backend.circuit_breaker@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/circuit_breaker.rs"
+        )),
+        "backend.throttle@0.1.0" => Ok(include_str!(
+            "../../../examples/catalog/backend/throttle.rs"
         )),
         _ => Err(invalid(format!("no local source for {pin}"))),
     }

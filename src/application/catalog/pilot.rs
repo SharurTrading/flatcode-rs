@@ -1,6 +1,7 @@
 use super::{
     Attribute, Availability, Blocking, Catalog, CatalogError, Child, Completion, Constraint,
-    Package, PackageKind, PackagePin, Requirement, SearchRequest, Slot, SlotKind, Variant,
+    Package, PackageKind, PackagePin, Parameter, ParameterKind, Recipe, Requirement, SearchRequest,
+    Slot, SlotChoice, SlotKind, Variant,
 };
 
 impl Catalog {
@@ -638,3 +639,56 @@ pub(super) fn packages() -> Vec<Package> {
     entries.extend(super::library::ITEMS.iter().map(super::Item::package));
     entries
 }
+
+const WINDOW: Parameter = Parameter {
+    key: "eligibility.window",
+    alias: Some("--window-ms"),
+    kind: ParameterKind::Duration { min_ms: 1 },
+    description: "Allow dispatch from the scheduled instant through this delay, inclusive.",
+    default: "no upper bound",
+    example: "2s",
+    slot: Some(SlotChoice {
+        address: "job_runner.scheduler.is_due",
+        fallback: "at-or-after",
+        selection: "within-{value}-ms",
+        check: "inclusive eligibility window",
+    }),
+};
+
+const TITLE: Parameter = Parameter {
+    key: "workspace.title",
+    alias: Some("--title"),
+    kind: ParameterKind::Text { max_chars: 24 },
+    description: "Name the desktop window and header after the business.",
+    default: "Flatcode",
+    example: "Dispatch",
+    slot: None,
+};
+
+const JOB_GUIDANCE: &str =
+    "The backend owns job state. Submit attempts dispatch once. Retry pending jobs explicitly.";
+
+pub(super) static RECIPES: &[Recipe] = &[
+    Recipe {
+        pin: "job.runner@0.1.0",
+        guidance: JOB_GUIDANCE,
+        parameters: &[WINDOW],
+        visual_checks: &[],
+    },
+    Recipe {
+        pin: "job.service@0.1.0",
+        guidance: JOB_GUIDANCE,
+        parameters: &[WINDOW],
+        visual_checks: &[],
+    },
+    Recipe {
+        pin: "job.egui@0.1.0",
+        guidance: JOB_GUIDANCE,
+        parameters: &[WINDOW, TITLE],
+        visual_checks: &[
+            "native window controls remain available",
+            "drag space excludes actions",
+            "visible focus",
+        ],
+    },
+];

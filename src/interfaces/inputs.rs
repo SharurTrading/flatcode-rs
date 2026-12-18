@@ -3,8 +3,6 @@
 use crate::application::{Bindings, Pages};
 
 const PAGE_HINT: &str = "expected four names, e.g. flatcode preview numeric.floor_div full_pages_for_items item_count page_size pages. Omit all names for this default. Use names instead of example numbers.";
-const WINDOW_HINT: &str =
-    "expected a positive duration, e.g. --window-ms 45000, --window-ms 45_000 or --window-ms 45s";
 
 pub(super) fn normalize(args: &mut Vec<String>) -> Result<Option<String>, &'static str> {
     let (pin, first) = match args.first().map(String::as_str) {
@@ -29,74 +27,7 @@ pub(super) fn normalize(args: &mut Vec<String>) -> Result<Option<String>, &'stat
         args.extend(names);
         return Ok(notice);
     }
-    if first == 3 && package.starts_with("job.") {
-        if args[first..].iter().any(|arg| arg.trim().is_empty()) {
-            return Err("expected nonempty job options");
-        }
-        let mut options = Vec::new();
-        let mut fields = args[first..].iter().peekable();
-        while let Some(flag) = fields.next() {
-            let (key, value) = if let Some((key, value)) = flag.split_once('=') {
-                (key, value)
-            } else {
-                (
-                    flag.as_str(),
-                    fields
-                        .next()
-                        .filter(|value| !value.starts_with("--"))
-                        .ok_or("missing value for job option")?
-                        .as_str(),
-                )
-            };
-            options.push(key.to_owned());
-            if key == "--window-ms" {
-                let unit = fields
-                    .next_if(|next| !next.starts_with("--"))
-                    .map_or("", String::as_str);
-                options.push(milliseconds(value, unit)?.to_string());
-            } else {
-                options.push(value.to_owned());
-            }
-        }
-        if options != args[first..] {
-            args.truncate(first);
-            args.extend(options);
-        }
-    }
     Ok(None)
-}
-
-fn milliseconds(value: &str, unit: &str) -> Result<u64, &'static str> {
-    let raw = value.trim();
-    let end = raw
-        .find(|c: char| !c.is_ascii_digit() && c != '_')
-        .unwrap_or(raw.len());
-    let (digits, suffix) = raw.split_at(end);
-    if !suffix.is_empty() && !unit.is_empty() {
-        return Err(WINDOW_HINT);
-    }
-    let unit = if unit.is_empty() { suffix.trim() } else { unit };
-    let scale = match unit.to_ascii_lowercase().as_str() {
-        "" | "ms" | "millisecond" | "milliseconds" => 1,
-        "s" | "sec" | "second" | "seconds" => 1_000,
-        "min" | "minute" | "minutes" => 60_000,
-        _ => return Err(WINDOW_HINT),
-    };
-    let mut groups = digits.split('_');
-    let first = groups.next().ok_or(WINDOW_HINT)?;
-    if first.is_empty()
-        || (digits.contains('_') && first.len() > 3)
-        || groups.any(|group| group.len() != 3)
-    {
-        return Err(WINDOW_HINT);
-    }
-    digits
-        .replace('_', "")
-        .parse::<u64>()
-        .ok()
-        .and_then(|n| n.checked_mul(scale))
-        .filter(|n| *n > 0)
-        .ok_or(WINDOW_HINT)
 }
 
 fn page_names(fields: &[String]) -> Result<(Vec<String>, Option<String>), &'static str> {
@@ -187,72 +118,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exact_durations_normalize_without_rounding_or_overflow() {
-        for value in ["45000", "45_000", "45000ms", "45s", "45 seconds"] {
-            assert_eq!(milliseconds(value, ""), Ok(45_000));
-        }
-        assert_eq!(milliseconds("45", "sec"), Ok(45_000));
-        for value in [
-            "0",
-            "-45",
-            "+5",
-            "1_2",
-            "_123",
-            "1__000",
-            "45.5s",
-            "45m",
-            "45,000",
-            "18446744073709552s",
-        ] {
-            assert!(milliseconds(value, "").is_err(), "{value}");
-        }
-        assert!(milliseconds("45s", "ms").is_err());
+    fn empty_fields_cannot_be_dropped_from_positional_names() {
+        let mut args = [
+            "preview",
+            "numeric.floor_div",
+            "full_boxes",
+            "",
+            "units",
+            "size",
+            "boxes",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        assert!(normalize(&mut args).is_err());
     }
 
     #[test]
-    fn missing_fields_do_not_consume_other_options_or_disappear() {
-        for input in [
-            &["assemble", "job.egui", "out", "--title", "--window-ms=45s"][..],
-            &["assemble", "job.runner", "out", "--window-ms", "45", ""],
-            &[
-                "preview",
-                "numeric.floor_div",
-                "full_boxes",
-                "",
-                "units",
-                "size",
-                "boxes",
-            ],
-        ] {
-            let mut args = input.iter().map(|arg| (*arg).to_owned()).collect();
-            assert!(normalize(&mut args).is_err());
-        }
-    }
-
-    #[test]
-    fn normalize_values_only_and_leave_replay_paths_alone() {
-        for spelling in [
-            "--window-ms=45s",
-            "--window-ms=45000",
-            "--window-ms=45_000ms",
-        ] {
-            let mut args = ["assemble", "job.egui", "45s", "--title", "45s", spelling]
-                .map(str::to_owned)
-                .to_vec();
-            normalize(&mut args).expect("duration");
-            assert_eq!(
-                args,
-                [
-                    "assemble",
-                    "job.egui",
-                    "45s",
-                    "--title",
-                    "45s",
-                    "--window-ms",
-                    "45000"
-                ]
-            );
-        }
+    fn replay_paths_are_never_normalized() {
         let mut args = ["replay", "--window-ms=45s"].map(str::to_owned).to_vec();
         normalize(&mut args).expect("replay path");
         assert_eq!(args, ["replay", "--window-ms=45s"]);

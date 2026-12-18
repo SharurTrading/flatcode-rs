@@ -131,7 +131,7 @@ impl ProjectTools for LocalProjects {
         }
         let snapshot: Snapshot = serde_json::from_slice(&fs::read(lock)?)?;
         let build =
-            Build::select(&snapshot.package, &snapshot.parameters).map_err(io::Error::other)?;
+            Build::restore(&snapshot.package, &snapshot.parameters).map_err(io::Error::other)?;
         let resolved = build.composition().map_err(io::Error::other)?;
         if resolved.components != snapshot.composition
             || resolved.checks != snapshot.checks
@@ -150,7 +150,7 @@ impl ProjectTools for LocalProjects {
     }
 
     fn stage(&self, build: &Build) -> io::Result<StagedProject> {
-        let build = Build::select(build.pin(), &build.parameters()).map_err(io::Error::other)?;
+        let build = Build::restore(build.pin(), &build.parameters()).map_err(io::Error::other)?;
         let resolution = build.composition().map_err(io::Error::other)?;
         let source = tempfile::tempdir()?;
         materialize(source.path(), &build)?;
@@ -186,9 +186,9 @@ impl ProjectStore for StagedProject {
                 }
                 pages.verify(bindings).map_err(io::Error::other)?
             }
-            Build::Jobs { .. } | Build::Library(_) => {
+            Build::Application(_) | Build::Library(_) => {
                 tools.cargo(&["fmt", "--all", "--check"])?;
-                let tests = tools.cargo(&[
+                let mut tests = tools.cargo(&[
                     "test",
                     "--frozen",
                     "--all-targets",
@@ -197,6 +197,17 @@ impl ProjectStore for StagedProject {
                     "--",
                     "--format=pretty",
                 ])?;
+                if matches!(self.build, Build::Library(_)) {
+                    tests.push_str(&tools.cargo(&[
+                        "test",
+                        "--frozen",
+                        "--doc",
+                        "--jobs",
+                        "3",
+                        "--",
+                        "--format=pretty",
+                    ])?);
+                }
                 let evidence = checks::evidence(&self.resolution.checks, &tests)?;
                 format!(
                     "cargo fmt --all --check passed. Frozen test profile, warnings denied, unsafe code forbidden, overflow checks enabled, all targets, three build jobs.\n{evidence}"

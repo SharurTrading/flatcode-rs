@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::application::catalog::{Catalog, Compatibility, Item, SearchRequest};
 
-use super::{Resolution, SelectionError};
+use super::{Build, ProjectStore, ProjectTools, Resolution, SelectionError};
 
 /// One or more independent components in a project, with exact local versions.
 #[derive(Debug, PartialEq, Eq)]
@@ -77,4 +77,20 @@ impl Library {
             pending_review,
         })
     }
+}
+
+/// Run the selected modules' local checks without installing a project.
+///
+/// # Errors
+/// Returns any staging, compilation or required check failure.
+pub fn verify_module<T: ProjectTools>(
+    tools: &T,
+    library: Library,
+) -> Result<String, <T::Stage as ProjectStore>::Failure> {
+    let pins = library.pins().collect::<Vec<_>>().join(", ");
+    let mut stage = tools.stage(&Build::Library(library))?;
+    stage.validate()?;
+    Ok(format!(
+        "Passed local module checks for {pins}. No certification or application-level acceptance."
+    ))
 }

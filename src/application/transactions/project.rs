@@ -1,21 +1,10 @@
 use std::{collections::BTreeSet, error::Error, fmt};
 
-use super::Library;
+use super::{Application, Library};
 use crate::application::{
     Bindings,
-    catalog::{Catalog, Compatibility, Item, SearchRequest},
+    catalog::{Catalog, Compatibility, Item, Recipe, SearchRequest},
 };
-
-/// Entry points that share the same job lifecycle and scheduling policy.
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
-pub enum JobApp {
-    /// One headless demonstration of the queue.
-    Runner,
-    /// The runner with an interactive command service.
-    Service,
-    /// The desktop client and its headless service.
-    Desktop,
-}
 
 /// Fully specified inputs to a project build.
 #[derive(Debug, PartialEq, Eq)]
@@ -24,15 +13,8 @@ pub enum Build {
     Pages(Bindings),
     /// A set of independently tested modules.
     Library(Library),
-    /// A job application with an optional upper bound on automatic eligibility.
-    Jobs {
-        /// Which entry points to include.
-        app: JobApp,
-        /// Last eligible delay from the scheduled instant, inclusive.
-        window_ms: Option<u64>,
-        /// Optional product name for the desktop workspace.
-        title: Option<String>,
-    },
+    /// A validated selection from an embedded application recipe.
+    Application(Application),
 }
 
 pub(crate) struct Resolution {
@@ -50,56 +32,43 @@ impl Build {
         if let Some(item) = Item::lookup(pin) {
             return Library::select(item, args).map(Self::Library);
         }
-        let app = match pin {
-            "numeric.floor_div" | "numeric.floor_div@1.0.0" => {
-                return match args {
-                    [] => Ok(Self::Pages(Bindings::job_list())),
-                    [function, dividend, divisor, quotient] => Ok(Self::Pages(Bindings {
-                        function: function.clone(),
-                        dividend: dividend.clone(),
-                        divisor: divisor.clone(),
-                        quotient: quotient.clone(),
-                    })),
-                    _ => Err(SelectionError("supply all four binding names or none")),
-                };
-            }
-            "job.runner" | "job.runner@0.1.0" => JobApp::Runner,
-            "job.service" | "job.service@0.1.0" => JobApp::Service,
-            "job.egui" | "job.egui@0.1.0" => JobApp::Desktop,
-            _ => return Err(SelectionError("unknown or non-assemblable package version")),
-        };
-        let mut window_ms = None;
-        let mut title = None;
-        for pair in args.chunks(2) {
-            match pair {
-                [flag, value] if flag == "--window-ms" && window_ms.is_none() => {
-                    window_ms = Some(value.parse::<u64>().ok().filter(|delay| *delay > 0).ok_or(
-                        SelectionError("expected positive milliseconds in digits only, e.g. 60000"),
-                    )?);
-                }
-                [flag, value] if app == JobApp::Desktop && flag == "--title" && title.is_none() => {
-                    if value.trim().is_empty()
-                        || value.chars().count() > 24
-                        || value.chars().any(char::is_control)
-                    {
-                        return Err(SelectionError(
-                            "expected a workspace name of 1 to 24 visible characters",
-                        ));
-                    }
-                    title = Some(value.trim().to_owned());
-                }
-                _ => {
-                    return Err(SelectionError(
-                        "invalid, unsupported or duplicate project option",
-                    ));
-                }
+        match pin {
+            "numeric.floor_div" | "numeric.floor_div@1.0.0" => match args {
+                [] => Ok(Self::Pages(Bindings::job_list())),
+                [function, dividend, divisor, quotient] => Ok(Self::Pages(Bindings {
+                    function: function.clone(),
+                    dividend: dividend.clone(),
+                    divisor: divisor.clone(),
+                    quotient: quotient.clone(),
+                })),
+                _ => Err(SelectionError("supply all four binding names or none")),
+            },
+            _ => {
+                let recipe = Recipe::lookup(pin)
+                    .ok_or(SelectionError("unknown or non-assemblable package version"))?;
+                Application::bind(recipe, args).map(Self::Application)
             }
         }
-        Ok(Self::Jobs {
-            app,
-            window_ms,
-            title,
-        })
+    }
+
+    /// Revalidate only the canonical encoding emitted into a snapshot.
+    pub(crate) fn restore(pin: &str, args: &[String]) -> Result<Self, SelectionError> {
+        let build = if Recipe::lookup(pin).is_some() {
+            let mut options = Vec::new();
+            for pair in args.chunks(2) {
+                let [flag, value] = pair else {
+                    return Err(SelectionError("incomplete snapshot option"));
+                };
+                options.push(format!("{flag}={value}"));
+            }
+            Self::select(pin, &options)?
+        } else {
+            Self::select(pin, args)?
+        };
+        if pin != build.pin() || args != build.parameters() {
+            return Err(SelectionError("noncanonical snapshot inputs"));
+        }
+        Ok(build)
     }
 
     /// Exact capability selected by this build.
@@ -108,18 +77,7 @@ impl Build {
         match self {
             Self::Library(library) => library.primary.pin,
             Self::Pages(_) => crate::application::Pages::PIN,
-            Self::Jobs {
-                app: JobApp::Runner,
-                ..
-            } => "job.runner@0.1.0",
-            Self::Jobs {
-                app: JobApp::Service,
-                ..
-            } => "job.service@0.1.0",
-            Self::Jobs {
-                app: JobApp::Desktop,
-                ..
-            } => "job.egui@0.1.0",
+            Self::Application(application) => application.recipe.pin,
         }
     }
 
@@ -151,30 +109,14 @@ impl Build {
             checks.extend(variant.required_checks.iter().cloned());
             selections.push(format!("{}#{}", part.child.pin, part.child.variant));
         }
-        for slot in &result.open_slots {
-            match (self, slot.address.as_str()) {
-                (Self::Jobs { window_ms, .. }, "job_runner.scheduler.is_due") => {
-                    if window_ms.is_some() {
-                        checks.insert("inclusive eligibility window".into());
-                    }
-                    let rule = window_ms
-                        .map_or_else(|| "at-or-after".to_owned(), |ms| format!("within-{ms}-ms"));
-                    selections.push(format!("{}={rule}", slot.address));
-                }
-                _ => return Err(SelectionError("unbound implementation slot")),
+        let pending_review = match self {
+            Self::Application(application) => {
+                application.resolve(&result.open_slots, &mut checks, &mut selections)?
             }
-        }
+            _ if result.open_slots.is_empty() => BTreeSet::new(),
+            _ => return Err(SelectionError("unbound implementation slot")),
+        };
         selections.sort();
-        let mut pending_review = BTreeSet::new();
-        for visual in [
-            "native window controls remain available",
-            "drag space excludes actions",
-            "visible focus",
-        ] {
-            if checks.remove(visual) {
-                pending_review.insert(visual.into());
-            }
-        }
         Ok(Resolution {
             components: selections,
             checks,
@@ -193,24 +135,13 @@ impl Build {
                 b.divisor.clone(),
                 b.quotient.clone(),
             ],
-            Self::Jobs {
-                window_ms, title, ..
-            } => {
-                let mut args = Vec::new();
-                if let Some(ms) = window_ms {
-                    args.extend(["--window-ms".into(), ms.to_string()]);
-                }
-                if let Some(name) = title {
-                    args.extend(["--title".into(), name.clone()]);
-                }
-                args
-            }
+            Self::Application(application) => application.parameters(),
         }
     }
 }
 
 /// Unsupported or incomplete project selection.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct SelectionError(pub(super) &'static str);
 
 impl fmt::Display for SelectionError {
