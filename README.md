@@ -6,7 +6,7 @@
 
 [![On-demand CI on main](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
 
-Flatcode is a software synthesis engine for building and maintaining software with small coding models. A human and an architect model describe the system from the top down. The engine assembles validated parts. Implementation models fill in the business rules that make the system unique.
+Flatcode helps small coding models build software with fewer output tokens. The agent chooses reusable Rust components and Flatcode assembles them with their dependencies and checks. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
@@ -191,7 +191,17 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 ### Find and combine modules
 
-Give the agent `flatcode guide` at startup. Search and filter silently, then summarize the completed task once. Start with a programming concept or folder. Narrow by function, alias or type when useful.
+Start with a short request. Search and filter silently, then summarize the completed task once.
+
+```sh
+flatcode search "I need a fast search"
+flatcode brief search.record_index
+flatcode preview search.record_index
+```
+
+A plain search lists up to three choices. Use `brief` for assumptions and `preview` to read the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
+
+Use `flatcode guide` for the catalog map. For several needs at once, try `flatcode guide --find "merge intervals" --find "page boundaries"`. Describe one desired result per phrase. Each lookup returns a candidate interface and assumptions with filters scoped to that lookup. Nothing is assembled until you choose.
 
 ```sh
 flatcode search graphs

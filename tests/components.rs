@@ -321,10 +321,14 @@ pub mod rebuild_plan;
 pub mod receive_batch;
 #[path = "../catalog/rust/data/import/planning/reconcile_rows.rs"]
 pub mod reconcile_rows;
+#[path = "../catalog/rust/ui/egui/results/record_browser.rs"]
+pub mod record_browser;
 #[path = "../catalog/rust/storage/journal/framing/record_checksum.rs"]
 pub mod record_checksum;
 #[path = "../catalog/rust/storage/journal/framing/record_frame.rs"]
 pub mod record_frame;
+#[path = "../catalog/rust/search/records/indexing/record_index.rs"]
+pub mod record_index;
 #[path = "../catalog/rust/ui/egui/tables/record_split_view.rs"]
 pub mod record_split_view;
 #[path = "../catalog/rust/data/graphs/dependencies/redundant_edges.rs"]

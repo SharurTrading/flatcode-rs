@@ -146,6 +146,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
     request.limit = match action {
         "catalog" => usize::MAX,
         "find" => 3,
+        "search" if args.first().is_some_and(|arg| !arg.starts_with("--")) => 3,
         _ => 12,
     };
     let mut details = false;
@@ -245,6 +246,66 @@ fn set_folder(request: &mut SearchRequest, value: &str) -> Result<(), String> {
     request.folder = Some(value.to_owned());
     request.modules_only = true;
     Ok(())
+}
+
+pub(super) fn guide(args: &[String]) -> Result<String, String> {
+    let Some((flag, queries)) = args.split_first() else {
+        return Ok(navigation::guide());
+    };
+    if flag != "--find" {
+        return Err("expected guide [--find [FILTERS] QUERY]...".into());
+    }
+    let catalog = Catalog::pilot().map_err(|err| err.to_string())?;
+    let mut sections = vec![navigation::TASK_GUIDE.to_owned()];
+    for query in queries.split(|word| word == "--find") {
+        let Options {
+            mut request, words, ..
+        } = options("find", query)?;
+        if words.iter().any(|word| word.starts_with("--")) {
+            return Err("put filters before the query".into());
+        }
+        request.query = words.join(" ");
+        if request.query.trim().is_empty() && request.interface_name.is_none() {
+            return Err("expected a programming concept after --find".into());
+        }
+        let result = task_match(&catalog, &request)?;
+        sections.push(format!("{}. {result}", sections.len()));
+    }
+    Ok(sections.join("\n"))
+}
+
+fn task_match(catalog: &Catalog, request: &SearchRequest) -> Result<String, String> {
+    let report = catalog.search(request);
+    let Some((first, others)) = report.results.split_first() else {
+        return Ok("No matching module. Try flatcode search with another concept.".into());
+    };
+    if route(first) != "module" || !first.open_slots.is_empty() {
+        return Ok(report.to_string());
+    }
+    let item = Item::lookup(&first.package.pin.to_string()).ok_or("missing module metadata")?;
+    let mut result = format!(
+        "{} [{}]\n{}\n{} {}",
+        item.pin,
+        navigation::summary(item),
+        item.interface,
+        item.purpose,
+        item.assumption
+    );
+    let parents = catalog.compositions(first, request);
+    let mut seen = std::collections::BTreeSet::new();
+    let alternatives = parents
+        .iter()
+        .chain(others)
+        .filter(|hit| route(hit) == "module" && hit.open_slots.is_empty())
+        .map(|hit| hit.package.pin.id.as_str())
+        .filter(|id| seen.insert(*id))
+        .take(3)
+        .collect::<Vec<_>>();
+    if !alternatives.is_empty() {
+        result.push_str("\nMore via flatcode brief · ");
+        result.push_str(&alternatives.join(", "));
+    }
+    Ok(result)
 }
 
 pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
@@ -458,12 +519,19 @@ fn render(
         "{} matches · local, unpublished",
         report.total_matches
     )];
+    let phrase = request.query.contains(char::is_whitespace);
+    let mut offer_preview = false;
     for item in &report.results {
         if request.modules_only {
             rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
             continue;
         }
         if route(item) == "module" {
+            if phrase {
+                offer_preview = true;
+                rows.push(format!("{} · {}", item.package.pin, item.package.name));
+                continue;
+            }
             let children = item
                 .variant
                 .required_children
@@ -493,6 +561,9 @@ fn render(
     let next = offset.saturating_add(report.results.len());
     if next < report.total_matches {
         rows.push(format!("More results with --offset {next}"));
+    }
+    if offer_preview {
+        rows.push("flatcode brief ID · assumptions | flatcode preview ID · code".into());
     }
     rows.join("\n")
 }

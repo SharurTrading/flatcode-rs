@@ -9,6 +9,20 @@ modules! {
         requires: &["data.page_range@0.1.0"],
         aliases: &["pagination buttons", "pager", "previous next"],
     }
+    "ui.egui.record_browser@0.1.0" => "record_browser.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::record_browser::RecordBrowser;),
+        interface: "RecordBrowser · new, show, selected · RecordIndex<T>",
+        name: "Search and inspect records in egui",
+        purpose: "Browse ranked results beside a detail view.",
+        assumption: "Keep view state and stable IDs across frames. Search runs in memory on the UI thread.",
+        example: "browser.show(ui, id, &orders, \"Orders\", title, details)",
+        requires: &[
+            "search.record_index@0.1.0", "ui.egui.search_field@0.1.0", "ui.egui.page_controls@0.1.0",
+            "ui.egui.record_split_view@0.1.0", "ui.egui.inspector_panel@0.1.0", "ui.egui.empty_state@0.1.0",
+        ],
+        aliases: &["search records", "searchable master detail", "record explorer"],
+    }
     "ui.egui.results_view@0.1.0" => "results_view.rs" {
         binding: stringify!(use app_components::results_view::results_view;),
         interface: "results_view(ui, id, items, labels, &mut state, matches, render_item)",

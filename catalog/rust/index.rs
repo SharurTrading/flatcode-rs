@@ -40,6 +40,7 @@ folders! {
     "runtime/service/workers",
     "runtime/tasks/lifecycle",
     "runtime/tasks/scheduling",
+    "search/records/indexing",
     "search/sorted_slice/bounds",
     "search/text/excerpts",
     "search/text/indexing",

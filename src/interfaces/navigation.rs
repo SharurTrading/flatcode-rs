@@ -31,6 +31,9 @@ Proof targets include {targets}
 Search and filter silently. Summarize once when the task is complete.
 
 Search by programming concept, function or type. Use plain Rust for simple operations.
+Start with a short request. Read assumptions with brief or source with preview.
+  flatcode search 'I need a fast search'
+  flatcode guide --find 'merge intervals' --find 'page boundaries'
   flatcode search graphs
   flatcode search --modules --type Range intervals
   flatcode find 'merge overlapping intervals'
@@ -47,6 +50,11 @@ Add app_components as a Cargo path dependency. Keep assembled files unchanged fo
 Assembly prints imports. Name them in the caller, e.g. use app_components::merge_ranges::merge_ranges as merge_shifts;
 Keep inputs, units, business rules and outputs in the caller. Test decisions, boundaries and integration. Reuse the module checks instead of copying them. Edited copies need fresh checks. Run cargo test and cargo clippy. Fix failures or report them.",map(false))
 }
+
+pub(super) const TASK_GUIDE: &str = "Search and filter silently. Summarize once when the task is complete.
+Local, unpublished. Check assumptions. Prefer a fitting composition. Use Rust for simple operations.
+Choose only what fits. flatcode assemble ID parts [--with ID]... prints imports. Add app_components as a path dependency.
+Keep parts unchanged for replay. Reuse module checks. Write business rules and make app edits in the caller. Test boundaries, ties, errors and integration. Run cargo test and cargo clippy.";
 
 pub(super) fn boundary(value: Boundary) -> &'static str {
     match value {

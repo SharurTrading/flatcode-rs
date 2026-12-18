@@ -8,7 +8,7 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
-    flatcode guide
+    flatcode guide [--find [FILTERS] QUERY]...
     flatcode explore [FILTERS] [--json] [FOLDER]
     flatcode select [FILTERS] [--json] MODULE [TASK]
     flatcode find [FILTERS] QUERY

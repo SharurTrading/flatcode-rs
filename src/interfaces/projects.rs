@@ -5,8 +5,7 @@ use crate::application::transactions::{self, Build, ProjectTools};
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
-        "guide" if args.is_empty() => Ok(super::navigation::guide()),
-        "guide" => Err("expected guide without arguments".into()),
+        "guide" => super::discovery::guide(args),
         "explore" | "select" | "find" | "search" | "catalog" => {
             super::discovery::search(action, args)
         }

@@ -141,6 +141,15 @@ impl<'a> Lookup<'a> {
         {
             let shape = |hit: &SearchResult<'_>| hit.package.kind == PackageKind::Shape;
             shape(right).cmp(&shape(left)).then(size.reverse())
+        } else if let Self::Text(_, terms) = self {
+            let names_area = |hit: &SearchResult<'_>| {
+                hit.package
+                    .pin
+                    .id
+                    .split_once('.')
+                    .is_some_and(|(area, _)| terms.contains(area))
+            };
+            names_area(right).cmp(&names_area(left))
         } else {
             Ordering::Equal
         }

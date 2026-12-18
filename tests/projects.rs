@@ -1153,3 +1153,141 @@ fn optional_compositions_cover_every_requested_part_before_paging() {
         assert!(!flatcode(args).status.success(), "{args:?}");
     }
 }
+
+#[test]
+fn task_guide_includes_interfaces_and_assumptions_in_query_order() {
+    let guide = success(&flatcode(&[
+        "guide",
+        "--find",
+        "merge",
+        "overlapping",
+        "intervals",
+        "--find",
+        "page boundaries",
+    ]));
+    let first = guide.find("1. data.merge_ranges@0.1.0").unwrap();
+    let second = guide.find("2. data.page_range@0.1.0").unwrap();
+    assert!(first < second);
+    assert!(guide[..first].contains("Search and filter silently"));
+    assert!(guide[..first].contains("cargo test and cargo clippy"));
+    assert!(guide[..first].contains("unchanged for replay"));
+    assert!(guide[..first].contains("unpublished"));
+    assert!(guide[first..second].contains("merge_ranges(ranges: &[Range<u64>])"));
+    assert!(guide[first..second].contains("reject reversed endpoints"));
+    assert!(guide[second..].contains("Positive page size"));
+    assert!(guide[second..].contains("proof available"));
+    assert!(!guide.contains("proven"));
+    let buckets = success(&flatcode(&["guide", "--find", "time buckets"]));
+    assert_eq!(buckets.matches("data.latency_by_period").count(), 1);
+}
+
+#[test]
+fn task_guide_keeps_filters_and_misses_local_to_each_operation() {
+    let guide = success(&flatcode(&[
+        "guide",
+        "--find",
+        "--completion",
+        "sync",
+        "runtime.worker_service",
+        "--find",
+        "runtime.worker_service",
+        "--find",
+        "--type",
+        "Range",
+        "--proof",
+        "page_range",
+        "--find",
+        "data.page_range@9",
+        "--find",
+        "--folder",
+        "runtime",
+        "data.merge_ranges",
+    ]));
+    assert!(guide.contains("1. No matching module"));
+    assert!(guide.contains("2. runtime.worker_service@0.1.0 [async]"));
+    assert!(guide.contains("3. data.page_range@0.1.0"));
+    assert!(guide.contains("4. No matching module"));
+    assert!(guide.contains("5. No matching module"));
+    assert!(!guide.contains("data.merge_ranges"));
+    for args in [
+        &["guide", "--find"][..],
+        &["guide", "--find", " ", "--find", "graphs"],
+        &["guide", "--find", "graphs", "--find"],
+        &["guide", "--find", "graphs", "--proof"],
+        &["guide", "--find", "--completion", "invalid", "graphs"],
+        &["guide", "--find", "--json", "graphs"],
+        &["guide", "--find", "--slot", "job_desktop.chrome", "chrome"],
+    ] {
+        let result = flatcode(args);
+        assert!(
+            !result.status.success() && result.stdout.is_empty(),
+            "{args:?}"
+        );
+    }
+}
+
+#[test]
+fn plain_requests_shortlist_choices_before_showing_the_source() {
+    let query = "I need a fast search";
+    let choices = success(&flatcode(&["search", query]));
+    assert_eq!(
+        choices,
+        success(&flatcode(&["search", "I", "need", "a", "fast", "search"]))
+    );
+    assert!(
+        choices
+            .lines()
+            .nth(1)
+            .unwrap()
+            .starts_with("search.record_index@")
+    );
+    assert!(choices.contains("ui.egui.record_browser@"));
+    assert!(choices.contains("search.all_terms@"));
+    assert_eq!(choices.matches("@0.1.0").count(), 3);
+    assert!(choices.contains("flatcode preview"));
+    assert!(!choices.contains("term_postings"));
+    assert!(!choices.contains("RecordIndex<T>"));
+    assert_eq!(
+        success(&flatcode(&["search", "--limit", "5", query]))
+            .matches("@0.1.0")
+            .count(),
+        5
+    );
+    let brief = success(&flatcode(&["brief", "search.record_index"]));
+    assert!(brief.contains("Use stable IDs"));
+    let source = success(&flatcode(&["preview", "search.record_index"]));
+    assert!(source.contains("pub struct RecordIndex<T>"));
+    assert!(source.contains("fn contract()"));
+}
+
+#[test]
+fn record_browser_includes_shared_pagination_and_its_check_once() {
+    let results: serde_json::Value = serde_json::from_str(&success(&flatcode(&[
+        "search",
+        "--architectures",
+        "--json",
+        "--uses",
+        "search.record_index",
+    ])))
+    .unwrap();
+    let browser = &results["results"][0];
+    assert_eq!(browser["pin"], "ui.egui.record_browser@0.1.0");
+    let required = browser["requires"].as_array().unwrap();
+    let checks = browser["required_checks"].as_array().unwrap();
+    assert_eq!(checks.len(), required.len() + 1);
+    assert_eq!(
+        required
+            .iter()
+            .filter(|pin| **pin == "data.page_range@0.1.0#default")
+            .count(),
+        1
+    );
+    for pin in [
+        "data.page_range",
+        "ui.egui.record_browser",
+        "search.record_index",
+    ] {
+        let contract = format!("{pin}@0.1.0.contract");
+        assert_eq!(checks.iter().filter(|check| **check == contract).count(), 1);
+    }
+}

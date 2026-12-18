@@ -11,7 +11,7 @@ These are the unpublished modules built into Flatcode. Open a folder’s `index.
 | Time ranges | [Coverage](data/intervals/coverage/), [availability](data/intervals/availability/) |
 | Records | [Revisions](data/records/revisions/), [ranking](data/ranking/selection/), [pagination](data/ranking/pages/) |
 | Collections | [Grouping](data/collections/grouping/), [sorted inputs](data/collections/sorted/), [windows](data/windows/partitioning/), [rolling totals](data/windows/aggregation/) |
-| Search | [Sorted slices](search/sorted_slice/bounds/), [text prefixes](search/text/prefix/), [indexing](search/text/indexing/), [excerpts](search/text/excerpts/) |
+| Search | [Indexed records](search/records/indexing/), [sorted slices](search/sorted_slice/bounds/), [text prefixes](search/text/prefix/), [indexing](search/text/indexing/), [excerpts](search/text/excerpts/) |
 | Desktop | [Workbench](ui/egui/workspace/), [chrome](ui/egui/chrome/), [navigation](ui/egui/navigation/), [forms](ui/egui/forms/), [tables](ui/egui/tables/), [visuals](ui/egui/visuals/), [overlays](ui/egui/overlays/) |
 | egui | [Filters](ui/egui/filters/), [results](ui/egui/results/), [feedback](ui/egui/feedback/) |
 
