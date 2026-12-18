@@ -95,14 +95,14 @@ Independent slots can be implemented concurrently. The engine derives independen
 
 This lets several small models implement independent parts of an application while the engine owns coordination and conflict detection.
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- Which changes can operate directly on an in-memory AST, and which require a compiler or language-server round trip?
-- How should transactions be isolated for large repositories: worktrees, in-memory overlays or both?
-- How does the engine choose between automatic conflict resolution and returning the conflict to the architect?
-- Which operations are exposed to implementation agents, and which require an architect or human approver?
+| Question | Decision |
+| --- | --- |
+| Q1 · Resolution | Use syntax for local edits with a stable target. Resolve references, imports, moves, renames, types, visibility and expansions through semantic tooling. Stop on uncertainty and validate the result. |
+| Q2 · Isolation | Preview changes in memory. Validate each transaction in its own worktree and commit only the validated snapshot if its base still matches. |
+| Q3 · Conflicts | Combine identical records or demonstrably independent changes and revalidate. Escalate overlapping writes, changed prerequisites, uncertain identity and protected edits. |
+| Q4 · Authority | Implementers inspect, submit assigned fills and candidate checks, and request runs. Authorized architects decide boundaries and ownership. Specification, validator and policy changes require the snippet author or recorded human approval. |
 
 ## Related documents
 

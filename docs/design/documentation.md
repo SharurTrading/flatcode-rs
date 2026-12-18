@@ -76,7 +76,7 @@ The first line is a one-sentence summary of the item's behavior. Subsequent para
 /// ```
 ````
 
-Doc examples are tests. The guide's `RP-IDIOM-DOCS` rules apply: examples compile and run where they claim behavior, `ignore` is not acceptable for a public item's example, and `no_run` needs a stated reason. A runner such as Nextest does not execute doctests, so the execution profile must run the doctest category separately or be reported as incomplete. Examples may use hidden setup lines, but they must not teach `unwrap`, panic-family calls, floating-point money or unsafe code.
+Doc examples are tests. The guide's `RP-IDIOM-DOCS` rules apply: examples compile, run and assert the behavior they claim. Public examples cannot use `ignore`. Reserve `no_run` for examples with no behavior claim or a real external boundary, and state why. A runner such as Nextest does not execute doctests, so the execution profile must run the doctest category separately or be reported as incomplete. Examples may use hidden setup lines, but they must not teach `unwrap`, panic-family calls, floating-point money or unsafe code.
 
 ## Idiomatic comments
 
@@ -116,15 +116,15 @@ Documentation examples participate in validation. Changing or removing a require
 - [adapters/verifiers/rust](../../src/adapters/verifiers/rust/README.md) owns rustdoc, intra-doc link and doctest checks for Rust.
 - Committed provenance, source identity and generation records follow [provenance and storage](provenance.md).
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- How much of a public summary belongs in the project overlay versus the snippet template?
-- How should the stable-ID marker be placed so it remains parseable, survives tooling and never separates a doc block from its item?
-- How can deterministic checks detect prose that contradicts a changed contract beyond required sections, links and examples?
-- How should local implementation comments be migrated when an implementation is replaced or detached?
-- Should performance notes be rendered from benchmark metadata, or always linked to a stable benchmark report?
+| Question | Decision |
+| --- | --- |
+| Q1 · Summary | Keep the mechanism in the template. Prefer the project overlay for the business action, input meanings and units. Preserve contract facts. |
+| Q2 · Marker | In Rust, place one ID line before the entire outer attribute and doc group. Verify syntax attachment after formatting, including around inner module docs. |
+| Q3 · Prose drift | Check structured facts, names, units, links and examples. Flag affected free text for owner review. Required prose waits for that review because arbitrary contradictions can escape automation. |
+| Q4 · Replacement | Keep comments with unchanged or detached code. Show dropped comments in the diff, move lasting rationale into the overlay and check safety and lint reasons against the replacement. |
+| Q5 · Performance | Render declared bounds with assumptions. Link measurements to an immutable report with workload, environment, profile and freshness. Mark stale results historical. |
 
 ## Related documents
 

@@ -92,7 +92,7 @@ The specialist's main value is not only answering a question. It can inspect doz
 
 ## Fine-tuning and routing
 
-The specialist should be built from a generic model first. Fine-tuning comes after the typed API and schemas are stable.
+Start with a generic model. The following training options are outside M1 and would require a separate decision after the typed API and schemas stabilize.
 
 - Train on engine operations, schemas, query planning, benchmark-profile selection, error interpretation and escalation, not on memorized registry contents. Retrieval supplies the current registry; fine-tuning teaches how to operate the engine.
 - Generate training examples from the engine: valid operations, natural-language requests, executed operations, negative examples, failed compatibility checks and multi-step research trajectories.
@@ -110,15 +110,15 @@ The specialist should be built from a generic model first. Fine-tuning comes aft
 
 The specialist can be run in several independent sessions for parallel research. Those sessions do not need different model weights; they need different objectives, modes and permissions.
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- Which model sizes can reliably perform multi-step research over the engine API?
-- How is the specialist deployed: embedded in the harness, a local service or an optional MCP client?
-- Which training-data licenses and provenance rules apply to generated trajectories?
-- How should the engine measure intent understanding separately from structural validity?
-- When should the specialist request new measurements rather than rely on existing benchmark evidence?
+| Question | Decision |
+| --- | --- |
+| Q1 · Model size | Assume no minimum size. Qualify each exact model and quantization on repeated held-out tasks for intent, evidence references and escalation within budget. |
+| Q2 · Deployment | Start with the typed API. Offer the specialist as an optional local client with advisory access. Applying a proposal requires separate authorization. |
+| Q3 · Trajectories | Exclude training from M1. Only retain training candidates with source, revision, model, permitted uses, consent where needed, redaction and separation from evaluation data. |
+| Q4 · Intent | Score business bindings, constraints, alternatives and clarification against an independent rubric. Report schema validity and reference resolution separately. |
+| Q5 · Measurement | Request a permitted run only for a compatible candidate when missing, stale or incomparable data affects a decision. Otherwise reuse matching evidence or report the gap. |
 
 ## Related documents
 

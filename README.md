@@ -26,14 +26,14 @@ The [documentation hub](docs/README.md) maps the repository's documents and sub-
 
 ## What we are trying to achieve
 
-Flatcode does not distill frontier models into smaller ones. Instead, frontier-authored snippets carry the proofs, tests and benchmarks that apply to them, and the engine composes them. Smaller, cheaper or local models fill the remaining routine implementation slots; a frontier agent can focus on architecture, trade-offs or novel business logic, and frontier tokens are spent on reusable engineering rather than repeated output.
+Frontier-reviewed snippets carry the applicable proofs, tests and benchmarks. Smaller models fill bounded implementation slots. The architect focuses on requirements and trade-offs.
 
 Flatcode has three practical goals:
 
 | Goal | What changes |
 | --- | --- |
 | Fewer output tokens | Models emit requirements, bindings and unresolved business logic instead of whole implementations; validated snippets supply the rest. |
-| Frontier-quality code from smaller models | Idioms, error handling, concurrency, tests and proofs come from frontier-authored snippets and the engine, not from the model's recall. |
+| Frontier-quality code from smaller models | Frontier-reviewed snippets supply idioms, error handling, concurrency, tests and proofs. |
 | Less duplicated validation | Registry CI/CD validates and benchmarks snippets centrally. Consuming projects can trust that evidence or import and run the checks and benchmarks they choose, instead of duplicating the whole snippet suite in their own CI/CD. |
 
 All three goals come from the same move: shift established engineering work out of generation and into the registry as validated snippets, and let models spend their capacity on the choices that remain. Shared validation extends that move from implementation to evidence: a snippet's checks and benchmarks, like its code, are established in the registry and can be reused within their recorded scope.
@@ -47,11 +47,9 @@ The aim is wider than generating new applications. Flatcode is intended to be th
 
 ## Rust MVP goal
 
-The post-M1 goal is a Rust MVP: a working snippet generation and validation pipeline plus **250 frontier-validated, composable Rust snippets**. The target is proposed and awaits a later frontier review in [#4](https://github.com/SharurTrading/flatcode-rs/issues/4); it is not part of M1.
+Start with one verified insertion. Then have a small local model fill a business rule in one single-process async Rust application. Can a new reader understand and change the rule without having to understand the queue implementation? Compare the result with the same model working unaided in the [paired trial](docs/design/evaluation.md#first-measurable-slice).
 
-![Rust MVP progress: 0 of 250 frontier-validated snippets (0%). The bar is empty, with markers for proof of concept at 50 and MVP at 250.](.github/assets/rust-mvp-progress.svg)
-
-Current: **0 / 250** (0%). Progress advances only when a snippet is accepted under the criteria in [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). Tracked by the [MVP: Rust support milestone](https://github.com/SharurTrading/flatcode-rs/milestone/2).
+There are **zero published packages**. Application coverage is unmeasured. Track independently accepted capabilities, new business logic, tokens and verified changes. The [post-M1 review](https://github.com/SharurTrading/flatcode-rs/issues/4) owns the [Rust milestone](https://github.com/SharurTrading/flatcode-rs/milestone/2). The original estimate of 250 packages has no measured basis as a release threshold.
 
 ## The idea
 
@@ -131,7 +129,7 @@ Async desktop application
     └── Event types
 ```
 
-A high-level snippet is therefore a composition graph, not a monolithic template. Its tests cover the interaction of its children; each child keeps its own validation. Benchmarks compose along the same hierarchy, from function to application.
+A high-level snippet is therefore a composition graph, not a monolithic template. Its tests cover the interaction of its children; each child keeps its own validation. A benchmark covers the level it exercises. An application budget needs a measurement of the application.
 
 Slots are typed. An architecture slot accepts a child architecture, an implementation slot accepts application-specific logic, and a verification slot accepts missing proof or test evidence. Compatibility covers interfaces, contracts, ownership and architecture constraints, not just parameter types.
 
@@ -162,7 +160,7 @@ This sketch shows one binding inside a job runner. The reusable snippet is delib
 
 ### In the registry
 
-A generic `numeric.floor_div` snippet can carry its formal proof with its implementation:
+The following sketch shows the proof obligations for `numeric.floor_div`. Both inequalities matter. The sample property below checks only the first. This example has no validation receipt.
 
 ```rust
 use vstd::prelude::*;
@@ -299,7 +297,7 @@ The first registry entries should be small, exercise every validation mechanism 
 | `state.job_lifecycle` | A job state machine with transition invariants |
 | `desktop.async.dedicated_runtime` | High-level composition and UI/backend isolation tests |
 
-The architecture snippet composes supporting patterns: a runtime supervisor, bounded channels, immutable snapshot publication, cancellation and graceful shutdown, typed errors and tracing. Those are built alongside it, not assumed to exist.
+These are candidates for the full desktop example. The [proposed Rust pilot](https://github.com/SharurTrading/flatcode-rs/issues/4) starts with floor division, state transitions, bounded messaging and a supervised worker. Add a pattern only when an acceptance case needs it. See [architecture shapes](docs/design/architecture-model.md#architecture-shapes), [how to brief the architect](docs/design/development-lifecycle.md#how-to-brief-the-architect) and [validation depth](docs/design/snippets.md#how-much-validation-is-enough).
 
 ## The skeleton is the first milestone
 
@@ -487,7 +485,7 @@ A useful brief states candidate architectures, compatible and incompatible compo
 
 For a performance-sensitive request, the specialist does not estimate speed from complexity labels. It filters candidates for correctness and architectural compatibility, checks benchmark evidence on a compatible environment and workload, and can request measurements for eligible candidates. It reports the profile and environment with the result and does not present measurements from unrelated hardware as evidence for the target environment. The benchmark design is in [the performance design](docs/design/performance.md).
 
-Fine-tuning comes later, and it targets engine operation rather than distilling a coding model. A generic model can fill the role first; a specialist trained for the job learns to operate the engine, plan queries and benchmark profiles, and escalate, not to memorize registry contents. The design is in [the specialist document](docs/design/specialist.md).
+Start with a generic model. Any future training proposal would need evidence of value and permission to use the data. See the [specialist design](docs/design/specialist.md).
 
 ## Correctness is part of the artifact
 
@@ -526,15 +524,15 @@ The architect can declare performance budgets independently of the implementatio
 | Regression | Reject an unacceptable regression against an agreed baseline |
 | Required | Enforce explicit performance budgets before certification |
 
-Most snippets can use informational benchmarks; performance-critical components can require budgets or regression gates. Performance requirements, benchmark profiles, workloads and acceptance criteria are protected specification. An implementation agent may propose optimizations and candidate benchmarks, but it cannot weaken a budget, reshape a workload or alter the acceptance threshold used to satisfy it.
+Use checked analysis for a complexity bound. Skip benchmarks when there is no performance question. Use informational runs for exploration and required budgets or regression checks for performance commitments. Performance requirements, benchmark profiles, workloads and acceptance criteria are protected specification. An implementation agent may propose optimizations and candidate benchmarks, but it cannot weaken a budget, reshape a workload or alter the acceptance threshold used to satisfy it.
 
 Benchmarks run through extensible measurement adapters, separate from verifier adapters: statistical timing tools, instruction and cache simulators, allocation profilers, hardware counters and custom harnesses. Results are evidence only for the environment, workload, bindings, toolchain and configuration under which they were measured. They record CPU architecture, compiler flags, dependency versions, operating system, measurement settings and the statistical method. A result from another machine is not automatically evidence for the deployment hardware.
 
-Registry CI/CD can run a snippet's declared benchmarks as shared measurement infrastructure and pin the results with the package. A consuming project can reuse that evidence when the workload, bindings, package pin, toolchain, measurement configuration, profile and environment match, or the project's policy qualifies the environments as comparable. It can also import the benchmark sources and run them under its own profile and evidence. It does not repeat the snippet's benchmark solely to duplicate the registry run. Reuse is scoped: a target-hardware budget, such as a p99 latency gate on deployment hardware, is measured on the declared target hardware where policy requires it, and a result from another machine remains informational. The rules are in [the performance design](docs/design/performance.md#registry-benchmarks-and-reuse).
+Registry CI/CD can run declared benchmarks and pin the results with the package. Consumers can trust matching receipts or run the protected workloads themselves. An approved reference comparison across environments requires all other inputs to match. Target budgets require measurement on target hardware. See [benchmark reuse](docs/design/performance.md#registry-benchmarks-and-reuse).
 
 Test-runner choice and benchmark-framework choice are not the same. Criterion and Divan benchmarks are different source programs; selecting a Divan adapter does not make a Criterion benchmark runnable. A snippet can ship variants for different frameworks with comparable workloads and parameter bindings, and the caller selects among the declared variants. External measurement tools can instrument or wrap a declared benchmark, but they do not replace its implementation. Test and benchmark source remains versioned with the snippet, not rewritten by the caller.
 
-When several snippets satisfy the same functional contract and architectural constraints, the engine can run their validators and benchmarks and select the candidate that best meets the architect's objective. The model supplies the objective and constraints; it does not need to invent the implementation. Candidate comparison and selection are recorded decisions.
+The engine ranks eligible candidates against the architect's objective. Production changes require a validated transaction and approval or explicit prior authorization. Record the choice and the evidence behind it.
 
 A correct implementation that fails a required performance budget is not certified for that requirement. A fast implementation that fails a contract or violates a boundary is still rejected. The design, policies, adapters and reproducibility requirements are in [the performance design](docs/design/performance.md).
 
@@ -552,7 +550,7 @@ Published snippet versions are immutable. Every instance records its snippet ID,
 
 A managed entity stays linked to its snippet and can be upgraded or reconfigured; filling a declared slot is managed composition with separately identified custom code in a new parent instance. A detached entity has been deliberately converted into locally maintained code; it keeps its provenance but no longer receives automatic upgrades, and its current inherited guarantees and evidence end, so project-stage evidence is required. Detach is an authority decision, not an edit remedy. The available operations include instantiate, upgrade, replace, reconfigure, detach, audit, deprecate and revalidate. A breaking upgrade requires an architectural decision. Editing generated code outside an authorized slot breaks provenance: the engine reports `source_modified` and makes the affected inherited evidence not current; it requires repair, a new version or variant, or detach. Editing protected documentation, validators, contracts or acceptance criteria blocks certification until approved and revalidated; detach is not a remedy for that case.
 
-The registry accumulates engineering knowledge over time. A frontier model can author and verify new snippets offline; independent acceptance establishes their evidence and every later agent can use them. Automated detection of repeated implementations may propose new snippets, but a proposal is not a publication: it needs contracts, validation, qualification and independent acceptance. The lifecycle is specified in [the snippet system](docs/design/snippets.md).
+The registry accumulates engineering knowledge over time. A model can propose a new snippet offline. Independent review checks the package and the deterministic engine runs its required validation. Automated detection of repeated implementations may propose new snippets, but a proposal is not a publication: it needs contracts, validation, qualification and independent acceptance. The lifecycle is specified in [the snippet system](docs/design/snippets.md).
 
 ## The human view
 
@@ -643,9 +641,9 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 
 ### Repository workflow
 
-Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:*` and `area:*` labels are mandatory. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes, and changes to the paths listed under [frontier review](docs/workflow.md#frontier-review) (including this README), need a recorded review by a frontier reviewer at Astra 6.3 or better for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
+Track work and follow-ups as issues with a type, difficulty, priority, area and milestone. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes, and changes to the paths listed under [frontier review](docs/workflow.md#frontier-review) (including this README), need a recorded review by a frontier reviewer at Astra 6.3 or better for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
 
-[The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise the scope, goals, CI/CD and small-model experiment ideas. The bootstrap commit was pushed directly at maintainer direction; branch protection is [a tracked follow-up](https://github.com/SharurTrading/flatcode-rs/issues/2).
+[The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise the scope, goals, CI/CD and small-model experiment ideas. Hosted checks are [blocked by billing](https://github.com/SharurTrading/flatcode-rs/issues/3). [Branch protection](https://github.com/SharurTrading/flatcode-rs/issues/2) is still pending.
 
 ### Layout
 

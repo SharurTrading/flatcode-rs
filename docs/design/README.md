@@ -41,6 +41,8 @@ flowchart TB
 | [Specialist](specialist.md) | Research agent, discovery interface, structured briefs and training plan |
 | [Evaluation](evaluation.md) | Metrics and experiments that test the thesis |
 
+The M1 decision tables follow the [original question order](https://github.com/SharurTrading/flatcode-rs/tree/5999e6a46ba230c4ebc24daeb7b7a7a5e73b0594/docs/design) in each document. For example, `snippets.Q2` means row Q2 in [Snippets](snippets.md#m1-decisions). The [baseline review](https://github.com/SharurTrading/flatcode-rs/issues/1) records the verdict and the reviewed revision.
+
 ## How to read them
 
 The main README states what Flatcode is for and how the workflow changes. A design document owns one mechanism in detail and links to the document that owns another concept rather than repeating it. The [Markdown style guide](../markdown-style-guide.md) applies to all of them.

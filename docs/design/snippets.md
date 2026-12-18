@@ -40,6 +40,14 @@ A slot is the contract between a parent composition and something that fills it.
 
 A typed slot declares its required interface, types, contracts, architectural constraints, allowed dependencies, resource limits and required evidence. The engine filters candidate children before the model sees them. A child that is individually valid but incompatible with the parent's assumptions is not eligible.
 
+### Synchronous and asynchronous APIs
+
+Record completion mode on each operation, port, package variant and binding. Record blocking, cancellation, shutdown, thread mobility and executor requirements separately. A project or selected shape can fix a choice explicitly. Record its origin. Otherwise ask the architect or user at the boundary, even if only one compatible package exists. Internal scheduling stays with the implementer within those limits.
+
+Publish only supported forms. For one capability with shared meaning, pin named variants within the same immutable package and list their contract differences. Give different capabilities separate IDs. A mismatch needs a separately validated bridge, a new variant or an open slot. Never insert a blocking wait or spawn implicitly.
+
+Rust adapters check trait signatures, lifetimes, `Send` when needed and runtime compatibility. Each variant needs its own checks, including applicable cancellation, blocking and failure paths, and its own required measurements. An equivalence claim defines observable results, errors and effects and needs paired checks or proof at that scope. Speed comparisons need comparable profiles and workloads.
+
 ## Granularity
 
 Snippets range from lightweight idioms to complete application architectures. They share one conceptual model, but they should not all pay the same packaging overhead.
@@ -53,7 +61,20 @@ Snippets range from lightweight idioms to complete application architectures. Th
 | Subsystem | Service supervisor | Architectural component with child slots and integration tests |
 | Application | Async egui application | Architectural skeleton with composed subsystems and lifecycle tests |
 
-The packaging model should make the lightweight cases cheap. Metadata and verification machinery must not become more expensive than the code they govern. Every published snippet still declares what it guarantees and what evidence establishes it; the depth of the package scales with the engineering value.
+### How much validation is enough?
+
+Start with what could go wrong. For each guarantee, name its assumptions, scope, failure cases and required executable checks. Every required check must support a guarantee. The author proposes the checks and an independent reviewer challenges gaps. Combine rows when risks overlap. For each failure, ask which check would catch it. Add a check when the answer is unclear.
+
+| Risk | Evidence to require |
+| --- | --- |
+| Pure operation | Check normal, boundary and specified error cases. For floor division, check both quotient bounds with a positive divisor. Establish positivity separately at each caller. |
+| Broad input space or mutable state | Compare against a reference or property. Exercise legal and rejected transitions, sequences and invariants after failures. |
+| Shared state, scheduling or unsafe operations | Cover relevant interleavings, capacity, close, cancellation and cleanup. Add applicable memory checks. Record exploration bounds and remaining assumptions. |
+| Architecture | Check ownership, ports and dependencies, then exercise real wiring under load, failure and shutdown. Test cross-component guarantees independently of child checks. |
+
+Use a proof when the contract requires one. Passing samples or bounded exploration supports only the stated coverage. Review the bound code, documentation and executable examples alongside the reusable package. For Rust, apply [the idiom guide](../rust-idioms-and-patterns-review.md) to the implementation, validators and generated output.
+
+Skip timing for a pure helper with no performance promise. A latency, throughput or regression requirement needs a protected workload and threshold at the level of the claim. Measure a queue under contention and a service end to end when those budgets apply. A complexity or allocation bound needs appropriate analysis or instrumentation. See [Performance](performance.md#m1-decisions).
 
 ## Validation and execution profiles
 
@@ -120,7 +141,7 @@ Instance records are immutable. Upgrade, replace, reconfigure and filling a decl
 
 ## Package layout
 
-The versioned package keeps implementation, validation, benchmarks, registry-stage evidence and slots together:
+This example shows the full package. Include optional directories only when used.
 
 ```text
 snippet/
@@ -129,6 +150,8 @@ snippet/
 ├── parameters.toml
 ├── contracts.toml
 ├── implementation/
+├── docs/
+│   └── examples/
 ├── validation/
 │   ├── internal/
 │   ├── exported/
@@ -143,23 +166,23 @@ snippet/
 └── slots/
 ```
 
-The manifest declares metadata, parameters, contracts and optional performance declarations. Benchmark sources and workloads live in the package, not in ad hoc project scripts. Validation is grouped by the scope it supports; project-level obligations remain part of the project. Registry-stage evidence receipts live under `evidence/` in the package and are covered by its digest; later-stage receipts live with the project.
+The manifest declares metadata, parameters, contracts and optional performance declarations. Benchmark sources and workloads live in the package, not in ad hoc project scripts. Validation is grouped by the scope it supports; project-level obligations remain part of the project. Registry-stage evidence receipts live under `evidence/` in the package and are covered by its digest; project runs, including reruns at registry stage, live with the project.
 
 ## Registry growth
 
-The registry accumulates engineering knowledge. A frontier model can develop and verify a new snippet offline; independent validation and measurement establish its evidence; the published package makes that work available to every later agent without retraining a model. Reference measurements are informational unless the environment and profile match what the project is evaluating.
+The registry accumulates engineering knowledge. An agent can propose a package offline. Independent review checks its scope and idioms. The deterministic engine executes its required checks. Reference measurements are informational unless the environment and profile match what the project is evaluating.
 
 Automated discovery of repeated implementations across repositories can propose new patterns. A proposal is not a publication: it still needs contracts, parameters, validation, benchmarks where claimed, qualification and independent acceptance. Deprecated snippets stay available for pinned instances, with their deprecation recorded.
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- Which features belong in a lightweight idiom package versus a full snippet package?
-- How are cross-language architecture snippets represented when their children target different languages?
-- What compatibility rules govern major-version upgrades, especially when evidence depends on a specific verifier?
-- How much of a snippet's generator or parameter resolver is runtime code, and how is that code trusted and validated?
-- How should documentation templates and their examples be laid out in the package structure?
+| Question | Decision |
+| --- | --- |
+| Q1 · Lightweight idiom | Use the same manifest, implementation, validation and evidence minimum. Omit unused topology, slots and benchmark material. Escalate checks with the risks above. |
+| Q2 · Language boundaries | Pin each child’s language and adapter. Require an explicit bridge for representation, ownership, errors and lifecycle with integration evidence. Unsupported boundaries stay open. Rust is the first target. |
+| Q3 · Upgrades | Treat a major version as an explicit migration. Compare contracts, bindings, dependencies, tools and proof scope. Repin and revalidate affected claims. Never infer verifier equivalence from a version. |
+| Q4 · Generation | Start with deterministic, declarative bindings through a pinned, reviewed adapter. Reject arbitrary package code. Verify reproducible expansion and validate the emitted code and checks together. |
+| Q5 · Documentation | Keep templates in `docs/` and executable examples in `docs/examples/` when applicable. Reference them from the manifest, bind once and test the rendered examples. |
 
 ## Related documents
 
