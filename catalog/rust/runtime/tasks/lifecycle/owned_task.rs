@@ -61,7 +61,7 @@ mod tests {
     use tokio::sync::oneshot;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn dropping_pending_join_can_be_followed_by_successful_join() {
         let (release, ready) = oneshot::channel();
         let mut task = OwnedTask::spawn(ready);
         {
@@ -73,18 +73,26 @@ mod tests {
                 .await
             );
         }
-        release.send(9).unwrap();
-        assert_eq!(task.join().await.unwrap().unwrap().unwrap(), 9);
-        assert!(task.join().await.is_none());
-
-        let mut task = OwnedTask::spawn(std::future::pending::<()>());
-        assert!(
-            task.abort_and_join()
+        release.send(9).expect("receiver is still active");
+        assert_eq!(
+            task.join()
                 .await
-                .unwrap()
-                .unwrap_err()
-                .is_cancelled()
+                .expect("task is still available to join")
+                .expect("task completes normally")
+                .expect("release value was sent"),
+            9
         );
+        assert!(task.join().await.is_none());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn abort_and_join_reports_cancellation() {
+        let mut task = OwnedTask::spawn(std::future::pending::<()>());
+        assert!(matches!(task.abort_and_join().await, Some(Err(error)) if error.is_cancelled()));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropping_owned_task_aborts_it() {
         let (sender, receiver) = oneshot::channel::<()>();
         let task = OwnedTask::spawn(async move {
             let _sender = sender;

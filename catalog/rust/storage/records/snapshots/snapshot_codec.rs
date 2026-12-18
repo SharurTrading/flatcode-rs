@@ -98,26 +98,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let limit = NonZeroU32::new(64).unwrap();
+    fn round_trips_snapshots_and_rejects_oversize_truncated_or_duplicate_records() {
+        let limit = NonZeroU32::new(64).expect("positive payload limit");
         let initial = RecordSnapshot {
             revision: 0,
             records: BTreeMap::new(),
         };
         assert_eq!(
-            decode_snapshot(&encode_snapshot(&initial, limit).unwrap()).unwrap(),
+            decode_snapshot(&encode_snapshot(&initial, limit).expect("encode empty snapshot"))
+                .expect("decode empty snapshot"),
             initial
         );
         let snapshot = RecordSnapshot {
             revision: 7,
             records: BTreeMap::from([(vec![], vec![1]), (vec![2], vec![])]),
         };
-        let bytes = encode_snapshot(&snapshot, limit).unwrap();
-        assert_eq!(decode_snapshot(&bytes).unwrap(), snapshot);
-        assert!(encode_snapshot(&snapshot, NonZeroU32::new(9).unwrap()).is_err());
+        let bytes = encode_snapshot(&snapshot, limit).expect("encode populated snapshot");
+        assert_eq!(
+            decode_snapshot(&bytes).expect("decode populated snapshot"),
+            snapshot
+        );
+        assert!(
+            encode_snapshot(
+                &snapshot,
+                NonZeroU32::new(9).expect("positive payload limit")
+            )
+            .is_err()
+        );
         assert!(decode_snapshot(&bytes[..bytes.len().saturating_sub(1)]).is_err());
-        let mut duplicate = bytes[..17].to_vec();
-        duplicate.extend_from_slice(&bytes[8..17]);
-        assert!(decode_snapshot(&duplicate).is_err());
+        let mut duplicate_records = bytes[..17].to_vec();
+        duplicate_records.extend_from_slice(&bytes[8..17]);
+        assert!(decode_snapshot(&duplicate_records).is_err());
     }
 }

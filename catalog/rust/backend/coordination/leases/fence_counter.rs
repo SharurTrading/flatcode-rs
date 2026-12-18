@@ -43,16 +43,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn issues_increasing_fences_and_resumes_after_saved_value() {
         let mut counter = FenceCounter::default();
-        let first = counter.issue().unwrap();
-        let second = counter.issue().unwrap();
+        let first = counter.issue().expect("fence counter has room");
+        let second = counter.issue().expect("fence counter has room");
         assert_eq!(first.get(), 1);
         assert!(first < second);
         let mut resumed = FenceCounter::after(second.get());
-        assert!(resumed.issue().unwrap() > second);
+        assert!(resumed.issue().expect("fence counter has room") > second);
+    }
+
+    #[test]
+    fn stops_permanently_when_fence_space_is_exhausted() {
         let mut boundary = FenceCounter::after(u64::MAX.saturating_sub(1));
-        assert_eq!(boundary.issue().unwrap().get(), u64::MAX);
+        assert_eq!(
+            boundary.issue().expect("fence counter has room").get(),
+            u64::MAX
+        );
         assert_eq!(boundary.issue(), None);
         assert_eq!(boundary.issue(), None);
     }

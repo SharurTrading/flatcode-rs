@@ -56,7 +56,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn enter_defaults_to_cancel_for_destructive_action() {
         let ctx = Context::default();
         let mut state = FormDialogState::default();
         state.open();

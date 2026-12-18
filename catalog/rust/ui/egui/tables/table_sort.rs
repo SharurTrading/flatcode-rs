@@ -78,7 +78,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_cycles_sort_direction() {
         let ctx = Context::default();
         let mut sort = None;
         let press = |key| Event::Key {
@@ -120,6 +120,10 @@ mod tests {
             .clear();
             assert_eq!(sort, expected);
         }
+    }
+
+    #[test]
+    fn changing_sort_column_starts_ascending() {
         assert_eq!(
             TableSort::advance(
                 Some(TableSort {

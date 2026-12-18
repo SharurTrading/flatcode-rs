@@ -51,14 +51,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let budget = NonZeroUsize::new(5).unwrap();
+    fn groups_contiguous_items_within_budget_and_rejects_oversized_items() {
+        let budget = NonZeroUsize::new(5).expect("nonzero test input");
         assert_eq!(
-            budgeted_chunks(&[2, 3, 0, 1, 4, 2], budget).unwrap(),
+            budgeted_chunks(&[2, 3, 0, 1, 4, 2], budget).expect("all item weights fit"),
             [0..3, 3..5, 5..6]
         );
         assert_eq!(
-            budgeted_chunks(&[0, 0], budget).unwrap(),
+            budgeted_chunks(&[0, 0], budget).expect("zero-weight items fit"),
             std::slice::from_ref(&(0..2))
         );
         assert_eq!(
@@ -68,12 +68,13 @@ mod tests {
                 weight: 6
             })
         );
+        assert_eq!(budgeted_chunks(&[], budget), Ok(Vec::new()));
         assert_eq!(
-            budgeted_chunks(&[], budget).unwrap(),
-            [] as [Range<usize>; 0]
-        );
-        assert_eq!(
-            budgeted_chunks(&[usize::MAX, 1], NonZeroUsize::new(usize::MAX).unwrap()).unwrap(),
+            budgeted_chunks(
+                &[usize::MAX, 1],
+                NonZeroUsize::new(usize::MAX).expect("nonzero test input")
+            )
+            .expect("valid test configuration"),
             [0..1, 1..2]
         );
     }

@@ -53,7 +53,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn idle_status_reflects_pending_revision() {
         assert_eq!(
             RevisionStatus::<u8>::Idle.current(None),
             CurrentStatus::Idle
@@ -62,6 +62,10 @@ mod tests {
             RevisionStatus::<u8>::Idle.current(Some(1)),
             CurrentStatus::Pending
         );
+    }
+
+    #[test]
+    fn finished_status_matches_only_current_revision() {
         let status = RevisionStatus::Finished(Revision {
             number: 2,
             value: Err::<u8, _>("network"),
@@ -73,6 +77,10 @@ mod tests {
         for other in [1, 3, u64::MAX] {
             assert_eq!(status.current(Some(other)), CurrentStatus::Pending);
         }
+    }
+
+    #[test]
+    fn cancelled_and_running_status_reflect_current_revision() {
         let cancelled = RevisionStatus::<u8>::Cancelled(5);
         assert_eq!(cancelled.current(Some(5)), CurrentStatus::Cancelled);
         assert_eq!(cancelled.current(Some(6)), CurrentStatus::Pending);

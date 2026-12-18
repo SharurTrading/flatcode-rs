@@ -70,11 +70,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let nz = |n| NonZeroU64::new(n).unwrap();
-        assert_eq!(RetryCredit::new(nz(5), 6, nz(1), nz(2)), Err(InvalidCredit));
-        assert_eq!(RetryCredit::new(nz(5), 0, nz(1), nz(6)), Err(InvalidCredit));
-        let mut budget = RetryCredit::new(nz(5), 2, nz(2), nz(3)).unwrap();
+    fn rejects_invalid_credit_configuration() {
+        let credit = |n| NonZeroU64::new(n).expect("nonzero test input");
+        assert_eq!(
+            RetryCredit::new(credit(5), 6, credit(1), credit(2)),
+            Err(InvalidCredit)
+        );
+        assert_eq!(
+            RetryCredit::new(credit(5), 0, credit(1), credit(6)),
+            Err(InvalidCredit)
+        );
+    }
+
+    #[test]
+    fn successful_work_earns_retry_credit_up_to_capacity() {
+        let credit = |n| NonZeroU64::new(n).expect("positive credit");
+        let mut budget =
+            RetryCredit::new(credit(5), 2, credit(2), credit(3)).expect("valid test configuration");
         assert!(!budget.reserve_retry());
         budget.record_success();
         assert!(budget.reserve_retry());

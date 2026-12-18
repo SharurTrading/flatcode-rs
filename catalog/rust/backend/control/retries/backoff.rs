@@ -68,23 +68,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_invalid_delays() {
         assert_eq!(Backoff::new(0, 50), Err(BackoffError::ZeroInitialDelay));
         assert_eq!(Backoff::new(20, 19), Err(BackoffError::MaximumBelowInitial));
+    }
 
-        let backoff = Backoff::new(10, 75).unwrap();
+    #[test]
+    fn doubles_delay_until_maximum() {
+        let backoff = Backoff::new(10, 75).expect("initial delay is positive and within cap");
         let delays: Vec<_> = (0..6).map(|index| backoff.delay_ticks(index)).collect();
         assert_eq!(delays, [10, 20, 40, 75, 75, 75]);
         assert_eq!(backoff.delay_ticks(u32::MAX), 75);
+    }
 
-        let flat = Backoff::new(25, 25).unwrap();
+    #[test]
+    fn equal_initial_and_maximum_keep_delay_constant() {
+        let flat = Backoff::new(25, 25).expect("initial delay is positive and within cap");
         assert_eq!(flat.delay_ticks(0), 25);
         assert_eq!(flat.delay_ticks(1), 25);
+    }
 
-        let full_range = Backoff::new(1, u64::MAX).unwrap();
+    #[test]
+    fn maximum_backoff_saturates_without_overflow() {
+        let full_range =
+            Backoff::new(1, u64::MAX).expect("initial delay is positive and within cap");
         assert_eq!(full_range.delay_ticks(63), 0x8000_0000_0000_0000);
         assert_eq!(full_range.delay_ticks(64), u64::MAX);
-        let large_initial = Backoff::new(0x8000_0000_0000_0000, u64::MAX).unwrap();
+        let large_initial = Backoff::new(0x8000_0000_0000_0000, u64::MAX)
+            .expect("initial delay is positive and within cap");
         assert_eq!(large_initial.delay_ticks(1), u64::MAX);
     }
 }

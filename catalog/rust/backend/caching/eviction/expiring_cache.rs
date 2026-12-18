@@ -218,64 +218,101 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_capacity() {
         assert!(matches!(
             ExpiringCache::<String, u32>::new(0),
             Err(ZeroCapacity)
         ));
-        let mut cache = ExpiringCache::new(2).unwrap();
+    }
+
+    #[test]
+    fn expires_entries_at_deadline_and_allows_reinsertion() {
+        let mut cache = ExpiringCache::new(2).expect("positive cache capacity");
         assert!(cache.is_empty());
         assert_eq!(
-            cache.insert(String::from("a"), 1, 20, 0),
+            cache.insert(String::from("long-lived"), 1, 20, 0),
             Ok(InsertOutcome::Inserted)
         );
         assert_eq!(
-            cache.insert(String::from("b"), 2, 5, 0),
+            cache.insert(String::from("short-lived"), 2, 5, 0),
             Ok(InsertOutcome::Inserted)
         );
         assert_eq!(cache.len(), 2);
-        assert_eq!(cache.get("b", 4), Ok(Some(&2)));
-        assert_eq!(cache.get("b", 5), Ok(None));
+        assert_eq!(cache.get("short-lived", 4), Ok(Some(&2)));
+        assert_eq!(cache.get("short-lived", 5), Ok(None));
         assert_eq!(cache.len(), 1);
-        assert_eq!(cache.get("a", 4), Err(ClockMovedBackward));
+        assert_eq!(cache.get("long-lived", 4), Err(ClockMovedBackward));
         assert_eq!(
-            cache.insert(String::from("b"), 3, 30, 5),
+            cache.insert(String::from("short-lived"), 3, 30, 5),
             Ok(InsertOutcome::Inserted)
         );
-        assert_eq!(cache.get("a", 6), Ok(Some(&1)));
+        assert_eq!(cache.get("long-lived", 6), Ok(Some(&1)));
+    }
+
+    #[test]
+    fn eviction_uses_insertion_order_and_replacement_makes_entry_newest() {
+        let mut cache = ExpiringCache::new(2).expect("positive cache capacity");
         assert_eq!(
-            cache.insert(String::from("c"), 4, 30, 6),
-            Ok(InsertOutcome::Evicted(String::from("a"), 1))
+            cache.insert(String::from("oldest"), 1, 20, 0),
+            Ok(InsertOutcome::Inserted)
         );
-        assert_eq!(cache.get("a", 6), Ok(None));
         assert_eq!(
-            cache.insert(String::from("b"), 5, 5, 6),
+            cache.insert(String::from("replaced"), 3, 30, 5),
+            Ok(InsertOutcome::Inserted)
+        );
+        assert_eq!(cache.get("oldest", 6), Ok(Some(&1)));
+        assert_eq!(
+            cache.insert(String::from("third"), 4, 30, 6),
+            Ok(InsertOutcome::Evicted(String::from("oldest"), 1))
+        );
+        assert_eq!(cache.get("oldest", 6), Ok(None));
+        assert_eq!(
+            cache.insert(String::from("replaced"), 5, 5, 6),
             Ok(InsertOutcome::Replaced(3))
         );
         assert_eq!(
-            cache.insert(String::from("d"), 6, 4, 6),
-            Ok(InsertOutcome::Evicted(String::from("c"), 4))
+            cache.insert(String::from("fourth"), 6, 4, 6),
+            Ok(InsertOutcome::Evicted(String::from("third"), 4))
         );
-        assert_eq!(cache.get("b", 6), Ok(Some(&5)));
+        assert_eq!(cache.get("replaced", 6), Ok(Some(&5)));
+    }
+
+    #[test]
+    fn rejected_insert_preserves_entries_and_clock_then_prune_reclaims_capacity() {
+        let mut cache = ExpiringCache::new(2).expect("positive cache capacity");
         assert_eq!(
-            cache.insert(String::from("e"), 7, 1, 5),
-            Err(InsertError::ClockMovedBackward(String::from("e"), 7))
+            cache.insert(String::from("expires-later"), 5, 5, 6),
+            Ok(InsertOutcome::Inserted)
         );
-        let rejected = cache.insert(String::from("e"), 7, 0, 100).unwrap_err();
+        assert_eq!(
+            cache.insert(String::from("expires-sooner"), 6, 4, 6),
+            Ok(InsertOutcome::Inserted)
+        );
+        assert_eq!(
+            cache.insert(String::from("rejected"), 7, 1, 5),
+            Err(InsertError::ClockMovedBackward(String::from("rejected"), 7))
+        );
+        let rejected = cache
+            .insert(String::from("rejected"), 7, 0, 100)
+            .expect_err("zero lifetime");
         assert!(matches!(&rejected, InsertError::ZeroTtl(..)));
-        assert_eq!(rejected.into_entry(), (String::from("e"), 7));
+        assert_eq!(rejected.into_entry(), (String::from("rejected"), 7));
         assert_eq!(cache.len(), 2);
+
         assert_eq!(cache.prune(10), Ok(1));
         assert_eq!(cache.prune(9), Err(ClockMovedBackward));
         assert_eq!(
-            cache.insert(String::from("e"), 7, 1, 11),
+            cache.insert(String::from("rejected"), 7, 1, 11),
             Ok(InsertOutcome::Inserted)
         );
-        assert_eq!(cache.get("b", 11), Ok(None));
+        assert_eq!(cache.get("expires-later", 11), Ok(None));
         assert_eq!(cache.prune(12), Ok(1));
         assert!(cache.is_empty());
+    }
 
-        let mut single = ExpiringCache::new(1).unwrap();
+    #[test]
+    fn expiration_and_eviction_handle_maximum_timestamp() {
+        let mut single = ExpiringCache::new(1).expect("positive cache capacity");
         assert_eq!(
             single.insert(1, 10, u64::MAX, 0),
             Ok(InsertOutcome::Inserted)

@@ -54,9 +54,8 @@ mod tests {
         score: i32,
     }
 
-    #[test]
-    fn contract() {
-        let items = [
+    fn sample_records() -> [Record; 14] {
+        [
             ("c", 4, true, "beta", 7),
             ("b", 1, true, "ghost", 100),
             ("d", 0, true, "beta", 12),
@@ -78,12 +77,17 @@ mod tests {
             active,
             category: category.into(),
             score,
-        });
+        })
+    }
+
+    #[test]
+    fn ranks_latest_active_revisions_with_stable_score_ties() {
+        let records = sample_records();
         let calls = RefCell::new(Vec::new());
-        let select = |k| {
+        let select = |limit| {
             current_top_by_group(
-                &items,
-                k,
+                &records,
+                limit,
                 |item| {
                     calls.borrow_mut().push(("key", item));
                     item.id.as_str()
@@ -107,15 +111,14 @@ mod tests {
             )
         };
         let selected = select(2);
-        assert!(select(0).is_empty());
-        let expected_calls: Vec<_> = items
+        let expected_calls: Vec<_> = records
             .iter()
             .flat_map(|item| [("key", item), ("revision", item)])
-            .chain([3, 4, 0, 2, 9, 7, 11, 12, 13].map(|index| ("keep", &items[index])))
+            .chain([3, 4, 0, 2, 9, 7, 11, 12, 13].map(|index| ("keep", &records[index])))
             .chain(
                 [3, 0, 2, 7, 11, 12, 13]
                     .into_iter()
-                    .flat_map(|index| [("group", &items[index]), ("rank", &items[index])]),
+                    .flat_map(|index| [("group", &records[index]), ("rank", &records[index])]),
             )
             .collect();
         assert_eq!(*calls.borrow(), expected_calls);
@@ -123,26 +126,80 @@ mod tests {
             selected.keys().copied().collect::<Vec<_>>(),
             ["alpha", "beta", "singleton"]
         );
-        assert_eq!(selected["alpha"], [&items[11], &items[12]]);
-        assert_eq!(selected["beta"], [&items[2], &items[3]]);
-        assert_eq!(selected["singleton"], [&items[13]]);
+        assert_eq!(selected["alpha"], [&records[11], &records[12]]);
+        assert_eq!(selected["beta"], [&records[2], &records[3]]);
+        assert_eq!(selected["singleton"], [&records[13]]);
         assert!(std::ptr::eq(
             selected["beta"][1],
-            std::ptr::from_ref(&items[3])
+            std::ptr::from_ref(&records[3])
         ));
+    }
 
+    #[test]
+    fn returns_single_and_unbounded_top_records_per_group() {
+        let records = sample_records();
+        let select = |limit| {
+            current_top_by_group(
+                &records,
+                limit,
+                |record| record.id.as_str(),
+                |record| &record.revision,
+                |record| record.active,
+                |record| record.category.as_str(),
+                |record| &record.score,
+            )
+        };
         let first = select(1);
-        assert_eq!(first["alpha"], [&items[11]]);
-        assert_eq!(first["beta"], [&items[2]]);
-        assert_eq!(first["singleton"], [&items[13]]);
+        assert_eq!(first["alpha"], [&records[11]]);
+        assert_eq!(first["beta"], [&records[2]]);
+        assert_eq!(first["singleton"], [&records[13]]);
         let all = select(usize::MAX);
-        assert_eq!(all["alpha"], [&items[11], &items[12], &items[7]]);
-        assert_eq!(all["beta"], [&items[2], &items[3], &items[0]]);
-        assert_eq!(all["singleton"], [&items[13]]);
-        for items in [&items[..0], &items[..]] {
+        assert_eq!(all["alpha"], [&records[11], &records[12], &records[7]]);
+        assert_eq!(all["beta"], [&records[2], &records[3], &records[0]]);
+        assert_eq!(all["singleton"], [&records[13]]);
+    }
+
+    #[test]
+    fn zero_selection_does_not_call_any_extractors() {
+        let records = sample_records();
+        let calls = RefCell::new(Vec::new());
+        let select = |limit| {
+            current_top_by_group(
+                &records,
+                limit,
+                |item| {
+                    calls.borrow_mut().push(("key", item));
+                    item.id.as_str()
+                },
+                |item| {
+                    calls.borrow_mut().push(("revision", item));
+                    &item.revision
+                },
+                |item| {
+                    calls.borrow_mut().push(("keep", item));
+                    item.active
+                },
+                |item| {
+                    calls.borrow_mut().push(("group", item));
+                    item.category.as_str()
+                },
+                |item| {
+                    calls.borrow_mut().push(("rank", item));
+                    &item.score
+                },
+            )
+        };
+        assert!(select(0).is_empty());
+        assert!(calls.borrow().is_empty());
+    }
+
+    #[test]
+    fn excluded_or_empty_records_produce_no_groups() {
+        let records = sample_records();
+        for records in [&records[..0], &records[..]] {
             assert!(
                 current_top_by_group(
-                    items,
+                    records,
                     2,
                     |item| item.id.as_str(),
                     |item| &item.revision,

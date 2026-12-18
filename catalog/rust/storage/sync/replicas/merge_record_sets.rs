@@ -47,7 +47,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn merges_independent_changes_and_reports_delete_update_conflicts() {
         let base = BTreeMap::from([("a", 1), ("b", 1), ("c", 1)]);
         let local = BTreeMap::from([("a", 2), ("d", 4)]);
         let remote = BTreeMap::from([("a", 1), ("b", 3), ("c", 1), ("e", 5)]);

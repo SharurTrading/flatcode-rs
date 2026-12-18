@@ -34,16 +34,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let width = NonZeroUsize::new(2).unwrap();
+    fn returns_largest_window_sum_and_first_window_on_ties() {
+        let width = NonZeroUsize::new(2).expect("positive fixture size");
         assert_eq!(peak_window(&[5_u32, 1, 10, 25, 2], width), Some((2, 35)));
         assert_eq!(peak_window(&[2_u32, 3, 2, 3], width), Some((0, 5)));
         assert_eq!(peak_window(&[0_u8, 0, 0], width), Some((0, 0)));
         assert_eq!(peak_window(&[1_u16], NonZeroUsize::MIN), Some((0, 1)));
         assert_eq!(peak_window(&[2_u16, 3], width), Some((0, 5)));
+    }
+
+    #[test]
+    fn returns_none_if_no_complete_window_fits() {
+        let width = NonZeroUsize::new(2).expect("positive fixture size");
         assert_eq!(peak_window(&[1_u16], width), None);
         assert_eq!(peak_window(&[] as &[u64], width), None);
         assert_eq!(peak_window(&[1_u64], NonZeroUsize::MAX), None);
+    }
+
+    #[test]
+    fn saturates_sum_and_keeps_first_peak_on_saturated_ties() {
+        let width = NonZeroUsize::new(2).expect("positive fixture size");
         assert_eq!(
             peak_window(&[1, 2, u64::MAX, u64::MAX], width),
             Some((1, u64::MAX))
@@ -52,6 +62,10 @@ mod tests {
             peak_window(&[0, u64::MAX, u64::MAX], width),
             Some((0, u64::MAX))
         );
+    }
+
+    #[test]
+    fn matches_saturating_window_reference_for_sample_prefixes_and_widths() {
         for values in [
             [1, 3, 1, 0, 9, 7],
             [u64::MAX, u64::MAX, 1, 2, 0, 3],
@@ -72,7 +86,10 @@ mod tests {
                             }
                         });
                     assert_eq!(
-                        peak_window(samples, NonZeroUsize::new(width).unwrap()),
+                        peak_window(
+                            samples,
+                            NonZeroUsize::new(width).expect("positive fixture size")
+                        ),
                         expected
                     );
                 }

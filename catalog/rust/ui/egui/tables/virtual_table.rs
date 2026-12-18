@@ -127,10 +127,8 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, Pos2, RawInput, Rect, Shape};
     use std::num::NonZeroU16;
 
-    #[test]
-    fn contract() {
-        let rows: Vec<u64> = (0..10_000).collect();
-        let columns = [
+    fn columns() -> [TableColumn<'static>; 2] {
+        [
             TableColumn {
                 id: 8,
                 label: "Name",
@@ -143,7 +141,13 @@ mod tests {
                 width: NonZeroU16::new(180).expect("positive"),
                 sortable: false,
             },
-        ];
+        ]
+    }
+
+    #[test]
+    fn renders_only_visible_cells_and_truncates_long_text() {
+        let rows: Vec<u64> = (0..10_000).collect();
+        let columns = columns();
         let view = VirtualTableView {
             rows: &rows,
             columns: &columns,
@@ -196,15 +200,39 @@ mod tests {
             .collect::<Vec<_>>();
         assert_ne!(first_column_text, [] as [f32; 0]);
         assert!(first_column_text.iter().all(|width| *width <= 140.0));
-        verify_keyboard(&context, &view, &mut sort, &mut selection);
     }
 
-    fn verify_keyboard(
-        context: &Context,
-        view: &VirtualTableView<'_>,
-        sort: &mut Option<TableSort>,
-        selection: &mut TableSelection,
-    ) {
+    #[test]
+    fn keyboard_sorts_column_and_selects_first_row() {
+        let rows: Vec<u64> = (0..10_000).collect();
+        let columns = columns();
+        let view = VirtualTableView {
+            rows: &rows,
+            columns: &columns,
+        };
+        let mut selection = TableSelection::default();
+        let mut sort = None;
+        let context = Context::default();
+        context
+            .run_ui(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(460.0, 320.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    virtual_table(
+                        ui,
+                        Id::unique("records"),
+                        &view,
+                        &mut sort,
+                        &mut selection,
+                        |_, _| "Cell",
+                    );
+                },
+            )
+            .textures_delta
+            .clear();
+
         let press = |key| Event::Key {
             key,
             physical_key: None,
@@ -230,9 +258,9 @@ mod tests {
                         activated = virtual_table(
                             ui,
                             Id::unique("records"),
-                            view,
-                            sort,
-                            selection,
+                            &view,
+                            &mut sort,
+                            &mut selection,
                             |_, _| "Cell",
                         )
                         .activated;
@@ -242,7 +270,7 @@ mod tests {
                 .clear();
         }
         assert_eq!(
-            *sort,
+            sort,
             Some(TableSort {
                 column: 8,
                 direction: crate::table_sort::SortDirection::Ascending

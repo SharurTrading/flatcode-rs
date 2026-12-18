@@ -61,7 +61,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_activation_focuses_invalid_field() {
         let ctx = Context::default();
         let errors = [FieldError {
             field: Id::unique("email"),

@@ -377,6 +377,36 @@ impl Catalog {
         }
     }
 
+    // All requested roots share one version and variant selection per capability.
+    pub(crate) fn module_graph(
+        &self,
+        roots: impl Iterator<Item = PackagePin>,
+    ) -> Option<Vec<(&PackagePin, &Variant)>> {
+        let mut graph = Composition::new(self);
+        for pin in roots {
+            let package = self.packages.get(&pin)?;
+            let [variant] = package.variants.as_slice() else {
+                return None;
+            };
+            if let Some((selected, form)) = graph.selected.get(pin.id.as_str()) {
+                if *selected != &pin || form.name != variant.name {
+                    return None;
+                }
+            } else {
+                graph.expand(&package.pin, variant);
+            }
+        }
+        if !graph.open.is_empty()
+            || graph
+                .required
+                .iter()
+                .any(|part| part.compatibility() != Compatibility::Compatible)
+        {
+            return None;
+        }
+        Some(graph.selected.into_values().collect())
+    }
+
     fn preview<'a>(
         &'a self,
         package: &'a Package,
@@ -397,8 +427,8 @@ impl Catalog {
         {
             findings.push(Finding::CompletionUndecided);
         }
-        let mut composition = Composition::new(self, &package.pin);
-        composition.expand(variant);
+        let mut composition = Composition::new(self);
+        composition.expand(&package.pin, variant);
         let compatibility = composition
             .required
             .iter()
@@ -465,17 +495,17 @@ fn filter(variant: &Variant, requirements: &[Requirement]) -> Vec<Finding> {
 struct Composition<'a> {
     catalog: &'a Catalog,
     path: Vec<&'a PackagePin>,
-    selected: BTreeMap<&'a str, (&'a PackagePin, &'a str)>,
+    selected: BTreeMap<&'a str, (&'a PackagePin, &'a Variant)>,
     required: Vec<ChildPreview<'a>>,
     optional: Vec<ChildPreview<'a>>,
     open: Vec<&'a Slot>,
 }
 
 impl<'a> Composition<'a> {
-    fn new(catalog: &'a Catalog, root: &'a PackagePin) -> Self {
+    fn new(catalog: &'a Catalog) -> Self {
         Self {
             catalog,
-            path: vec![root],
+            path: Vec::new(),
             selected: BTreeMap::new(),
             required: Vec::new(),
             optional: Vec::new(),
@@ -483,7 +513,9 @@ impl<'a> Composition<'a> {
         }
     }
 
-    fn expand(&mut self, variant: &'a Variant) {
+    fn expand(&mut self, pin: &'a PackagePin, variant: &'a Variant) {
+        self.selected.insert(&pin.id, (pin, variant));
+        self.path.push(pin);
         self.open.extend(&variant.open_slots);
         for child in &variant.required_children {
             self.require(child);
@@ -494,6 +526,7 @@ impl<'a> Composition<'a> {
             .map(|child| self.resolve(child))
             .collect();
         self.optional.extend(optional);
+        self.path.pop();
     }
 
     fn resolve(&self, child: &'a Child) -> ChildPreview<'a> {
@@ -531,6 +564,7 @@ impl<'a> Composition<'a> {
             return;
         }
         if let Some((pin, variant)) = self.selected.get(child.pin.id.as_str()) {
+            let variant = &variant.name;
             if *pin != &child.pin || *variant != child.variant {
                 preview.findings.push(Finding::CompositionConflict(format!(
                     "{pin} [{variant}] and {} [{}] occupy the same capability",
@@ -546,17 +580,16 @@ impl<'a> Composition<'a> {
             {
                 previous.shared_roles.push(&child.slot.address);
                 previous.findings.extend(preview.findings);
-                return;
+            } else {
+                // An explicitly selected root also serves this role.
+                self.required.push(preview);
             }
+            return;
         }
-        self.selected
-            .insert(&child.pin.id, (&child.pin, &child.variant));
         let variant = preview.variant;
         self.required.push(preview);
         if let Some(variant) = variant {
-            self.path.push(&child.pin);
-            self.expand(variant);
-            self.path.pop();
+            self.expand(&child.pin, variant);
         }
     }
 }

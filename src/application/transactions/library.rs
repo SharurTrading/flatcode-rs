@@ -1,8 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::application::catalog::{
-    Availability, Catalog, Compatibility, Item, SearchRequest, Variant,
-};
+use crate::application::catalog::{Availability, Catalog, Item, Variant};
 
 use super::{Build, ProjectStore, ProjectTools, Resolution, SelectionError};
 
@@ -34,10 +32,7 @@ impl Library {
         additional.sort_unstable_by_key(|item| item.pin);
         let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
         let roots = std::iter::once(primary).chain(additional.iter().copied());
-        let mut dependencies = BTreeSet::new();
-        for root in roots.clone() {
-            dependencies.extend(Self::resolve(&catalog, root.pin)?);
-        }
+        let mut dependencies = Self::resolve(&catalog, roots.clone())?;
         for root in roots {
             dependencies.remove(root.pin);
         }
@@ -48,24 +43,15 @@ impl Library {
         })
     }
 
-    fn resolve(catalog: &Catalog, pin: &str) -> Result<Vec<&'static str>, SelectionError> {
-        let report = catalog.search(&SearchRequest::new(pin));
-        let [result] = report.results.as_slice() else {
-            return Err(SelectionError("missing or ambiguous component"));
-        };
-        if result.compatibility != Compatibility::Compatible || !result.open_slots.is_empty() {
-            return Err(SelectionError("incomplete or incompatible module graph"));
-        }
-        checked_module(pin, result.variant)?;
-        result
-            .required_children
-            .iter()
-            .map(|part| {
-                let variant = part
-                    .variant
-                    .ok_or(SelectionError("missing required module"))?;
-                checked_module(&part.child.pin.to_string(), variant)
-            })
+    fn resolve(
+        catalog: &Catalog,
+        roots: impl Iterator<Item = &'static Item>,
+    ) -> Result<BTreeSet<&'static str>, SelectionError> {
+        catalog
+            .module_graph(roots.map(Item::package_pin))
+            .ok_or(SelectionError("incomplete or incompatible module graph"))?
+            .into_iter()
+            .map(|(pin, variant)| checked_module(&pin.to_string(), variant))
             .collect()
     }
 
@@ -109,7 +95,7 @@ impl Library {
     }
 }
 
-// The local runner has exactly one contract entry point per embedded module.
+// One contract per embedded module covers all of its named tests.
 fn checked_module(pin: &str, variant: &Variant) -> Result<&'static str, SelectionError> {
     let item = Item::lookup(pin)
         .filter(|item| item.pin == pin)
@@ -132,10 +118,17 @@ pub fn verify_module<T: ProjectTools>(
     library: Library,
 ) -> Result<String, <T::Stage as ProjectStore>::Failure> {
     let pins = library.pins().collect::<Vec<_>>().join(", ");
+    let behaviors = library
+        .primary
+        .tests()
+        .iter()
+        .map(|name| name.replace('_', " "))
+        .collect::<Vec<_>>()
+        .join("\n- ");
     let mut stage = tools.stage(&Build::Library(library))?;
     stage.validate()?;
     Ok(format!(
-        "Passed local module checks for {pins}. No certification or application-level acceptance."
+        "Passed local module checks for {pins}. No certification or application-level acceptance.\n- {behaviors}"
     ))
 }
 
@@ -151,7 +144,11 @@ mod tests {
             .expect("dependency")
             .package();
         let resolves = |packages: &[_]| {
-            Library::resolve(&Catalog::new(packages).expect("catalog"), root).is_ok()
+            Library::resolve(
+                &Catalog::new(packages).expect("catalog"),
+                std::iter::once(Item::lookup(root).unwrap()),
+            )
+            .is_ok()
         };
         assert!(!resolves(std::slice::from_ref(&parent)));
         assert!(resolves(&[parent.clone(), leaf.clone()]));

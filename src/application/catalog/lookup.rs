@@ -91,6 +91,13 @@ impl<'a> Lookup<'a> {
         }
         if query.starts_with(char::is_uppercase)
             && !query.contains(char::is_whitespace)
+            && let Some(owner) = library::declaring_module(query)
+            && catalog.packages.get(&owner.package_pin()) == Some(&owner.package())
+        {
+            return Self::Identity(owner.pin);
+        }
+        if query.starts_with(char::is_uppercase)
+            && !query.contains(char::is_whitespace)
             && catalog
                 .packages
                 .values()

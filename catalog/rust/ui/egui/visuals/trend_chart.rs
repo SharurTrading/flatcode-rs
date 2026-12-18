@@ -81,7 +81,7 @@ mod tests {
     use eframe::egui::{Context, Event, Pos2, RawInput, Rect, Shape};
 
     #[test]
-    fn contract() {
+    fn hovering_over_sample_selects_and_highlights_it() {
         let ctx = Context::default();
         let view = TrendView {
             title: "Visits",

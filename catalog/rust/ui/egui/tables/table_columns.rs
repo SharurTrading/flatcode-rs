@@ -103,7 +103,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn prevents_hiding_last_column_and_reconciles_removed_columns() {
         let columns = [
             TableColumn {
                 id: 1,

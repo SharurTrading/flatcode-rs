@@ -106,7 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn both_themes_have_readable_contrast_and_distinct_surfaces() {
         for theme in [WorkbenchTheme::Dark, WorkbenchTheme::Light] {
             let colors = WorkbenchPalette::for_theme(theme);
             for foreground in [

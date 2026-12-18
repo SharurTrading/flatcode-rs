@@ -168,7 +168,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_capacity_or_interval() {
         assert!(matches!(
             KeyedThrottle::<String>::new(0, 5),
             Err(ThrottleError::ZeroCapacity)
@@ -177,55 +177,95 @@ mod tests {
             KeyedThrottle::<String>::new(2, 0),
             Err(ThrottleError::ZeroInterval)
         ));
-        let mut throttle = KeyedThrottle::<String>::new(2, 10).unwrap();
+    }
+
+    #[test]
+    fn enforces_per_key_interval_and_rejects_while_at_capacity() {
+        let mut throttle =
+            KeyedThrottle::<String>::new(2, 10).expect("positive key capacity and interval");
         assert!(throttle.is_empty());
-        assert_eq!(throttle.try_acquire("a", 0), Ok(ThrottleDecision::Allowed));
-        assert_eq!(throttle.try_acquire("b", 2), Ok(ThrottleDecision::Allowed));
+        assert_eq!(
+            throttle.try_acquire("first-client", 0),
+            Ok(ThrottleDecision::Allowed)
+        );
+        assert_eq!(
+            throttle.try_acquire("second-client", 2),
+            Ok(ThrottleDecision::Allowed)
+        );
         assert_eq!(throttle.len(), 2);
         assert_eq!(
-            throttle.try_acquire("a", 2),
+            throttle.try_acquire("first-client", 2),
             Ok(ThrottleDecision::Throttled {
                 retry_after_ticks: 8
             })
         );
         assert_eq!(
-            throttle.try_acquire("c", 5),
+            throttle.try_acquire("third-client", 5),
             Ok(ThrottleDecision::CapacityExhausted {
                 retry_after_ticks: 5
             })
         );
         assert_eq!(
-            throttle.try_acquire("a", 4),
+            throttle.try_acquire("first-client", 4),
             Err(ThrottleError::ClockMovedBackward)
         );
         assert_eq!(
-            throttle.try_acquire("b", 9),
+            throttle.try_acquire("second-client", 9),
             Ok(ThrottleDecision::Throttled {
                 retry_after_ticks: 3
             })
         );
-        assert_eq!(throttle.try_acquire("c", 10), Ok(ThrottleDecision::Allowed));
         assert_eq!(
-            throttle.try_acquire("a", 11),
+            throttle.try_acquire("third-client", 10),
+            Ok(ThrottleDecision::Allowed)
+        );
+        assert_eq!(
+            throttle.try_acquire("first-client", 11),
             Ok(ThrottleDecision::CapacityExhausted {
                 retry_after_ticks: 1
             })
         );
+    }
+
+    #[test]
+    fn prune_reclaims_expired_capacity_and_keeps_clock_monotone() {
+        let mut throttle =
+            KeyedThrottle::<String>::new(2, 10).expect("positive capacity and interval");
+        assert_eq!(
+            throttle.try_acquire("second-client", 2),
+            Ok(ThrottleDecision::Allowed)
+        );
+        assert_eq!(
+            throttle.try_acquire("third-client", 10),
+            Ok(ThrottleDecision::Allowed)
+        );
         assert_eq!(throttle.prune(12), Ok(1));
-        assert_eq!(throttle.try_acquire("b", 12), Ok(ThrottleDecision::Allowed));
+        assert_eq!(
+            throttle.try_acquire("second-client", 12),
+            Ok(ThrottleDecision::Allowed)
+        );
         assert_eq!(throttle.len(), 2);
         assert_eq!(throttle.prune(11), Err(ThrottleError::ClockMovedBackward));
         assert_eq!(throttle.prune(20), Ok(1));
-        assert_eq!(throttle.try_acquire("c", 20), Ok(ThrottleDecision::Allowed));
+        assert_eq!(
+            throttle.try_acquire("third-client", 20),
+            Ok(ThrottleDecision::Allowed)
+        );
         assert_eq!(throttle.prune(30), Ok(2));
         assert!(throttle.is_empty());
         assert_eq!(
-            throttle.try_acquire("a", 29),
+            throttle.try_acquire("first-client", 29),
             Err(ThrottleError::ClockMovedBackward)
         );
-        assert_eq!(throttle.try_acquire("a", 30), Ok(ThrottleDecision::Allowed));
+        assert_eq!(
+            throttle.try_acquire("first-client", 30),
+            Ok(ThrottleDecision::Allowed)
+        );
+    }
 
-        let mut tied = KeyedThrottle::new(2, 10).unwrap();
+    #[test]
+    fn prunes_all_keys_with_same_expiry() {
+        let mut tied = KeyedThrottle::new(2, 10).expect("positive key capacity and interval");
         assert_eq!(tied.try_acquire(&1, 0), Ok(ThrottleDecision::Allowed));
         assert_eq!(tied.try_acquire(&2, 0), Ok(ThrottleDecision::Allowed));
         assert_eq!(
@@ -236,8 +276,12 @@ mod tests {
         );
         assert_eq!(tied.prune(10), Ok(2));
         assert_eq!(tied.try_acquire(&1, 10), Ok(ThrottleDecision::Allowed));
+    }
 
-        let mut extreme = KeyedThrottle::new(1, u64::MAX).unwrap();
+    #[test]
+    fn supports_maximum_interval_without_overflow() {
+        let mut extreme =
+            KeyedThrottle::new(1, u64::MAX).expect("positive key capacity and interval");
         assert_eq!(extreme.try_acquire(&1, 0), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             extreme.try_acquire(&1, u64::MAX),

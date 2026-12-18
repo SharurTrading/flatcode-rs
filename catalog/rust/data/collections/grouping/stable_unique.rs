@@ -18,7 +18,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn retains_first_occurrence_in_input_order() {
         let items = [
             String::from("bat"),
             String::from("ant"),
@@ -30,6 +30,10 @@ mod tests {
         assert_eq!(unique, [&items[0], &items[1], &items[3]]);
         assert!(std::ptr::eq(unique[0], std::ptr::from_ref(&items[0])));
         assert!(std::ptr::eq(unique[1], std::ptr::from_ref(&items[1])));
+    }
+
+    #[test]
+    fn handles_empty_singleton_identical_and_distinct_items() {
         assert_eq!(stable_unique::<u8>(&[]), [] as [&u8; 0]);
         assert_eq!(stable_unique(&[7]), [&7]);
         assert_eq!(stable_unique(&[7, 7, 7]), [&7]);

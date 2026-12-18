@@ -75,7 +75,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn reads_each_revision_and_rejects_noncontiguous_or_future_revisions() {
         let mut history = HistoricalRecords::default();
         let put = Mutation::Put {
             key: vec![1],
@@ -86,10 +86,10 @@ mod tests {
             history.apply(2, std::slice::from_ref(&put)),
             Err(HistoryRevisionError::NonContiguous)
         );
-        history.apply(1, &[put]).unwrap();
+        history.apply(1, &[put]).expect("initial revision applied");
         history
             .apply(2, &[Mutation::Delete { key: vec![1] }])
-            .unwrap();
+            .expect("deletion revision applied");
         history
             .apply(
                 3,
@@ -101,7 +101,7 @@ mod tests {
                     },
                 ],
             )
-            .unwrap();
+            .expect("replacement revision applied");
         assert_eq!(history.get_at(&[1], 1), Ok(Some(&[2][..])));
         assert_eq!(history.get_at(&[1], 2), Ok(None));
         assert_eq!(history.get_at(&[1], 3), Ok(Some(&[][..])));

@@ -73,7 +73,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_activation_requests_removal_without_mutating_row() {
         let ctx = Context::default();
         let mut rows = [KeyValueRow {
             id: 63,

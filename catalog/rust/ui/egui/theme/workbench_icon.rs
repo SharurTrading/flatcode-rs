@@ -171,7 +171,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn every_icon_renders_a_clickable_button_with_minimum_width() {
         for icon in [
             WorkbenchIcon::Dashboard,
             WorkbenchIcon::Folder,

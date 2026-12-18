@@ -25,7 +25,7 @@ pub fn phrase_excerpt<'a>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn highlights_case_insensitive_whole_terms_and_keeps_context() {
         assert_eq!(
             phrase_excerpt("é: GO! go now", "go", 4),
             Some(vec![
@@ -35,7 +35,15 @@ mod tests {
                 ("go", true)
             ])
         );
+    }
+
+    #[test]
+    fn does_not_match_substrings_within_a_word() {
         assert_eq!(phrase_excerpt("redo", "do", 1), None);
+    }
+
+    #[test]
+    fn merges_overlapping_phrase_highlights() {
         assert_eq!(
             phrase_excerpt("go-go-go", "go go", 4),
             Some(vec![("go-go-go", true)])

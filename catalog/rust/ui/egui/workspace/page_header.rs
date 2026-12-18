@@ -30,7 +30,7 @@ mod tests {
     use eframe::egui::{Context, Pos2, RawInput, Rect, Shape, vec2};
 
     #[test]
-    fn contract() {
+    fn returns_action_value_and_fits_narrow_width() {
         let mut returned = 0;
         let mut output = Context::default().run_ui(
             RawInput {

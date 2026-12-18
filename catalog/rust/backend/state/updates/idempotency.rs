@@ -124,7 +124,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_capacity_or_key_length_limit() {
         assert!(matches!(
             IdempotencyKeys::new(0, 2),
             Err(IdempotencyError::ZeroCapacity)
@@ -133,8 +133,11 @@ mod tests {
             IdempotencyKeys::new(2, 0),
             Err(IdempotencyError::ZeroKeyLengthLimit)
         ));
+    }
 
-        let mut keys = IdempotencyKeys::new(2, 2).unwrap();
+    #[test]
+    fn claims_unique_valid_keys_and_reuses_capacity_when_forgotten() {
+        let mut keys = IdempotencyKeys::new(2, 2).expect("positive capacity and key length limit");
         assert!(keys.is_empty());
         assert_eq!(keys.claim(""), Err(IdempotencyError::EmptyKey));
         assert_eq!(keys.claim("abc"), Err(IdempotencyError::KeyTooLong));

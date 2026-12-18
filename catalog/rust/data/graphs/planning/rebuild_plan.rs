@@ -28,7 +28,7 @@ pub fn rebuild_plan<K: Ord + Copy>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn plans_only_affected_nodes_and_ignores_unknown_changes() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -39,6 +39,18 @@ mod tests {
 
         assert_eq!(rebuild_plan(&edges, [2, 9]), Ok(vec![vec![2], vec![4]]));
         assert_eq!(rebuild_plan(&edges, []), Ok(vec![]));
+    }
+
+    #[test]
+    fn rejects_cycles_even_outside_affected_nodes() {
+        let edges = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([1])),
+            (4, BTreeSet::from([2, 3])),
+            (5, BTreeSet::new()),
+        ]);
+
         let mut cycle = edges;
         cycle.insert(5, BTreeSet::from([5]));
         assert!(rebuild_plan(&cycle, [2]).is_err());

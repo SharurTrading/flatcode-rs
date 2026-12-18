@@ -90,51 +90,68 @@ mod tests {
     use tokio::sync::{Semaphore, mpsc};
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn supersedes_in_flight_revisions_and_cancels_pending_work_on_shutdown() {
         let (mut publisher, input) = revision_mailbox();
         let (output, mut status) = watch::channel(RevisionStatus::Idle);
         let (trigger, shutdown) = shutdown_signal();
         let gate = Arc::new(Semaphore::new(0));
         let (started, mut starts) = mpsc::channel(3);
-        publisher.submit("old").unwrap();
+        publisher
+            .submit("old")
+            .expect("receiver accepts new revision");
         let worker = tokio::spawn(latest_pipeline(input, output, shutdown, {
             let gate = Arc::clone(&gate);
             move |revision| {
                 let gate = Arc::clone(&gate);
                 let started = started.clone();
                 async move {
-                    started.send(revision.number).await.unwrap();
-                    let permit = gate.acquire().await.unwrap();
+                    started
+                        .send(revision.number)
+                        .await
+                        .expect("receiving task is active");
+                    let permit = gate.acquire().await.expect("gate remains open");
                     permit.forget();
                     revision.value
                 }
             }
         }));
         assert_eq!(starts.recv().await, Some(1));
-        publisher.submit("middle").unwrap();
-        publisher.submit("new").unwrap();
+        publisher
+            .submit("middle")
+            .expect("receiver accepts new revision");
+        publisher
+            .submit("new")
+            .expect("receiver accepts new revision");
         assert_eq!(starts.recv().await, Some(3));
         gate.add_permits(1);
         let finished = status
             .wait_for(|state| matches!(state, RevisionStatus::Finished(_)))
             .await
-            .unwrap();
+            .expect("pipeline publishes finished revision");
         assert_eq!(
             finished.current(publisher.current()),
             CurrentStatus::Finished(&"new")
         );
         drop(finished);
 
-        publisher.submit("pending").unwrap();
+        publisher
+            .submit("pending")
+            .expect("receiver accepts new revision");
         assert_eq!(
             status.borrow().current(publisher.current()),
             CurrentStatus::Pending
         );
         assert_eq!(starts.recv().await, Some(4));
         trigger.abort();
-        assert_eq!(worker.await.unwrap(), PipelineExit::Shutdown);
+        assert_eq!(
+            worker.await.expect("pipeline task completes without panic"),
+            PipelineExit::Shutdown
+        );
         assert_eq!(status.borrow().current(Some(4)), CurrentStatus::Cancelled);
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn closed_input_terminates_pipeline() {
         let (publisher, input) = revision_mailbox::<u8>();
         let (output, status) = watch::channel(RevisionStatus::<()>::Idle);
         let (_trigger, shutdown) = shutdown_signal();

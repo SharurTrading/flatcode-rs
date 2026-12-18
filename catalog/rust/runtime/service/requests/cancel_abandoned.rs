@@ -36,7 +36,7 @@ mod tests {
     use crate::request_reply::request_reply;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn abandoned_request_never_invokes_handler() {
         let (request, response) = request_reply(());
         drop(response);
         let invoked = std::cell::Cell::new(false);
@@ -49,22 +49,31 @@ mod tests {
             Delivery::Abandoned
         );
         assert!(!invoked.get());
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn live_request_receives_reply() {
         let (request, response) = request_reply(2);
         assert_eq!(
             cancel_abandoned(request, |n| async move { n }).await,
             Delivery::Delivered
         );
-        assert_eq!(response.await.unwrap(), 2);
+        assert_eq!(response.await.expect("handler sends response"), 2);
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropping_response_cancels_running_handler() {
         let (request, response) = request_reply::<_, ()>(());
         let (started, signal) = tokio::sync::oneshot::channel();
         let worker = tokio::spawn(cancel_abandoned(request, |()| async move {
-            started.send(()).unwrap();
+            started.send(()).expect("receiver is still active");
             std::future::pending::<()>().await;
         }));
-        signal.await.unwrap();
+        signal.await.expect("handler signals it has started");
         drop(response);
-        assert_eq!(worker.await.unwrap(), Delivery::Abandoned);
+        assert_eq!(
+            worker.await.expect("cancelled handler returns normally"),
+            Delivery::Abandoned
+        );
     }
 }

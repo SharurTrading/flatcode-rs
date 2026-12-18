@@ -97,22 +97,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let size = NonZeroUsize::new(2).unwrap();
+    fn retains_recent_events_and_rejects_expired_or_future_cursors() {
+        let size = NonZeroUsize::new(2).expect("positive page size");
         let mut history = EventHistory::new(size);
         assert_eq!(
-            history.after(0, size).unwrap(),
+            history.after(0, size).expect("empty history page"),
             [] as [&HistoryEvent<char>; 0]
         );
         assert_eq!(history.append('a'), Ok(1));
         assert_eq!(history.append('b'), Ok(2));
         assert_eq!(history.append('c'), Ok(3));
         assert_eq!(history.after(0, size), Err(HistoryError::Expired));
-        let events = history.after(1, NonZeroUsize::MIN).unwrap();
+        let events = history
+            .after(1, NonZeroUsize::MIN)
+            .expect("retained event page");
         assert_eq!(events[0].event, 'b');
-        assert_eq!(history.after(2, size).unwrap()[0].event, 'c');
         assert_eq!(
-            history.after(3, size).unwrap(),
+            history.after(2, size).expect("latest event page")[0].event,
+            'c'
+        );
+        assert_eq!(
+            history.after(3, size).expect("page at endpoint"),
             [] as [&HistoryEvent<char>; 0]
         );
         assert_eq!(history.after(4, size), Err(HistoryError::Future));

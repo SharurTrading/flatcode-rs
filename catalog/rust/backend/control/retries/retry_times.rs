@@ -25,7 +25,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn schedules_at_absolute_ticks_with_caps_and_zero_delay() {
         assert_eq!(
             retry_times(100, 10, 25, 5, 55).collect::<Vec<_>>(),
             [110, 130, 155]
@@ -54,7 +54,10 @@ mod tests {
                 .collect::<Vec<_>>(),
             [100, 100]
         );
+    }
 
+    #[test]
+    fn stops_at_absolute_time_overflow() {
         let mut at_limit = retry_times(u64::MAX.saturating_sub(3), 1, 2, 5, u64::MAX);
         assert_eq!(at_limit.next(), Some(u64::MAX.saturating_sub(2)));
         assert_eq!(at_limit.next(), Some(u64::MAX));
@@ -67,7 +70,10 @@ mod tests {
             retry_times(0, u64::MAX, u64::MAX, 2, u64::MAX).collect::<Vec<_>>(),
             [u64::MAX]
         );
+    }
 
+    #[test]
+    fn matches_wide_integer_reference_across_small_input_ranges() {
         for start_tick in [0, 9, u64::MAX.saturating_sub(5), u64::MAX] {
             for initial_ticks in 0..=4 {
                 for max_delay_ticks in 0..=4 {

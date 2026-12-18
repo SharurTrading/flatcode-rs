@@ -28,6 +28,8 @@ struct Snapshot {
     package: String,
     parameters: Vec<String>,
     composition: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    modules: BTreeMap<String, String>,
     checks: BTreeSet<String>,
     pending_review: BTreeSet<String>,
     files: BTreeMap<String, String>,
@@ -48,6 +50,12 @@ pub(super) fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
+pub(super) fn digest(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .map(|byte| format!("{byte:02x}"))
+        .join("")
+}
+
 fn collect(root: &Path, path: &Path, files: &mut BTreeMap<String, String>) -> io::Result<()> {
     for entry in fs::read_dir(path)? {
         let entry = entry?;
@@ -64,13 +72,19 @@ fn collect(root: &Path, path: &Path, files: &mut BTreeMap<String, String>) -> io
         if kind.is_dir() {
             collect(root, &location, files)?;
         } else if kind.is_file() {
-            let digest = Sha256::digest(fs::read(location)?);
-            files.insert(name, digest.map(|byte| format!("{byte:02x}")).join(""));
+            files.insert(name, digest(&fs::read(location)?));
         } else {
             return Err(invalid(format!("unexpected link or special file: {name}")));
         }
     }
     Ok(())
+}
+
+fn module_inputs(build: &Build) -> io::Result<BTreeMap<String, String>> {
+    match build {
+        Build::Library(library) => super::library::fingerprints(library),
+        Build::Pages(_) | Build::Application(_) => Ok(BTreeMap::new()),
+    }
 }
 
 fn inventory(root: &Path) -> io::Result<BTreeMap<String, String>> {
@@ -149,6 +163,11 @@ impl ProjectTools for LocalProjects {
         let build =
             Build::restore(&snapshot.package, &snapshot.parameters).map_err(io::Error::other)?;
         let resolved = build.composition().map_err(io::Error::other)?;
+        if module_inputs(&build)? != snapshot.modules {
+            return Err(invalid(
+                "missing or stale module inputs, assemble again in a new directory",
+            ));
+        }
         if resolved.components != snapshot.composition
             || resolved.checks != snapshot.checks
             || resolved.pending_review != snapshot.pending_review
@@ -246,6 +265,7 @@ impl ProjectStore for StagedProject {
             package: self.build.pin().into(),
             parameters: self.build.parameters(),
             composition: self.resolution.components.clone(),
+            modules: module_inputs(&self.build)?,
             checks: self.resolution.checks.clone(),
             pending_review: self.resolution.pending_review.clone(),
             files: inventory(root)?,

@@ -52,7 +52,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn accepts_matching_values_and_rejects_duplicate_keys_or_conflicts() {
         let records = BTreeMap::from([(vec![1], vec![])]);
         let change = ConditionalMutation {
             expected: Some(vec![]),

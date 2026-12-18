@@ -71,14 +71,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn classifies_inserts_updates_unchanged_and_missing_rows() {
         let existing = [(3, "old"), (1, "same"), (2, "change")];
         let incoming = [(4, "new"), (2, "changed"), (1, "same")];
-        let result = reconcile_rows(&existing, &incoming, |row| row.0).unwrap();
+        let result = reconcile_rows(&existing, &incoming, |row| row.0)
+            .expect("rows have unique keys on each side");
         assert_eq!(result.inserts, [&incoming[0]]);
         assert_eq!(result.updates, [(&existing[2], &incoming[1])]);
         assert_eq!(result.unchanged, [&incoming[2]]);
         assert_eq!(result.missing, [&existing[0]]);
+    }
+
+    #[test]
+    fn rejects_duplicates_on_either_side() {
+        let existing = [(3, "old"), (1, "same"), (2, "change")];
+        let incoming = [(4, "new"), (2, "changed"), (1, "same")];
         assert_eq!(
             reconcile_rows(&existing, &[(1, "a"), (1, "b")], |row| row.0),
             Err(ReconcileError::DuplicateIncoming)
@@ -87,8 +94,15 @@ mod tests {
             reconcile_rows(&[(1, "a"), (1, "b")], &incoming, |row| row.0),
             Err(ReconcileError::DuplicateExisting)
         );
+    }
+
+    #[test]
+    fn empty_incoming_rows_produce_no_inserts() {
+        let existing = [(3, "old"), (1, "same"), (2, "change")];
         assert_eq!(
-            reconcile_rows(&existing, &[], |row| row.0).unwrap().inserts,
+            reconcile_rows(&existing, &[], |row| row.0)
+                .expect("rows have unique keys on each side")
+                .inserts,
             [] as [&(i32, &str); 0]
         );
     }

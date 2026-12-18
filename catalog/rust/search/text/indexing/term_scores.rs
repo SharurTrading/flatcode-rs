@@ -22,7 +22,7 @@ pub fn term_scores(index: &TermPostings, query: &str) -> BTreeMap<u64, (usize, u
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn counts_distinct_query_terms_and_total_term_frequency() {
         let mut index = TermPostings::default();
         index.replace(2, "blue blue");
         index.replace(3, "blue moon");
@@ -30,6 +30,13 @@ mod tests {
             term_scores(&index, "Blue moon moon"),
             BTreeMap::from([(2, (1, 2)), (3, (2, 2))])
         );
+    }
+
+    #[test]
+    fn empty_query_has_no_scores() {
+        let mut index = TermPostings::default();
+        index.replace(2, "blue blue");
+        index.replace(3, "blue moon");
         assert!(term_scores(&index, "").is_empty());
     }
 }

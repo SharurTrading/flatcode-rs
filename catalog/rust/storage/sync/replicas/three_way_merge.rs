@@ -31,14 +31,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn resolves_when_one_side_changes_or_both_sides_agree() {
         assert_eq!(three_way_merge(&1, 2, 1), ThreeWayMerge::Resolved(2));
         assert_eq!(three_way_merge(&1, 1, 2), ThreeWayMerge::Resolved(2));
         assert_eq!(three_way_merge(&1, 2, 2), ThreeWayMerge::Resolved(2));
+    }
+
+    #[test]
+    fn resolves_deletion_when_remote_is_unchanged() {
         assert_eq!(
             three_way_merge(&Some(1), None, Some(1)),
             ThreeWayMerge::Resolved(None)
         );
+    }
+
+    #[test]
+    fn reports_conflicting_deletion_and_update() {
         assert_eq!(
             three_way_merge(&Some(1), None, Some(2)),
             ThreeWayMerge::Conflict {

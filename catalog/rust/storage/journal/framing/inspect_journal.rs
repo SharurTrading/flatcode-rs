@@ -63,15 +63,15 @@ mod tests {
     use std::io::Cursor;
 
     #[test]
-    fn contract() {
-        let limit = NonZeroU32::new(1).unwrap();
+    fn reports_valid_prefix_before_truncated_frame() {
+        let limit = NonZeroU32::new(1).expect("positive payload limit");
         let frame = [b'F', b'L', b'0', b'1', 0, 0, 0, 0, 0, 0, 0, 0];
         assert_eq!(
-            inspect_journal(&mut Cursor::new([]), limit).unwrap(),
+            inspect_journal(&mut Cursor::new([]), limit).expect("empty journal"),
             JournalPrefix { end: 0, records: 0 }
         );
         assert_eq!(
-            inspect_journal(&mut Cursor::new(frame), limit).unwrap(),
+            inspect_journal(&mut Cursor::new(frame), limit).expect("complete frame"),
             JournalPrefix {
                 end: 12,
                 records: 1

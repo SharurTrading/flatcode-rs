@@ -24,12 +24,16 @@ pub fn competition_positions<T, K: Ord>(rows: &[T], score: impl Fn(&T) -> K) -> 
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn assigns_equal_rank_to_ties_and_skips_next_position() {
         let rows = [("a", 9), ("b", 10), ("c", 9), ("d", 8)];
         assert_eq!(
             competition_positions(&rows, |r| r.1),
             vec![(1, &rows[1]), (2, &rows[0]), (2, &rows[2]), (4, &rows[3])]
         );
+    }
+
+    #[test]
+    fn empty_input_has_no_ranked_rows() {
         assert_eq!(competition_positions::<i32, _>(&[], |v| *v), Vec::new());
     }
 }

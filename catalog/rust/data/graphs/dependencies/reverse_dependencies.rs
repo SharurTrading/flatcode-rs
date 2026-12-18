@@ -21,7 +21,7 @@ pub fn reverse_dependencies<K: Ord + Copy>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn reverses_edges_and_recovers_original_graph_when_reversed_again() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -33,6 +33,10 @@ mod tests {
         let reverse = reverse_dependencies(&edges);
         assert_eq!(reverse.get(&1), Some(&BTreeSet::from([2, 3])));
         assert_eq!(reverse_dependencies(&reverse), edges);
+    }
+
+    #[test]
+    fn includes_dependency_without_its_own_graph_entry() {
         assert_eq!(
             reverse_dependencies(&BTreeMap::from([(1, BTreeSet::from([2]))])).get(&2),
             Some(&BTreeSet::from([1]))

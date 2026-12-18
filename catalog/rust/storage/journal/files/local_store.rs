@@ -136,7 +136,8 @@ mod tests {
     use std::io::Write;
 
     #[test]
-    fn contract() -> Result<(), StoreError> {
+    fn replays_committed_mutations_and_rejects_invalid_commits_and_corruption()
+    -> Result<(), StoreError> {
         let path =
             std::env::temp_dir().join(format!("flatcode-local-store-{}", std::process::id()));
         drop(
@@ -145,7 +146,7 @@ mod tests {
                 .create_new(true)
                 .open(&path)?,
         );
-        let max = NonZeroU32::new(64).unwrap();
+        let max = NonZeroU32::new(64).expect("positive payload limit");
         let mut store = LocalStore::open(&path, max)?;
         assert_eq!(store.revision(), 0);
         let put = Mutation::Put {

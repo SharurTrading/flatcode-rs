@@ -72,10 +72,10 @@ mod tests {
     use crate::parse_cell::CellType;
 
     #[test]
-    fn contract() {
+    fn batches_accept_valid_rows_retain_rejections_and_report_read_failure() {
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(20).unwrap(),
-            field_bytes: NonZeroUsize::new(10).unwrap(),
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
             fields: NonZeroUsize::MIN,
         };
         let reader = CsvReader::new(
@@ -89,12 +89,19 @@ mod tests {
             kind: CellType::Integer,
             nullable: false,
         }];
-        let mut source = CsvImport::open(reader, &columns, UnknownColumns::Reject, false).unwrap();
-        let batch = import_batch(&mut source, NonZeroUsize::new(2).unwrap());
+        let mut source = CsvImport::open(reader, &columns, UnknownColumns::Reject, false)
+            .expect("header matches the requested column");
+        let batch = import_batch(
+            &mut source,
+            NonZeroUsize::new(2).expect("positive fixture size"),
+        );
         assert_eq!(batch.accepted, [(2, vec![CellValue::Integer(1)])]);
         assert_eq!(batch.rejected[0].0, 3);
         assert!(matches!(batch.end, ImportBatchEnd::Limit));
-        let next = import_batch(&mut source, NonZeroUsize::new(3).unwrap());
+        let next = import_batch(
+            &mut source,
+            NonZeroUsize::new(3).expect("positive fixture size"),
+        );
         assert_eq!(next.accepted, [(4, vec![CellValue::Integer(2)])]);
         assert!(matches!(next.end, ImportBatchEnd::Failed(_)));
     }

@@ -27,7 +27,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn ranks_once_per_item_and_keeps_input_order_for_ties() {
         let items = [("first", 5), ("second", 9), ("third", 5), ("fourth", 2)];
         let mut visited = Vec::new();
         let selected = top_k(&items, 2, |item| {
@@ -37,20 +37,32 @@ mod tests {
         assert_eq!(visited, items.iter().collect::<Vec<_>>());
         assert_eq!(selected, [&items[1], &items[0]]);
         assert!(std::ptr::eq(selected[1], std::ptr::from_ref(&items[0])));
+    }
 
+    #[test]
+    fn supports_oversized_and_empty_selections() {
+        let items = [("first", 5), ("second", 9), ("third", 5), ("fourth", 2)];
         assert_eq!(
             top_k(&items, usize::MAX, |item| item.1),
             [&items[1], &items[0], &items[2], &items[3]]
         );
         assert_eq!(top_k(&items, 1, |_| 0), [&items[0]]);
         assert_eq!(top_k(&[] as &[u8], 5, |item| *item), [] as [&u8; 0]);
+    }
+
+    #[test]
+    fn zero_selection_does_not_visit_items() {
+        let items = [("first", 5), ("second", 9), ("third", 5), ("fourth", 2)];
         let mut visited = Vec::new();
         assert_eq!(
             top_k(&items, 0, |item| visited.push(item)),
             [] as [&(&str, i32); 0]
         );
         assert_eq!(visited, [] as [&(&str, i32); 0]);
+    }
 
+    #[test]
+    fn supports_borrowed_rank_keys() {
         let owned = [String::from("a"), String::from("b")];
         assert_eq!(top_k(&owned, 1, String::as_str), [&owned[1]]);
     }

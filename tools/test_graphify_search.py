@@ -9,7 +9,7 @@ class GraphLookup(unittest.TestCase):
     def setUp(self):
         self.pin = "ui.egui.toolbar@0.1.0"
         self.item = {
-            "pin": self.pin, "folder": "ui/egui/chrome", "use": "module",
+            "pin": self.pin, "source_file": "ui/egui/chrome/toolbar.rs", "use": "module",
             "compatibility": "Compatible", "open_slots": [],
         }
         self.node = {
@@ -45,7 +45,7 @@ class GraphLookup(unittest.TestCase):
 
     def test_ambiguous_missing_and_incompatible_owners_are_skipped(self):
         for items in (
-            [], [self.item, self.item], [dict(self.item, folder="other")],
+            [], [self.item, self.item], [dict(self.item, source_file="other/toolbar.rs")],
             [dict(self.item, use="unresolved")], [dict(self.item, open_slots=["handler"])],
             [dict(self.item, compatibility="NeedsDecision")],
         ):

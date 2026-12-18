@@ -28,11 +28,18 @@ pub fn all_terms(index: &TermPostings, query: &str) -> BTreeSet<u64> {
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn matches_all_distinct_normalized_query_terms() {
         let mut index = TermPostings::default();
         index.replace(1, "blue moon");
         index.replace(2, "blue");
         assert_eq!(all_terms(&index, "Blue BLUE moon"), BTreeSet::from([1]));
+    }
+
+    #[test]
+    fn returns_no_matches_for_missing_or_empty_terms() {
+        let mut index = TermPostings::default();
+        index.replace(1, "blue moon");
+        index.replace(2, "blue");
         assert!(all_terms(&index, "blue sun").is_empty());
         assert!(all_terms(&index, "!").is_empty());
     }

@@ -34,8 +34,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let period = NonZeroU64::new(10).unwrap();
+    fn selects_ready_item_by_aged_priority_and_skips_future_items() {
+        let period = NonZeroU64::new(10).expect("nonzero test input");
         let items = [
             AgingItem {
                 priority: 3,

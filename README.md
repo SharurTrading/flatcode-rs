@@ -199,13 +199,14 @@ flatcode brief search.record_index
 flatcode preview search.record_index
 ```
 
-A plain search lists up to three choices. Use `brief` for assumptions and `preview` to read the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
+A plain search lists up to three choices with a short description. Use `brief` for assumptions and `preview` for the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
 
 Use `flatcode guide` for the catalog map. For several needs at once, try `flatcode guide --find "merge intervals" --find "page boundaries"`. Describe one desired result per phrase. Each lookup returns a candidate interface and assumptions with filters scoped to that lookup. Nothing is assembled until you choose.
 
 ```sh
 flatcode search graphs
 flatcode search topological_sort
+flatcode search ActionEmphasis
 flatcode search --type BTreeMap graphs
 flatcode search --uses dependency_layers affected_consumers
 flatcode select data.rebuild_plan
@@ -213,7 +214,9 @@ flatcode select data.rebuild_plan
 
 `--uses` finds components that require **all** named modules, including nested dependencies. The smallest matches come first. Here `data.rebuild_plan` combines both operations. Suggestions are optional. Check assumptions before assembly, reuse the component checks and test your own decisions, boundaries and integration.
 
-For a task description, `find` returns a short brief with imports. Use `explore` to browse folders and `inspect` for full details. Search and selection support `--json`. A type such as `Future` matches a whole, case-sensitive name advertised in an interface. This helps discovery. Verify type compatibility in the caller.
+An exact public type name such as `ActionEmphasis` goes straight to its defining module when there is only one. Use `--type` to find interfaces that mention a name. Verify type compatibility in the caller.
+
+For a task description, `find` returns a short brief with imports. Use `explore` to browse folders and `inspect` for full details. Search and selection support `--json`.
 
 Filters narrow the available implementations. `--completion` takes `sync` or `async`. Where a contract declares a cutoff, `--boundary` takes `inclusive` or `exclusive`. For arithmetic overflow, use `--overflow` with `reject`, `saturate` or `return_none`. A missing declaration never matches a requested rule. `--proof` requires an available formal check on the selected function itself. [Run the check](#check-a-formal-guarantee) to obtain evidence.
 
@@ -231,7 +234,9 @@ cargo run --locked -- assemble data.current_ranked_page ../orders --with backend
 cargo run --locked -- replay ../orders
 ```
 
-`verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Assembly prints imports for your selections. The JSON field `import` gives the same line per module. Review egui controls in context.
+`verify` runs local checks in a temporary directory and names the behaviors tested. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Assembly prints imports for your selections. The JSON field `import` gives the same line per module. Review egui controls in context.
+
+Replay checks the locked contract, source, tests and attached proof specification of every module. Reassemble older module libraries that lack these fingerprints in a fresh directory.
 
 ### Keep business rules in the caller
 

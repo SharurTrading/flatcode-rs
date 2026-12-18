@@ -44,20 +44,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut budget = AttemptBudget::new(NonZeroU64::new(2).unwrap());
+    fn counts_attempts_until_exhausted() {
+        let mut budget = AttemptBudget::new(NonZeroU64::new(2).expect("nonzero test input"));
         assert_eq!(budget.used(), 0);
         assert_eq!(budget.begin(), Some(NonZeroU64::MIN));
         assert!(!budget.exhausted());
-        assert_eq!(budget.begin().unwrap().get(), 2);
+        assert_eq!(budget.begin().expect("attempt remains").get(), 2);
         assert!(budget.exhausted());
         assert_eq!(budget.begin(), None);
         assert_eq!(budget.used(), 2);
+    }
+
+    #[test]
+    fn maximum_attempt_count_stops_without_overflow() {
         let mut boundary = AttemptBudget {
             used: u64::MAX.saturating_sub(1),
-            maximum: NonZeroU64::new(u64::MAX).unwrap(),
+            maximum: NonZeroU64::new(u64::MAX).expect("nonzero test input"),
         };
-        assert_eq!(boundary.begin().unwrap().get(), u64::MAX);
+        assert_eq!(boundary.begin().expect("attempt remains").get(), u64::MAX);
         assert_eq!(boundary.begin(), None);
     }
 }

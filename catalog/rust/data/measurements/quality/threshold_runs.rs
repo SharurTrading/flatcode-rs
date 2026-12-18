@@ -28,7 +28,7 @@ pub fn threshold_runs<T: Ord>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn returns_only_runs_at_or_above_threshold_with_minimum_length() {
         let minimum = NonZeroUsize::new(2).expect("positive");
         assert_eq!(
             threshold_runs(&[7, 5, 1, 8, 0, 5, 6], &5, minimum),

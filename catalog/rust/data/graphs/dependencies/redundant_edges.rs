@@ -36,7 +36,7 @@ pub fn redundant_edges<K: Ord + Copy>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn reports_edges_covered_by_transitive_dependencies() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -49,6 +49,20 @@ mod tests {
         let mut graph = edges;
         graph.entry(4).or_default().insert(1);
         assert_eq!(redundant_edges(&graph), Ok(vec![(4, 1)]));
+    }
+
+    #[test]
+    fn rejects_cycles() {
+        let edges = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([1])),
+            (4, BTreeSet::from([2, 3])),
+            (5, BTreeSet::new()),
+        ]);
+
+        let mut graph = edges;
+        graph.entry(4).or_default().insert(1);
         graph.entry(1).or_default().insert(4);
         assert!(redundant_edges(&graph).is_err());
     }

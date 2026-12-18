@@ -82,22 +82,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut a = VersionVector::default();
-        let mut b = VersionVector::default();
-        a.observe(&"a", 0);
-        assert_eq!(a, b);
-        assert_eq!(a.advance(&"a"), Some(1));
-        assert_eq!(a.compare(&b), CausalOrder::After);
-        assert_eq!(b.compare(&a), CausalOrder::Before);
-        b.advance(&"b");
-        assert_eq!(a.compare(&b), CausalOrder::Concurrent);
-        a.join(&b);
-        b.join(&a);
-        assert_eq!(a.compare(&b), CausalOrder::Equal);
-        a.observe(&"a", u64::MAX);
-        a.observe(&"a", 1);
-        assert_eq!(a.advance(&"a"), None);
-        assert_eq!(a.counter(&"a"), u64::MAX);
+    fn tracks_causal_order_as_replicas_advance_and_join() {
+        let mut local = VersionVector::default();
+        let mut remote = VersionVector::default();
+        local.observe(&"a", 0);
+        assert_eq!(local, remote);
+        assert_eq!(local.advance(&"a"), Some(1));
+        assert_eq!(local.compare(&remote), CausalOrder::After);
+        assert_eq!(remote.compare(&local), CausalOrder::Before);
+        remote.advance(&"b");
+        assert_eq!(local.compare(&remote), CausalOrder::Concurrent);
+        local.join(&remote);
+        remote.join(&local);
+        assert_eq!(local.compare(&remote), CausalOrder::Equal);
+    }
+
+    #[test]
+    fn counter_never_regresses_or_overflows() {
+        let mut local = VersionVector::default();
+        local.observe(&"a", u64::MAX);
+        local.observe(&"a", 1);
+        assert_eq!(local.advance(&"a"), None);
+        assert_eq!(local.counter(&"a"), u64::MAX);
     }
 }

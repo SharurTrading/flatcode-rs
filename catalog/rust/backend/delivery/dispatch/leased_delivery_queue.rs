@@ -172,43 +172,92 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let ttl = NonZeroU64::new(5).unwrap();
-        let mut queue =
-            LeasedDeliveryQueue::new(NonZeroUsize::new(2).unwrap(), NonZeroU64::new(2).unwrap());
-        let a = queue.enqueue(2, "a").unwrap();
-        let b = queue.enqueue(1, "b").unwrap();
+    fn retries_at_due_time_and_rejects_stale_acknowledgments() {
+        let ttl = NonZeroU64::new(5).expect("nonzero test input");
+        let mut queue = LeasedDeliveryQueue::new(
+            NonZeroUsize::new(2).expect("nonzero test input"),
+            NonZeroU64::new(2).expect("nonzero test input"),
+        );
+        let acknowledged_id = queue.enqueue(2, "acknowledged").expect("queue has space");
+        let retried_id = queue.enqueue(1, "retried").expect("queue has space");
         assert_eq!(queue.enqueue(0, "extra"), Err("extra"));
-        assert_eq!(queue.claim(0, ttl).unwrap(), None);
-        let claim = queue.claim(2, ttl).unwrap().unwrap();
-        assert_eq!((claim.id, *claim.value, claim.attempt.get()), (b, "b", 1));
+        assert_eq!(
+            queue
+                .claim(0, ttl)
+                .expect("claim has a valid lease duration"),
+            None
+        );
+        let claim = queue
+            .claim(2, ttl)
+            .expect("lease can be issued")
+            .expect("delivery is ready");
+        assert_eq!(
+            (claim.id, *claim.value, claim.attempt.get()),
+            (retried_id, "retried", 1)
+        );
         let old = claim.lease.fence;
-        assert!(queue.retry(b, old, 3, 10));
-        let claim = queue.claim(3, ttl).unwrap().unwrap();
-        assert_eq!(claim.id, a);
+        assert!(queue.retry(retried_id, old, 3, 10));
+        let claim = queue
+            .claim(3, ttl)
+            .expect("lease can be issued")
+            .expect("delivery is ready");
+        assert_eq!(claim.id, acknowledged_id);
         let fence = claim.lease.fence;
-        assert_eq!(queue.acknowledge(a, fence, 4), Some("a"));
-        assert_eq!(queue.claim(9, ttl).unwrap(), None);
-        let claim = queue.claim(10, ttl).unwrap().unwrap();
+        assert_eq!(
+            queue.acknowledge(acknowledged_id, fence, 4),
+            Some("acknowledged")
+        );
+        assert_eq!(
+            queue
+                .claim(9, ttl)
+                .expect("claim has a valid lease duration"),
+            None
+        );
+        let claim = queue
+            .claim(10, ttl)
+            .expect("lease can be issued")
+            .expect("delivery is ready");
         assert_eq!(claim.attempt.get(), 2);
         let new = claim.lease.fence;
-        assert_eq!(queue.acknowledge(b, old, 11), None);
+        assert_eq!(queue.acknowledge(retried_id, old, 11), None);
         assert_eq!(queue.take_exhausted(14), None);
-        assert_eq!(queue.acknowledge(b, new, 15), None);
+        assert_eq!(queue.acknowledge(retried_id, new, 15), None);
         assert_eq!(
             queue.take_exhausted(15),
             Some(ExhaustedDelivery {
-                id: b,
-                value: "b",
+                id: retried_id,
+                value: "retried",
                 attempts: 2
             })
         );
+        assert!(queue.enqueue(16, "replacement").is_ok());
+    }
 
-        let c = queue.enqueue(16, "c").unwrap();
-        let first = queue.claim(16, ttl).unwrap().unwrap().lease.fence;
-        let second = queue.claim(21, ttl).unwrap().unwrap().lease.fence;
+    #[test]
+    fn expired_claim_can_be_reclaimed_with_a_new_fence() {
+        let ttl = NonZeroU64::new(5).expect("positive lease duration");
+        let mut queue = LeasedDeliveryQueue::new(
+            NonZeroUsize::new(2).expect("positive capacity"),
+            NonZeroU64::new(2).expect("positive attempt limit"),
+        );
+        let reclaimed_id = queue.enqueue(16, "reclaimed").expect("queue has space");
+        let first = queue
+            .claim(16, ttl)
+            .expect("lease can be issued")
+            .expect("delivery is ready")
+            .lease
+            .fence;
+        let second = queue
+            .claim(21, ttl)
+            .expect("lease can be issued")
+            .expect("delivery is ready")
+            .lease
+            .fence;
         assert!(second > first);
-        assert_eq!(queue.acknowledge(c, first, 21), None);
-        assert_eq!(queue.acknowledge(c, second, 21), Some("c"));
+        assert_eq!(queue.acknowledge(reclaimed_id, first, 21), None);
+        assert_eq!(
+            queue.acknowledge(reclaimed_id, second, 21),
+            Some("reclaimed")
+        );
     }
 }

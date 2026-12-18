@@ -39,12 +39,20 @@ pub fn highlight_segments<'a>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn merges_overlapping_and_adjacent_highlights() {
         assert_eq!(
             highlight_segments("aβcd!", &[3..5, 1..3, 3..4]),
             Some(vec![("a", false), ("βcd", true), ("!", false)])
         );
+    }
+
+    #[test]
+    fn rejects_range_splitting_a_character() {
         assert_eq!(highlight_segments("β", &[0..1, 1..1]), None);
+    }
+
+    #[test]
+    fn unmatched_text_is_unhighlighted_and_empty_text_has_no_segments() {
         assert_eq!(highlight_segments("abc", &[]), Some(vec![("abc", false)]));
         assert_eq!(highlight_segments("", &[]), Some(vec![]));
     }

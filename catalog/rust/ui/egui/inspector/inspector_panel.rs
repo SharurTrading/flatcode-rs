@@ -40,7 +40,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn returns_slot_content_and_keyboard_close_request() {
         let ctx = Context::default();
         for (events, expected) in [
             (vec![], false),

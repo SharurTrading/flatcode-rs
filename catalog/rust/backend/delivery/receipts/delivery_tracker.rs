@@ -92,7 +92,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn deduplicates_recipients_and_preserves_original_receipts_on_conflict() {
         let mut delivery = DeliveryTracker::new(["b", "a", "a", "c"]);
         assert_eq!(
             delivery.pending().copied().collect::<Vec<_>>(),

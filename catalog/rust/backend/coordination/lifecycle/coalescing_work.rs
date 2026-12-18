@@ -119,20 +119,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut work = CoalescingWork::new(NonZeroUsize::new(2).unwrap());
+    fn dispatches_latest_pending_value_after_active_fence_completes() {
+        let mut work = CoalescingWork::new(NonZeroUsize::new(2).expect("nonzero test input"));
         assert_eq!(work.submit("a", 1), Ok(None));
-        let first = work.dispatch().unwrap().unwrap();
+        let first = work
+            .dispatch()
+            .expect("fence is available")
+            .expect("work is ready");
         assert_eq!(first.value, 1);
         assert_eq!(work.submit("a", 2), Ok(None));
         assert_eq!(work.submit("a", 3), Ok(Some(2)));
         assert_eq!(work.submit("b", 4), Ok(None));
         assert_eq!(work.submit("c", 5), Err(("c", 5)));
-        let second = work.dispatch().unwrap().unwrap();
+        let second = work
+            .dispatch()
+            .expect("fence is available")
+            .expect("work is ready");
         assert_eq!((second.key, second.value), ("b", 4));
-        assert_eq!(work.dispatch().unwrap(), None);
+        assert_eq!(work.dispatch().expect("dispatch succeeds"), None);
         assert!(work.complete(&"a", first.fence));
-        let third = work.dispatch().unwrap().unwrap();
+        let third = work
+            .dispatch()
+            .expect("fence is available")
+            .expect("work is ready");
         assert_eq!((third.key, third.value), ("a", 3));
         assert!(!work.complete(&"a", first.fence));
         assert!(work.complete(&"a", third.fence));

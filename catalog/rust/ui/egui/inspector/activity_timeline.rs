@@ -47,7 +47,7 @@ mod tests {
     use eframe::egui::{Color32, Context, RawInput, Shape};
 
     #[test]
-    fn contract() {
+    fn renders_entries_and_highlighted_indicator() {
         let entries = [
             ActivityEntry {
                 time: "09:24",

@@ -103,7 +103,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn parses_text_verbatim_and_distinguishes_required_from_nullable() {
         assert_eq!(
             parse_cell(Some(" x "), CellType::Text, false),
             Ok(CellValue::Text(" x ".to_owned()))
@@ -113,6 +113,10 @@ mod tests {
             parse_cell(Some(""), CellType::Text, false),
             Err(CellError::Required)
         );
+    }
+
+    #[test]
+    fn parses_signed_integer_and_rejects_negative_unsigned() {
         assert_eq!(
             parse_cell(Some("-2"), CellType::Integer, false),
             Ok(CellValue::Integer(-2))
@@ -121,6 +125,10 @@ mod tests {
             parse_cell(Some("-2"), CellType::Unsigned, true),
             Err(CellError::Integer)
         );
+    }
+
+    #[test]
+    fn accepts_lowercase_boolean_and_rejects_uppercase() {
         assert_eq!(
             parse_cell(Some("TRUE"), CellType::Boolean, false),
             Err(CellError::Boolean)
@@ -129,6 +137,10 @@ mod tests {
             parse_cell(Some("false"), CellType::Boolean, false),
             Ok(CellValue::Boolean(false))
         );
+    }
+
+    #[test]
+    fn parses_decimal_and_rejects_invalid_scale_even_for_null() {
         assert_eq!(
             parse_cell(Some("1.2"), CellType::Decimal(2), false),
             Ok(CellValue::Decimal {

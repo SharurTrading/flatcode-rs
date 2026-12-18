@@ -38,11 +38,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn decodes_valid_utf8_including_empty_fields_and_rows() {
         assert_eq!(
             utf8_row(&[b"hi".to_vec(), "é".as_bytes().to_vec(), vec![]]),
             Ok(vec!["hi", "é", ""])
         );
+        assert_eq!(utf8_row(&[]), Ok(vec![]));
+    }
+
+    #[test]
+    fn reports_each_invalid_cell_and_byte_offset() {
         assert_eq!(
             utf8_row(&[vec![255], b"ok".to_vec(), vec![b'a', 0xc3]]),
             Err(vec![
@@ -56,6 +61,5 @@ mod tests {
                 },
             ])
         );
-        assert_eq!(utf8_row(&[]), Ok(vec![]));
     }
 }

@@ -86,7 +86,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn plots_finite_samples_inside_bounds_and_breaks_paths_at_missing_values() {
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(100.0, 30.0));
         let samples = [
             Some(-f32::MAX),

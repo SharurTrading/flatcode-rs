@@ -89,20 +89,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_capacity() {
         assert!(matches!(RingBuffer::<String>::new(0), Err(ZeroCapacity)));
-        let mut history = RingBuffer::new(3).unwrap();
+    }
+
+    #[test]
+    fn new_ring_is_empty_and_pop_returns_none() {
+        let mut history = RingBuffer::<u32>::new(3).expect("positive capacity");
         assert!(history.is_empty());
         assert_eq!(history.pop(), None);
+    }
+
+    #[test]
+    fn full_ring_evicts_oldest_items_and_iterates_in_order() {
+        let mut history = RingBuffer::new(3).expect("positive capacity");
         assert_eq!(history.push(1), None);
         assert_eq!(history.push(2), None);
         assert_eq!(history.push(3), None);
         assert_eq!(history.len(), 3);
+
         assert_eq!(history.push(4), Some(1));
         assert_eq!(history.push(5), Some(2));
         assert_eq!(history.len(), 3);
         assert_eq!(history.iter().copied().collect::<Vec<_>>(), [3, 4, 5]);
         assert_eq!(history.iter().rev().copied().collect::<Vec<_>>(), [5, 4, 3]);
+    }
+
+    #[test]
+    fn pop_frees_capacity_and_preserves_fifo_order_after_wraparound() {
+        let mut history = RingBuffer::new(3).expect("positive capacity");
+        for item in 1..=3 {
+            assert_eq!(history.push(item), None);
+        }
+        assert_eq!(history.push(4), Some(1));
+        assert_eq!(history.push(5), Some(2));
+
         assert_eq!(history.pop(), Some(3));
         assert_eq!(history.push(6), None);
         assert_eq!(history.pop(), Some(4));
@@ -110,10 +131,13 @@ mod tests {
         assert_eq!(history.pop(), Some(6));
         assert_eq!(history.pop(), None);
         assert!(history.is_empty());
+    }
 
-        let mut single = RingBuffer::new(1).unwrap();
-        assert_eq!(single.push(String::from("old")), None);
-        assert_eq!(single.push(String::from("new")).as_deref(), Some("old"));
-        assert_eq!(single.pop().as_deref(), Some("new"));
+    #[test]
+    fn single_slot_returns_evicted_owned_value() {
+        let mut history = RingBuffer::new(1).expect("positive capacity");
+        assert_eq!(history.push(String::from("old")), None);
+        assert_eq!(history.push(String::from("new")).as_deref(), Some("old"));
+        assert_eq!(history.pop().as_deref(), Some("new"));
     }
 }

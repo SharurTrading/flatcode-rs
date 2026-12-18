@@ -63,23 +63,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn concurrent_changes_merge_and_new_assignments_resolve_conflicts() {
         let mut local = ReplicaMap::default();
         let mut remote = ReplicaMap::default();
-        local.assign(&"key", &"a", Some(1)).unwrap();
-        remote.assign(&"key", &"b", None).unwrap();
-        remote.assign(&"other", &"b", Some(9)).unwrap();
-        local.merge(&remote).unwrap();
+        local
+            .assign(&"key", &"a", Some(1))
+            .expect("local assignment");
+        remote.assign(&"key", &"b", None).expect("remote deletion");
+        remote
+            .assign(&"other", &"b", Some(9))
+            .expect("independent remote assignment");
+        local.merge(&remote).expect("merge remote records");
         assert_eq!(local.versions(&"key").len(), 2);
         assert_eq!(local.versions(&"other")[0].value(), Some(&9));
         assert_eq!(local.versions(&"unknown"), []);
-        local.assign(&"key", &"a", None).unwrap();
-        remote.merge(&local).unwrap();
+        local
+            .assign(&"key", &"a", None)
+            .expect("resolve conflict by deleting");
+        remote.merge(&local).expect("merge resolved local records");
         assert_eq!(remote.versions(&"key").len(), 1);
         assert_eq!(remote.versions(&"key")[0].value(), None);
         let mut invalid = ReplicaMap::default();
-        invalid.assign(&"new", &"b", Some(8)).unwrap();
-        invalid.assign(&"other", &"b", Some(10)).unwrap();
+        invalid
+            .assign(&"new", &"b", Some(8))
+            .expect("unrelated assignment");
+        invalid
+            .assign(&"other", &"b", Some(10))
+            .expect("divergent assignment");
         assert_eq!(local.merge(&invalid), Err(RegisterError::DivergentVersion));
         assert_eq!(local.versions(&"new"), []);
     }

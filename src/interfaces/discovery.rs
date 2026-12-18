@@ -60,6 +60,8 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
         "boundary":module.and_then(|item|item.boundary).map(navigation::boundary),
         "overflow":module.and_then(|item|item.overflow).map(navigation::overflow),
         "folder":Item::folder(&item.package.pin.to_string()),
+        "source_file":module.and_then(|item|Item::source_file(item.pin)),
+        "tests":module.map(Item::tests),
         "variant":item.variant.name,
         "proof_available":item.proof_available(),
         "kind":format!("{:?}",item.package.kind),
@@ -143,12 +145,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
     let best = action == "find";
     let mut request = SearchRequest::new("");
     request.modules_only = matches!(action, "find" | "select" | "explore");
-    request.limit = match action {
-        "catalog" => usize::MAX,
-        "find" => 3,
-        "search" if args.first().is_some_and(|arg| !arg.starts_with("--")) => 3,
-        _ => 12,
-    };
+    let mut limit = None;
     let mut details = false;
     let mut uses = false;
     let mut structured = false;
@@ -213,11 +210,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
                     _ if best || action == "select" => return Err(USAGE.into()),
                     "--slot" if slot.is_none() && action != "explore" => slot = Some(value),
                     "--limit" => {
-                        request.limit = value
-                            .parse()
-                            .ok()
-                            .filter(|n| *n > 0)
-                            .ok_or("expected positive result limit")?;
+                        limit = Some(positive_limit(value)?);
                     }
                     "--offset" => {
                         request.offset = value.parse().map_err(|_| "expected result offset")?;
@@ -227,6 +220,12 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
             }
         }
     }
+    request.limit = limit.unwrap_or(match action {
+        "catalog" => usize::MAX,
+        "find" => 3,
+        "search" if !structured && !details && !uses && slot.is_none() => 3,
+        _ => request.limit,
+    });
     if let Some(target) = slot {
         request.constrain_slot(target).map_err(|e| e.to_string())?;
     }
@@ -237,6 +236,14 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
         details,
         uses,
     })
+}
+
+fn positive_limit(value: &str) -> Result<usize, String> {
+    value
+        .parse()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| "expected positive result limit".into())
 }
 
 fn set_folder(request: &mut SearchRequest, value: &str) -> Result<(), String> {
@@ -515,10 +522,9 @@ fn render(
     if details || request.target().is_some() || report.results.is_empty() {
         return report.to_string();
     }
-    let mut rows = vec![format!(
-        "{} matches · local, unpublished",
-        report.total_matches
-    )];
+    let count = report.total_matches;
+    let label = if count == 1 { "match" } else { "matches" };
+    let mut rows = vec![format!("{count} {label} · local, unpublished")];
     let phrase = request.query.contains(char::is_whitespace);
     let mut offer_preview = false;
     for item in &report.results {
@@ -529,7 +535,7 @@ fn render(
         if route(item) == "module" {
             if phrase {
                 offer_preview = true;
-                rows.push(format!("{} · {}", item.package.pin, item.package.name));
+                rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
                 continue;
             }
             let children = item

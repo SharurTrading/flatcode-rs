@@ -111,7 +111,7 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn query_edits_and_tab_selection_report_changes_independently() {
         for visuals in [Visuals::light(), Visuals::dark()] {
             let context = Context::default();
             context.set_visuals(visuals);

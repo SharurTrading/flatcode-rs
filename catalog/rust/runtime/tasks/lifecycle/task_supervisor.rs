@@ -90,13 +90,22 @@ mod tests {
     use std::future::{pending, ready};
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn retries_failed_task_and_returns_success() {
         let (_trigger, shutdown) = shutdown_signal();
         let mut attempts = [Err(1), Ok(2)].into_iter();
         assert!(matches!(
-            task_supervisor(shutdown, || ready(attempts.next().unwrap()), [ready(())]).await,
+            task_supervisor(
+                shutdown,
+                || ready(attempts.next().expect("fixture has another outcome")),
+                [ready(())]
+            )
+            .await,
             SupervisorExit::Completed(2)
         ));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn reports_failure_when_retries_are_exhausted() {
         let (_trigger, shutdown) = shutdown_signal();
         assert!(matches!(
             task_supervisor(
@@ -107,6 +116,10 @@ mod tests {
             .await,
             SupervisorExit::Failed(7)
         ));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn abort_stops_running_task() {
         let (trigger, shutdown) = shutdown_signal();
         let result = task_supervisor(
             shutdown,
@@ -121,6 +134,10 @@ mod tests {
             result,
             SupervisorExit::Shutdown(ShutdownMode::Abort)
         ));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn drain_stops_further_retries() {
         let (trigger, shutdown) = shutdown_signal();
         let result = task_supervisor(
             shutdown,
@@ -135,7 +152,10 @@ mod tests {
             result,
             SupervisorExit::Shutdown(ShutdownMode::Drain)
         ));
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn reports_task_panic_during_shutdown() {
         let (trigger, shutdown) = shutdown_signal();
         let result: SupervisorExit<(), ()> = task_supervisor(
             shutdown,

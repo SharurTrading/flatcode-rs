@@ -30,11 +30,15 @@ pub fn as_of_values<'a, T>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn uses_latest_value_including_ties_and_respects_age_limit() {
         assert_eq!(
             as_of_values(&[(5, 1), (5, 2), (9, 3)], &[3, 5, 7, 8, 9], 2),
             Some(vec![None, Some(&2), Some(&2), None, Some(&3)])
         );
+    }
+
+    #[test]
+    fn rejects_unsorted_samples_or_queries_even_if_the_other_is_empty() {
         assert_eq!(as_of_values(&[(5, 1), (1, 2)], &[], 0), None);
         assert_eq!(as_of_values::<u8>(&[], &[9, 8], 0), None);
     }

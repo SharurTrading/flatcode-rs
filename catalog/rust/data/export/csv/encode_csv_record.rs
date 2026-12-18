@@ -79,13 +79,14 @@ mod tests {
     use std::num::NonZeroUsize;
 
     #[test]
-    fn contract() {
+    fn quotes_delimiters_and_quotes_and_preserves_empty_fields() {
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(20).unwrap(),
-            field_bytes: NonZeroUsize::new(8).unwrap(),
-            fields: NonZeroUsize::new(3).unwrap(),
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            fields: NonZeroUsize::new(3).expect("positive fixture size"),
         };
-        let dialect = CsvDialect::new(b';', CsvLineEnding::Lf).unwrap();
+        let dialect =
+            CsvDialect::new(b';', CsvLineEnding::Lf).expect("semicolon is a valid delimiter");
         assert_eq!(
             encode_csv_record(&["a;b", "x\"y", ""], dialect, limits),
             Ok(b"\"a;b\";\"x\"\"y\";\n".to_vec())
@@ -94,6 +95,17 @@ mod tests {
             encode_csv_record(&[""], dialect, limits),
             Ok(b"\n".to_vec())
         );
+    }
+
+    #[test]
+    fn rejects_empty_and_over_limit_records() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            fields: NonZeroUsize::new(3).expect("positive fixture size"),
+        };
+        let dialect =
+            CsvDialect::new(b';', CsvLineEnding::Lf).expect("semicolon is a valid delimiter");
         assert_eq!(
             encode_csv_record(&[] as &[&str], dialect, limits),
             Err(CsvEncodeError::EmptyRecord)
@@ -102,20 +114,6 @@ mod tests {
             encode_csv_record(&["123456789"], dialect, limits),
             Err(CsvEncodeError::Limit(CsvLimitError::FieldBytes))
         );
-        for fields in [["", "", ""], ["a", "b;c", "d"], ["a\nb", "x\"y", "\r"]] {
-            let bytes = encode_csv_record(&fields, dialect, limits).unwrap();
-            let mut reader = CsvReader::new(bytes.as_slice(), dialect, limits);
-            assert_eq!(
-                reader.read_record().unwrap(),
-                Some(
-                    fields
-                        .iter()
-                        .map(|value| value.as_bytes().to_vec())
-                        .collect()
-                )
-            );
-            assert_eq!(reader.read_record().unwrap(), None);
-        }
         let short = CsvLimits {
             record_bytes: NonZeroUsize::MIN,
             ..limits
@@ -124,5 +122,34 @@ mod tests {
             encode_csv_record(&["a"], dialect, short),
             Err(CsvEncodeError::Limit(CsvLimitError::RecordBytes))
         );
+    }
+
+    #[test]
+    fn encoded_records_round_trip_through_reader() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            fields: NonZeroUsize::new(3).expect("positive fixture size"),
+        };
+        let dialect =
+            CsvDialect::new(b';', CsvLineEnding::Lf).expect("semicolon is a valid delimiter");
+        for fields in [["", "", ""], ["a", "b;c", "d"], ["a\nb", "x\"y", "\r"]] {
+            let bytes =
+                encode_csv_record(&fields, dialect, limits).expect("fields fit within CSV limits");
+            let mut reader = CsvReader::new(bytes.as_slice(), dialect, limits);
+            assert_eq!(
+                reader.read_record().expect("encoded record can be read"),
+                Some(
+                    fields
+                        .iter()
+                        .map(|value| value.as_bytes().to_vec())
+                        .collect()
+                )
+            );
+            assert_eq!(
+                reader.read_record().expect("encoded record can be read"),
+                None
+            );
+        }
     }
 }

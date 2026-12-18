@@ -142,9 +142,13 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn search_matches_terms_across_group_and_entry_labels() {
         assert!(matches("FILES Open", "Files", "Open document"));
         assert!(!matches("save", "Files", "Open document"));
+    }
+
+    #[test]
+    fn escape_closes_open_shortcuts_dialog() {
         let entry = ShortcutEntry {
             label: "Open",
             shortcut: KeyboardShortcut::new(Modifiers::COMMAND, Key::O),

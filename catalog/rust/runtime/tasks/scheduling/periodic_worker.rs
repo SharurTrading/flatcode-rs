@@ -44,7 +44,7 @@ mod tests {
     use std::{future::ready, time::Duration};
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn drain_stops_periodic_worker_after_completed_operation() {
         let (trigger, shutdown) = shutdown_signal();
         let interval = tokio::time::interval(Duration::from_secs(60));
         let result = periodic_worker(interval, shutdown, || {
@@ -53,7 +53,10 @@ mod tests {
         })
         .await;
         assert_eq!(result, Ok(ShutdownMode::Drain));
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn abort_stops_pending_operation() {
         let (trigger, shutdown) = shutdown_signal();
         let interval = tokio::time::interval(Duration::from_secs(60));
         let result = periodic_worker(interval, shutdown, || {
@@ -62,7 +65,10 @@ mod tests {
         })
         .await;
         assert_eq!(result, Ok(ShutdownMode::Abort));
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn operation_failure_is_returned() {
         let (_trigger, shutdown) = shutdown_signal();
         let interval = tokio::time::interval(Duration::from_secs(60));
         assert_eq!(

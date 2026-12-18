@@ -38,13 +38,17 @@ mod tests {
     use crate::request_reply::request_reply;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn delivers_handler_result_to_waiting_caller() {
         let (request, response) = request_reply(3_u32);
         assert_eq!(
             serve_request(request, |n| async move { n.saturating_mul(2) }).await,
             Delivery::Delivered
         );
-        assert_eq!(response.await.unwrap(), 6);
+        assert_eq!(response.await.expect("handler sends response"), 6);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn abandoned_caller_does_not_skip_handler() {
         let (request, response) = request_reply(());
         drop(response);
         let completed = std::cell::Cell::new(false);

@@ -49,6 +49,8 @@ Keep a pure function small. Add state, ports or child slots only when the mechan
 
 Start with what could go wrong. For each guarantee, name its assumptions, scope, failure cases and required executable checks. Every required check must support a guarantee. The author proposes the checks and an independent reviewer challenges gaps. Combine rows when risks overlap. For each failure, ask which check would catch it. Add a check when the answer is unclear.
 
+Every module needs [readable behavior tests](../../catalog/rust/README.md). Choose extra checks per guarantee. For a bounded FIFO queue, test capacity, order and ownership after rejection. Add a benchmark if callers need a throughput target. Add a Verus proof when a precise invariant, such as never exceeding capacity for any sequence of operations, needs to hold beyond the cases exercised. A proof of that invariant says nothing about throughput or ordering.
+
 | Risk | Evidence to require |
 | --- | --- |
 | Pure operation | Check normal, boundary and specified error cases. For floor division, check both quotient bounds with a positive divisor. Establish positivity separately at each caller. |

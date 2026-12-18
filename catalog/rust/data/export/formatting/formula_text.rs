@@ -27,10 +27,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn prefixes_formula_like_text_with_an_apostrophe() {
         for text in ["=x", "+x", "-2", "@x", "  =x", "\ttext", "\rtext", "\ntext"] {
             assert_eq!(formula_text(text), format!("'{text}"));
         }
+    }
+
+    #[test]
+    fn borrows_literal_text_without_modification() {
         for text in ["", "literal", "'=x", "abc=1", "  "] {
             assert!(matches!(formula_text(text), Cow::Borrowed(value) if value == text));
         }

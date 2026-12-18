@@ -25,7 +25,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn groups_borrowed_items_by_sorted_key_in_input_order() {
         let items = [("b", 2), ("a", 4), ("b", 1), ("b", 2)];
         let mut visited = Vec::new();
         let grouped = group_by_key(&items, |item| {
@@ -37,7 +37,15 @@ mod tests {
         assert_eq!(grouped["a"], [&items[1]]);
         assert_eq!(grouped["b"], [&items[0], &items[2], &items[3]]);
         assert!(std::ptr::eq(grouped["b"][2], std::ptr::from_ref(&items[3])));
+    }
+
+    #[test]
+    fn empty_input_has_no_groups() {
         assert!(group_by_key(&[] as &[u8], |item| *item).is_empty());
+    }
+
+    #[test]
+    fn borrows_keys_from_owned_items() {
         let owned = [String::from("first"), String::from("second")];
         let borrowed_keys = group_by_key(&owned, String::as_str);
         assert_eq!(borrowed_keys["second"], [&owned[1]]);

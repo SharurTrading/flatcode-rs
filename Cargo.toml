@@ -6,6 +6,7 @@ rust-version = "1.100.1"
 description = "An architecture-first, verification-driven software synthesis engine for small language models."
 license-file = "LICENSE"
 publish = false
+build = "tools/index_catalog.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -15,6 +16,9 @@ tempfile = "3.27"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 rustix = { version = "1", features = ["fs"] }
+
+[build-dependencies]
+syn = { version = "2", features = ["full"] }
 
 [dev-dependencies]
 eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }

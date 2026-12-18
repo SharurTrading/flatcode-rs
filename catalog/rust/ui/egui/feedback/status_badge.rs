@@ -63,7 +63,7 @@ mod tests {
     use eframe::egui::{Context, Pos2, RawInput, Rect, Shape};
 
     #[test]
-    fn contract() {
+    fn displays_matching_status_text_and_indicator_in_each_theme() {
         for visuals in [Visuals::light(), Visuals::dark()] {
             let context = Context::default();
             context.set_visuals(visuals.clone());

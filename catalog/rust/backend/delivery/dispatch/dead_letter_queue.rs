@@ -82,15 +82,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn failed_redrive_retains_messages_and_success_removes_oldest() {
         let letter = |message| DeadLetter {
             message,
             attempts: 2,
             reason: "timeout",
         };
-        let mut queue = DeadLetterQueue::new(NonZeroUsize::new(2).unwrap());
-        queue.retain(letter("a")).unwrap();
-        queue.retain(letter("b")).unwrap();
+        let mut queue = DeadLetterQueue::new(NonZeroUsize::new(2).expect("nonzero test input"));
+        queue
+            .retain(letter("a"))
+            .expect("dead letter queue has space");
+        queue
+            .retain(letter("b"))
+            .expect("dead letter queue has space");
         assert_eq!(queue.retain(letter("c")), Err(letter("c")));
         assert_eq!(
             queue.redrive(|entry| Err((entry, "output full"))),

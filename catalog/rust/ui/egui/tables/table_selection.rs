@@ -83,7 +83,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn range_toggle_and_removed_rows_update_selected_keys() {
         let mut state = TableSelection::default();
         let rows = [6, 3, 9, 2];
         state.apply(&rows, 3, SelectionGesture::Replace);

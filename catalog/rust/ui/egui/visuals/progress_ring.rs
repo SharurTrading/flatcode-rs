@@ -60,7 +60,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn validates_fraction_and_draws_arc_only_for_positive_valid_progress() {
         for fraction in [0.0, 0.5, 1.0, f32::INFINITY, -1.0] {
             let mut valid = false;
             let mut output = Context::default().run_ui(RawInput::default(), |ui| {

@@ -27,8 +27,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let size = NonZeroUsize::new(3).unwrap();
+    fn returns_overlapping_complete_windows_only() {
+        let size = NonZeroUsize::new(3).expect("positive fixture size");
         assert_eq!(
             sliding_ranges(5, size).collect::<Vec<_>>(),
             [0..3, 1..4, 2..5]
@@ -42,10 +42,14 @@ mod tests {
             sliding_ranges(3, NonZeroUsize::MIN).collect::<Vec<_>>(),
             [0..1, 1..2, 2..3]
         );
+    }
+
+    #[test]
+    fn handles_maximum_lengths_and_window_sizes_without_overflow() {
         let mut ranges = sliding_ranges(usize::MAX, NonZeroUsize::MAX);
         assert_eq!(ranges.next(), Some(0..usize::MAX));
         assert_eq!(ranges.next(), None);
-        let nearly_largest = NonZeroUsize::new(usize::MAX - 1).unwrap();
+        let nearly_largest = NonZeroUsize::new(usize::MAX - 1).expect("positive fixture size");
         let mut ranges = sliding_ranges(usize::MAX, nearly_largest);
         assert_eq!(ranges.next(), Some(0..(usize::MAX - 1)));
         assert_eq!(ranges.next(), Some(1..usize::MAX));
@@ -56,6 +60,10 @@ mod tests {
                 .collect::<Vec<_>>(),
             [0..1, 1..2]
         );
+    }
+
+    #[test]
+    fn rejects_zero_window_size() {
         assert!(NonZeroUsize::new(0).is_none());
     }
 }

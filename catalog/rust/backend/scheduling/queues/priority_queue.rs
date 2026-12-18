@@ -64,11 +64,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut queue = PriorityQueue::new(NonZeroUsize::new(3).unwrap());
-        queue.try_push(2, "later").unwrap();
-        queue.try_push(1, "first").unwrap();
-        queue.try_push(1, "second").unwrap();
+    fn pops_lowest_priority_first_and_preserves_order_for_ties() {
+        let mut queue = PriorityQueue::new(NonZeroUsize::new(3).expect("nonzero test input"));
+        queue.try_push(2, "later").expect("item fits in queue");
+        queue.try_push(1, "first").expect("item fits in queue");
+        queue.try_push(1, "second").expect("item fits in queue");
         assert_eq!(queue.try_push(0, "full"), Err((0, "full")));
         assert_eq!(queue.next_priority(), Some(&1));
         assert_eq!(queue.pop(), Some((1, "first")));

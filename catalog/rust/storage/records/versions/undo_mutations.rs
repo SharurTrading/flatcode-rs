@@ -27,7 +27,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn inverse_changes_restore_original_records() {
         let mut records = BTreeMap::from([(vec![1], vec![9]), (vec![3], vec![8])]);
         let original = records.clone();
         let mutations = [

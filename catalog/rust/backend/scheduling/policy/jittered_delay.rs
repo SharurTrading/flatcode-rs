@@ -19,12 +19,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_reversed_delay_bounds() {
         assert_eq!(jittered_delay(5, 4, 0), None);
+    }
+
+    #[test]
+    fn maps_entropy_into_inclusive_delay_interval() {
         for (low, high) in [(0, 0), (10, 20), (0, u64::MAX), (u64::MAX, u64::MAX)] {
             assert_eq!(jittered_delay(low, high, 0), Some(low));
             assert_eq!(jittered_delay(low, high, u64::MAX), Some(high));
-            let middle = jittered_delay(low, high, u64::MAX / 2).unwrap();
+            let middle =
+                jittered_delay(low, high, u64::MAX / 2).expect("ordered bounds permit a delay");
             assert!((low..=high).contains(&middle));
         }
         assert_eq!(jittered_delay(10, 20, u64::MAX / 2), Some(14));

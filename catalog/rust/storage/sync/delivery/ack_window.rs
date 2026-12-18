@@ -65,8 +65,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut window = AckWindow::new(0, NonZeroU64::new(3).unwrap());
+    fn acknowledgements_advance_only_over_contiguous_sequences() {
+        let mut window = AckWindow::new(0, NonZeroU64::new(3).expect("positive window size"));
         assert_eq!(window.acknowledge(4), AckOutcome::OutsideWindow);
         assert_eq!(window.acknowledge(3), AckOutcome::Accepted);
         assert_eq!(window.acknowledge(3), AckOutcome::Duplicate);
@@ -76,6 +76,10 @@ mod tests {
         assert_eq!(window.acknowledge(2), AckOutcome::Accepted);
         assert_eq!(window.through(), 3);
         assert_eq!(window.acknowledge(1), AckOutcome::Duplicate);
+    }
+
+    #[test]
+    fn window_can_acknowledge_final_sequence_number() {
         let mut final_window = AckWindow::new(u64::MAX.saturating_sub(1), NonZeroU64::MIN);
         assert_eq!(final_window.acknowledge(u64::MAX), AckOutcome::Accepted);
         assert_eq!(final_window.through(), u64::MAX);

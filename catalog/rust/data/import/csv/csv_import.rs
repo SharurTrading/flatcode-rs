@@ -106,11 +106,11 @@ mod tests {
     use std::num::NonZeroUsize;
 
     #[test]
-    fn contract() {
+    fn continues_after_invalid_typed_row_and_stops_on_read_error() {
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(50).unwrap(),
-            field_bytes: NonZeroUsize::new(20).unwrap(),
-            fields: NonZeroUsize::new(2).unwrap(),
+            record_bytes: NonZeroUsize::new(50).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            fields: NonZeroUsize::new(2).expect("positive fixture size"),
         };
         let source = b"\xef\xbb\xbfid\n1\nbad\n2\n\"broken";
         let columns = [ImportColumn {
@@ -125,23 +125,45 @@ mod tests {
             UnknownColumns::Reject,
             true,
         )
-        .unwrap();
+        .expect("header matches the import columns");
         assert_eq!(
-            import.next_row().unwrap(),
+            import.next_row().expect("row is syntactically valid"),
             Some(ImportedRow {
                 number: 2,
                 value: Ok(vec![CellValue::Unsigned(1)])
             })
         );
         assert!(matches!(
-            import.next_row().unwrap(),
+            import.next_row().expect("row is syntactically valid"),
             Some(ImportedRow {
                 number: 3,
                 value: Err(CsvRowIssue::Typed(_))
             })
         ));
-        assert_eq!(import.next_row().unwrap().unwrap().number, 4);
+        assert_eq!(
+            import
+                .next_row()
+                .expect("third row is syntactically valid")
+                .expect("third row exists")
+                .number,
+            4
+        );
         assert!(matches!(import.next_row(), Err(CsvImportError::Read(_))));
+    }
+
+    #[test]
+    fn empty_input_is_missing_its_header() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(50).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            fields: NonZeroUsize::new(2).expect("positive fixture size"),
+        };
+        let columns = [ImportColumn {
+            name: "id".to_owned(),
+            aliases: vec![],
+            kind: CellType::Unsigned,
+            nullable: false,
+        }];
         assert!(matches!(
             CsvImport::open(
                 CsvReader::new(b"".as_slice(), CsvDialect::default(), limits),

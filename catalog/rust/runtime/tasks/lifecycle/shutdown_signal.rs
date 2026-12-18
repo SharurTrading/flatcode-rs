@@ -80,7 +80,7 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn drain_notifies_listeners_and_abort_is_terminal() {
         let (trigger, mut listener) = shutdown_signal();
         let mut late = listener.clone();
         assert_eq!(listener.mode(), ShutdownMode::Running);
@@ -97,11 +97,19 @@ mod tests {
         abort.await;
         assert_eq!(late.mode(), ShutdownMode::Abort);
         assert_eq!(late.wait_for_shutdown().await, ShutdownMode::Abort);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropping_trigger_after_drain_signals_abort() {
         let (trigger, mut listener) = shutdown_signal();
         trigger.drain();
         drop(trigger);
         assert_eq!(listener.mode(), ShutdownMode::Abort);
         assert_eq!(listener.wait_for_shutdown().await, ShutdownMode::Abort);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropping_trigger_while_running_signals_abort() {
         let (trigger, mut listener) = shutdown_signal();
         drop(trigger);
         assert_eq!(listener.mode(), ShutdownMode::Abort);

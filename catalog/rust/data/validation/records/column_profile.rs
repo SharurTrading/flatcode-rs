@@ -59,7 +59,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn counts_populated_empty_absent_and_maximum_byte_length_per_column() {
         let rows = [
             vec!["é".to_owned(), String::new()],
             vec!["x".to_owned()],
@@ -82,10 +82,23 @@ mod tests {
                 },
             ])
         );
+    }
+
+    #[test]
+    fn rejects_rows_wider_than_requested_columns() {
+        let rows = [
+            vec!["é".to_owned(), String::new()],
+            vec!["x".to_owned()],
+            vec![],
+        ];
         assert_eq!(
             column_profile(&rows, 1),
             Err(ProfileWidthError { row: 0, actual: 2 })
         );
+    }
+
+    #[test]
+    fn empty_rows_produce_default_profiles_for_requested_width() {
         assert_eq!(
             column_profile(&[], 2),
             Ok(vec![ColumnProfile::default(); 2])

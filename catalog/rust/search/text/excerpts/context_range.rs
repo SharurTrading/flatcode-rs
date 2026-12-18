@@ -24,10 +24,14 @@ pub fn context_range(text: &str, hit: Range<usize>, radius: usize) -> Option<Ran
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn expands_context_by_unicode_characters_and_clamps_to_text() {
         assert_eq!(context_range("aβcd👀e", 3..5, 1), Some(1..9));
         assert_eq!(context_range("aβcd", 3..3, usize::MAX), Some(0..5));
-        assert_eq!(context_range("β", 0..1, 2), None);
         assert_eq!(context_range("aβcd", 3..4, 0), Some(3..4));
+    }
+
+    #[test]
+    fn returns_none_for_range_splitting_a_character() {
+        assert_eq!(context_range("β", 0..1, 2), None);
     }
 }

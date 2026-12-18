@@ -97,39 +97,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut window =
-            RollingFailureWindow::new(NonZeroUsize::new(2).unwrap(), NonZeroU64::new(10).unwrap());
+    fn drops_oldest_and_expired_samples_and_rejects_reversed_clock() {
+        let mut window = RollingFailureWindow::new(
+            NonZeroUsize::new(2).expect("nonzero test input"),
+            NonZeroU64::new(10).expect("nonzero test input"),
+        );
         assert_eq!(
-            window.record(0, true).unwrap(),
-            FailureCounts {
+            window.record(0, true),
+            Ok(FailureCounts {
                 total: 1,
                 failures: 1
-            }
+            })
         );
         assert_eq!(
-            window.record(0, false).unwrap(),
-            FailureCounts {
+            window.record(0, false),
+            Ok(FailureCounts {
                 total: 2,
                 failures: 1
-            }
+            })
         );
         assert_eq!(
-            window.record(5, true).unwrap(),
-            FailureCounts {
+            window.record(5, true),
+            Ok(FailureCounts {
                 total: 2,
                 failures: 1
-            }
+            })
         );
         assert_eq!(window.record(4, true), Err(ReversedClock));
         assert_eq!(
-            window.counts(10).unwrap(),
-            FailureCounts {
+            window.counts(10),
+            Ok(FailureCounts {
                 total: 1,
                 failures: 1
-            }
+            })
         );
-        assert_eq!(window.counts(15).unwrap(), FailureCounts::default());
+        assert_eq!(window.counts(15), Ok(FailureCounts::default()));
         assert_eq!(window.counts(14), Err(ReversedClock));
     }
 }

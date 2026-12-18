@@ -176,11 +176,11 @@ mod tests {
     use std::num::NonZeroUsize;
 
     #[test]
-    fn contract() {
+    fn reads_quoted_multiline_and_empty_fields_through_end_of_file() {
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(40).unwrap(),
-            field_bytes: NonZeroUsize::new(10).unwrap(),
-            fields: NonZeroUsize::new(4).unwrap(),
+            record_bytes: NonZeroUsize::new(40).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::new(4).expect("positive fixture size"),
         };
         let mut reader = CsvReader::new(
             b"a,\"b,c\",\"x\"\"y\"\r\n\n\"a\nb\",z,".as_slice(),
@@ -188,20 +188,52 @@ mod tests {
             limits,
         );
         assert_eq!(
-            reader.read_record().unwrap(),
+            reader
+                .read_record()
+                .expect("CSV input is syntactically valid"),
             Some(vec![b"a".to_vec(), b"b,c".to_vec(), b"x\"y".to_vec()])
         );
-        assert_eq!(reader.read_record().unwrap(), Some(vec![vec![]]));
         assert_eq!(
-            reader.read_record().unwrap(),
+            reader
+                .read_record()
+                .expect("CSV input is syntactically valid"),
+            Some(vec![vec![]])
+        );
+        assert_eq!(
+            reader
+                .read_record()
+                .expect("CSV input is syntactically valid"),
             Some(vec![b"a\nb".to_vec(), b"z".to_vec(), vec![]])
         );
-        assert_eq!(reader.read_record().unwrap(), None);
+        assert_eq!(
+            reader
+                .read_record()
+                .expect("CSV input is syntactically valid"),
+            None
+        );
+    }
+
+    #[test]
+    fn malformed_records_stop_subsequent_reads() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(40).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::new(4).expect("positive fixture size"),
+        };
         for bad in [b"\"a".as_slice(), b"\"a\"x", b"a\"b", b"a\rb"] {
             let mut reader = CsvReader::new(bad, CsvDialect::default(), limits);
             assert!(matches!(reader.read_record(), Err(CsvReadError::Syntax)));
             assert!(matches!(reader.read_record(), Err(CsvReadError::Stopped)));
         }
+    }
+
+    #[test]
+    fn reports_field_byte_and_field_count_limits() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(40).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::new(4).expect("positive fixture size"),
+        };
         let mut long = CsvReader::new(b"01234567890".as_slice(), CsvDialect::default(), limits);
         assert!(matches!(
             long.read_record(),

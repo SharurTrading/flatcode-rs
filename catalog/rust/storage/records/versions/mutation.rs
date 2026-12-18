@@ -42,7 +42,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn put_and_delete_return_previous_values() {
         let mut records = BTreeMap::new();
         let put = Mutation::Put {
             key: vec![],

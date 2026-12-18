@@ -83,8 +83,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let expiry = Expiry::new(10, 20).unwrap();
+    fn reports_remaining_time_and_expiration_at_deadline() {
+        let expiry = Expiry::new(10, 20).expect("deadline fits in tick range");
         assert_eq!(expiry.expires_at(), 30);
         assert_eq!(
             expiry.remaining_ticks(9),
@@ -98,11 +98,18 @@ mod tests {
         assert_eq!(expiry.remaining_ticks(31), Ok(0));
         assert_eq!(expiry.is_expired(31), Ok(true));
         assert_eq!(expiry.remaining_ticks(10), Ok(20));
+    }
 
-        let immediate = Expiry::new(10, 0).unwrap();
+    #[test]
+    fn zero_duration_expires_immediately() {
+        let immediate = Expiry::new(10, 0).expect("deadline fits in tick range");
         assert_eq!(immediate.is_expired(10), Ok(true));
         assert_eq!(immediate.remaining_ticks(10), Ok(0));
-        let max = Expiry::new(1, 0xffff_ffff_ffff_fffe).unwrap();
+    }
+
+    #[test]
+    fn maximum_deadline_is_valid_but_overflow_is_rejected() {
+        let max = Expiry::new(1, 0xffff_ffff_ffff_fffe).expect("deadline fits in tick range");
         assert_eq!(max.expires_at(), u64::MAX);
         assert_eq!(max.is_expired(u64::MAX), Ok(true));
         assert_eq!(Expiry::new(u64::MAX, 1), Err(ExpiryError::DeadlineOverflow));

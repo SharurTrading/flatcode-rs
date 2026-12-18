@@ -206,9 +206,8 @@ mod tests {
     use super::*;
     use eframe::egui::{Event, RawInput};
 
-    #[test]
-    fn contract() {
-        let commands = [
+    fn commands() -> [WorkbenchCommand<'static>; 3] {
+        [
             WorkbenchCommand {
                 id: 1,
                 label: "Open File",
@@ -227,7 +226,12 @@ mod tests {
                 detail: "Preferences",
                 shortcut: "",
             },
-        ];
+        ]
+    }
+
+    #[test]
+    fn matching_ignores_case_and_requires_all_terms() {
+        let commands = commands();
         let found = matching_commands(&commands, "WORKSPACE file");
         assert_eq!(
             found.iter().map(|command| command.id).collect::<Vec<_>>(),
@@ -237,6 +241,10 @@ mod tests {
             matching_commands(&commands, "missing"),
             [] as [&WorkbenchCommand<'_>; 0]
         );
+    }
+
+    #[test]
+    fn cursor_stays_within_matches_and_clears_for_empty_results() {
         let mut state = CommandPaletteState::default();
         state.open();
         state.navigate(2, true, false);
@@ -246,6 +254,13 @@ mod tests {
         assert_eq!(state.cursor, Some(1));
         state.navigate(0, false, true);
         assert_eq!(state.cursor, None);
+    }
+
+    #[test]
+    fn escape_closes_palette_without_activating_command() {
+        let commands = commands();
+        let mut state = CommandPaletteState::default();
+        state.open();
         let ctx = Context::default();
         ctx.run_ui(RawInput::default(), |ui| {
             assert_eq!(

@@ -41,14 +41,20 @@ pub fn latency_profile(latencies: &[u64], latency_limits: &[u64]) -> Option<Late
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn computes_percentiles_and_bucket_counts_for_unsorted_samples() {
         let samples: Vec<_> = (1..=100).rev().collect();
-        let profile = latency_profile(&samples, &[10, 99]).expect("distribution");
+        let profile = latency_profile(&samples, &[10, 99])
+            .expect("nonempty samples and increasing bucket limits");
         assert_eq!(
             (profile.median_ticks, profile.p95_ticks, profile.p99_ticks),
             (50, 95, 99)
         );
         assert_eq!(profile.bins, vec![10, 89, 1]);
+    }
+
+    #[test]
+    fn rejects_empty_samples_or_duplicate_bucket_bounds() {
+        let samples: Vec<_> = (1..=100).rev().collect();
         assert_eq!(latency_profile(&[], &[]), None);
         assert_eq!(latency_profile(&samples, &[7, 7]), None);
     }

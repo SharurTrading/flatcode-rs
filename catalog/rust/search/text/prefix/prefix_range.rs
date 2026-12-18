@@ -45,7 +45,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_matching_case_sensitive_prefix_span_or_insertion_range() {
         let items = [
             "", "Apple", "ape", "app", "app", "apple", "bat", "é", "éclair",
         ];
@@ -58,7 +58,15 @@ mod tests {
         assert_eq!(prefix_range(&items, "!"), Ok(1..1));
         assert_eq!(prefix_range(&items, "🎉"), Ok(9..9));
         assert_eq!(prefix_range::<&str>(&[], "app"), Ok(0..0));
+    }
+
+    #[test]
+    fn rejects_unsorted_input_even_for_empty_prefix() {
         assert_eq!(prefix_range(&["bat", "apple"], ""), Err(UnsortedInput));
+    }
+
+    #[test]
+    fn supports_owned_strings() {
         let owned = [String::from("a"), String::from("ab"), String::from("b")];
         assert_eq!(prefix_range(&owned, "a"), Ok(0..2));
     }

@@ -69,11 +69,13 @@ pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<Str
     let mut records = Vec::new();
     for check in checks {
         if check.ends_with(".contract") {
-            let case = super::library::contract_case(check)?;
-            if !passed.contains(&case.as_str()) {
-                return Err(invalid(format!("unrun component check {case}")));
+            let required = super::library::contract_cases(check)?;
+            for case in &required {
+                if !passed.contains(&case.as_str()) {
+                    return Err(invalid(format!("unrun component check {case}")));
+                }
             }
-            records.push(format!("Passed {check} via {case}"));
+            records.push(format!("Passed {check} via {}", required.join(", ")));
             continue;
         }
         let names = cases(check)?;
@@ -95,6 +97,29 @@ pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_named_queue_behavior_must_run_and_pass() {
+        use std::fmt::Write;
+
+        let check = "backend.bounded_queue@0.1.0.contract";
+        let checks = BTreeSet::from([check.to_owned()]);
+        let cases =
+            super::super::library::contract_cases(check).expect("queue check is registered");
+        assert!(cases.len() >= 5);
+        let mut passed = String::new();
+        for case in &cases {
+            writeln!(passed, "test {case} ... ok").expect("writing to a string");
+        }
+        assert!(evidence(&checks, &passed).is_ok());
+        for case in &cases {
+            let line = format!("test {case} ... ok");
+            for outcome in ["", "FAILED", "ignored"] {
+                let incomplete = passed.replace(&line, &format!("test {case} ... {outcome}"));
+                assert!(evidence(&checks, &incomplete).is_err(), "{case} {outcome}");
+            }
+        }
+    }
 
     #[test]
     fn neither_an_unmapped_requirement_nor_a_partial_run_is_a_pass() {

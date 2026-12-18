@@ -89,24 +89,35 @@ mod tests {
     use tokio::sync::oneshot;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let pool = BlockingPool::new(MailboxCapacity::new(1).unwrap());
-        assert_eq!(pool.run(|| 7).await.unwrap(), 7);
+    async fn returns_successful_blocking_result() {
+        let pool = BlockingPool::new(MailboxCapacity::new(1).expect("valid mailbox capacity"));
+        assert_eq!(
+            pool.run(|| 7)
+                .await
+                .expect("pool runs the blocking operation"),
+            7
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn cancelled_waiter_does_not_release_blocking_permit() {
+        let pool = BlockingPool::new(MailboxCapacity::new(1).expect("positive pool capacity"));
         let (start, started) = oneshot::channel();
         let (release, gate) = oneshot::channel();
         let task = tokio::spawn({
             let pool = pool.clone();
             async move {
                 pool.run(move || {
-                    start.send(()).unwrap();
-                    gate.blocking_recv().unwrap();
+                    start.send(()).expect("receiver is still active");
+                    gate.blocking_recv()
+                        .expect("test releases the blocking gate");
                 })
                 .await
             }
         });
-        started.await.unwrap();
+        started.await.expect("blocking operation has started");
         task.abort();
-        assert!(task.await.unwrap_err().is_cancelled());
+        assert!(matches!(task.await, Err(error) if error.is_cancelled()));
         let mut waiting = std::pin::pin!(pool.run(|| 9));
         assert!(
             std::future::poll_fn(|cx| std::task::Poll::Ready(
@@ -114,8 +125,18 @@ mod tests {
             ))
             .await
         );
-        release.send(()).unwrap();
-        assert_eq!(waiting.await.unwrap(), 9);
+        release.send(()).expect("receiver is still active");
+        assert_eq!(
+            waiting
+                .await
+                .expect("released permit admits waiting operation"),
+            9
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn closed_pool_rejects_new_work() {
+        let pool = BlockingPool::new(MailboxCapacity::new(1).expect("positive pool capacity"));
         pool.close();
         assert!(matches!(pool.run(|| 10).await, Err(BlockingError::Closed)));
     }

@@ -42,8 +42,8 @@ mod tests {
     use std::cell::RefCell;
 
     #[test]
-    fn contract() {
-        let items = [
+    fn chooses_latest_revision_per_sorted_key_and_first_on_ties() {
+        let records = [
             ("b", 2, "old"),
             ("a", 8, "earliest"),
             ("b", 5, "latest"),
@@ -54,7 +54,7 @@ mod tests {
         ];
         let calls = RefCell::new(Vec::new());
         let latest = latest_by_key(
-            &items,
+            &records,
             |item| {
                 calls.borrow_mut().push(("key", item));
                 item.0
@@ -64,17 +64,24 @@ mod tests {
                 item.1
             },
         );
-        let expected_calls: Vec<_> = items
+        let expected_calls: Vec<_> = records
             .iter()
             .flat_map(|item| [("key", item), ("revision", item)])
             .collect();
         assert_eq!(*calls.borrow(), expected_calls);
         assert_eq!(latest.keys().copied().collect::<Vec<_>>(), ["a", "b", "c"]);
-        assert!(std::ptr::eq(latest["a"], std::ptr::from_ref(&items[1])));
-        assert!(std::ptr::eq(latest["b"], std::ptr::from_ref(&items[2])));
-        assert!(std::ptr::eq(latest["c"], std::ptr::from_ref(&items[6])));
-        assert!(latest_by_key(&[] as &[u8], |item| *item, |item| *item).is_empty());
+        assert!(std::ptr::eq(latest["a"], std::ptr::from_ref(&records[1])));
+        assert!(std::ptr::eq(latest["b"], std::ptr::from_ref(&records[2])));
+        assert!(std::ptr::eq(latest["c"], std::ptr::from_ref(&records[6])));
+    }
 
+    #[test]
+    fn empty_input_produces_no_latest_records() {
+        assert!(latest_by_key(&[] as &[u8], |item| *item, |item| *item).is_empty());
+    }
+
+    #[test]
+    fn supports_borrowed_key_and_revision_values() {
         let owned = [
             (String::from("key"), String::from("b")),
             (String::from("key"), String::from("c")),

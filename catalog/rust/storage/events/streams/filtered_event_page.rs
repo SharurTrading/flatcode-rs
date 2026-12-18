@@ -38,21 +38,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let size = NonZeroUsize::new(2).unwrap();
+    fn cursor_advances_over_unmatched_events_and_rejects_future_cursor() {
+        let size = NonZeroUsize::new(2).expect("positive page size");
         let mut history = EventHistory::new(size);
-        history.append(1).unwrap();
-        history.append(2).unwrap();
-        let empty =
-            filtered_event_page(&history, 0, NonZeroUsize::MIN, |&value| value == 2).unwrap();
+        history.append(1).expect("first event appended");
+        history.append(2).expect("second event appended");
+        let empty = filtered_event_page(&history, 0, NonZeroUsize::MIN, |&value| value == 2)
+            .expect("filtered page available");
         assert_eq!(empty.events, [] as [&HistoryEvent<i32>; 0]);
         assert_eq!(empty.cursor, 1);
-        let page = filtered_event_page(&history, empty.cursor, size, |&value| value == 2).unwrap();
+        let page = filtered_event_page(&history, empty.cursor, size, |&value| value == 2)
+            .expect("filtered page available");
         assert_eq!(page.events[0].event, 2);
         assert_eq!(page.cursor, 2);
         assert_eq!(
             filtered_event_page(&history, 2, size, |_| true)
-                .unwrap()
+                .expect("page at endpoint available")
                 .cursor,
             2
         );

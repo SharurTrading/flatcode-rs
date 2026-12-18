@@ -81,7 +81,7 @@ mod tests {
     use eframe::egui::{Context, RawInput, Shape};
 
     #[test]
-    fn contract() {
+    fn rejects_invalid_distribution_and_renders_equal_weights() {
         let parts = [
             DistributionPart {
                 label: "A",

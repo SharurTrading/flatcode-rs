@@ -69,18 +69,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn acknowledges_next_delivery_only_after_successful_processing() {
         let mut inbox = SequenceInbox::default();
-        assert_eq!(inbox.receive(2, || Err(())).unwrap(), Delivery::Gap);
-        assert_eq!(inbox.receive(0, || Err(())).unwrap(), Delivery::Duplicate);
+        assert_eq!(
+            inbox.receive(2, || Err(())).expect("gap skips delivery"),
+            Delivery::Gap
+        );
+        assert_eq!(
+            inbox
+                .receive(0, || Err(()))
+                .expect("duplicate skips delivery"),
+            Delivery::Duplicate
+        );
         assert_eq!(inbox.receive(1, || Err("failed")), Err("failed"));
         assert_eq!(inbox.acknowledged(), 0);
         assert_eq!(
-            inbox.receive(1, || Ok::<_, ()>(())).unwrap(),
+            inbox
+                .receive(1, || Ok::<_, ()>(()))
+                .expect("next delivery succeeds"),
             Delivery::Next
         );
-        assert_eq!(inbox.receive(1, || Err(())).unwrap(), Delivery::Duplicate);
+        assert_eq!(
+            inbox
+                .receive(1, || Err(()))
+                .expect("processed delivery skips retry"),
+            Delivery::Duplicate
+        );
         assert_eq!(inbox.acknowledged(), 1);
+    }
+
+    #[test]
+    fn final_sequence_is_duplicate_after_maximum_checkpoint() {
         assert_eq!(
             SequenceInbox::from_checkpoint(u64::MAX).classify(u64::MAX),
             Delivery::Duplicate

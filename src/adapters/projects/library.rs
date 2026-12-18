@@ -1,9 +1,10 @@
 use super::snapshot::invalid;
 use crate::application::transactions::Library;
-use std::{fs, io, path::Path};
+use std::{collections::BTreeMap, fs, io, path::Path, sync::LazyLock};
 
 #[derive(Clone, Copy)]
 struct Source {
+    descriptor: &'static str,
     implementation: &'static str,
     specification: Option<&'static str>,
 }
@@ -20,6 +21,7 @@ macro_rules! specification {
 macro_rules! modules {
     ($($pin:literal => $file:literal { $($fields:tt)* })*) => {
         &[$(($pin, Source {
+            descriptor: stringify!($($fields)*),
             implementation: include_str!($file),
             specification: specification!($($fields)*),
         })),*]
@@ -34,17 +36,37 @@ macro_rules! folders {
 
 fn embedded(pin: &str) -> io::Result<Source> {
     const SOURCES: &[&[(&str, Source)]] = include!("../../../catalog/rust/index.rs");
-    static INDEX: std::sync::LazyLock<std::collections::BTreeMap<&str, Source>> =
-        std::sync::LazyLock::new(|| {
-            SOURCES
-                .iter()
-                .flat_map(|group| group.iter().copied())
-                .collect()
-        });
+    static INDEX: LazyLock<BTreeMap<&str, Option<Source>>> = LazyLock::new(|| {
+        let mut index = BTreeMap::new();
+        for &(key, source) in SOURCES.iter().flat_map(|group| group.iter()) {
+            index
+                .entry(key)
+                .and_modify(|slot| *slot = None)
+                .or_insert(Some(source));
+        }
+        index
+    });
     INDEX
         .get(pin)
         .copied()
-        .ok_or_else(|| invalid(format!("no local source for {pin}")))
+        .flatten()
+        .ok_or_else(|| invalid(format!("missing or ambiguous local source for {pin}")))
+}
+
+impl Source {
+    fn fingerprint(self) -> io::Result<String> {
+        // A contract can change without changing the generated Rust.
+        let bytes =
+            serde_json::to_vec(&(self.descriptor, self.implementation, self.specification))?;
+        Ok(super::snapshot::digest(&bytes))
+    }
+}
+
+pub(super) fn fingerprints(library: &Library) -> io::Result<BTreeMap<String, String>> {
+    library
+        .pins()
+        .map(|pin| Ok((pin.to_owned(), embedded(pin)?.fingerprint()?)))
+        .collect()
 }
 
 pub(super) fn source(pin: &str) -> io::Result<&'static str> {
@@ -115,10 +137,44 @@ edition = "2024"
     ))
 }
 
-pub(super) fn contract_case(check: &str) -> io::Result<String> {
+pub(super) fn contract_cases(check: &str) -> io::Result<Vec<String>> {
     let pin = check
         .strip_suffix(".contract")
         .ok_or_else(|| invalid("unsupported component check"))?;
-    source(pin)?;
-    Ok(format!("{}::tests::contract", module(pin)?))
+    let item = crate::application::catalog::Item::lookup(pin)
+        .filter(|item| item.pin == pin && !item.tests().is_empty())
+        .ok_or_else(|| invalid(format!("no required tests for {pin}")))?;
+    let module = module(pin)?;
+    Ok(item
+        .tests()
+        .iter()
+        .map(|test| format!("{module}::tests::{test}"))
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changed_contract_code_or_proof_invalidates_a_module() {
+        let source = embedded("data.page_range@0.1.0").unwrap();
+        let expected = source.fingerprint().unwrap();
+        for changed in [
+            Source {
+                descriptor: "different assumptions",
+                ..source
+            },
+            Source {
+                implementation: "different code",
+                ..source
+            },
+            Source {
+                specification: None,
+                ..source
+            },
+        ] {
+            assert_ne!(changed.fingerprint().unwrap(), expected);
+        }
+    }
 }

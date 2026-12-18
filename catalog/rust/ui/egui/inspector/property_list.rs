@@ -37,7 +37,7 @@ mod tests {
     use eframe::egui::{Context, Pos2, RawInput, Rect, Shape, vec2};
 
     #[test]
-    fn contract() {
+    fn renders_labels_and_values_on_narrow_panel() {
         let properties = [
             InspectorProperty {
                 label: "Path",

@@ -68,7 +68,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn finds_compound_duplicates_according_to_null_key_policy() {
         let rows = [
             vec![CellValue::Integer(1), CellValue::Null],
             vec![CellValue::Integer(1), CellValue::Null],
@@ -84,6 +84,17 @@ mod tests {
             compound_duplicates(&rows, &[0, 1], NullKeys::Equal),
             Ok(vec![vec![0, 1], vec![2, 3]])
         );
+    }
+
+    #[test]
+    fn rejects_repeated_missing_or_empty_key_columns() {
+        let rows = [
+            vec![CellValue::Integer(1), CellValue::Null],
+            vec![CellValue::Integer(1), CellValue::Null],
+            vec![CellValue::Integer(2), CellValue::Boolean(true)],
+            vec![CellValue::Integer(2), CellValue::Boolean(true)],
+            vec![CellValue::Integer(2), CellValue::Boolean(false)],
+        ];
         assert_eq!(
             compound_duplicates(&rows, &[0, 0], NullKeys::Equal),
             Err(CompoundKeyError::RepeatedColumn)

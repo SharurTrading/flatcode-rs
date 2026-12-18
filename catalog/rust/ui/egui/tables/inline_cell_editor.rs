@@ -77,7 +77,7 @@ mod tests {
     use eframe::egui::{Context, Event, RawInput};
 
     #[test]
-    fn contract() {
+    fn enter_commits_edited_draft() {
         let ctx = Context::default();
         let mut state = CellEditorState::new("a");
         let mut event = None;

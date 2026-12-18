@@ -56,7 +56,7 @@ mod tests {
     use crate::parse_cell::parse_cell;
 
     #[test]
-    fn contract() {
+    fn formatted_values_round_trip_through_parser() {
         for (value, kind) in [
             (CellValue::Integer(i64::MIN), CellType::Integer),
             (CellValue::Unsigned(u64::MAX), CellType::Unsigned),
@@ -71,9 +71,14 @@ mod tests {
             ),
             (CellValue::Null, CellType::Text),
         ] {
-            let text = format_typed_cell(&value, kind, true).unwrap();
+            let text = format_typed_cell(&value, kind, true)
+                .expect("fixture value matches the nullable cell type");
             assert_eq!(parse_cell(Some(&text), kind, true), Ok(value));
         }
+    }
+
+    #[test]
+    fn rejects_missing_required_or_empty_text() {
         assert_eq!(
             format_typed_cell(&CellValue::Null, CellType::Text, false),
             Err(CellFormatError::Missing)
@@ -82,6 +87,10 @@ mod tests {
             format_typed_cell(&CellValue::Text(String::new()), CellType::Text, true),
             Err(CellFormatError::Missing)
         );
+    }
+
+    #[test]
+    fn rejects_value_of_wrong_type() {
         assert_eq!(
             format_typed_cell(&CellValue::Integer(1), CellType::Unsigned, true),
             Err(CellFormatError::Type)

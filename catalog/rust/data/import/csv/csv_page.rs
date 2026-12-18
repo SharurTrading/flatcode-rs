@@ -57,22 +57,34 @@ mod tests {
     use crate::csv_limits::CsvLimits;
 
     #[test]
-    fn contract() {
+    fn retains_completed_rows_across_page_limit_and_read_failure() {
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(20).unwrap(),
-            field_bytes: NonZeroUsize::new(10).unwrap(),
-            fields: NonZeroUsize::new(2).unwrap(),
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::new(2).expect("positive fixture size"),
         };
         let mut reader = CsvReader::new(b"a\nb\n\"bad".as_slice(), CsvDialect::default(), limits);
         let first = csv_page(&mut reader, NonZeroUsize::MIN);
         assert_eq!(first.rows, [vec![b"a".to_vec()]]);
         assert!(matches!(first.end, CsvPageEnd::Limit));
-        let second = csv_page(&mut reader, NonZeroUsize::new(2).unwrap());
+        let second = csv_page(
+            &mut reader,
+            NonZeroUsize::new(2).expect("positive fixture size"),
+        );
         assert_eq!(second.rows, [vec![b"b".to_vec()]]);
         assert!(matches!(
             second.end,
             CsvPageEnd::Failed(CsvReadError::Syntax)
         ));
+    }
+
+    #[test]
+    fn empty_reader_returns_end_of_file() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::new(2).expect("positive fixture size"),
+        };
         let mut empty = CsvReader::new(b"".as_slice(), CsvDialect::default(), limits);
         assert!(matches!(
             csv_page(&mut empty, NonZeroUsize::MIN).end,

@@ -31,7 +31,8 @@ Proof targets include {targets}
 Search and filter silently. Summarize once when the task is complete.
 
 Search by programming concept, function or type. Use plain Rust for simple operations.
-Start with a short request. Read assumptions with brief or source with preview.
+Start with a short request. An exact type finds its definition, --type finds interface mentions.
+Read assumptions with brief or source with preview.
   flatcode search 'I need a fast search'
   flatcode guide --find 'merge intervals' --find 'page boundaries'
   flatcode search graphs

@@ -65,11 +65,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let weight = |n| NonZeroUsize::new(n).unwrap();
+    fn respects_weight_budget_and_reuses_freed_weight() {
+        let weight = |n| NonZeroUsize::new(n).expect("nonzero test input");
         let mut queue = WeightedQueue::new(weight(5));
-        queue.try_push(weight(2), "first").unwrap();
-        queue.try_push(weight(3), "second").unwrap();
+        queue
+            .try_push(weight(2), "first")
+            .expect("item fits in queue");
+        queue
+            .try_push(weight(3), "second")
+            .expect("item fits in queue");
         assert_eq!(queue.weight(), 5);
         assert_eq!(
             queue.try_push(weight(1), "retry"),
@@ -81,13 +85,22 @@ mod tests {
         );
         assert_eq!(queue.pop(), Some((weight(2), "first")));
         assert_eq!(queue.weight(), 3);
-        queue.try_push(weight(2), "third").unwrap();
+        queue
+            .try_push(weight(2), "third")
+            .expect("item fits in queue");
         assert_eq!(queue.pop(), Some((weight(3), "second")));
         assert_eq!(queue.pop(), Some((weight(2), "third")));
         assert_eq!(queue.weight(), 0);
         assert_eq!(queue.pop(), None);
+    }
+
+    #[test]
+    fn maximum_queue_weight_rejects_another_item_without_overflow() {
+        let weight = |n| NonZeroUsize::new(n).expect("positive item weight");
         let mut queue = WeightedQueue::new(weight(usize::MAX));
-        queue.try_push(weight(usize::MAX), ()).unwrap();
+        queue
+            .try_push(weight(usize::MAX), ())
+            .expect("item fits in queue");
         assert!(matches!(
             queue.try_push(weight(1), ()),
             Err(WeightRejected::Full(..))

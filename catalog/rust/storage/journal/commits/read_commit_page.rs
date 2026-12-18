@@ -60,23 +60,24 @@ mod tests {
     use crate::record_frame::record_frame;
 
     #[test]
-    fn contract() {
-        let max = NonZeroU32::new(64).unwrap();
+    fn pages_commits_and_rejects_invalid_revisions() {
+        let max = NonZeroU32::new(64).expect("positive payload limit");
         let create = |revision| {
-            let payload =
-                encode_commit(revision, &[Mutation::Delete { key: vec![] }], max).unwrap();
-            record_frame(&payload, max).unwrap()
+            let payload = encode_commit(revision, &[Mutation::Delete { key: vec![] }], max)
+                .expect("encode journal commit");
+            record_frame(&payload, max).expect("frame encoded commit")
         };
         let mut journal = create(1);
         journal.extend(create(2));
         journal.extend(create(3));
         let limit = NonZeroUsize::MIN;
-        let page = read_commit_page(&mut journal.as_slice(), max, 1, limit).unwrap();
+        let page = read_commit_page(&mut journal.as_slice(), max, 1, limit)
+            .expect("page after first commit");
         assert_eq!(page.endpoint, 3);
         assert_eq!(page.commits[0].revision(), 2);
         assert_eq!(
             read_commit_page(&mut journal.as_slice(), max, 3, limit)
-                .unwrap()
+                .expect("page at journal endpoint")
                 .commits,
             []
         );

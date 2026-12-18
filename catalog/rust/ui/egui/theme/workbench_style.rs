@@ -109,7 +109,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn style_applies_theme_palette_focus_hierarchy_and_spacing() {
         for theme in [WorkbenchTheme::Dark, WorkbenchTheme::Light] {
             let palette = WorkbenchPalette::for_theme(theme);
             let style = workbench_style(theme);

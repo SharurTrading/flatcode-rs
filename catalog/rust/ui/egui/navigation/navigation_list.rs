@@ -76,7 +76,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_activates_each_focused_navigation_item() {
         let items = [
             NavItem {
                 id: 42,

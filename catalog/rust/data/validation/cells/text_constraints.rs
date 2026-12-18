@@ -66,9 +66,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_reversed_length_bounds() {
         assert_eq!(TextConstraints::new(2, 1, false), Err(InvalidTextBounds));
-        let rule = TextConstraints::new(1, 2, false).unwrap();
+    }
+
+    #[test]
+    fn counts_unicode_characters_and_reports_control_byte_offsets() {
+        let rule = TextConstraints::new(1, 2, false).expect("valid text length bounds");
         assert_eq!(rule.check(""), [TextIssue::TooShort]);
         assert_eq!(rule.check("é界"), []);
         assert_eq!(
@@ -79,6 +83,15 @@ mod tests {
                 TextIssue::Control(3)
             ]
         );
-        assert_eq!(TextConstraints::new(1, 1, true).unwrap().check("\n"), []);
+    }
+
+    #[test]
+    fn allows_control_characters_when_configured() {
+        assert_eq!(
+            TextConstraints::new(1, 1, true)
+                .expect("valid text length bounds")
+                .check("\n"),
+            []
+        );
     }
 }

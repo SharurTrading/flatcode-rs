@@ -100,7 +100,7 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn clamps_indices_and_navigates_with_keyboard() {
         let context = Context::default();
         let mut index = usize::MAX;
         let response = frame(&context, 5, &mut index, Vec::new());

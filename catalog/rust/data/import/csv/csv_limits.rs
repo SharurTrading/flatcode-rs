@@ -53,16 +53,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn accepts_sizes_at_or_below_limits() {
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(8).unwrap(),
-            field_bytes: NonZeroUsize::new(3).unwrap(),
-            fields: NonZeroUsize::new(2).unwrap(),
+            record_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(3).expect("positive fixture size"),
+            fields: NonZeroUsize::new(2).expect("positive fixture size"),
         };
         assert_eq!(limits.check(8, 2, 3), Ok(()));
+        assert_eq!(limits.check(0, 0, 0), Ok(()));
+    }
+
+    #[test]
+    fn reports_each_exceeded_limit() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(3).expect("positive fixture size"),
+            fields: NonZeroUsize::new(2).expect("positive fixture size"),
+        };
         assert_eq!(limits.check(9, 2, 3), Err(CsvLimitError::RecordBytes));
         assert_eq!(limits.check(8, 3, 3), Err(CsvLimitError::Fields));
         assert_eq!(limits.check(8, 2, 4), Err(CsvLimitError::FieldBytes));
-        assert_eq!(limits.check(0, 0, 0), Ok(()));
     }
 }

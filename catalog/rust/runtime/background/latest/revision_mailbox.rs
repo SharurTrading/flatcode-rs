@@ -72,14 +72,17 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn publishes_latest_revision_and_preserves_state_on_closed_or_exhausted_mailbox() {
         let (mut publisher, mut receiver) = revision_mailbox();
         assert_eq!(publisher.current(), None);
         assert!(receiver.borrow().is_none());
         assert_eq!(publisher.submit("a"), Ok(1));
         assert_eq!(publisher.submit("b"), Ok(2));
-        receiver.changed().await.unwrap();
-        let latest = receiver.borrow_and_update().clone().unwrap();
+        receiver.changed().await.expect("publisher sent a revision");
+        let latest = receiver
+            .borrow_and_update()
+            .clone()
+            .expect("mailbox holds the latest revision");
         assert_eq!(
             *latest,
             Revision {
@@ -93,7 +96,10 @@ mod tests {
             publisher.submit("c"),
             Err(SubmitRevisionError::Exhausted("c"))
         );
-        assert_eq!(receiver.borrow().as_ref().unwrap().number, 2);
+        assert_eq!(
+            receiver.borrow().as_ref().map(|revision| revision.number),
+            Some(2)
+        );
         publisher.current = 2;
         drop(receiver);
         assert_eq!(publisher.submit("d"), Err(SubmitRevisionError::Closed("d")));

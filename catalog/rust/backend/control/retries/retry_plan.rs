@@ -37,7 +37,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn plans_retries_with_delay_count_and_time_caps() {
         assert_eq!(retry_plan(10, 25, 5, 55).collect::<Vec<_>>(), [10, 30, 55]);
         assert_eq!(retry_plan(10, 25, 5, 54).collect::<Vec<_>>(), [10, 30]);
         assert_eq!(retry_plan(10, 25, 2, 100).collect::<Vec<_>>(), [10, 30]);
@@ -50,7 +50,10 @@ mod tests {
             retry_plan(0, 0, u32::MAX, 0).take(2).collect::<Vec<_>>(),
             [0, 0]
         );
+    }
 
+    #[test]
+    fn stops_permanently_at_maximum_elapsed_tick() {
         let mut extreme = retry_plan(u64::MAX, u64::MAX, 3, u64::MAX);
         assert_eq!(extreme.next(), Some(u64::MAX));
         assert_eq!(extreme.next(), None);

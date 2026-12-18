@@ -176,36 +176,77 @@ mod tests {
         detail
     }
 
-    #[test]
-    fn contract() {
-        let context = Context::default();
+    fn parcels() -> RecordIndex<String> {
         let mut records = RecordIndex::default();
-        let mut browser = RecordBrowser::new(NonZeroUsize::MIN);
-        assert_eq!(frame(&context, &records, &mut browser, 940.0, vec![]), None);
         records.replace(1, "Parcel".to_owned(), "red");
         records.replace(2, "Parcel".to_owned(), "blue");
+        records
+    }
+
+    #[test]
+    fn empty_index_has_no_details() {
+        let context = Context::default();
+        let records = RecordIndex::default();
+        let mut browser = RecordBrowser::new(NonZeroUsize::MIN);
+
+        assert_eq!(frame(&context, &records, &mut browser, 940.0, vec![]), None);
+    }
+
+    #[test]
+    fn selected_parcel_has_details_at_both_layout_widths() {
+        let context = Context::default();
+        let records = parcels();
+        let mut browser = RecordBrowser::new(NonZeroUsize::MIN);
         browser.page = 1;
         browser.selected = Some(2);
+
         for width in [940.0, 420.0] {
             assert_eq!(
                 frame(&context, &records, &mut browser, width, vec![]),
                 Some((2, "Parcel".to_owned()))
             );
         }
+    }
+
+    #[test]
+    fn typing_query_resets_page_and_clears_selection() {
+        let context = Context::default();
+        let records = parcels();
+        let mut browser = RecordBrowser::new(NonZeroUsize::MIN);
+        browser.page = 1;
+        browser.selected = Some(2);
+        frame(&context, &records, &mut browser, 420.0, vec![]);
         context.memory_mut(|memory| memory.request_focus(Id::unique("orders").with("query")));
+
         let typed = vec![Event::Text("red".into())];
         assert_eq!(frame(&context, &records, &mut browser, 420.0, typed), None);
         assert_eq!(browser.query, "red");
         assert_eq!(browser.page, 0);
         assert_eq!(browser.selected(), None);
+    }
+
+    #[test]
+    fn replacing_parcel_with_nonmatching_record_clears_selection() {
+        let context = Context::default();
+        let mut records = parcels();
+        let mut browser = RecordBrowser::new(NonZeroUsize::MIN);
+        browser.query = "red".to_owned();
         browser.selected = Some(1);
         records.replace(1, "Parcel".to_owned(), "green");
+
         assert_eq!(frame(&context, &records, &mut browser, 940.0, vec![]), None);
         assert_eq!(browser.selected(), None);
-        browser.query.clear();
+    }
+
+    #[test]
+    fn removing_selected_parcel_clamps_page_and_clears_selection() {
+        let context = Context::default();
+        let mut records = parcels();
+        let mut browser = RecordBrowser::new(NonZeroUsize::MIN);
         browser.page = 1;
         browser.selected = Some(2);
         records.remove(2);
+
         assert_eq!(frame(&context, &records, &mut browser, 420.0, vec![]), None);
         assert_eq!(browser.page, 0);
         assert_eq!(browser.selected(), None);

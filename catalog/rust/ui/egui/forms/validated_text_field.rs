@@ -63,7 +63,7 @@ mod tests {
     use eframe::egui::{Context, Event, RawInput};
 
     #[test]
-    fn contract() {
+    fn editing_required_value_clears_validation_error() {
         let ctx = Context::default();
         let mut value = String::new();
         let labels = TextFieldLabels {

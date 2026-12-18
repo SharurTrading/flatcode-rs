@@ -29,12 +29,18 @@ pub fn latency_by_period(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn groups_unsorted_samples_and_computes_period_profiles() {
         let width = NonZeroU64::new(10).expect("width");
-        let report = latency_by_period(&[(21, 8), (0, 2), (5, 10)], 0, width, &[5]).expect("valid");
+        let report = latency_by_period(&[(21, 8), (0, 2), (5, 10)], 0, width, &[5])
+            .expect("observations and bucket limits are valid");
         assert_eq!(report.keys().copied().collect::<Vec<_>>(), vec![0, 20]);
         assert_eq!(report[&0].bins, vec![1, 1]);
         assert_eq!(report[&20].p95_ticks, 8);
+    }
+
+    #[test]
+    fn rejects_unsorted_bucket_bounds_even_for_empty_samples() {
+        let width = NonZeroU64::new(10).expect("width");
         assert_eq!(latency_by_period(&[], 0, width, &[4, 3]), None);
     }
 }

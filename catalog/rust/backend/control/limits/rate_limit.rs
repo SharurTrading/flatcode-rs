@@ -117,7 +117,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_limit_or_window() {
         assert!(matches!(
             FixedWindowRateLimiter::new(0, 10, 0),
             Err(RateLimitError::ZeroLimit)
@@ -126,8 +126,12 @@ mod tests {
             FixedWindowRateLimiter::new(2, 0, 0),
             Err(RateLimitError::ZeroWindow)
         ));
+    }
 
-        let mut limiter = FixedWindowRateLimiter::new(2, 10, 3).unwrap();
+    #[test]
+    fn resets_allowance_at_window_boundary_and_rejects_reversed_clock() {
+        let mut limiter =
+            FixedWindowRateLimiter::new(2, 10, 3).expect("positive request limit and window");
         assert_eq!(
             limiter.try_acquire(2),
             Err(RateLimitError::ClockMovedBackward)
@@ -160,6 +164,16 @@ mod tests {
             limiter.try_acquire(13),
             Ok(RateLimitDecision::Allowed { remaining: 1 })
         );
+    }
+
+    #[test]
+    fn skipped_windows_preserve_original_window_alignment() {
+        let mut limiter =
+            FixedWindowRateLimiter::new(2, 10, 3).expect("positive request limit and window");
+        assert_eq!(
+            limiter.try_acquire(13),
+            Ok(RateLimitDecision::Allowed { remaining: 1 })
+        );
         assert_eq!(
             limiter.try_acquire(37),
             Ok(RateLimitDecision::Allowed { remaining: 1 })
@@ -174,8 +188,12 @@ mod tests {
                 retry_after_ticks: 6
             })
         );
+    }
 
-        let mut extreme = FixedWindowRateLimiter::new(1, u64::MAX, u64::MAX).unwrap();
+    #[test]
+    fn retains_retry_delay_at_maximum_tick() {
+        let mut extreme = FixedWindowRateLimiter::new(1, u64::MAX, u64::MAX)
+            .expect("positive request limit and window");
         assert_eq!(
             extreme.try_acquire(u64::MAX),
             Ok(RateLimitDecision::Allowed { remaining: 0 })

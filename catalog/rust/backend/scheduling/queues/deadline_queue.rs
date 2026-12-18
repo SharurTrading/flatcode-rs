@@ -76,8 +76,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut queue = DeadlineQueue::new(NonZeroUsize::new(4).unwrap());
+    fn dispatches_ready_items_by_deadline_and_reports_expired_items() {
+        let mut queue = DeadlineQueue::new(NonZeroUsize::new(4).expect("nonzero test input"));
         let item = |ready_at, expires_at, value| DeadlineItem {
             ready_at,
             expires_at,
@@ -87,10 +87,18 @@ mod tests {
             queue.try_push(item(9, 9, "empty")),
             Err(item(9, 9, "empty"))
         );
-        queue.try_push(item(1, 20, "later")).unwrap();
-        queue.try_push(item(2, 7, "urgent")).unwrap();
-        queue.try_push(item(3, 7, "urgent tie")).unwrap();
-        queue.try_push(item(9, 10, "future")).unwrap();
+        queue
+            .try_push(item(1, 20, "later"))
+            .expect("item fits in queue");
+        queue
+            .try_push(item(2, 7, "urgent"))
+            .expect("item fits in queue");
+        queue
+            .try_push(item(3, 7, "urgent tie"))
+            .expect("item fits in queue");
+        queue
+            .try_push(item(9, 10, "future"))
+            .expect("item fits in queue");
         assert_eq!(queue.try_push(item(0, 1, "full")), Err(item(0, 1, "full")));
         assert_eq!(queue.pop(0), None);
         assert_eq!(queue.pop(3), Some(DeadlineDispatch::Ready("urgent")));

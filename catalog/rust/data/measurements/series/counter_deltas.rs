@@ -35,12 +35,17 @@ pub fn counter_deltas(samples: &[(u64, u64)]) -> Option<Vec<CounterDelta>> {
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
-        let values = counter_deltas(&[(0, 4), (10, 7), (12, 2)]).expect("ordered");
-        assert_eq!(values[0].increase, 3);
-        assert!(!values[0].reset);
-        assert!(values[1].reset);
-        assert_eq!(values[1].increase, 2);
+    fn computes_increases_and_uses_new_value_after_reset() {
+        let deltas =
+            counter_deltas(&[(0, 4), (10, 7), (12, 2)]).expect("timestamps increase strictly");
+        assert_eq!(deltas[0].increase, 3);
+        assert!(!deltas[0].reset);
+        assert!(deltas[1].reset);
+        assert_eq!(deltas[1].increase, 2);
+    }
+
+    #[test]
+    fn rejects_duplicate_timestamps_and_accepts_empty_input() {
         assert_eq!(counter_deltas(&[(2, 1), (2, 2)]), None);
         assert_eq!(counter_deltas(&[]), Some(vec![]));
     }

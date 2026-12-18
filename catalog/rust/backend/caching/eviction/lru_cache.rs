@@ -133,9 +133,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_capacity() {
         assert!(matches!(LruCache::<String, u32>::new(0), Err(ZeroCapacity)));
-        let mut cache = LruCache::new(2).unwrap();
+    }
+
+    #[test]
+    fn evicts_least_recently_used_entry_and_reuses_removed_capacity() {
+        let mut cache = LruCache::new(2).expect("positive cache capacity");
         assert!(cache.is_empty());
         assert_eq!(cache.get("missing"), None);
         assert_eq!(cache.insert(String::from("a"), 1), InsertOutcome::Inserted);
@@ -164,8 +168,11 @@ mod tests {
         assert_eq!(cache.remove("d"), Some(5));
         assert_eq!(cache.remove("e"), Some(6));
         assert!(cache.is_empty());
+    }
 
-        let mut single = LruCache::new(1).unwrap();
+    #[test]
+    fn single_entry_cache_replaces_and_evicts_values() {
+        let mut single = LruCache::new(1).expect("positive cache capacity");
         assert_eq!(single.insert(1, 10), InsertOutcome::Inserted);
         assert_eq!(single.insert(1, 11), InsertOutcome::Replaced(10));
         assert_eq!(single.insert(2, 20), InsertOutcome::Evicted(1, 11));

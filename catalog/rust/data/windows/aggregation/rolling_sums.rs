@@ -43,18 +43,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let width = NonZeroUsize::new(2).unwrap();
+    fn returns_start_index_and_sum_for_each_complete_window() {
+        let width = NonZeroUsize::new(2).expect("positive fixture size");
         assert_eq!(
             rolling_sums(&[2_u32, 3, 4], width).collect::<Vec<_>>(),
             [(0, 5), (1, 7)]
         );
+    }
+
+    #[test]
+    fn saturates_large_sums_and_recovers_when_large_items_leave_window() {
+        let width = NonZeroUsize::new(2).expect("positive fixture size");
         let values = [u64::MAX, u64::MAX, 1, 2, 0];
         assert_eq!(
             rolling_sums(&values, width).collect::<Vec<_>>(),
             [(0, u64::MAX), (1, u64::MAX), (2, 3), (3, 2),]
         );
+    }
+
+    #[test]
+    fn returns_no_windows_if_width_exceeds_input() {
+        let values = [u64::MAX, u64::MAX, 1, 2, 0];
         assert_eq!(rolling_sums(&values, NonZeroUsize::MAX).next(), None);
+    }
+
+    #[test]
+    fn matches_saturating_window_reference_for_sample_prefixes_and_widths() {
+        let values = [u64::MAX, u64::MAX, 1, 2, 0];
         for length in 0..=values.len() {
             for width in 1..=6 {
                 let samples = &values[..length];
@@ -62,7 +77,13 @@ mod tests {
                     .windows(width)
                     .map(|window| window.iter().copied().fold(0_u64, u64::saturating_add))
                     .enumerate();
-                assert!(rolling_sums(samples, NonZeroUsize::new(width).unwrap()).eq(expected));
+                assert!(
+                    rolling_sums(
+                        samples,
+                        NonZeroUsize::new(width).expect("positive fixture size")
+                    )
+                    .eq(expected)
+                );
             }
         }
     }

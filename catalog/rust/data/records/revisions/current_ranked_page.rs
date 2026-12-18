@@ -39,9 +39,8 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
-    #[test]
-    fn contract() {
-        let items = [
+    fn sample_records() -> [(&'static str, i32, bool, i32); 10] {
+        [
             ("c", 4, true, 7),
             ("b", 1, true, 100),
             ("d", 0, true, 12),
@@ -52,11 +51,16 @@ mod tests {
             ("e", 5, true, 200),
             ("f", 2, true, 2),
             ("f", 1, true, 70),
-        ];
-        let size = NonZeroUsize::new(2).unwrap();
+        ]
+    }
+
+    #[test]
+    fn ranks_only_latest_included_revisions_and_preserves_tie_order() {
+        let records = sample_records();
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let calls = RefCell::new(Vec::new());
         let first = current_ranked_page(
-            &items,
+            &records,
             |item| {
                 calls.borrow_mut().push(("key", item));
                 item.0
@@ -76,20 +80,25 @@ mod tests {
             0,
             size,
         );
-        let expected_calls: Vec<_> = items
+        let expected_calls: Vec<_> = records
             .iter()
             .flat_map(|item| [("key", item), ("revision", item)])
-            .chain([3, 4, 0, 2, 6, 8].map(|index| ("keep", &items[index])))
-            .chain([3, 0, 2, 8].map(|index| ("rank", &items[index])))
+            .chain([3, 4, 0, 2, 6, 8].map(|index| ("keep", &records[index])))
+            .chain([3, 0, 2, 8].map(|index| ("rank", &records[index])))
             .collect();
         assert_eq!(*calls.borrow(), expected_calls);
         assert_eq!(first.total, 4);
-        assert_eq!(first.rows, [&items[2], &items[3]]);
-        assert!(std::ptr::eq(first.rows[1], std::ptr::from_ref(&items[3])));
+        assert_eq!(first.rows, [&records[2], &records[3]]);
+        assert!(std::ptr::eq(first.rows[1], std::ptr::from_ref(&records[3])));
+    }
 
+    #[test]
+    fn returns_later_partial_unbounded_and_out_of_range_pages() {
+        let records = sample_records();
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let page = |index, size| {
             current_ranked_page(
-                &items,
+                &records,
                 |item| item.0,
                 |item| item.1,
                 |item| item.2,
@@ -100,20 +109,28 @@ mod tests {
         };
         let second = page(1, size);
         assert_eq!(second.total, 4);
-        assert_eq!(second.rows, [&items[0], &items[8]]);
-        assert_eq!(page(1, NonZeroUsize::new(3).unwrap()).rows, [&items[8]]);
+        assert_eq!(second.rows, [&records[0], &records[8]]);
+        assert_eq!(
+            page(1, NonZeroUsize::new(3).expect("positive fixture size")).rows,
+            [&records[8]]
+        );
         assert_eq!(
             page(0, NonZeroUsize::MAX).rows,
-            [&items[2], &items[3], &items[0], &items[8]]
+            [&records[2], &records[3], &records[0], &records[8]]
         );
         for index in [2, usize::MAX] {
             let beyond = page(index, size);
             assert_eq!(beyond.total, 4);
             assert_eq!(beyond.rows, [] as [&(&str, i32, bool, i32); 0]);
         }
+    }
 
+    #[test]
+    fn empty_or_excluded_records_produce_no_rows_and_zero_total() {
+        let records = sample_records();
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let empty = current_ranked_page(
-            &items[..0],
+            &records[..0],
             |item| item.0,
             |item| item.1,
             |item| item.2,
@@ -124,7 +141,7 @@ mod tests {
         assert_eq!(empty.total, 0);
         assert_eq!(empty.rows, [] as [&(&str, i32, bool, i32); 0]);
         let excluded = current_ranked_page(
-            &items,
+            &records,
             |item| item.0,
             |item| item.1,
             |_| false,

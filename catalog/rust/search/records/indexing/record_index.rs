@@ -63,32 +63,55 @@ impl<T> RecordIndex<T> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn contract() {
-        #[derive(Debug, PartialEq, Eq)]
-        struct Order(u64);
+    #[derive(Debug, PartialEq, Eq)]
+    struct Order(u64);
 
+    fn orders_with_apple_matches() -> RecordIndex<Order> {
         let mut orders = RecordIndex::default();
-        let one = NonZeroUsize::MIN;
         assert_eq!(orders.replace(9, Order(10), "red apple"), None);
         orders.replace(5, Order(20), "apple");
         orders.replace(2, Order(30), "APPLE apple");
         orders.replace(3, Order(40), "");
-        assert_eq!(orders.page("apple red", 0, one), (3, vec![9]));
-        assert_eq!(orders.page("apple", 0, one), (3, vec![2]));
-        assert_eq!(orders.page("apple", 1, one), (3, vec![5]));
-        assert_eq!(orders.page("apple", usize::MAX, one), (3, vec![]));
-        assert_eq!(orders.page("  ", 1, one), (4, vec![3]));
-        assert_eq!(orders.page("", usize::MAX, one), (4, vec![]));
+        orders
+    }
 
+    #[test]
+    fn ranks_search_results_by_relevance_and_paginates_matches() {
+        let orders = orders_with_apple_matches();
+        let page_size = NonZeroUsize::MIN;
+        assert_eq!(orders.page("apple red", 0, page_size), (3, vec![9]));
+        assert_eq!(orders.page("apple", 0, page_size), (3, vec![2]));
+        assert_eq!(orders.page("apple", 1, page_size), (3, vec![5]));
+        assert_eq!(orders.page("apple", usize::MAX, page_size), (3, vec![]));
+    }
+
+    #[test]
+    fn blank_queries_page_all_records_in_key_order() {
+        let orders = orders_with_apple_matches();
+        let page_size = NonZeroUsize::MIN;
+        assert_eq!(orders.page("  ", 1, page_size), (4, vec![3]));
+        assert_eq!(orders.page("", usize::MAX, page_size), (4, vec![]));
+    }
+
+    #[test]
+    fn replacement_updates_record_and_term_postings() {
+        let mut orders = orders_with_apple_matches();
+        let page_size = NonZeroUsize::MIN;
         assert_eq!(orders.replace(2, Order(50), "pear"), Some(Order(30)));
         assert_eq!(orders.get(2), Some(&Order(50)));
-        assert_eq!(orders.page("apple", 0, one), (2, vec![5]));
-        assert_eq!(orders.page("pear", 0, one), (1, vec![2]));
+        assert_eq!(orders.page("apple", 0, page_size), (2, vec![5]));
+        assert_eq!(orders.page("pear", 0, page_size), (1, vec![2]));
+    }
+
+    #[test]
+    fn removes_record_and_postings_and_handles_repeated_removal() {
+        let mut orders = orders_with_apple_matches();
+        let page_size = NonZeroUsize::MIN;
+        assert_eq!(orders.replace(2, Order(50), "pear"), Some(Order(30)));
         assert_eq!(orders.remove(2), Some(Order(50)));
         assert_eq!(orders.remove(2), None);
         assert_eq!(orders.get(2), None);
-        assert_eq!(orders.page("pear", 0, one), (0, vec![]));
-        assert_eq!(orders.page("", 0, one), (3, vec![3]));
+        assert_eq!(orders.page("pear", 0, page_size), (0, vec![]));
+        assert_eq!(orders.page("", 0, page_size), (3, vec![3]));
     }
 }

@@ -22,7 +22,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_repeated_keys_with_all_row_positions() {
         let rows = [
             ("b", 1),
             ("a", 2),
@@ -35,6 +35,18 @@ mod tests {
             duplicate_keys(&rows, |row| row.0),
             BTreeMap::from([("a", vec![1, 3]), ("b", vec![0, 2, 4])])
         );
+    }
+
+    #[test]
+    fn singleton_and_empty_input_have_no_duplicate_keys() {
+        let rows = [
+            ("b", 1),
+            ("a", 2),
+            ("b", 3),
+            ("a", 4),
+            ("b", 5),
+            ("single", 6),
+        ];
         assert!(duplicate_keys(&rows[..1], |row| row.0).is_empty());
         assert!(duplicate_keys(&rows[..0], |row| row.0).is_empty());
     }

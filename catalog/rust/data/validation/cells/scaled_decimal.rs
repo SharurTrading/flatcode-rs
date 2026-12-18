@@ -85,9 +85,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn parses_signed_values_with_requested_scale() {
         assert_eq!(parse_scaled_decimal("-1.2", 2), Ok(-120));
         assert_eq!(parse_scaled_decimal("+000", 0), Ok(0));
+    }
+
+    #[test]
+    fn rejects_invalid_precision_syntax_scale_and_overflow() {
         assert_eq!(
             parse_scaled_decimal("0.123", 2),
             Err(DecimalError::Precision)
@@ -100,9 +104,14 @@ mod tests {
             parse_scaled_decimal("999999999999999999999999999999999999999999", 0),
             Err(DecimalError::Overflow)
         );
+    }
+
+    #[test]
+    fn formatted_decimals_round_trip_at_value_and_scale_boundaries() {
         for value in [i128::MIN, -1, 0, 1, i128::MAX] {
             for scale in [0, 1, 38] {
-                let formatted = format_scaled_decimal(value, scale).unwrap();
+                let formatted =
+                    format_scaled_decimal(value, scale).expect("supported decimal scale");
                 assert_eq!(parse_scaled_decimal(&formatted, scale), Ok(value));
             }
         }

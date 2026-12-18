@@ -69,7 +69,7 @@ mod tests {
     use eframe::egui::{Context, Pos2, RawInput, Rect, vec2};
 
     #[test]
-    fn contract() {
+    fn displays_both_panes_when_wide_and_active_pane_when_narrow() {
         let ctx = Context::default();
         for (width, active, expected) in [
             (900.0, RecordPane::List, (Some(1), Some(2))),

@@ -45,11 +45,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_capacity_outside_tokio_range() {
         assert_eq!(MailboxCapacity::new(0), Err(InvalidCapacity));
         assert_eq!(MailboxCapacity::new(usize::MAX), Err(InvalidCapacity));
-        assert_eq!(MailboxCapacity::new(1).unwrap().get(), 1);
-        let capacity = MailboxCapacity::new(Semaphore::MAX_PERMITS).unwrap();
+    }
+
+    #[test]
+    fn accepts_minimum_and_maximum_channel_capacity() {
+        assert_eq!(
+            MailboxCapacity::new(1)
+                .expect("valid test configuration")
+                .get(),
+            1
+        );
+        let capacity =
+            MailboxCapacity::new(Semaphore::MAX_PERMITS).expect("valid mailbox capacity");
         let (sender, _receiver) = tokio::sync::mpsc::channel::<()>(capacity.get());
         assert_eq!(sender.capacity(), capacity.get());
     }

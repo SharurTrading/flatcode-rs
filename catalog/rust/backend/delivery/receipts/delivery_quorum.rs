@@ -53,9 +53,9 @@ mod tests {
     use crate::delivery_tracker::{DeliveryTracker, Receipt};
 
     #[test]
-    fn contract() {
+    fn reports_pending_reached_impossible_and_invalid_quorum() {
         let mut delivery = DeliveryTracker::new(["a", "b", "c"]);
-        let required = NonZeroUsize::new(2).unwrap();
+        let required = NonZeroUsize::new(2).expect("nonzero test input");
         assert_eq!(
             delivery_quorum(delivery.counts(), required),
             Ok(QuorumStatus::Pending)
@@ -81,7 +81,10 @@ mod tests {
             Ok(QuorumStatus::Reached)
         );
         assert_eq!(
-            delivery_quorum(delivery.counts(), NonZeroUsize::new(4).unwrap()),
+            delivery_quorum(
+                delivery.counts(),
+                NonZeroUsize::new(4).expect("nonzero test input")
+            ),
             Err(InvalidQuorum)
         );
         assert_eq!(

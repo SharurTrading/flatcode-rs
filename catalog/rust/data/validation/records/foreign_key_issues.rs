@@ -34,7 +34,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn reports_missing_keys_by_row_and_skips_nulls() {
         let rows = [Some("a"), Some("b"), None, Some("b"), Some("c")];
         let keys = BTreeSet::from(["a", "c"]);
         assert_eq!(
@@ -44,6 +44,12 @@ mod tests {
                 ForeignKeyIssue { row: 3, key: "b" },
             ]
         );
+    }
+
+    #[test]
+    fn handles_empty_rows_or_empty_referenced_keys() {
+        let rows = [Some("a"), Some("b"), None, Some("b"), Some("c")];
+        let keys = BTreeSet::from(["a", "c"]);
         assert_eq!(foreign_key_issues(&rows[..0], &keys, |row| *row), []);
         assert_eq!(
             foreign_key_issues(&[Some("a")], &BTreeSet::new(), |row| *row),

@@ -37,7 +37,7 @@ mod tests {
     use eframe::egui::{Context, RawInput, Shape};
 
     #[test]
-    fn contract() {
+    fn returns_slot_value_and_renders_content_with_rounded_border() {
         let mut output = Context::default().run_ui(RawInput::default(), |ui| {
             let expected = ui.available_width();
             assert_eq!(

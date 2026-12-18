@@ -129,19 +129,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let ttl = NonZeroU64::new(5).unwrap();
+    fn expires_leases_and_rejects_stale_fences() {
+        let ttl = NonZeroU64::new(5).expect("nonzero test input");
         let mut table = LeaseTable::new(NonZeroUsize::MIN, 0);
-        let first = table.acquire("a", 10, ttl).unwrap();
+        let first = table.acquire("a", 10, ttl).expect("lease is available");
         assert_eq!(table.acquire("a", 14, ttl), Err(LeaseRejected::Held("a")));
         assert_eq!(table.acquire("b", 14, ttl), Err(LeaseRejected::Full("b")));
         assert_eq!(table.active(&"a", 15), None);
-        let second = table.acquire("a", 15, ttl).unwrap();
+        let second = table.acquire("a", 15, ttl).expect("previous lease expired");
         assert!(second.fence > first.fence);
         assert!(!table.release(&"a", first.fence, 16));
         assert_eq!(table.renew(&"a", first.fence, 16, ttl), None);
         assert_eq!(
-            table.renew(&"a", second.fence, 16, ttl).unwrap().expires_at,
+            table
+                .renew(&"a", second.fence, 16, ttl)
+                .expect("current fence permits renewal")
+                .expires_at,
             21
         );
         assert!(table.release(&"a", second.fence, 20));
@@ -149,6 +152,11 @@ mod tests {
             table.acquire("b", u64::MAX, ttl),
             Err(LeaseRejected::TimeOverflow("b"))
         );
+    }
+
+    #[test]
+    fn rejects_lease_when_fence_counter_is_exhausted() {
+        let ttl = NonZeroU64::new(5).expect("positive lease duration");
         let mut exhausted = LeaseTable::new(NonZeroUsize::MIN, u64::MAX);
         assert_eq!(
             exhausted.acquire("a", 0, ttl),

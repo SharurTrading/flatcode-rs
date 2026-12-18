@@ -31,7 +31,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn finds_shared_free_gaps_independent_of_calendar_order() {
         let first = [8..10, 1..3, 2..4, 11..11];
         let second = [4..6, 3..5, 0..1, 12..15];
         let third = [10..11, 5..7, 8..9];
@@ -44,6 +44,14 @@ mod tests {
             common_availability(&[&third, &second, &first], 2..13),
             Ok(vec![7..8, 11..12])
         );
+    }
+
+    #[test]
+    fn handles_empty_calendars_bounds_and_full_coverage() {
+        let first = [8..10, 1..3, 2..4, 11..11];
+        let second = [4..6, 3..5, 0..1, 12..15];
+        let third = [10..11, 5..7, 8..9];
+        let calendars: &[&[Range<u64>]] = &[&first, &[], &second, &third];
         assert_eq!(
             common_availability(&[], 1..9),
             Ok(vec![Range { start: 1, end: 9 }])
@@ -63,6 +71,11 @@ mod tests {
             ),
             Ok(Vec::new())
         );
+    }
+
+    #[test]
+    fn rejects_reversed_ranges_even_for_empty_bounds() {
+        let first = [8..10, 1..3, 2..4, 11..11];
         let reversed = Range { start: 20, end: 19 };
         assert_eq!(
             common_availability(&[&first, &[0..1, reversed.clone()]], 0..8),
@@ -73,11 +86,19 @@ mod tests {
             Err(InvalidRange)
         );
         assert_eq!(common_availability(&[], reversed), Err(InvalidRange));
+    }
 
+    #[test]
+    fn matches_tick_by_tick_shared_free_time_for_every_small_bound() {
+        let first = [8..10, 1..3, 2..4, 11..11];
+        let second = [4..6, 3..5, 0..1, 12..15];
+        let third = [10..11, 5..7, 8..9];
+        let calendars: &[&[Range<u64>]] = &[&first, &[], &second, &third];
         for start in 0..=16 {
             for end in start..=16 {
                 let bounds = start..end;
-                let gaps = common_availability(calendars, bounds.clone()).unwrap();
+                let gaps = common_availability(calendars, bounds.clone())
+                    .expect("valid nonreversed ranges");
                 let expected: Vec<_> = bounds
                     .filter(|tick| {
                         calendars

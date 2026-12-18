@@ -37,7 +37,7 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn completed_task_can_be_joined_without_waiting_for_deadline() {
         let mut task = OwnedTask::spawn(std::future::ready(6));
         assert!(matches!(
             task_grace_period(&mut task, std::future::pending()).await,
@@ -47,6 +47,10 @@ mod tests {
             task_grace_period(&mut task, std::future::ready(())).await,
             GraceOutcome::Finished(None)
         ));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn deadline_aborts_and_joins_unfinished_task() {
         let mut task = OwnedTask::spawn(std::future::pending::<()>());
         let result = task_grace_period(&mut task, std::future::ready(())).await;
         assert!(matches!(result, GraceOutcome::Deadline(Some(Err(error))) if error.is_cancelled()));

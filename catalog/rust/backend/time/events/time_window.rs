@@ -15,7 +15,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn matches_wide_integer_reference_at_inclusive_window_boundaries() {
         for start in [0, 1, 90, u64::MAX - 1, u64::MAX] {
             for duration in [0, 1, 10, u64::MAX] {
                 let end = u128::from(start) + u128::from(duration);

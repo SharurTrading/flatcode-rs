@@ -56,33 +56,56 @@ mod tests {
     use std::future::{pending, ready};
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let (client, mut requests) = request_channel::<_, u32>(MailboxCapacity::new(1).unwrap());
+    async fn expired_deadline_before_admission_preserves_input() {
+        let (client, requests) =
+            request_channel::<_, u32>(MailboxCapacity::new(1).expect("valid mailbox capacity"));
         assert_eq!(
             request_with_deadline(&client, "too late", ready(())).await,
             Err(CallError::AdmissionDeadline("too late"))
         );
         assert!(requests.is_empty());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn response_deadline_abandons_admitted_request() {
+        let (client, mut requests) =
+            request_channel::<_, u32>(MailboxCapacity::new(1).expect("positive mailbox capacity"));
         let (release, deadline) = tokio::sync::oneshot::channel();
         let mut call = std::pin::pin!(request_with_deadline(&client, "admitted", async {
-            deadline.await.unwrap();
+            deadline.await.expect("test releases deadline signal");
         }));
         assert!(
             std::future::poll_fn(|cx| std::task::Poll::Ready(call.as_mut().poll(cx).is_pending()))
                 .await
         );
-        let request = requests.recv().await.unwrap();
-        release.send(()).unwrap();
+        let request = requests.recv().await.expect("expected queued message");
+        release.send(()).expect("receiver is still active");
         assert_eq!(call.await, Err(CallError::ResponseDeadline));
         assert!(request.is_abandoned());
         assert_eq!(request.into_input(), "admitted");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn response_before_deadline_is_delivered() {
+        let (client, mut requests) =
+            request_channel::<_, u32>(MailboxCapacity::new(1).expect("positive mailbox capacity"));
         let (response, ()) =
             tokio::join!(request_with_deadline(&client, "reply", pending()), async {
-                let (input, sender) = requests.recv().await.unwrap().into_parts();
+                let (input, sender) = requests
+                    .recv()
+                    .await
+                    .expect("expected queued message")
+                    .into_parts();
                 assert_eq!(input, "reply");
-                sender.send(7).unwrap();
+                sender.send(7).expect("receiver is still active");
             });
         assert_eq!(response, Ok(7));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn closed_mailbox_preserves_unadmitted_input() {
+        let (client, mut requests) =
+            request_channel::<_, u32>(MailboxCapacity::new(1).expect("positive mailbox capacity"));
         requests.close();
         assert_eq!(
             request_with_deadline(&client, "closed", pending()).await,

@@ -102,22 +102,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn accepts_only_newer_revisions_and_returns_rejected_snapshots() {
         let mut gate = RevisionGate::new(0, String::from("initial"));
         assert_eq!(gate.current(), (0, &String::from("initial")));
 
-        gate.apply(5, String::from("newer")).unwrap();
-        let equal = gate.apply(5, String::from("duplicate")).unwrap_err();
+        gate.apply(5, String::from("newer"))
+            .expect("newer revision is accepted");
+        let equal = gate
+            .apply(5, String::from("duplicate"))
+            .expect_err("equal revision is rejected");
         assert_eq!(equal.attempted_revision(), 5);
         assert_eq!(equal.current_revision(), 5);
         assert_eq!(equal.into_snapshot(), "duplicate");
-        let stale = gate.apply(1, String::from("older")).unwrap_err();
+        let stale = gate
+            .apply(1, String::from("older"))
+            .expect_err("older revision is rejected");
         assert_eq!(stale.attempted_revision(), 1);
         assert_eq!(stale.current_revision(), 5);
         assert_eq!(stale.into_snapshot(), "older");
         assert_eq!(gate.current(), (5, &String::from("newer")));
 
-        gate.apply(u64::MAX, String::from("last")).unwrap();
+        gate.apply(u64::MAX, String::from("last"))
+            .expect("maximum revision is accepted");
         assert!(gate.apply(0, String::from("wrapped")).is_err());
         assert_eq!(gate.into_current(), (u64::MAX, String::from("last")));
     }

@@ -20,17 +20,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_full_and_partial_pages_without_exceeding_length() {
         let items = ['a', 'b', 'c', 'd', 'e'];
-        let size = NonZeroUsize::new(2).unwrap();
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         assert_eq!(items[page_range(items.len(), 0, size)], ['a', 'b']);
         assert_eq!(items[page_range(items.len(), 1, size)], ['c', 'd']);
         assert_eq!(items[page_range(items.len(), 2, size)], ['e']);
+    }
+
+    #[test]
+    fn out_of_range_pages_are_empty_even_for_maximum_index() {
+        let items = ['a', 'b', 'c', 'd', 'e'];
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         assert_eq!(page_range(4, 2, size), 4..4);
         assert_eq!(page_range(5, 3, size), 5..5);
         assert_eq!(page_range(0, 0, size), 0..0);
         assert_eq!(page_range(items.len(), usize::MAX, size), 5..5);
-        let largest_size = NonZeroUsize::new(usize::MAX).unwrap();
+    }
+
+    #[test]
+    fn handles_maximum_page_size_and_end_without_overflow() {
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
+        let largest_size = NonZeroUsize::new(usize::MAX).expect("positive fixture size");
         assert_eq!(page_range(5, 0, largest_size), 0..5);
         assert_eq!(page_range(usize::MAX, 0, largest_size), 0..usize::MAX);
         let half = usize::MAX / 2;
@@ -38,6 +49,10 @@ mod tests {
             page_range(usize::MAX, half, size),
             (usize::MAX - 1)..usize::MAX
         );
+    }
+
+    #[test]
+    fn rejects_zero_page_size() {
         assert!(NonZeroUsize::new(0).is_none());
     }
 }

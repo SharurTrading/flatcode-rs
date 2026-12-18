@@ -32,8 +32,12 @@ pub fn phrase_spans(text: &str, query: &str) -> Vec<Range<usize>> {
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn returns_overlapping_case_insensitive_phrase_spans() {
         assert_eq!(phrase_spans("Go-go GO gone", "go go"), vec![0..5, 3..8]);
+    }
+
+    #[test]
+    fn returns_no_spans_for_empty_terms_or_substrings() {
         assert_eq!(phrase_spans("a", "!"), Vec::<Range<usize>>::new());
         assert_eq!(phrase_spans("some", "me"), Vec::<Range<usize>>::new());
     }

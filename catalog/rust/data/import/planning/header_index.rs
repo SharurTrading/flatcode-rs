@@ -71,12 +71,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let header = HeaderIndex::new(&["b", "a", "A"]).unwrap();
+    fn indexes_exact_column_names_in_original_order() {
+        let header =
+            HeaderIndex::new(&["b", "a", "A"]).expect("header names are nonempty and distinct");
         assert_eq!(header.column("a"), Some(1));
         assert_eq!(header.column("A"), Some(2));
         assert_eq!(header.column(" a"), None);
         assert_eq!(header.width(), 3);
+    }
+
+    #[test]
+    fn rejects_empty_blank_and_duplicate_headers() {
         assert_eq!(HeaderIndex::new(&[]), Err(HeaderIndexError::Empty));
         assert_eq!(
             HeaderIndex::new(&["a", ""]),

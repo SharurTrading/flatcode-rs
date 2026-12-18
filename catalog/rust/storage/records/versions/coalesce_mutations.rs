@@ -21,7 +21,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn coalesced_changes_preserve_final_record_state() {
         let mutations = vec![
             Mutation::Put {
                 key: vec![1],

@@ -35,7 +35,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_first_matching_or_insertion_index() {
         let items = [1, 3, 3, 5];
         assert_eq!(lower_bound(&items, &0), Ok(0));
         assert_eq!(lower_bound(&items, &1), Ok(0));
@@ -46,7 +46,15 @@ mod tests {
         assert_eq!(lower_bound(&items, &6), Ok(items.len()));
         assert_eq!(lower_bound(&[], &3), Ok(0));
         assert_eq!(lower_bound(&[3], &3), Ok(0));
+    }
+
+    #[test]
+    fn rejects_unsorted_items() {
         assert_eq!(lower_bound(&[2, 1, 3], &3), Err(UnsortedInput));
+    }
+
+    #[test]
+    fn supports_string_items() {
         assert_eq!(lower_bound(&["ant", "bee", "bee"], &"bee"), Ok(1));
     }
 }

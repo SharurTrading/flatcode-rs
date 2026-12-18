@@ -36,7 +36,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_full_matching_span_or_empty_insertion_range() {
         let items = [1, 3, 3, 5, 5];
         assert_eq!(equal_range(&items, &0), Ok(0..0));
         assert_eq!(equal_range(&items, &1), Ok(0..1));
@@ -47,7 +47,15 @@ mod tests {
         assert_eq!(equal_range(&items, &6), Ok(5..5));
         assert_eq!(equal_range(&[], &3), Ok(0..0));
         assert_eq!(equal_range(&[3, 3, 3], &3), Ok(0..3));
+    }
+
+    #[test]
+    fn rejects_unsorted_items() {
         assert_eq!(equal_range(&[1, 3, 2], &3), Err(UnsortedInput));
+    }
+
+    #[test]
+    fn supports_string_items() {
         assert_eq!(equal_range(&["ant", "bee", "bee"], &"bee"), Ok(1..3));
     }
 }

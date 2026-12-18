@@ -31,7 +31,7 @@ pub fn dependency_slice<K: Copy + Ord>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn valid_slice_ignores_unreachable_missing_dependencies() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -43,6 +43,20 @@ mod tests {
         let mut broken = edges;
         broken.remove(&3);
         assert_eq!(dependency_slice(&broken, [2]).map(|map| map.len()), Ok(2));
+    }
+
+    #[test]
+    fn reports_all_missing_dependencies_reachable_from_roots() {
+        let edges = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([1])),
+            (4, BTreeSet::from([2, 3])),
+            (5, BTreeSet::new()),
+        ]);
+
+        let mut broken = edges;
+        broken.remove(&3);
         assert_eq!(
             dependency_slice(&broken, [4, 8]),
             Err(BTreeSet::from([3, 8]))

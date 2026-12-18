@@ -111,28 +111,78 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_capacity() {
         assert!(matches!(BoundedQueue::<String>::new(0), Err(ZeroCapacity)));
-        let mut queue = BoundedQueue::new(2).unwrap();
-        assert!(queue.is_empty());
-        assert_eq!(queue.pop(), None);
-        queue.try_push(String::from("a")).unwrap();
-        queue.try_push(String::from("b")).unwrap();
-        let rejected = queue.try_push(String::from("c")).unwrap_err();
-        assert_eq!(queue.len(), 2);
-        assert_eq!(queue.pop().as_deref(), Some("a"));
-        queue.try_push(rejected.into_item()).unwrap();
-        assert_eq!(queue.len(), 2);
-        assert_eq!(queue.pop().as_deref(), Some("b"));
-        assert_eq!(queue.pop().as_deref(), Some("c"));
-        assert_eq!(queue.pop(), None);
-        assert!(queue.is_empty());
+    }
 
-        let mut single = BoundedQueue::new(1).unwrap();
-        single.try_push(1).unwrap();
-        assert_eq!(single.try_push(2).unwrap_err().into_item(), 2);
-        assert_eq!(single.pop(), Some(1));
-        single.try_push(3).unwrap();
-        assert_eq!(single.pop(), Some(3));
+    #[test]
+    fn new_queue_is_empty_and_pop_returns_none() {
+        let mut queue = BoundedQueue::<String>::new(2).expect("positive capacity");
+        assert!(queue.is_empty());
+        assert_eq!(queue.pop(), None);
+    }
+
+    #[test]
+    fn pops_items_in_insertion_order() {
+        let mut queue = BoundedQueue::new(2).expect("positive capacity");
+        queue
+            .try_push(String::from("first"))
+            .expect("first item fits");
+        queue
+            .try_push(String::from("second"))
+            .expect("second item fits");
+
+        assert_eq!(queue.len(), 2);
+        assert_eq!(queue.pop().as_deref(), Some("first"));
+        assert_eq!(queue.pop().as_deref(), Some("second"));
+        assert_eq!(queue.pop(), None);
+        assert!(queue.is_empty());
+    }
+
+    #[test]
+    fn full_queue_returns_original_owned_item_for_retry() {
+        let mut queue = BoundedQueue::new(2).expect("positive capacity");
+        queue
+            .try_push(String::from("first"))
+            .expect("first item fits");
+        queue
+            .try_push(String::from("second"))
+            .expect("second item fits");
+        let third = String::from("third");
+        let original_allocation = third.as_ptr();
+        let rejected = queue.try_push(third).expect_err("queue is full");
+
+        assert_eq!(queue.len(), 2);
+        assert_eq!(queue.pop().as_deref(), Some("first"));
+
+        let retry_item = rejected.into_item();
+        assert_eq!(retry_item, "third");
+        assert_eq!(retry_item.as_ptr(), original_allocation);
+        queue
+            .try_push(retry_item)
+            .expect("space is available after pop");
+
+        assert_eq!(queue.len(), 2);
+        assert_eq!(queue.pop().as_deref(), Some("second"));
+        assert_eq!(queue.pop().as_deref(), Some("third"));
+        assert_eq!(queue.pop(), None);
+        assert!(queue.is_empty());
+    }
+
+    #[test]
+    fn single_slot_can_be_reused_after_pop() {
+        let mut queue = BoundedQueue::new(1).expect("positive capacity");
+        queue.try_push(1).expect("only slot is empty");
+        assert_eq!(
+            queue
+                .try_push(2)
+                .expect_err("only slot is occupied")
+                .into_item(),
+            2
+        );
+        assert_eq!(queue.pop(), Some(1));
+
+        queue.try_push(3).expect("pop makes the slot available");
+        assert_eq!(queue.pop(), Some(3));
     }
 }

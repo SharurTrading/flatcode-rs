@@ -79,14 +79,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() -> io::Result<()> {
+    fn exclusive_open_replays_records_rejects_corruption_and_poisons_failed_writer()
+    -> io::Result<()> {
         let path = std::env::temp_dir().join(format!("flatcode-journal-{}", std::process::id()));
         let file = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&path)?;
         drop(file);
-        let limit = NonZeroU32::new(3).unwrap();
+        let limit = NonZeroU32::new(3).expect("positive payload limit");
         let mut journal = JournalFile::open(&path, limit, |_| Ok(()))?;
         assert!(JournalFile::open(&path, limit, |_| Ok(())).is_err());
         assert!(journal.append(b"long").is_err());

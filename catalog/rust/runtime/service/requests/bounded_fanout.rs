@@ -68,8 +68,8 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let mut bus = BoundedFanout::new(MailboxCapacity::new(1).unwrap());
+    async fn broadcasts_shared_messages_and_reports_full_or_disconnected_subscribers() {
+        let mut bus = BoundedFanout::new(MailboxCapacity::new(1).expect("valid mailbox capacity"));
         let mut fast = bus.subscribe();
         let mut slow = bus.subscribe();
         let gone = bus.subscribe();
@@ -83,7 +83,10 @@ mod tests {
                 disconnected: 1
             }
         );
-        assert!(Arc::ptr_eq(&fast.recv().await.unwrap(), &first));
+        assert!(Arc::ptr_eq(
+            &fast.recv().await.expect("expected queued message"),
+            &first
+        ));
         assert_eq!(
             bus.publish(&Arc::new("two")),
             FanoutReport {
@@ -92,12 +95,21 @@ mod tests {
                 disconnected: 0
             }
         );
-        assert_eq!(*fast.recv().await.unwrap(), "two");
-        assert!(Arc::ptr_eq(&slow.recv().await.unwrap(), &first));
+        assert_eq!(*fast.recv().await.expect("expected queued message"), "two");
+        assert!(Arc::ptr_eq(
+            &slow.recv().await.expect("expected queued message"),
+            &first
+        ));
         let third = Arc::new("three");
         assert_eq!(bus.publish(&third).delivered, 2);
-        assert!(Arc::ptr_eq(&slow.recv().await.unwrap(), &third));
-        assert!(Arc::ptr_eq(&fast.recv().await.unwrap(), &third));
+        assert!(Arc::ptr_eq(
+            &slow.recv().await.expect("expected queued message"),
+            &third
+        ));
+        assert!(Arc::ptr_eq(
+            &fast.recv().await.expect("expected queued message"),
+            &third
+        ));
         drop(bus);
         assert!(fast.recv().await.is_none());
     }

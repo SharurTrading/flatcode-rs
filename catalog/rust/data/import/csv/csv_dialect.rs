@@ -58,18 +58,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn default_dialect_uses_comma_and_crlf() {
         assert_eq!(CsvDialect::default().delimiter(), b',');
         assert_eq!(CsvDialect::default().terminator(), b"\r\n");
+    }
+
+    #[test]
+    fn supports_tab_and_semicolon_delimiters_with_lf() {
         assert_eq!(
             CsvDialect::new(b'\t', CsvLineEnding::Lf)
-                .unwrap()
+                .expect("tab is a valid delimiter")
                 .terminator(),
             b"\n"
         );
+        assert!(CsvDialect::new(b';', CsvLineEnding::Lf).is_some());
+    }
+
+    #[test]
+    fn rejects_reserved_and_invalid_delimiter_bytes() {
         for byte in [b'"', b'\n', b'\r', 0, 127, 255] {
             assert_eq!(CsvDialect::new(byte, CsvLineEnding::Lf), None);
         }
-        assert!(CsvDialect::new(b';', CsvLineEnding::Lf).is_some());
     }
 }

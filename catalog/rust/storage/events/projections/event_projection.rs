@@ -70,7 +70,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn failed_pages_preserve_state_and_valid_pages_advance_cursor() {
         let mut projection = EventProjection::new(0_u32, 0);
         let add = |state: &u32, event: &u32| state.checked_add(*event).ok_or("overflow");
         assert_eq!(
@@ -83,8 +83,12 @@ mod tests {
             Err(ProjectionError::Reduce("overflow"))
         );
         assert_eq!(projection.cursor(), 0);
-        projection.apply_page(&[(1, 2), (2, 1)], add).unwrap();
-        projection.apply_page(&[], add).unwrap();
+        projection
+            .apply_page(&[(1, 2), (2, 1)], add)
+            .expect("valid page applied");
+        projection
+            .apply_page(&[], add)
+            .expect("empty page is valid");
         assert_eq!(projection.state(), &3);
         assert_eq!(projection.cursor(), 2);
     }

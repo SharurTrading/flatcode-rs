@@ -50,11 +50,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut queue = ScheduledQueue::new(NonZeroUsize::new(3).unwrap());
-        queue.schedule(10, "second").unwrap();
-        queue.schedule(1, "first").unwrap();
-        queue.schedule(10, "third").unwrap();
+    fn pops_only_due_items_and_preserves_order_for_equal_ticks() {
+        let mut queue = ScheduledQueue::new(NonZeroUsize::new(3).expect("nonzero test input"));
+        queue.schedule(10, "second").expect("queue has space");
+        queue.schedule(1, "first").expect("queue has space");
+        queue.schedule(10, "third").expect("queue has space");
         assert_eq!(queue.schedule(0, "full"), Err((0, "full")));
         assert_eq!(queue.next_due(), Some(1));
         assert_eq!(queue.pop_due(0), None);

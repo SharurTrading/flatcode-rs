@@ -20,11 +20,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let period = NonZeroU64::new(10).unwrap();
+    fn chooses_next_tick_strictly_after_now() {
+        let period = NonZeroU64::new(10).expect("nonzero test input");
         for (now, expected) in [(99, 100), (100, 110), (101, 110), (199, 200), (200, 210)] {
             assert_eq!(next_periodic_tick(100, now, period), Some(expected));
         }
+    }
+
+    #[test]
+    fn returns_none_when_next_tick_overflows() {
+        let period = NonZeroU64::new(10).expect("positive period");
         assert_eq!(next_periodic_tick(u64::MAX, 0, period), Some(u64::MAX));
         assert_eq!(next_periodic_tick(0, u64::MAX, period), None);
         assert_eq!(

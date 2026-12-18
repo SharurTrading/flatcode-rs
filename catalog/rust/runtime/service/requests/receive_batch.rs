@@ -59,12 +59,12 @@ mod tests {
     use std::future::{pending, ready};
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn stops_at_batch_limit_or_deadline_and_drains_when_closed() {
         let (sender, mut receiver) = mpsc::channel(4);
         for message in 1..=3 {
-            sender.try_send(message).unwrap();
+            sender.try_send(message).expect("mailbox has space");
         }
-        let limit = NonZeroUsize::new(2).unwrap();
+        let limit = NonZeroUsize::new(2).expect("nonzero test input");
         assert_eq!(
             receive_batch(&mut receiver, limit, pending()).await,
             Batch {
@@ -94,18 +94,22 @@ mod tests {
                 end: BatchEnd::Closed
             }
         );
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn deadline_returns_partial_batch() {
+        let limit = NonZeroUsize::new(2).expect("positive batch size");
         let (sender, mut receiver) = mpsc::channel(2);
-        sender.try_send(7).unwrap();
+        sender.try_send(7).expect("mailbox has space");
         let (deadline, signal) = tokio::sync::oneshot::channel();
         let mut batch = std::pin::pin!(receive_batch(&mut receiver, limit, async {
-            signal.await.unwrap();
+            signal.await.expect("test releases deadline signal");
         }));
         assert!(
             std::future::poll_fn(|cx| std::task::Poll::Ready(batch.as_mut().poll(cx).is_pending()))
                 .await
         );
-        deadline.send(()).unwrap();
+        deadline.send(()).expect("receiver is still active");
         assert_eq!(
             batch.await,
             Batch {

@@ -34,7 +34,7 @@ mod tests {
     use eframe::egui::{Context, Event, RawInput};
 
     #[test]
-    fn contract() {
+    fn shortcut_requests_once_only_when_accepted() {
         let context = Context::default();
         let mut requested = false;
         let press = Event::Key {

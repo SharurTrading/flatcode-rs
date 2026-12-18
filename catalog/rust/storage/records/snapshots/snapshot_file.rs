@@ -72,13 +72,14 @@ mod tests {
     use std::collections::BTreeMap;
 
     #[test]
-    fn contract() -> io::Result<()> {
+    fn failed_publication_preserves_snapshot_and_successful_publication_replaces_it()
+    -> io::Result<()> {
         let directory =
             std::env::temp_dir().join(format!("flatcode-snapshot-{}", std::process::id()));
         std::fs::create_dir(&directory)?;
         let path = directory.join("snapshot");
         let staging = directory.join("staging");
-        let limit = NonZeroU32::new(64).unwrap();
+        let limit = NonZeroU32::new(64).expect("positive payload limit");
         let initial = RecordSnapshot {
             revision: 0,
             records: BTreeMap::new(),

@@ -88,9 +88,10 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let (client, mut requests) = request_channel::<_, u32>(MailboxCapacity::new(1).unwrap());
-        let first = client.try_submit("first").unwrap();
+    async fn waits_for_mailbox_space_and_drains_existing_requests_after_close() {
+        let (client, mut requests) =
+            request_channel::<_, u32>(MailboxCapacity::new(1).expect("valid mailbox capacity"));
+        let first = client.try_submit("first").expect("mailbox has space");
         assert!(matches!(
             client.try_submit("second"),
             Err(Rejected::Full("second"))
@@ -104,21 +105,29 @@ mod tests {
             ))
             .await
         );
-        let (first_input, first_sender) = requests.recv().await.unwrap().into_parts();
+        let (first_input, first_sender) = requests
+            .recv()
+            .await
+            .expect("expected queued message")
+            .into_parts();
         assert_eq!(first_input, "first");
-        first_sender.send(1).unwrap();
-        let second = waiting.await.unwrap();
+        first_sender.send(1).expect("receiver is still active");
+        let second = waiting.await.expect("mailbox admits waiting request");
         requests.close();
         assert!(matches!(
             client.try_submit("third"),
             Err(Rejected::Closed("third"))
         ));
         assert!(matches!(client.submit("fourth").await, Err("fourth")));
-        let (second_input, second_sender) = requests.recv().await.unwrap().into_parts();
+        let (second_input, second_sender) = requests
+            .recv()
+            .await
+            .expect("expected queued message")
+            .into_parts();
         assert_eq!(second_input, "second");
-        second_sender.send(2).unwrap();
+        second_sender.send(2).expect("receiver is still active");
         assert!(requests.recv().await.is_none());
-        assert_eq!(second.await.unwrap(), 2);
-        assert_eq!(first.await.unwrap(), 1);
+        assert_eq!(second.await.expect("second request receives its reply"), 2);
+        assert_eq!(first.await.expect("first request receives its reply"), 1);
     }
 }

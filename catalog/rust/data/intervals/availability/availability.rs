@@ -39,19 +39,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_free_gaps_clipped_to_bounds() {
         let busy = [8..11, 1..3, 2..5, 5..6, 7..7, 12..15];
         assert_eq!(availability(&busy, 2..13), Ok(vec![6..8, 11..12]));
         assert_eq!(
             availability(&busy, 0..16),
             Ok(vec![0..1, 6..8, 11..12, 15..16])
         );
+    }
+
+    #[test]
+    fn handles_empty_busy_all_busy_and_empty_bounds() {
+        let busy = [8..11, 1..3, 2..5, 5..6, 7..7, 12..15];
         assert_eq!(
             availability(&[], 1..9),
             Ok(vec![Range { start: 1, end: 9 }])
         );
         assert_eq!(availability(&[0..2, 2..9], 1..9), Ok(Vec::new()));
         assert_eq!(availability(&busy, 4..4), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn rejects_reversed_ranges_even_for_empty_bounds() {
         let reversed = Range { start: 20, end: 19 };
         assert_eq!(
             availability(&[0..1, reversed.clone()], 0..8),
@@ -62,6 +71,10 @@ mod tests {
             Err(InvalidRange)
         );
         assert_eq!(availability(&[], reversed), Err(InvalidRange));
+    }
+
+    #[test]
+    fn finds_gaps_at_maximum_tick_without_overflow() {
         assert_eq!(
             availability(&[1..2, 3..u64::MAX], 0..u64::MAX),
             Ok(vec![0..1, 2..3])
@@ -80,11 +93,15 @@ mod tests {
                 end: u64::MAX
             }])
         );
+    }
 
+    #[test]
+    fn matches_tick_by_tick_free_time_for_every_small_bound() {
+        let busy = [8..11, 1..3, 2..5, 5..6, 7..7, 12..15];
         for start in 0..=16 {
             for end in start..=16 {
                 let bounds = start..end;
-                let gaps = availability(&busy, bounds.clone()).unwrap();
+                let gaps = availability(&busy, bounds.clone()).expect("valid nonreversed ranges");
                 let expected: Vec<_> = bounds
                     .filter(|tick| !busy.iter().any(|range| range.contains(tick)))
                     .collect();

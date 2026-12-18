@@ -22,7 +22,7 @@ pub fn search_page(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn ranks_by_distinct_term_matches_then_frequency_and_paginates() {
         let mut index = TermPostings::default();
         index.replace(9, "blue moon");
         index.replace(3, "blue blue blue");
@@ -34,6 +34,15 @@ mod tests {
             search_page(&index, "blue moon", usize::MAX, size),
             (3, vec![])
         );
+    }
+
+    #[test]
+    fn removing_document_updates_page_and_total() {
+        let mut index = TermPostings::default();
+        index.replace(9, "blue moon");
+        index.replace(3, "blue blue blue");
+        index.replace(1, "moon moon moon");
+        let size = NonZeroUsize::new(2).expect("positive");
         index.remove(9);
         assert_eq!(search_page(&index, "blue moon", 0, size), (2, vec![1, 3]));
     }

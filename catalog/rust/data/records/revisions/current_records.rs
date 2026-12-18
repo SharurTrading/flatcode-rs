@@ -32,9 +32,8 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
-    #[test]
-    fn contract() {
-        let items = [
+    fn sample_records() -> [(&'static str, i32, bool); 8] {
+        [
             ("c", 1, true),
             ("b", 2, false),
             ("a", 5, true),
@@ -43,10 +42,15 @@ mod tests {
             ("a", 5, false),
             ("d", 1, true),
             ("d", 3, false),
-        ];
+        ]
+    }
+
+    #[test]
+    fn filters_only_latest_revision_per_key_and_preserves_first_tie() {
+        let records = sample_records();
         let calls = RefCell::new(Vec::new());
         let current = current_records(
-            &items,
+            &records,
             |item| {
                 calls.borrow_mut().push(("key", item));
                 item.0
@@ -60,23 +64,31 @@ mod tests {
                 item.2
             },
         );
-        let expected_calls: Vec<_> = items
+        let expected_calls: Vec<_> = records
             .iter()
             .flat_map(|item| [("key", item), ("revision", item)])
-            .chain([2, 1, 3, 7].map(|index| ("keep", &items[index])))
+            .chain([2, 1, 3, 7].map(|index| ("keep", &records[index])))
             .collect();
         assert_eq!(*calls.borrow(), expected_calls);
-        assert_eq!(current, [&items[2], &items[3]]);
-        assert!(std::ptr::eq(current[0], std::ptr::from_ref(&items[2])));
-        assert_eq!(
-            current_records(&items, |item| item.0, |item| item.1, |_| false),
-            [] as [&(&str, i32, bool); 0]
-        );
-        assert_eq!(
-            current_records(&items[..0], |item| item.0, |item| item.1, |_| true),
-            [] as [&(&str, i32, bool); 0]
-        );
+        assert_eq!(current, [&records[2], &records[3]]);
+        assert!(std::ptr::eq(current[0], std::ptr::from_ref(&records[2])));
+    }
 
+    #[test]
+    fn empty_or_fully_excluded_input_produces_no_records() {
+        let records = sample_records();
+        assert_eq!(
+            current_records(&records, |item| item.0, |item| item.1, |_| false),
+            [] as [&(&str, i32, bool); 0]
+        );
+        assert_eq!(
+            current_records(&records[..0], |item| item.0, |item| item.1, |_| true),
+            [] as [&(&str, i32, bool); 0]
+        );
+    }
+
+    #[test]
+    fn supports_borrowed_key_and_revision_values() {
         let owned = [
             (String::from("id"), String::from("a")),
             (String::from("id"), String::from("b")),

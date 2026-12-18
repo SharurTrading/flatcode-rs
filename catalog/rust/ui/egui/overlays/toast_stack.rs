@@ -140,7 +140,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn expires_timed_toast_once_and_preserves_persistent_toast() {
         let mut toasts = vec![
             Toast {
                 id: 1,

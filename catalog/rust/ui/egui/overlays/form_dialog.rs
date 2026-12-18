@@ -158,7 +158,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn closed_dialog_hides_content_and_escape_cancels_open_dialog() {
         let ctx = Context::default();
         let mut state = FormDialogState::default();
         let view = FormDialogView {

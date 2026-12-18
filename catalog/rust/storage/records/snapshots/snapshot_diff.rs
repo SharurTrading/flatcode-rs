@@ -33,7 +33,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn applying_ordered_difference_reconstructs_target_records() {
         let before = BTreeMap::from([(vec![1], vec![8]), (vec![2], vec![9]), (vec![4], vec![0])]);
         let after = BTreeMap::from([(vec![0], vec![]), (vec![2], vec![3]), (vec![4], vec![0])]);
         let mutations = snapshot_diff(&before, &after);

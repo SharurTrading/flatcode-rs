@@ -43,7 +43,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_activates_focused_ancestor() {
         let ctx = Context::default();
         let ancestors = [Breadcrumb {
             id: 37,

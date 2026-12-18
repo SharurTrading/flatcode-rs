@@ -62,7 +62,7 @@ pub fn dependency_layers<K: Ord + Copy>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn orders_nodes_in_dependency_layers() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -75,6 +75,18 @@ mod tests {
             dependency_layers(&edges),
             Ok(vec![vec![1, 5], vec![2, 3], vec![4]])
         );
+    }
+
+    #[test]
+    fn reports_blocked_nodes_and_missing_dependencies() {
+        let edges = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([1])),
+            (4, BTreeSet::from([2, 3])),
+            (5, BTreeSet::new()),
+        ]);
+
         let mut changed = edges;
         changed.insert(2, BTreeSet::from([2]));
         assert_eq!(

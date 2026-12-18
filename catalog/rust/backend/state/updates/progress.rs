@@ -83,7 +83,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn advances_monotonically_within_total() {
         let mut progress = Progress::new(10);
         assert_eq!(progress.total(), 10);
         assert_eq!(progress.completed(), 0);
@@ -102,11 +102,18 @@ mod tests {
             Err(ProgressError::ExceedsTotal)
         );
         assert_eq!(progress.completed(), 10);
+    }
 
+    #[test]
+    fn zero_total_is_already_complete() {
         let mut empty = Progress::new(0);
         assert!(empty.is_complete());
         assert_eq!(empty.advance_to(0), Ok(()));
         assert_eq!(empty.advance_to(1), Err(ProgressError::ExceedsTotal));
+    }
+
+    #[test]
+    fn accepts_maximum_total() {
         let mut max = Progress::new(u64::MAX);
         assert_eq!(max.advance_to(u64::MAX), Ok(()));
         assert!(max.is_complete());

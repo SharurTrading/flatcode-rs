@@ -45,7 +45,7 @@ pub fn bucket_envelope<T: Ord + Copy>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn selects_earliest_extrema_per_bucket_in_time_order() {
         let width = NonZeroU64::new(10).expect("width");
         assert_eq!(
             bucket_envelope(
@@ -55,6 +55,11 @@ mod tests {
             ),
             Some(vec![(1, 8), (2, 1), (11, 4)])
         );
+    }
+
+    #[test]
+    fn rejects_duplicate_or_pre_origin_timestamps() {
+        let width = NonZeroU64::new(10).expect("width");
         assert_eq!(bucket_envelope(&[(8, 3), (8, 5)], 0, width), None);
         assert_eq!(bucket_envelope(&[(0, 1)], 1, width), None);
     }

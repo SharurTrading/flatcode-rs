@@ -41,7 +41,7 @@ mod tests {
     use eframe::egui::{Context, RawInput, Shape};
 
     #[test]
-    fn contract() {
+    fn renders_context_slot_without_navigation_event() {
         let mut rendered = false;
         let mut output = Context::default().run_ui(RawInput::default(), |ui| {
             assert_eq!(

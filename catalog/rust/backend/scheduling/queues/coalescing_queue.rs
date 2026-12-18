@@ -54,8 +54,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut queue = CoalescingQueue::new(NonZeroUsize::new(2).unwrap());
+    fn replaces_existing_keys_at_capacity_and_preserves_queue_order() {
+        let mut queue = CoalescingQueue::new(NonZeroUsize::new(2).expect("nonzero test input"));
         assert_eq!(queue.submit("a", 1), Ok(None));
         assert_eq!(queue.submit("b", 2), Ok(None));
         assert_eq!(queue.submit("c", 3), Err(("c", 3)));

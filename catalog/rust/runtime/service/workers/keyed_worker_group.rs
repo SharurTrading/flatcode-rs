@@ -87,11 +87,11 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let mut workers = KeyedWorkerGroup::new(NonZeroUsize::new(1).unwrap());
+    async fn rejects_duplicate_and_full_tasks_and_releases_key_after_join() {
+        let mut workers = KeyedWorkerGroup::new(NonZeroUsize::new(1).expect("nonzero test input"));
         let first = workers
             .try_spawn("x", std::future::pending::<u32>())
-            .unwrap();
+            .expect("worker key and capacity available");
         assert!(matches!(
             workers.try_spawn("x", std::future::ready(2)),
             Err(RejectedTask::Duplicate("x", _))
@@ -101,13 +101,26 @@ mod tests {
             Err(RejectedTask::Full("y", _))
         ));
         first.abort();
-        let result = workers.join_next().await.unwrap();
+        let result = workers
+            .join_next()
+            .await
+            .expect("worker has an outstanding task");
         assert_eq!(result.key, Some("x"));
-        assert!(result.result.unwrap_err().is_cancelled());
-        workers.try_spawn("x", std::future::ready(4)).unwrap();
-        let result = workers.join_next().await.unwrap();
+        assert!(matches!(result.result, Err(error) if error.is_cancelled()));
+        workers
+            .try_spawn("x", std::future::ready(4))
+            .expect("joining released worker key and capacity");
+        let result = workers
+            .join_next()
+            .await
+            .expect("worker has an outstanding task");
         assert_eq!(result.key, Some("x"));
-        assert_eq!(result.result.unwrap(), 4);
+        assert_eq!(
+            result
+                .result
+                .expect("replacement worker completes normally"),
+            4
+        );
         assert!(workers.join_next().await.is_none());
     }
 }

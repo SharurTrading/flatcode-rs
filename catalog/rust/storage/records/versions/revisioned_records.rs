@@ -78,7 +78,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn applies_contiguous_nonempty_revisions_and_rejects_invalid_revisions() {
         let mut state = RevisionedRecords::default();
         let put = Mutation::Put {
             key: vec![1],
@@ -91,11 +91,17 @@ mod tests {
         );
         assert_eq!(state.apply(1, &[]), Err(RevisionError::Empty));
         assert_eq!(state.revision(), 0);
-        state.apply(1, &[put.clone(), delete]).unwrap();
+        state
+            .apply(1, &[put.clone(), delete])
+            .expect("first revision applies mutations in order");
         assert!(state.records().is_empty());
-        state.apply(2, &[put]).unwrap();
+        state.apply(2, &[put]).expect("second revision applied");
         assert_eq!(state.records().get(&[1][..]), Some(&vec![2]));
         assert_eq!(state.apply(2, &[]), Err(RevisionError::OutOfOrder));
+    }
+
+    #[test]
+    fn maximum_revision_rejects_further_changes() {
         let mut exhausted = RevisionedRecords::from_checkpoint(u64::MAX, BTreeMap::new());
         assert_eq!(exhausted.apply(0, &[]), Err(RevisionError::Exhausted));
     }

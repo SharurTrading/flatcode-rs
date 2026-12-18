@@ -307,7 +307,7 @@ mod tests {
     use eframe::egui::{Context, Pos2, RawInput, Rect, vec2};
 
     #[test]
-    fn contract() {
+    fn renders_main_inspector_and_toolbar_and_adapts_sidebar_to_width() {
         let view = WorkbenchView {
             title: "Studio",
             workspace: "Example",

@@ -56,25 +56,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn merges_in_order_with_left_items_first_on_ties() {
         let left = [1, 3, 3, 5];
         let right = [2, 3, 3, 4, 6];
-        let merged = merge_sorted(&left, &right).unwrap();
+        let merged = merge_sorted(&left, &right).expect("both slices are sorted");
         assert_eq!(merged, [&1, &2, &3, &3, &3, &3, &4, &5, &6]);
         assert!(std::ptr::eq(merged[2], std::ptr::from_ref(&left[1])));
         assert!(std::ptr::eq(merged[3], std::ptr::from_ref(&left[2])));
         assert!(std::ptr::eq(merged[4], std::ptr::from_ref(&right[1])));
         assert!(std::ptr::eq(merged[5], std::ptr::from_ref(&right[2])));
         assert_eq!(merge_sorted(&[1, 3], &[2, 3]), Ok(vec![&1, &2, &3, &3]));
+    }
+
+    #[test]
+    fn empty_input_preserves_the_other_slice() {
+        let left = [1, 3, 3, 5];
+        let right = [2, 3, 3, 4, 6];
         assert_eq!(merge_sorted(&[], &left), Ok(left.iter().collect()));
         assert_eq!(merge_sorted(&right, &[]), Ok(right.iter().collect()));
         assert_eq!(merge_sorted::<u8>(&[], &[]), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn rejects_unsorted_input_even_when_the_other_slice_is_empty() {
+        let right = [2, 3, 3, 4, 6];
         assert_eq!(merge_sorted(&[3, 2], &right), Err(UnsortedInput));
         assert_eq!(merge_sorted(&[], &[1, 0]), Err(UnsortedInput));
         assert_eq!(merge_sorted(&[1, 0], &[]), Err(UnsortedInput));
         assert_eq!(merge_sorted(&[1, 2], &[3, 2]), Err(UnsortedInput));
+    }
+
+    #[test]
+    fn borrows_items_from_both_slices() {
         let owned = [String::from("apple"), String::from("pear")];
-        let merged = merge_sorted(&owned[..1], &owned[1..]).unwrap();
+        let merged = merge_sorted(&owned[..1], &owned[1..]).expect("both slices are sorted");
         assert!(std::ptr::eq(merged[0], std::ptr::from_ref(&owned[0])));
         assert!(std::ptr::eq(merged[1], std::ptr::from_ref(&owned[1])));
     }

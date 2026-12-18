@@ -120,33 +120,34 @@ mod tests {
     use tokio::sync::Semaphore;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let (client, requests) = request_channel(MailboxCapacity::new(2).unwrap());
+    async fn drains_active_and_queued_requests_and_closes_mailbox() {
+        let (client, requests) =
+            request_channel(MailboxCapacity::new(2).expect("valid mailbox capacity"));
         let (trigger, shutdown) = shutdown_signal();
         let gate = Arc::new(Semaphore::new(0));
         let (started, mut starts) = mpsc::channel(3);
         let worker = tokio::spawn(worker_service(
             requests,
             shutdown,
-            NonZeroUsize::new(1).unwrap(),
+            NonZeroUsize::new(1).expect("nonzero test input"),
             {
                 let gate = Arc::clone(&gate);
                 move |n| {
                     let gate = Arc::clone(&gate);
                     let started = started.clone();
                     async move {
-                        started.send(n).await.unwrap();
-                        let permit = gate.acquire().await.unwrap();
+                        started.send(n).await.expect("receiving task is active");
+                        let permit = gate.acquire().await.expect("gate remains open");
                         permit.forget();
                         n
                     }
                 }
             },
         ));
-        let first = client.try_submit(1).unwrap();
+        let first = client.try_submit(1).expect("mailbox has space");
         assert_eq!(starts.recv().await, Some(1));
-        let second = client.try_submit(2).unwrap();
-        let third = client.try_submit(3).unwrap();
+        let second = client.try_submit(2).expect("mailbox has space");
+        let third = client.try_submit(3).expect("mailbox has space");
         assert!(matches!(client.try_submit(4), Err(Rejected::Full(4))));
         assert!(matches!(
             starts.try_recv(),
@@ -154,53 +155,92 @@ mod tests {
         ));
         trigger.drain();
         gate.add_permits(3);
-        assert_eq!(first.await.unwrap(), 1);
-        assert_eq!(second.await.unwrap(), 2);
-        assert_eq!(third.await.unwrap(), 3);
-        assert_eq!(worker.await.unwrap().unwrap(), ServiceExit::Drained);
+        assert_eq!(
+            first
+                .await
+                .expect("first admitted request receives a reply"),
+            1
+        );
+        assert_eq!(
+            second
+                .await
+                .expect("second admitted request receives a reply"),
+            2
+        );
+        assert_eq!(
+            third
+                .await
+                .expect("third admitted request receives a reply"),
+            3
+        );
+        assert_eq!(
+            worker
+                .await
+                .expect("service task joins successfully")
+                .expect("workers drain successfully"),
+            ServiceExit::Drained
+        );
         assert!(matches!(client.try_submit(4), Err(Rejected::Closed(4))));
+    }
 
-        let (client, requests) = request_channel(MailboxCapacity::new(1).unwrap());
+    #[tokio::test(flavor = "current_thread")]
+    async fn abort_cancels_active_and_queued_requests() {
+        let (client, requests) =
+            request_channel(MailboxCapacity::new(1).expect("valid mailbox capacity"));
         let (trigger, shutdown) = shutdown_signal();
         let (started, mut starts) = mpsc::channel(1);
         let worker = tokio::spawn(worker_service(
             requests,
             shutdown,
-            NonZeroUsize::new(1).unwrap(),
+            NonZeroUsize::new(1).expect("nonzero test input"),
             move |()| {
                 let started = started.clone();
                 async move {
-                    started.send(()).await.unwrap();
+                    started.send(()).await.expect("receiving task is active");
                     std::future::pending::<()>().await;
                 }
             },
         ));
-        let active = client.try_submit(()).unwrap();
-        starts.recv().await.unwrap();
-        let queued = client.try_submit(()).unwrap();
+        let active = client.try_submit(()).expect("mailbox has space");
+        starts.recv().await.expect("expected queued message");
+        let queued = client.try_submit(()).expect("mailbox has space");
         trigger.abort();
-        assert_eq!(worker.await.unwrap().unwrap(), ServiceExit::Aborted);
+        assert_eq!(
+            worker
+                .await
+                .expect("service task joins successfully")
+                .expect("workers abort successfully"),
+            ServiceExit::Aborted
+        );
         assert!(active.await.is_err());
         assert!(queued.await.is_err());
+    }
 
-        let (client, requests) = request_channel(MailboxCapacity::new(1).unwrap());
+    #[tokio::test(flavor = "current_thread")]
+    async fn reports_worker_panic_and_closes_response() {
+        let (client, requests) =
+            request_channel(MailboxCapacity::new(1).expect("valid mailbox capacity"));
         let (_trigger, shutdown) = shutdown_signal();
-        let response = client.try_submit(()).unwrap();
+        let response = client.try_submit(()).expect("mailbox has space");
         let result = worker_service(
             requests,
             shutdown,
-            NonZeroUsize::new(1).unwrap(),
+            NonZeroUsize::new(1).expect("nonzero test input"),
             |()| async {
                 panic!("worker failure simulated");
             },
         )
         .await;
-        assert!(result.unwrap_err().is_panic());
+        assert!(matches!(result, Err(error) if error.is_panic()));
         assert!(response.await.is_err());
+    }
 
-        let (client, requests) = request_channel(MailboxCapacity::new(1).unwrap());
+    #[tokio::test(flavor = "current_thread")]
+    async fn reports_worker_panic_even_during_abort() {
+        let (client, requests) =
+            request_channel(MailboxCapacity::new(1).expect("valid mailbox capacity"));
         let (trigger, shutdown) = shutdown_signal();
-        let response = client.try_submit(()).unwrap();
+        let response = client.try_submit(()).expect("mailbox has space");
         let result = worker_service(requests, shutdown, NonZeroUsize::MIN, move |()| {
             let trigger = trigger.clone();
             async move {
@@ -209,7 +249,7 @@ mod tests {
             }
         })
         .await;
-        assert!(result.unwrap_err().is_panic());
+        assert!(matches!(result, Err(error) if error.is_panic()));
         assert!(response.await.is_err());
     }
 }

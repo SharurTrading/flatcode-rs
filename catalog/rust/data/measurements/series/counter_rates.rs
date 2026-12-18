@@ -21,12 +21,20 @@ pub fn counter_rates(samples: &[(u64, u64)]) -> Option<Vec<(u64, u128, bool)>> {
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn computes_per_second_rates_and_recognizes_reset() {
         assert_eq!(
             counter_rates(&[(0, 1), (500, 4), (2000, 2)]),
             Some(vec![(500, 6, false), (2000, 1, true)])
         );
+    }
+
+    #[test]
+    fn rejects_out_of_order_timestamps() {
         assert_eq!(counter_rates(&[(2, 1), (1, 2)]), None);
+    }
+
+    #[test]
+    fn computes_maximum_counter_rate_without_overflow() {
         assert_eq!(
             counter_rates(&[(0, 0), (1, u64::MAX)]),
             Some(vec![(1, 18_446_744_073_709_551_615_000, false)])

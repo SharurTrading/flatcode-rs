@@ -31,7 +31,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn ranks_by_frequency_then_first_occurrence_and_borrows_items() {
         let items = [
             String::from("z"),
             String::from("b"),
@@ -55,6 +55,10 @@ mod tests {
         for ((item, _), first_index) in ranked.iter().zip([1, 0, 2, 7]) {
             assert!(std::ptr::eq(*item, std::ptr::from_ref(&items[first_index])));
         }
+    }
+
+    #[test]
+    fn handles_empty_singleton_identical_and_distinct_input() {
         assert_eq!(frequency_rank(&[7, 7, 7]), [(&7, 3)]);
         assert_eq!(frequency_rank(&[3, 1, 2]), [(&3, 1), (&1, 1), (&2, 1)]);
         assert_eq!(frequency_rank(&[7]), [(&7, 1)]);

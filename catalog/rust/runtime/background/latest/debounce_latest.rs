@@ -42,16 +42,26 @@ mod tests {
     use crate::revision_mailbox::revision_mailbox;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn returns_latest_revision_after_quiet_period() {
         let (mut publisher, mut input) = revision_mailbox();
-        publisher.submit("a").unwrap();
-        publisher.submit("b").unwrap();
+        publisher
+            .submit("first")
+            .expect("receiver accepts new revision");
+        publisher
+            .submit("latest")
+            .expect("receiver accepts new revision");
         let latest = debounce_latest(&mut input, || std::future::ready(()))
             .await
-            .unwrap();
-        assert_eq!(latest.value, "b");
+            .expect("publisher supplied a revision");
+        assert_eq!(latest.value, "latest");
+    }
 
-        publisher.submit("c").unwrap();
+    #[tokio::test(flavor = "current_thread")]
+    async fn closing_input_releases_latest_pending_revision() {
+        let (mut publisher, mut input) = revision_mailbox();
+        publisher
+            .submit("pending")
+            .expect("receiver accepts new revision");
         let debounce = debounce_latest(&mut input, std::future::pending);
         tokio::pin!(debounce);
         assert!(
@@ -60,7 +70,9 @@ mod tests {
             ))
             .await
         );
-        publisher.submit("d").unwrap();
+        publisher
+            .submit("replacement")
+            .expect("receiver accepts new revision");
         assert!(
             std::future::poll_fn(|cx| std::task::Poll::Ready(
                 debounce.as_mut().poll(cx).is_pending()
@@ -68,6 +80,12 @@ mod tests {
             .await
         );
         drop(publisher);
-        assert_eq!(debounce.await.unwrap().value, "d");
+        assert_eq!(
+            debounce
+                .await
+                .expect("closing input releases latest revision")
+                .value,
+            "replacement"
+        );
     }
 }

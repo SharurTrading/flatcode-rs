@@ -111,25 +111,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut a = ReplicaRegister::default();
-        let mut b = ReplicaRegister::default();
-        a.assign(&"a", Some(1)).unwrap();
-        b.assign(&"b", None).unwrap();
-        a.merge(&b).unwrap();
-        b.merge(&a).unwrap();
-        assert_eq!(a.entries().len(), 2);
-        assert_eq!(b.entries().len(), 2);
-        assert!(a.entries().iter().any(|entry| entry.value().is_none()));
-        a.assign(&"a", Some(2)).unwrap();
-        b.merge(&a).unwrap();
-        assert_eq!(b.entries()[0].value(), Some(&2));
-        a.merge(&b).unwrap();
-        assert_eq!(a.entries().len(), 1);
+    fn concurrent_versions_merge_and_later_assignments_resolve_conflicts() {
+        let mut local = ReplicaRegister::default();
+        let mut remote = ReplicaRegister::default();
+        local.assign(&"a", Some(1)).expect("initial local value");
+        remote
+            .assign(&"b", None)
+            .expect("concurrent remote deletion");
+        local.merge(&remote).expect("merge remote replica");
+        remote.merge(&local).expect("merge local replica");
+        assert_eq!(local.entries().len(), 2);
+        assert_eq!(remote.entries().len(), 2);
+        assert!(local.entries().iter().any(|entry| entry.value().is_none()));
+        local
+            .assign(&"a", Some(2))
+            .expect("resolve concurrent versions");
+        remote.merge(&local).expect("merge local replica");
+        assert_eq!(remote.entries()[0].value(), Some(&2));
+        local.merge(&remote).expect("merge remote replica");
+        assert_eq!(local.entries().len(), 1);
+    }
+
+    #[test]
+    fn divergent_versions_are_rejected_without_mutating_register() {
         let mut invalid = ReplicaRegister::default();
-        invalid.assign(&"b", Some(3)).unwrap();
+        invalid.assign(&"b", Some(3)).expect("divergent value");
         let mut original = ReplicaRegister::default();
-        original.assign(&"b", Some(4)).unwrap();
+        original.assign(&"b", Some(4)).expect("original value");
         assert_eq!(
             original.merge(&invalid),
             Err(RegisterError::DivergentVersion)

@@ -75,7 +75,7 @@ mod tests {
     use eframe::egui::{Context, RawInput, Shape};
 
     #[test]
-    fn contract() {
+    fn renders_label_value_change_and_sample_path() {
         let mut output = Context::default().run_ui(RawInput::default(), |ui| {
             metric_card(
                 ui,

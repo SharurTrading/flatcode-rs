@@ -118,9 +118,8 @@ impl ImportPlan {
 mod tests {
     use super::*;
 
-    #[test]
-    fn contract() {
-        let columns = [
+    fn import_columns() -> [ImportColumn; 3] {
+        [
             ImportColumn {
                 name: "id".to_owned(),
                 aliases: vec!["identifier".to_owned()],
@@ -139,9 +138,14 @@ mod tests {
                 kind: CellType::Text,
                 nullable: true,
             },
-        ];
-        let plan =
-            ImportPlan::new(&["active", "identifier"], &columns, UnknownColumns::Reject).unwrap();
+        ]
+    }
+
+    #[test]
+    fn projects_typed_cells_and_supplies_optional_nulls() {
+        let columns = import_columns();
+        let plan = ImportPlan::new(&["active", "identifier"], &columns, UnknownColumns::Reject)
+            .expect("headers map to the requested columns");
         assert_eq!(
             plan.parse_row(&["true", "7"]),
             Ok(vec![
@@ -150,6 +154,13 @@ mod tests {
                 CellValue::Null
             ])
         );
+    }
+
+    #[test]
+    fn reports_cell_errors_and_wrong_row_shape() {
+        let columns = import_columns();
+        let plan = ImportPlan::new(&["active", "identifier"], &columns, UnknownColumns::Reject)
+            .expect("headers map to the requested columns");
         assert_eq!(
             plan.parse_row(&["bad", "-1"]),
             Err(ImportRowError::Cells(vec![
@@ -167,6 +178,11 @@ mod tests {
             plan.parse_row(&["true"]),
             Err(ImportRowError::Shape(_))
         ));
+    }
+
+    #[test]
+    fn rejects_missing_required_header() {
+        let columns = import_columns();
         assert!(matches!(
             ImportPlan::new(&["active"], &columns, UnknownColumns::Ignore),
             Err(ImportPlanError::Mapping(_))

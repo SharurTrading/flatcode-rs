@@ -58,7 +58,7 @@ impl TermPostings {
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn replacing_document_updates_counts_and_removing_clears_postings() {
         let mut index = TermPostings::default();
         index.replace(1, "red Red blue");
         index.replace(2, "blue");

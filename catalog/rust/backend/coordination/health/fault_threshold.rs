@@ -52,11 +52,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let min = NonZeroUsize::new(4).unwrap();
-        let denominator = NonZeroU64::new(4).unwrap();
+    fn classifies_health_by_sample_size_and_failure_ratio() {
+        let minimum_samples = NonZeroUsize::new(4).expect("nonzero test input");
+        let denominator = NonZeroU64::new(4).expect("nonzero test input");
         let health = |total, failures| {
-            fault_threshold(FailureCounts { total, failures }, min, 1, denominator)
+            fault_threshold(
+                FailureCounts { total, failures },
+                minimum_samples,
+                1,
+                denominator,
+            )
         };
         assert_eq!(health(3, 3), Ok(SampleHealth::Insufficient));
         assert_eq!(health(4, 0), Ok(SampleHealth::Healthy));
@@ -69,9 +74,9 @@ mod tests {
                     total: usize::MAX,
                     failures: usize::MAX
                 },
-                min,
+                minimum_samples,
                 u64::MAX,
-                NonZeroU64::new(u64::MAX).unwrap()
+                NonZeroU64::new(u64::MAX).expect("nonzero test input")
             ),
             Ok(SampleHealth::Degraded)
         );

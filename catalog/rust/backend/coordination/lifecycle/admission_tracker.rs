@@ -107,10 +107,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut tracker = AdmissionTracker::new(NonZeroUsize::new(2).unwrap());
-        let first = tracker.admit().unwrap();
-        let second = tracker.admit().unwrap();
+    fn drain_rejects_new_work_and_waits_for_existing_tickets() {
+        let mut tracker = AdmissionTracker::new(NonZeroUsize::new(2).expect("nonzero test input"));
+        let first = tracker.admit().expect("admission is open and has capacity");
+        let second = tracker.admit().expect("admission is open and has capacity");
         assert_eq!(tracker.admit(), Err(AdmissionError::Full));
         tracker.drain();
         assert_eq!(tracker.phase(), AdmissionPhase::Draining);
@@ -121,8 +121,12 @@ mod tests {
         assert_eq!(tracker.phase(), AdmissionPhase::Drained);
         assert_eq!(tracker.abort(), BTreeSet::new());
         assert_eq!(tracker.phase(), AdmissionPhase::Drained);
+    }
+
+    #[test]
+    fn abort_returns_active_tickets_and_invalidates_completion() {
         let mut tracker = AdmissionTracker::new(NonZeroUsize::MIN);
-        let ticket = tracker.admit().unwrap();
+        let ticket = tracker.admit().expect("admission is open and has capacity");
         assert_eq!(tracker.abort(), BTreeSet::from([ticket]));
         assert!(!tracker.complete(ticket));
         tracker.drain();

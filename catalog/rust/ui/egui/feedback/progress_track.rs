@@ -36,7 +36,7 @@ mod tests {
     use eframe::egui::{Color32, Context, Pos2, RawInput, Rect, Shape, Vec2, Visuals};
 
     #[test]
-    fn contract() {
+    fn displays_clamped_percentage_and_proportional_fill_in_each_theme() {
         let mut desktop = Visuals::light();
         desktop.extreme_bg_color = Color32::WHITE;
         desktop.selection.bg_fill = Color32::from_rgb(235, 238, 252);

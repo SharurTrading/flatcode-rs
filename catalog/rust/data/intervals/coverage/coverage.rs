@@ -48,7 +48,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn merges_intersecting_ranges_and_counts_covered_ticks_within_bounds() {
         let ranges = [8..12, 2..4, 0..2, 3..6, 2..4, 7..7, 15..20];
         assert_eq!(
             coverage(&ranges, 1..10),
@@ -57,6 +57,10 @@ mod tests {
                 covered_ticks: 7,
             })
         );
+    }
+
+    #[test]
+    fn empty_and_disjoint_ranges_have_zero_coverage() {
         for (ranges, bounds) in [
             (&[][..], 0..7),
             (&[0..1, 9..12][..], 1..9),
@@ -70,10 +74,18 @@ mod tests {
                 })
             );
         }
+    }
+
+    #[test]
+    fn rejects_reversed_ranges_even_for_empty_bounds() {
         let reversed = Range { start: 10, end: 9 };
         assert_eq!(coverage(&[], reversed.clone()), Err(InvalidRange));
         assert_eq!(coverage(&[0..1, reversed.clone()], 0..5), Err(InvalidRange));
         assert_eq!(coverage(&[0..1, reversed], 0..0), Err(InvalidRange));
+    }
+
+    #[test]
+    fn covers_maximum_tick_range_without_overflow() {
         assert_eq!(
             coverage(&[0..1, 1..u64::MAX], 0..u64::MAX),
             Ok(Coverage {
@@ -84,11 +96,15 @@ mod tests {
                 covered_ticks: u64::MAX,
             })
         );
+    }
 
+    #[test]
+    fn matches_tick_by_tick_coverage_for_every_small_bound() {
+        let ranges = [8..12, 2..4, 0..2, 3..6, 2..4, 7..7, 15..20];
         for start in 0..=8 {
             for end in start..=8 {
                 let bounds = start..end;
-                let coverage = coverage(&ranges, bounds.clone()).unwrap();
+                let coverage = coverage(&ranges, bounds.clone()).expect("valid nonreversed ranges");
                 let expected: Vec<_> = bounds
                     .filter(|tick| ranges.iter().any(|range| range.contains(tick)))
                     .collect();
@@ -96,7 +112,7 @@ mod tests {
                 assert_eq!(covered, expected);
                 assert_eq!(
                     coverage.covered_ticks,
-                    u64::try_from(expected.len()).unwrap()
+                    u64::try_from(expected.len()).expect("small fixture length fits in u64")
                 );
                 assert!(coverage.blocks.iter().all(|block| !block.is_empty()));
                 assert!(

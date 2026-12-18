@@ -26,14 +26,9 @@ def declaration(graph, name):
     return node.get("source_file"), int(line.group(1))
 
 
-def source_path(item):
-    module = item["pin"].partition("@")[0].split(".")[-1]
-    return f"{item['folder']}/{module}.rs"
-
-
 def owner(name, location, catalog, preview):
     path, line = location
-    matches = [item for item in catalog if source_path(item) == path]
+    matches = [item for item in catalog if item["source_file"] == path]
     if len(matches) != 1:
         return None
     item = matches[0]

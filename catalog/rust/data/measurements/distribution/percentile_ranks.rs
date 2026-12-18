@@ -27,13 +27,21 @@ pub fn percentile_ranks<T: Ord + Copy>(samples: &[T], percents: &[u8]) -> Option
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn returns_nearest_rank_percentiles_in_request_order() {
         assert_eq!(
             percentile_ranks(&[4, 2, 1, 3], &[100, 50, 1, 50]),
             Some(vec![4, 2, 1, 2])
         );
+    }
+
+    #[test]
+    fn rejects_percentile_requests_outside_one_to_one_hundred() {
         assert_eq!(percentile_ranks::<u64>(&[], &[0]), None);
         assert_eq!(percentile_ranks(&[u64::MAX], &[101]), None);
+    }
+
+    #[test]
+    fn empty_samples_return_empty_percentiles() {
         assert_eq!(percentile_ranks::<i32>(&[], &[100]), Some(vec![]));
     }
 }

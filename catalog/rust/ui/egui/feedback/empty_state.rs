@@ -56,7 +56,7 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn optional_action_fits_and_responds_to_keyboard_in_both_themes() {
         for visuals in [Visuals::light(), Visuals::dark()] {
             let context = Context::default();
             context.set_visuals(visuals);

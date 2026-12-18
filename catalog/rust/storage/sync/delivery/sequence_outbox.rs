@@ -75,7 +75,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn acknowledgements_remove_pending_messages_in_sequence_order() {
         let mut outbox = SequenceOutbox::default();
         assert_eq!(outbox.enqueue("first"), Ok(1));
         assert_eq!(outbox.enqueue("second"), Ok(2));
@@ -83,9 +83,20 @@ mod tests {
         assert_eq!(outbox.pending().count(), 2);
         assert!(outbox.acknowledge(1));
         assert!(outbox.acknowledge(0));
-        assert_eq!(outbox.pending().next().unwrap().message, "second");
+        assert_eq!(
+            outbox
+                .pending()
+                .next()
+                .expect("second message remains pending")
+                .message,
+            "second"
+        );
         assert!(outbox.acknowledge(2));
         assert_eq!(outbox.pending().count(), 0);
+    }
+
+    #[test]
+    fn exhausted_outbox_returns_unqueued_message() {
         let mut exhausted = SequenceOutbox {
             issued: u64::MAX,
             acknowledged: u64::MAX,

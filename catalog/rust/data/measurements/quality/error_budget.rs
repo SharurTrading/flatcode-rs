@@ -34,7 +34,7 @@ pub fn error_budget(total: u64, failed: u64, required_bps: u16) -> Option<ErrorB
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn rounds_allowed_errors_down_and_reports_remaining_or_excess() {
         assert_eq!(
             error_budget(999, 1, 9990),
             Some(ErrorBudget {
@@ -43,11 +43,26 @@ mod tests {
                 excess: 1
             })
         );
-        assert_eq!(error_budget(1000, 0, 9990).expect("valid").remaining, 1);
         assert_eq!(
-            error_budget(u64::MAX, 0, 0).expect("valid").allowed,
+            error_budget(1000, 0, 9990)
+                .expect("error count and success target are within range")
+                .remaining,
+            1
+        );
+    }
+
+    #[test]
+    fn handles_maximum_total_without_overflow() {
+        assert_eq!(
+            error_budget(u64::MAX, 0, 0)
+                .expect("error count and success target are within range")
+                .allowed,
             u64::MAX
         );
+    }
+
+    #[test]
+    fn rejects_impossible_error_count_or_success_target() {
         assert_eq!(error_budget(0, 1, 0), None);
         assert_eq!(error_budget(0, 0, 10001), None);
     }

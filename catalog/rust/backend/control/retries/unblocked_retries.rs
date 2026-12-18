@@ -58,7 +58,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() -> Result<(), InvalidRange> {
+    fn filters_retries_inside_half_open_ranges() -> Result<(), InvalidRange> {
         assert_eq!(
             unblocked_retries(100, 10, 25, 5, 55, &[])?.collect::<Vec<_>>(),
             [110, 130, 155]
@@ -80,7 +80,11 @@ mod tests {
             unblocked_retries(100, 10, 25, 5, 54, from_ref(&(100..131)))?.next(),
             None
         );
+        Ok(())
+    }
 
+    #[test]
+    fn rejects_reversed_ranges_even_without_retries() {
         let invalid = Range { start: 5, end: 4 };
         assert!(matches!(
             unblocked_retries(100, 10, 25, 0, 0, &[invalid]),
@@ -94,7 +98,10 @@ mod tests {
             unblocked_retries(100, 10, 25, 5, 55, &[0..100, invalid]),
             Err(InvalidRange)
         ));
+    }
 
+    #[test]
+    fn zero_delay_retries_are_all_blocked_or_all_available() -> Result<(), InvalidRange> {
         for (initial_ticks, max_delay_ticks) in [(0, 5), (5, 0), (0, 0)] {
             let mut blocked = unblocked_retries(
                 100,
@@ -119,6 +126,11 @@ mod tests {
                 [100; 3]
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    fn maximum_timestamp_filters_retries_without_overflow() -> Result<(), InvalidRange> {
         assert_eq!(
             unblocked_retries(u64::MAX, 0, 0, u32::MAX, 0, from_ref(&(0..u64::MAX)))?
                 .take(2)
@@ -140,7 +152,11 @@ mod tests {
             unblocked_retries(u64::MAX, 1, 2, 5, u64::MAX, &[])?.next(),
             None
         );
+        Ok(())
+    }
 
+    #[test]
+    fn matches_reference_filter_for_every_small_range_pair() -> Result<(), InvalidRange> {
         let ranges: Vec<_> = (0..=9)
             .flat_map(|start| (start..=9).map(move |end| start..end))
             .collect();

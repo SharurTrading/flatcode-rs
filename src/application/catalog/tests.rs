@@ -404,3 +404,40 @@ fn compositions_require_the_exact_variant_and_complete_required_graph() {
     catalog.refresh(&[ranked, page]).unwrap();
     assert_eq!(catalog.search(&request).results, []);
 }
+
+#[test]
+fn a_component_cannot_require_a_second_release_of_itself() {
+    let mut root = super::Item::lookup("data.ranked_page").unwrap().package();
+    let mut earlier = super::Item::lookup("data.page_range").unwrap().package();
+    earlier.pin = PackagePin::new(&root.pin.id, "0.0.9");
+    root.variants[0].required_children[0].pin = earlier.pin.clone();
+    let query = SearchRequest::new(&root.pin.to_string());
+    let catalog = Catalog::new(&[root, earlier]).unwrap();
+    let result = catalog.search(&query);
+    assert_eq!(result.results[0].compatibility, Compatibility::Rejected);
+    assert!(
+        result.results[0].required_children[0]
+            .findings
+            .iter()
+            .any(|reason| matches!(reason, Finding::CompositionConflict(_)))
+    );
+}
+
+#[test]
+fn roots_that_work_in_isolation_must_agree_on_their_shared_dependency() {
+    let make = |name| super::Item::lookup(name).unwrap().package();
+    let first = make("data.ranked_page");
+    let mut second = first.clone();
+    second.pin = PackagePin::new("another.view", "1");
+    let page = make("data.page_range");
+    let mut old_page = page.clone();
+    old_page.pin.version = "0.0.9".into();
+    second.variants[0].required_children[0].pin = old_page.pin.clone();
+    let roots = [first.pin.clone(), second.pin.clone()];
+    let catalog = Catalog::new(&[first, second, page, old_page]).unwrap();
+    for pin in &roots {
+        assert!(catalog.module_graph(std::iter::once(pin.clone())).is_some());
+    }
+    assert!(catalog.module_graph(roots.iter().cloned()).is_none());
+    assert!(catalog.module_graph(roots.into_iter().rev()).is_none());
+}

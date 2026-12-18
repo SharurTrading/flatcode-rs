@@ -67,7 +67,7 @@ mod tests {
     use eframe::egui::{Context, Pos2, RawInput, Rect, Shape};
 
     #[test]
-    fn contract() {
+    fn label_and_indicator_remain_visible_while_metadata_depends_on_width() {
         for (width, show_metadata) in [(220.0, false), (850.0, true)] {
             let mut output = Context::default().run_ui(
                 RawInput {

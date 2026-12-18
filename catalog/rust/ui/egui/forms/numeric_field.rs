@@ -78,7 +78,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn reports_integer_and_range_errors_without_changing_input() {
         let ctx = Context::default();
         for (input, expected) in [
             ("-", Err(NumericFieldError::InvalidInteger)),

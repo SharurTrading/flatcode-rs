@@ -1,0 +1,106 @@
+//! Index public declarations and required tests in the embedded Rust fixtures once per build.
+use std::{
+    collections::BTreeMap,
+    env,
+    error::Error,
+    fs::File,
+    io::{self, BufWriter, Write},
+    path::PathBuf,
+};
+use syn::{Item, Visibility};
+
+macro_rules! modules {
+    ($($pin:literal => $file:literal { $($fields:tt)* })*) => {
+        &[$(($pin, include_str!($file))),*]
+    };
+}
+macro_rules! folders {
+    ($($folder:literal,)*) => {
+        &[$(include!(concat!($folder, "/index.rs"))),*]
+    };
+}
+fn declaration(item: &Item) -> Option<String> {
+    let (visibility, name) = match item {
+        Item::Struct(value) => (&value.vis, &value.ident),
+        Item::Enum(value) => (&value.vis, &value.ident),
+        Item::Type(value) => (&value.vis, &value.ident),
+        Item::Trait(value) => (&value.vis, &value.ident),
+        _ => return None,
+    };
+    matches!(visibility, Visibility::Public(_)).then(|| name.to_string())
+}
+
+fn required_cases(items: &[Item], path: &str, cases: &mut Vec<String>) -> Result<(), String> {
+    for item in items {
+        if let Item::Mod(module) = item
+            && let Some((_, children)) = &module.content
+        {
+            required_cases(children, &format!("{path}{}::", module.ident), cases)?;
+        }
+        let Item::Fn(function) = item else {
+            continue;
+        };
+        if !function.attrs.iter().any(|attr| {
+            attr.path()
+                .segments
+                .last()
+                .is_some_and(|s| s.ident == "test")
+        }) {
+            continue;
+        }
+        let name = function.sig.ident.to_string();
+        if path != "tests::" {
+            return Err(format!("put {path}{name} directly in mod tests"));
+        }
+        if function
+            .attrs
+            .iter()
+            .any(|attr| attr.path().is_ident("ignore"))
+        {
+            return Err(format!("required test {name} cannot be ignored"));
+        }
+        let words = name.split('_').filter(|word| {
+            !matches!(*word, "test" | "case" | "contract") && word.chars().any(char::is_alphabetic)
+        });
+        if words.count() < 2 {
+            return Err(format!(
+                "name the behavior tested by {name}, e.g. rejects_zero_capacity"
+            ));
+        }
+        if cases.contains(&name) {
+            return Err(format!("duplicate required test {name}"));
+        }
+        cases.push(name);
+    }
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    const SOURCES: &[&[(&str, &str)]] = include!("../catalog/rust/index.rs");
+    writeln!(io::stdout(), "cargo::rerun-if-changed=catalog/rust")?;
+    let mut entries = BTreeMap::new();
+    for &(pin, source) in SOURCES.iter().flat_map(|group| group.iter()) {
+        let file = syn::parse_file(source).map_err(|error| format!("{pin}: {error}"))?;
+        let names: Vec<_> = file.items.iter().filter_map(declaration).collect();
+        let mut tests = Vec::new();
+        required_cases(&file.items, "", &mut tests).map_err(|error| format!("{pin}: {error}"))?;
+        if tests.is_empty() {
+            return Err(format!("{pin} has no required tests").into());
+        }
+        if entries.insert(pin, (names, tests)).is_some() {
+            return Err(format!("duplicate catalog pin {pin}").into());
+        }
+    }
+    let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
+    let mut index = BufWriter::new(File::create(out.join("catalog_index.rs"))?);
+    writeln!(index, "&[")?;
+    for (pin, (names, tests)) in entries {
+        writeln!(
+            index,
+            "SourceInfo {{pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}}},"
+        )?;
+    }
+    writeln!(index, "]")?;
+    index.flush()?;
+    Ok(())
+}

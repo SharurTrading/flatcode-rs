@@ -93,7 +93,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_marks_notifications_read_and_opens_item() {
         let ctx = Context::default();
         let items = [NotificationItem {
             id: 4,

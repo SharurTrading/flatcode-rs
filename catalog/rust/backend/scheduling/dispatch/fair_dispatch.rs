@@ -96,24 +96,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn dispatches_keys_fairly_and_rejects_stale_completion_fences() {
         let mut scheduler = FairDispatch::new(
-            NonZeroUsize::new(4).unwrap(),
-            NonZeroUsize::new(2).unwrap(),
-            NonZeroUsize::new(2).unwrap(),
+            NonZeroUsize::new(4).expect("nonzero test input"),
+            NonZeroUsize::new(2).expect("nonzero test input"),
+            NonZeroUsize::new(2).expect("nonzero test input"),
         );
-        scheduler.enqueue("x", 1).unwrap();
-        scheduler.enqueue("x", 2).unwrap();
-        scheduler.enqueue("y", 3).unwrap();
-        let first = scheduler.dispatch().unwrap().unwrap();
-        let second = scheduler.dispatch().unwrap().unwrap();
+        scheduler.enqueue("x", 1).expect("queue has space");
+        scheduler.enqueue("x", 2).expect("queue has space");
+        scheduler.enqueue("y", 3).expect("queue has space");
+        let first = scheduler
+            .dispatch()
+            .expect("fence is available")
+            .expect("work is ready");
+        let second = scheduler
+            .dispatch()
+            .expect("fence is available")
+            .expect("work is ready");
         assert_eq!((first.key, first.value), ("x", 1));
         assert_eq!((second.key, second.value), ("y", 3));
-        assert_eq!(scheduler.dispatch().unwrap(), None);
+        assert_eq!(scheduler.dispatch().expect("dispatch succeeds"), None);
         assert!(scheduler.complete(&"y", second.fence));
-        assert_eq!(scheduler.dispatch().unwrap(), None);
+        assert_eq!(scheduler.dispatch().expect("dispatch succeeds"), None);
         assert!(scheduler.complete(&"x", first.fence));
-        let third = scheduler.dispatch().unwrap().unwrap();
+        let third = scheduler
+            .dispatch()
+            .expect("fence is available")
+            .expect("work is ready");
         assert_eq!((third.key, third.value), ("x", 2));
         assert!(!scheduler.complete(&"x", first.fence));
         assert!(!scheduler.is_idle());

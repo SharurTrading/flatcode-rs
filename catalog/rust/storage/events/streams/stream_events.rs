@@ -122,9 +122,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn streams_have_independent_revisions_and_ordered_global_positions() {
         let mut log = StreamEvents::default();
-        let limit = NonZeroUsize::new(10).unwrap();
+        let limit = NonZeroUsize::new(10).expect("positive page size");
         assert_eq!(log.append(&"a", 0, vec![1, 2]), Ok(2));
         assert_eq!(log.append(&"b", 0, vec![3]), Ok(1));
         assert_eq!(

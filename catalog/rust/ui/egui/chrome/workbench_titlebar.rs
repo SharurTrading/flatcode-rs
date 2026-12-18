@@ -99,7 +99,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn command_shortcut_requests_search_and_renders_slot() {
         let context = Context::default();
         let mut result = None;
         let mut shown = false;

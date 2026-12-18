@@ -193,17 +193,28 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn renders_only_requested_page_in_input_order() {
         let context = Context::default();
         let items = ["Alpha", "Beta", "Alpine", "Banana", "Atlas", "Bramble"];
         let labels = ["A entries", "B entries"];
-        let size = NonZeroUsize::new(2).expect("size");
+        let size = NonZeroUsize::new(2).expect("two results per page");
         let mut state = ResultsState::new(size);
         state.set_page_index(2);
         let (response, rendered) = frame(&context, &items, &labels, &mut state, Vec::new());
         assert_eq!(rendered, ["Atlas", "Bramble"]);
         assert_eq!(response.pages.range, 4..6);
         assert_eq!(response.matched_count, items.len());
+    }
+
+    #[test]
+    fn typing_and_clearing_query_resets_page_and_filters_results() {
+        let context = Context::default();
+        let items = ["Alpha", "Beta", "Alpine", "Banana", "Atlas", "Bramble"];
+        let labels = ["A entries", "B entries"];
+        let size = NonZeroUsize::new(2).expect("two results per page");
+        let mut state = ResultsState::new(size);
+        state.set_page_index(2);
+        let (response, _) = frame(&context, &items, &labels, &mut state, Vec::new());
 
         response.filters.search.edit.request_focus();
         let (response, rendered) = frame(
@@ -233,6 +244,17 @@ mod tests {
         assert_eq!(state.page_index(), 0);
         assert_eq!(response.matched_count, items.len());
         assert_eq!(rendered, ["Alpha", "Beta"]);
+    }
+
+    #[test]
+    fn tab_selection_and_removal_reset_page_while_next_advances_results() {
+        let context = Context::default();
+        let items = ["Alpha", "Beta", "Alpine", "Banana", "Atlas", "Bramble"];
+        let labels = ["A entries", "B entries"];
+        let size = NonZeroUsize::new(2).expect("two results per page");
+        let mut state = ResultsState::new(size);
+        let (response, _) = frame(&context, &items, &labels, &mut state, Vec::new());
+        response.filters.search.edit.request_focus();
 
         state.set_page_index(2);
         frame(
@@ -273,7 +295,15 @@ mod tests {
         assert_eq!(state.filters().selected, None);
         assert_eq!(response.matched_count, items.len());
         assert_eq!(rendered, ["Alpha", "Beta"]);
+    }
 
+    #[test]
+    fn query_with_no_matches_resets_page_and_renders_no_rows() {
+        let context = Context::default();
+        let items = ["Alpha", "Beta", "Alpine", "Banana", "Atlas", "Bramble"];
+        let labels = ["A entries", "B entries"];
+        let size = NonZeroUsize::new(2).expect("two results per page");
+        let mut state = ResultsState::new(size);
         state.set_page_index(usize::MAX);
         state.set_filters(FilterState {
             query: String::from("missing"),
@@ -284,13 +314,25 @@ mod tests {
         assert_eq!(response.matched_count, 0);
         assert!(response.pages.range.is_empty());
         assert_eq!(rendered, [] as [&str; 0]);
+    }
 
-        state.set_filters(FilterState::default());
+    #[test]
+    fn empty_input_clamps_page_and_renders_no_rows() {
+        let context = Context::default();
+        let labels = ["A entries", "B entries"];
+        let size = NonZeroUsize::new(2).expect("two results per page");
+        let mut state = ResultsState::new(size);
         state.set_page_index(usize::MAX);
         let (response, rendered) = frame(&context, &[], &labels, &mut state, Vec::new());
         assert_eq!(state.page_index(), 0);
         assert_eq!(response.matched_count, 0);
         assert_eq!(rendered, [] as [&str; 0]);
+    }
+
+    #[test]
+    fn only_changed_page_size_resets_page() {
+        let size = NonZeroUsize::new(2).expect("two results per page");
+        let mut state = ResultsState::new(size);
         state.set_page_index(2);
         state.set_page_size(size);
         assert_eq!(state.page_index(), 2);

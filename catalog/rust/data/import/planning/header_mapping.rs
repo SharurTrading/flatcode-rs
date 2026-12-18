@@ -126,10 +126,8 @@ impl HeaderMapping {
 mod tests {
     use super::*;
 
-    #[test]
-    fn contract() {
-        let header = HeaderIndex::new(&["surname", "id"]).unwrap();
-        let requests = [
+    fn requested_columns() -> [HeaderRequest<'static>; 3] {
+        [
             HeaderRequest {
                 name: "id",
                 aliases: &[],
@@ -145,12 +143,27 @@ mod tests {
                 aliases: &[],
                 required: false,
             },
-        ];
-        let mapping = HeaderMapping::new(&header, &requests, UnknownColumns::Reject).unwrap();
+        ]
+    }
+
+    #[test]
+    fn projects_requested_names_aliases_and_absent_optional_columns() {
+        let header = HeaderIndex::new(&["surname", "id"]).expect("distinct nonempty header names");
+        let requests = requested_columns();
+        let mapping = HeaderMapping::new(&header, &requests, UnknownColumns::Reject)
+            .expect("headers match requested names and aliases");
         assert_eq!(
             mapping.project(&["Smith", "123"]),
             Ok(vec![Some(&"123"), Some(&"Smith"), None])
         );
+    }
+
+    #[test]
+    fn rejects_row_with_wrong_width() {
+        let header = HeaderIndex::new(&["surname", "id"]).expect("distinct nonempty header names");
+        let requests = requested_columns();
+        let mapping = HeaderMapping::new(&header, &requests, UnknownColumns::Reject)
+            .expect("headers match requested names and aliases");
         assert_eq!(
             mapping.project(&["Smith"]),
             Err(HeaderMappingError::Width {
@@ -158,18 +171,31 @@ mod tests {
                 actual: 1
             })
         );
+    }
+
+    #[test]
+    fn rejects_unknown_columns_and_ambiguous_aliases() {
+        let header = HeaderIndex::new(&["surname", "id"]).expect("distinct nonempty header names");
+        let requests = requested_columns();
         assert_eq!(
             HeaderMapping::new(&header, &requests[..1], UnknownColumns::Reject),
             Err(HeaderMappingError::Unknown)
         );
-        let ambiguous = HeaderIndex::new(&["name", "surname", "id"]).unwrap();
+        let ambiguous =
+            HeaderIndex::new(&["name", "surname", "id"]).expect("distinct nonempty header names");
         assert_eq!(
             HeaderMapping::new(&ambiguous, &requests, UnknownColumns::Ignore),
             Err(HeaderMappingError::Ambiguous("name".to_owned()))
         );
+    }
+
+    #[test]
+    fn ignores_unknown_columns_when_requested() {
+        let header = HeaderIndex::new(&["surname", "id"]).expect("distinct nonempty header names");
+        let requests = requested_columns();
         assert_eq!(
             HeaderMapping::new(&header, &requests[2..], UnknownColumns::Ignore)
-                .unwrap()
+                .expect("headers match requested names and aliases")
                 .project(&["Smith", "123"]),
             Ok(vec![None])
         );

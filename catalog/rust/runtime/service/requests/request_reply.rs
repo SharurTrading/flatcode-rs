@@ -40,22 +40,29 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn out_of_order_responses_reach_corresponding_callers() {
         let (first, first_reply) = request_reply::<_, u32>("first");
         let (second, second_reply) = request_reply::<_, u32>("second");
         let (input, reply) = second.into_parts();
         assert_eq!(input, "second");
-        reply.send(2).unwrap();
+        reply.send(2).expect("receiver is still active");
         let (input, reply) = first.into_parts();
         assert_eq!(input, "first");
-        reply.send(1).unwrap();
-        assert_eq!(first_reply.await.unwrap(), 1);
-        assert_eq!(second_reply.await.unwrap(), 2);
+        reply.send(1).expect("receiver is still active");
+        assert_eq!(first_reply.await.expect("first response is delivered"), 1);
+        assert_eq!(second_reply.await.expect("second response is delivered"), 2);
+    }
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropped_receiver_marks_request_abandoned_and_preserves_input() {
         let (request, receiver) = request_reply::<_, ()>(String::from("retry"));
         drop(receiver);
         assert!(request.is_abandoned());
         assert_eq!(request.into_input(), "retry");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropping_request_closes_response_channel() {
         let (request, receiver) = request_reply::<_, ()>(());
         drop(request);
         assert!(receiver.await.is_err());

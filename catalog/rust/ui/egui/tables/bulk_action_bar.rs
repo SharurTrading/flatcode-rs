@@ -48,7 +48,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_requests_clear_only_for_nonempty_selection() {
         let ctx = Context::default();
         let mut response = BulkActionResponse::default();
         let press = |key| Event::Key {

@@ -31,32 +31,63 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_free_gaps_at_least_the_minimum_duration() {
         let busy = [8..10, 3..5, 2..3, 10..12, 4..4, 18..20];
-        let two = NonZeroU64::new(2).unwrap();
-        let three = NonZeroU64::new(3).unwrap();
+        let minimum_two_ticks = NonZeroU64::new(2).expect("positive fixture size");
+        let minimum_three_ticks = NonZeroU64::new(3).expect("positive fixture size");
         assert_eq!(
-            available_slots(&busy, 0..16, two),
+            available_slots(&busy, 0..16, minimum_two_ticks),
             Ok(vec![0..2, 5..8, 12..16])
         );
-        assert_eq!(available_slots(&busy, 1..15, three), Ok(vec![5..8, 12..15]));
-        assert_eq!(available_slots(&busy, 5..7, three), Ok(Vec::new()));
-        assert_eq!(available_slots(&busy, 5..5, two), Ok(Vec::new()));
-        assert_eq!(available_slots(&[0..1, 1..8], 0..8, two), Ok(Vec::new()));
         assert_eq!(
-            available_slots(&[], 1..3, two),
+            available_slots(&busy, 1..15, minimum_three_ticks),
+            Ok(vec![5..8, 12..15])
+        );
+    }
+
+    #[test]
+    fn returns_no_short_or_empty_slots_and_accepts_exact_duration() {
+        let busy = [8..10, 3..5, 2..3, 10..12, 4..4, 18..20];
+        let minimum_two_ticks = NonZeroU64::new(2).expect("positive fixture size");
+        let minimum_three_ticks = NonZeroU64::new(3).expect("positive fixture size");
+        assert_eq!(
+            available_slots(&busy, 5..7, minimum_three_ticks),
+            Ok(Vec::new())
+        );
+        assert_eq!(
+            available_slots(&busy, 5..5, minimum_two_ticks),
+            Ok(Vec::new())
+        );
+        assert_eq!(
+            available_slots(&[0..1, 1..8], 0..8, minimum_two_ticks),
+            Ok(Vec::new())
+        );
+        assert_eq!(
+            available_slots(&[], 1..3, minimum_two_ticks),
             Ok(vec![Range { start: 1, end: 3 }])
         );
+    }
+
+    #[test]
+    fn rejects_reversed_ranges_even_for_empty_bounds() {
+        let minimum_two_ticks = NonZeroU64::new(2).expect("positive fixture size");
         let reversed = Range { start: 20, end: 19 };
         assert_eq!(
-            available_slots(&[0..1, reversed.clone()], 0..8, two),
+            available_slots(&[0..1, reversed.clone()], 0..8, minimum_two_ticks),
             Err(InvalidRange)
         );
         assert_eq!(
-            available_slots(&[0..1, reversed.clone()], 0..0, two),
+            available_slots(&[0..1, reversed.clone()], 0..0, minimum_two_ticks),
             Err(InvalidRange)
         );
-        assert_eq!(available_slots(&[], reversed, two), Err(InvalidRange));
+        assert_eq!(
+            available_slots(&[], reversed, minimum_two_ticks),
+            Err(InvalidRange)
+        );
+    }
+
+    #[test]
+    fn handles_slots_at_maximum_tick_without_overflow() {
         assert_eq!(
             available_slots(&[], 0..u64::MAX, NonZeroU64::MAX),
             Ok(vec![Range {

@@ -104,9 +104,8 @@ impl ExportSchema {
 mod tests {
     use super::*;
 
-    #[test]
-    fn contract() {
-        let columns = [
+    fn export_columns() -> [ExportColumn; 2] {
+        [
             ExportColumn {
                 name: "id".to_owned(),
                 kind: CellType::Integer,
@@ -117,13 +116,24 @@ mod tests {
                 kind: CellType::Text,
                 nullable: true,
             },
-        ];
-        let schema = ExportSchema::new(&columns).unwrap();
+        ]
+    }
+
+    #[test]
+    fn formats_named_columns_and_nullable_values() {
+        let columns = export_columns();
+        let schema = ExportSchema::new(&columns).expect("distinct nonempty column names");
         assert_eq!(schema.header(), ["id", "note"]);
         assert_eq!(
             schema.format_row(&[CellValue::Integer(3), CellValue::Null]),
             Ok(vec!["3".to_owned(), String::new()])
         );
+    }
+
+    #[test]
+    fn rejects_wrong_row_width_and_reports_cell_errors() {
+        let columns = export_columns();
+        let schema = ExportSchema::new(&columns).expect("distinct nonempty column names");
         assert_eq!(
             schema.format_row(&[]),
             Err(ExportRowError::Width {
@@ -138,6 +148,11 @@ mod tests {
                 (1, CellFormatError::Type)
             ]))
         );
+    }
+
+    #[test]
+    fn duplicate_column_names_are_rejected() {
+        let columns = export_columns();
         assert!(matches!(
             ExportSchema::new(&[columns[0].clone(), columns[0].clone()]),
             Err(ExportSchemaError::Header(_))

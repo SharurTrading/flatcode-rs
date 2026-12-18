@@ -26,7 +26,7 @@ pub fn connected_islands<K: Ord + Copy>(links: &BTreeMap<K, BTreeSet<K>>) -> Vec
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn finds_connected_components_including_isolated_nodes() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -39,6 +39,10 @@ mod tests {
             connected_islands(&edges),
             vec![BTreeSet::from([1, 2, 3, 4]), BTreeSet::from([5])]
         );
+    }
+
+    #[test]
+    fn empty_graph_has_no_components() {
         assert_eq!(
             connected_islands::<i32>(&BTreeMap::new()),
             Vec::<BTreeSet<i32>>::new()

@@ -72,26 +72,42 @@ mod tests {
     use tokio::sync::oneshot;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let parallelism = NonZeroUsize::new(2).unwrap();
+    async fn preserves_input_order_when_results_finish_out_of_order() {
+        let parallelism = NonZeroUsize::new(2).expect("nonzero test input");
         let (first_send, first) = oneshot::channel::<u32>();
         let (second_send, second) = oneshot::channel::<u32>();
         let (third_send, third) = oneshot::channel::<u32>();
-        second_send.send(20).unwrap();
-        third_send.send(30).unwrap();
+        second_send.send(20).expect("receiver is still active");
+        third_send.send(30).expect("receiver is still active");
         let operation = tokio::spawn(ordered_parallel_map(
             [first, second, third],
             parallelism,
             |receiver| receiver,
         ));
-        first_send.send(10).unwrap();
-        assert_eq!(operation.await.unwrap().unwrap(), [10, 20, 30]);
+        first_send.send(10).expect("receiver is still active");
+        assert_eq!(
+            operation
+                .await
+                .expect("map task joins successfully")
+                .expect("all input operations succeed"),
+            [10, 20, 30]
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn returns_operation_failure() {
+        let parallelism = NonZeroUsize::new(2).expect("positive parallelism");
         let failure =
             ordered_parallel_map([Ok(1), Err("failed")], parallelism, std::future::ready).await;
         assert!(matches!(
             failure,
             Err(ParallelMapError::Operation("failed"))
         ));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn empty_input_returns_empty_results() {
+        let parallelism = NonZeroUsize::new(2).expect("positive parallelism");
         assert_eq!(
             ordered_parallel_map(
                 std::iter::empty::<Result<u32, ()>>(),
@@ -99,7 +115,7 @@ mod tests {
                 std::future::ready
             )
             .await
-            .unwrap(),
+            .expect("empty input produces a successful empty result"),
             [] as [u32; 0]
         );
     }

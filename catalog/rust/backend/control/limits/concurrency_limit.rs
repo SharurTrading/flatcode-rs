@@ -89,27 +89,34 @@ mod tests {
     use std::thread;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_limit() {
         assert!(matches!(ConcurrencyLimit::new(0), Err(ZeroLimit)));
-        let limit = ConcurrencyLimit::new(2).unwrap();
+    }
+
+    #[test]
+    fn dropping_permits_reopens_capacity() {
+        let limit = ConcurrencyLimit::new(2).expect("positive permit limit");
         assert_eq!(limit.active(), 0);
-        let first = limit.try_acquire().unwrap();
-        let second = limit.try_acquire().unwrap();
+        let first = limit.try_acquire().expect("permit is available");
+        let second = limit.try_acquire().expect("permit is available");
         assert_eq!(limit.active(), 2);
         assert!(limit.try_acquire().is_none());
         assert_eq!(limit.active(), 2);
         drop(first);
         assert_eq!(limit.active(), 1);
         {
-            let replacement = limit.try_acquire().unwrap();
+            let replacement = limit.try_acquire().expect("permit is available");
             assert_eq!(limit.active(), 2);
             assert!(limit.try_acquire().is_none());
             drop(replacement);
         }
         drop(second);
         assert_eq!(limit.active(), 0);
+    }
 
-        let single = ConcurrencyLimit::new(1).unwrap();
+    #[test]
+    fn racing_threads_share_one_permit() {
+        let single = ConcurrencyLimit::new(1).expect("positive permit limit");
         let start = Barrier::new(2);
         let (first, second) = thread::scope(|scope| {
             let first = scope.spawn(|| {
@@ -120,7 +127,10 @@ mod tests {
                 start.wait();
                 single.try_acquire()
             });
-            (first.join().unwrap(), second.join().unwrap())
+            (
+                first.join().expect("test thread completes normally"),
+                second.join().expect("test thread completes normally"),
+            )
         });
         assert_ne!(first.is_some(), second.is_some());
         assert_eq!(single.active(), 1);
@@ -128,9 +138,12 @@ mod tests {
         drop(second);
         assert_eq!(single.active(), 0);
         assert!(single.try_acquire().is_some());
+    }
 
-        let maximum = ConcurrencyLimit::new(usize::MAX).unwrap();
-        let permit = maximum.try_acquire().unwrap();
+    #[test]
+    fn maximum_limit_tracks_acquisitions_without_overflow() {
+        let maximum = ConcurrencyLimit::new(usize::MAX).expect("positive permit limit");
+        let permit = maximum.try_acquire().expect("permit is available");
         assert_eq!(maximum.active(), 1);
         drop(permit);
         assert_eq!(maximum.active(), 0);

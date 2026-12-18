@@ -64,7 +64,7 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn keyboard_changes_selection_and_missing_tabs_clear_it() {
         let context = Context::default();
         let labels = ["All items", "Open items", "Closed items"];
         let mut selected = Some(usize::MAX);

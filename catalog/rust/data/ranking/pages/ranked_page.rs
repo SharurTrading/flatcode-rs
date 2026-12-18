@@ -51,10 +51,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn ranks_by_score_and_keeps_input_order_for_ties() {
         let items = [("a", 4), ("b", 9), ("c", 4), ("d", 0), ("e", 2)];
         let input = [&items[2], &items[1], &items[0], &items[3], &items[4]];
-        let size = NonZeroUsize::new(2).unwrap();
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let mut visited = Vec::new();
         let first = ranked_page(
             input,
@@ -69,7 +69,13 @@ mod tests {
         assert_eq!(first.total, 5);
         assert_eq!(first.rows, [&items[1], &items[2]]);
         assert!(std::ptr::eq(first.rows[1], std::ptr::from_ref(&items[2])));
+    }
 
+    #[test]
+    fn returns_later_partial_and_unbounded_pages() {
+        let items = [("a", 4), ("b", 9), ("c", 4), ("d", 0), ("e", 2)];
+        let input = [&items[2], &items[1], &items[0], &items[3], &items[4]];
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let page = |index, size| ranked_page(input, |item| item.1, index, size);
         assert_eq!(page(1, size).rows, [&items[0], &items[4]]);
         assert_eq!(page(2, size).rows, [&items[3]]);
@@ -78,6 +84,13 @@ mod tests {
             page(0, NonZeroUsize::MAX).rows,
             [&items[1], &items[2], &items[0], &items[4], &items[3]]
         );
+    }
+
+    #[test]
+    fn out_of_range_pages_still_report_total_and_visit_each_item() {
+        let items = [("a", 4), ("b", 9), ("c", 4), ("d", 0), ("e", 2)];
+        let input = [&items[2], &items[1], &items[0], &items[3], &items[4]];
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         for index in [3, usize::MAX] {
             let mut visited = Vec::new();
             let beyond = ranked_page(
@@ -93,12 +106,20 @@ mod tests {
             assert_eq!(beyond.total, 5);
             assert_eq!(beyond.rows, [] as [&(&str, i32); 0]);
         }
+    }
 
+    #[test]
+    fn empty_input_has_no_rows_and_zero_total() {
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let empty = ranked_page(std::iter::empty::<&u8>(), |item| *item, 0, size);
         assert_eq!(empty.total, 0);
         assert_eq!(empty.rows, [] as [&u8; 0]);
         assert!(NonZeroUsize::new(0).is_none());
+    }
 
+    #[test]
+    fn preserves_repeated_references_and_accepts_borrowed_rank_keys() {
+        let size = NonZeroUsize::new(2).expect("positive fixture size");
         let names = [String::from("a"), String::from("b")];
         let repeated = ranked_page([&names[0], &names[1], &names[1]], String::as_str, 0, size);
         assert_eq!(repeated.total, 3);

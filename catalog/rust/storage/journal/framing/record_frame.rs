@@ -36,15 +36,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let limit = NonZeroU32::new(3).unwrap();
+    fn encodes_header_checksum_and_payload() {
+        let limit = NonZeroU32::new(3).expect("positive payload limit");
         assert_eq!(
-            record_frame(b"abc", limit).unwrap(),
+            record_frame(b"abc", limit).expect("encode three-byte payload"),
             [
                 b'F', b'L', b'0', b'1', 3, 0, 0, 0, 194, 65, 36, 53, b'a', b'b', b'c'
             ]
         );
-        assert_eq!(record_frame(b"", limit).unwrap().len(), 12);
+        assert_eq!(
+            record_frame(b"", limit)
+                .expect("encode empty payload")
+                .len(),
+            12
+        );
+    }
+
+    #[test]
+    fn rejects_payload_exceeding_limit() {
+        let limit = NonZeroU32::new(3).expect("positive payload limit");
         assert_eq!(
             record_frame(b"abcd", limit).unwrap_err().kind(),
             io::ErrorKind::InvalidInput

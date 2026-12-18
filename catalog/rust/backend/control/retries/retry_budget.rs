@@ -107,7 +107,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn reserves_only_affordable_retries_and_preserves_budget_on_rejection() {
         let mut budget = RetryBudget::new(2, 100, 10);
         assert_eq!(
             budget.reserve_retry(9, 0),
@@ -128,14 +128,20 @@ mod tests {
         assert_eq!(budget.reserve_retry(110, 0), Ok(RetryDecision::Allowed));
         assert_eq!(budget.remaining_retries(), 0);
         assert_eq!(budget.reserve_retry(111, 1), Ok(RetryDecision::Exhausted));
+    }
 
+    #[test]
+    fn expired_budget_preserves_remaining_retry() {
         let mut expired = RetryBudget::new(1, 20, 10);
         assert_eq!(
             expired.reserve_retry(31, 0),
             Ok(RetryDecision::DeadlineExceeded)
         );
         assert_eq!(expired.remaining_retries(), 1);
+    }
 
+    #[test]
+    fn overflow_does_not_spend_retry() {
         let mut at_limit = RetryBudget::new(1, 0, u64::MAX);
         assert_eq!(
             at_limit.reserve_retry(u64::MAX, 1),
@@ -146,6 +152,10 @@ mod tests {
             at_limit.reserve_retry(u64::MAX, 0),
             Ok(RetryDecision::Allowed)
         );
+    }
+
+    #[test]
+    fn zero_retry_budget_is_exhausted() {
         let mut disabled = RetryBudget::new(0, 100, 0);
         assert_eq!(disabled.reserve_retry(0, 0), Ok(RetryDecision::Exhausted));
     }

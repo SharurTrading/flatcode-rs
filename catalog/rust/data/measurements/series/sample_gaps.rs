@@ -23,10 +23,14 @@ pub fn sample_gaps(ticks: &[u64], max_gap_ticks: u64) -> Option<Vec<(u64, u64)>>
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn reports_gaps_strictly_longer_than_limit() {
         assert_eq!(sample_gaps(&[0, 4, 9, 13], 4), Some(vec![(4, 9)]));
+        assert_eq!(sample_gaps(&[0, u64::MAX], 0), Some(vec![(0, u64::MAX)]));
+    }
+
+    #[test]
+    fn rejects_duplicate_or_out_of_order_timestamps() {
         assert_eq!(sample_gaps(&[5, 5], 0), None);
         assert_eq!(sample_gaps(&[5, 6, 4], 1), None);
-        assert_eq!(sample_gaps(&[0, u64::MAX], 0), Some(vec![(0, u64::MAX)]));
     }
 }

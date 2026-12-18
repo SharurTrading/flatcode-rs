@@ -7,6 +7,42 @@ use std::{
     process::{Command, Output},
 };
 
+fn required_tests(source: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    let mut lines = source.lines().map(str::trim);
+    while let Some(attribute) = lines.next() {
+        if attribute == "#[test]" || attribute.starts_with("#[tokio::test") {
+            let case = lines
+                .find_map(|line| {
+                    line.strip_prefix("async ")
+                        .unwrap_or(line)
+                        .strip_prefix("fn ")
+                })
+                .and_then(|signature| signature.split_once('('))
+                .expect("test function")
+                .0;
+            assert_ne!(case, "contract", "name the behavior under test");
+            names.push(case);
+        }
+    }
+    assert!(!names.is_empty(), "each module needs behavior tests");
+    names
+}
+
+fn check_module_report(report: &str, pin: &str, source: &str) {
+    let module = pin.rsplit('.').next().unwrap();
+    let cases = required_tests(source)
+        .iter()
+        .map(|case| format!("{module}::tests::{case}"))
+        .collect::<Vec<_>>();
+    let expected = format!("Passed {pin}@0.1.0.contract via {}", cases.join(", "));
+    assert_eq!(
+        report.lines().filter(|line| *line == expected).count(),
+        1,
+        "{pin}"
+    );
+}
+
 fn flatcode(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_flatcode"))
         .args(args)
@@ -231,6 +267,10 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
             .next()
             .expect("name");
         let source = root.join(folder).join(format!("{name}.rs"));
+        assert_eq!(
+            root.join(module["source_file"].as_str().expect("source path")),
+            source
+        );
         assert!(sources.remove(&source), "{pin}");
         assert!(
             test_crate.contains(&format!(r#""../{}""#, source.display())),
@@ -241,7 +281,11 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
             fs::read_to_string(source).expect("source"),
             "{pin}"
         );
-        assert!(preview.contains("fn contract()"), "{pin}");
+        assert_eq!(
+            module["tests"],
+            serde_json::json!(required_tests(&preview)),
+            "{pin}"
+        );
         let brief = success(&flatcode(&["brief", pin]));
         assert!(brief.contains(pin));
         assert!(brief.contains("unpublished"));
@@ -319,9 +363,7 @@ fn mixed_library_installs_only_the_requested_modules_and_their_evidence() {
         let source =
             fs::read_to_string(path.join(format!("src/{module}.rs"))).expect("read component");
         assert_eq!(source, success(&flatcode(&["preview", pin])));
-        assert!(evidence.contains(&format!(
-            "Passed {pin}@0.1.0.contract via {module}::tests::contract"
-        )));
+        check_module_report(&evidence, pin, &source);
     }
     assert!(!path.join("src/top_k.rs").exists());
     assert!(
@@ -658,10 +700,21 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
         "coverage",
         "merge_ranges",
     ] {
-        let check = format!("Passed data.{name}@0.1.0.contract via {name}::tests::contract");
-        assert_eq!(evidence.matches(&check).count(), 1, "{name}");
+        let source = fs::read_to_string(path.join(format!("src/{name}.rs"))).unwrap();
+        check_module_report(&evidence, &format!("data.{name}"), &source);
     }
     success(&flatcode(&["replay", out]));
+    let lock_path = path.join(".flatcode/snippets.lock");
+    let original = fs::read(&lock_path).unwrap();
+    let mut stale = lock;
+    assert_eq!(stale["modules"].as_object().unwrap().len(), 5);
+    stale["modules"]["data.coverage@0.1.0"] = "old digest".into();
+    fs::write(&lock_path, stale.to_string()).unwrap();
+    assert!(!flatcode(&["replay", out]).status.success());
+    stale.as_object_mut().unwrap().remove("modules");
+    fs::write(&lock_path, stale.to_string()).unwrap();
+    assert!(!flatcode(&["replay", out]).status.success());
+    fs::write(&lock_path, original).unwrap();
     fs::write(path.join("src/coverage.rs"), "stale").expect("simulate changed dependency");
     assert!(!flatcode(&["replay", out]).status.success());
 }
@@ -816,10 +869,15 @@ fn mixed_service_and_store_install_only_the_selected_runtime_and_verified_childr
         "mutation",
     ] {
         assert!(library.join(format!("src/{module}.rs")).is_file());
-        assert!(
-            report.contains(&format!("via {module}::tests::contract")),
-            "{module}"
-        );
+        let source = fs::read_to_string(library.join(format!("src/{module}.rs"))).unwrap();
+        for name in required_tests(&source) {
+            assert!(
+                report
+                    .lines()
+                    .any(|line| line == format!("{module}::tests::{name}")),
+                "{module} {name}"
+            );
+        }
     }
     success(&flatcode(&["replay", out]));
 }
@@ -1241,6 +1299,12 @@ fn plain_requests_shortlist_choices_before_showing_the_source() {
             .unwrap()
             .starts_with("search.record_index@")
     );
+    assert!(choices.contains("Index text once"));
+    assert!(choices.contains("--offset 3"));
+    assert_eq!(
+        choices,
+        success(&flatcode(&["search", "--limit", "3", query]))
+    );
     assert!(choices.contains("ui.egui.record_browser@"));
     assert!(choices.contains("search.all_terms@"));
     assert_eq!(choices.matches("@0.1.0").count(), 3);
@@ -1257,7 +1321,7 @@ fn plain_requests_shortlist_choices_before_showing_the_source() {
     assert!(brief.contains("Use stable IDs"));
     let source = success(&flatcode(&["preview", "search.record_index"]));
     assert!(source.contains("pub struct RecordIndex<T>"));
-    assert!(source.contains("fn contract()"));
+    assert!(required_tests(&source).contains(&"replacement_updates_record_and_term_postings"));
 }
 
 #[test]
@@ -1290,4 +1354,50 @@ fn record_browser_includes_shared_pagination_and_its_check_once() {
         let contract = format!("{pin}@0.1.0.contract");
         assert_eq!(checks.iter().filter(|check| **check == contract).count(), 1);
     }
+}
+
+#[test]
+fn close_matches_keep_alternatives_and_explicit_paging_is_stable() {
+    let query = "merge intervals";
+    let close = success(&flatcode(&["search", "--modules", "queue"]));
+    assert_eq!(close.matches("@0.1.0").count(), 3);
+    let explicit = success(&flatcode(&["search", "--modules", "--limit", "3", query]));
+    let next = success(&flatcode(&[
+        "search",
+        "--modules",
+        "--limit",
+        "2",
+        "--offset",
+        "1",
+        query,
+    ]));
+    assert!(
+        explicit
+            .lines()
+            .skip(2)
+            .take(2)
+            .eq(next.lines().skip(1).take(2))
+    );
+}
+
+#[test]
+fn a_type_finds_its_definition_while_the_type_filter_finds_its_users() {
+    let read = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).unwrap()
+    };
+    let owner = read(&["search", "--json", "TermPostings"]);
+    assert_eq!(owner["total"], 1);
+    assert_eq!(owner["results"][0]["pin"], "search.term_postings@0.1.0");
+    let references = read(&["search", "--json", "--type", "TermPostings"]);
+    assert!(references["total"].as_u64().unwrap() > 1);
+    assert_eq!(
+        read(&["search", "--folder", "ui", "--json", "TermPostings"])["total"],
+        0
+    );
+    let hidden = read(&["search", "--json", "ActionEmphasis"]);
+    assert_eq!(hidden["results"][0]["pin"], "ui.egui.action_toolbar@0.1.0");
+    assert_eq!(
+        read(&["search", "--json", "--type", "ActionEmphasis"])["total"],
+        0
+    );
 }

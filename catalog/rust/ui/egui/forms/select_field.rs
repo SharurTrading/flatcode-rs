@@ -74,7 +74,7 @@ mod tests {
     use eframe::egui::{Context, RawInput};
 
     #[test]
-    fn contract() {
+    fn preserves_disabled_selection_and_clears_removed_option() {
         let ctx = Context::default();
         let options = [
             SelectOption {

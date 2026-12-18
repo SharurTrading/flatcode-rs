@@ -19,7 +19,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn matches_crc_reference_vectors_and_detects_changed_payload() {
         assert_eq!(record_checksum(b""), 0);
         assert_eq!(record_checksum(b"123456789"), 0xcbf4_3926);
         assert_eq!(record_checksum(&[0]), 0xd202_ef8d);

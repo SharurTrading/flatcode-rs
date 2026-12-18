@@ -92,7 +92,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn waits_for_quiet_interval_and_rejects_reversed_clock() {
         let mut debounce = Debouncer::new(10);
         assert_eq!(debounce.poll(1), Ok(false));
         assert_eq!(debounce.trigger(0), Err(DebounceError::ClockMovedBackward));
@@ -105,18 +105,29 @@ mod tests {
         assert_eq!(debounce.poll(20), Ok(true));
         assert_eq!(debounce.poll(20), Ok(false));
         assert!(!debounce.cancel());
+    }
 
+    #[test]
+    fn cancel_discards_pending_trigger() {
+        let mut debounce = Debouncer::new(10);
         assert_eq!(debounce.trigger(21), Ok(()));
         assert_eq!(debounce.trigger(40), Ok(()));
         assert_eq!(debounce.poll(49), Ok(false));
         assert!(debounce.cancel());
         assert_eq!(debounce.poll(50), Ok(false));
         assert_eq!(debounce.trigger(49), Err(DebounceError::ClockMovedBackward));
+    }
 
+    #[test]
+    fn zero_delay_fires_immediately() {
         let mut immediate = Debouncer::new(0);
         assert_eq!(immediate.trigger(u64::MAX), Ok(()));
         assert_eq!(immediate.poll(u64::MAX), Ok(true));
         assert_eq!(immediate.poll(u64::MAX), Ok(false));
+    }
+
+    #[test]
+    fn maximum_delay_fires_at_maximum_tick() {
         let mut long = Debouncer::new(u64::MAX);
         assert_eq!(long.trigger(0), Ok(()));
         assert_eq!(long.poll(u64::MAX), Ok(true));

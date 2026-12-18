@@ -5,9 +5,29 @@ use super::{
     PackageKind, PackagePin, Requirement, Slot, SlotKind, Variant,
 };
 
+struct SourceInfo {
+    pin: &'static str,
+    declarations: &'static [&'static str],
+    tests: &'static [&'static str],
+}
+
+static SOURCES: &[SourceInfo] = include!(concat!(env!("OUT_DIR"), "/catalog_index.rs"));
+
+pub(super) fn declaring_module(name: &str) -> Option<&'static Item> {
+    let mut owners = SOURCES
+        .iter()
+        .filter(|source| source.declarations.contains(&name));
+    let first = owners.next()?;
+    if owners.next().is_some() {
+        return None;
+    }
+    Item::lookup(first.pin)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Item {
     pub pin: &'static str,
+    source: &'static str,
     pub completion: Completion,
     pub boundary: Option<Boundary>,
     pub overflow: Option<Overflow>,
@@ -25,12 +45,20 @@ pub(crate) struct Item {
 }
 
 impl Item {
+    pub(crate) fn tests(&self) -> &'static [&'static str] {
+        SOURCES
+            .binary_search_by_key(&self.pin, |source| source.pin)
+            .ok()
+            .and_then(|i| SOURCES.get(i))
+            .map_or(&[], |source| source.tests)
+    }
+
     pub fn id(&self) -> &'static str {
         self.pin.split_once('@').map_or(self.pin, |(id, _)| id)
     }
 
     pub fn lookup(query: &str) -> Option<&'static Self> {
-        index().get(query).map(|(_, item)| *item)
+        index().get(query).copied().flatten().map(|(_, item)| item)
     }
 
     pub(crate) fn proof_for(pin: &PackagePin, variant: &Variant) -> Option<&'static str> {
@@ -40,7 +68,16 @@ impl Item {
     }
 
     pub(crate) fn folder(pin: &str) -> Option<&'static str> {
-        index().get(pin).map(|(folder, _)| *folder)
+        index()
+            .get(pin)
+            .copied()
+            .flatten()
+            .map(|(folder, _)| folder)
+    }
+
+    pub(crate) fn source_file(pin: &str) -> Option<String> {
+        let (folder, item) = index().get(pin).copied().flatten()?;
+        Some(format!("{folder}/{}", item.source))
     }
 
     fn child(&self, pin: &str) -> Child {
@@ -131,6 +168,7 @@ macro_rules! modules {
     })*) => {
         &[$(Item {
             pin: $pin,
+            source: $file,
             boundary: modules!(@default None $(, Some(Boundary::$boundary))?),
             overflow: modules!(@default None $(, Some(Overflow::$overflow))?),
             proof: modules!(@default None $(, Some($claim))?),
@@ -157,19 +195,26 @@ pub(super) fn items() -> impl Iterator<Item = &'static Item> {
     FOLDERS.iter().flat_map(|(_, items)| *items)
 }
 
-type ModuleIndex = BTreeMap<&'static str, (&'static str, &'static Item)>;
+type ModuleIndex<'a> = BTreeMap<&'static str, Option<(&'a str, &'a Item)>>;
 
-fn index() -> &'static ModuleIndex {
-    static INDEX: LazyLock<ModuleIndex> = LazyLock::new(|| {
-        FOLDERS
-            .iter()
-            .flat_map(|&(folder, items)| {
-                items
-                    .iter()
-                    .flat_map(move |item| [(item.pin, (folder, item)), (item.id(), (folder, item))])
-            })
-            .collect()
-    });
+fn module_index<'a>(folders: &[(&'a str, &'a [Item])]) -> ModuleIndex<'a> {
+    let mut entries = BTreeMap::new();
+    for &(folder, items) in folders {
+        for item in items {
+            for key in [item.pin, item.id()] {
+                // A bare name stops selecting a release as soon as it becomes ambiguous.
+                entries
+                    .entry(key)
+                    .and_modify(|value| *value = None)
+                    .or_insert(Some((folder, item)));
+            }
+        }
+    }
+    entries
+}
+
+fn index() -> &'static ModuleIndex<'static> {
+    static INDEX: LazyLock<ModuleIndex<'static>> = LazyLock::new(|| module_index(FOLDERS));
     &INDEX
 }
 
@@ -178,6 +223,26 @@ mod tests {
     use super::*;
     use crate::application::catalog::{Catalog, Compatibility, SearchRequest};
     use std::collections::BTreeSet;
+
+    #[test]
+    fn multiple_releases_require_a_pin_and_duplicates_never_overwrite_a_source() {
+        let item = Item::lookup("data.page_range").unwrap();
+        let versions = [
+            Item {
+                pin: "data.page_range@0.0.9",
+                ..*item
+            },
+            Item { ..*item },
+        ];
+        let index = module_index(&[("pages", &versions)]);
+        assert_eq!(index[item.id()], None);
+        for version in &versions {
+            assert_eq!(index[version.pin], Some(("pages", version)));
+        }
+        let duplicate = module_index(&[("one", &versions), ("two", &versions)]);
+        assert_eq!(duplicate[item.pin], None);
+        assert_eq!(duplicate[item.id()], None);
+    }
 
     #[test]
     fn every_module_resolves_with_declared_completion_and_unique_source() {

@@ -58,7 +58,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn removes_unknown_selection_and_keyboard_toggles_enabled_option() {
         let ctx = Context::default();
         let options = [
             SelectOption {

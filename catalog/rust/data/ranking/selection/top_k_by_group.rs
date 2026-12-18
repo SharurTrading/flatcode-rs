@@ -42,9 +42,8 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
-    #[test]
-    fn contract() {
-        let items = [
+    fn sample_records() -> [(&'static str, i32, &'static str); 7] {
+        [
             ("b", 2, "low"),
             ("a", 8, "first"),
             ("b", 7, "high"),
@@ -52,10 +51,15 @@ mod tests {
             ("b", 7, "later"),
             ("a", 8, "third"),
             ("c", 0, "single"),
-        ];
+        ]
+    }
+
+    #[test]
+    fn ranks_each_group_with_input_order_for_ties() {
+        let records = sample_records();
         let calls = RefCell::new(Vec::new());
         let selected = top_k_by_group(
-            &items,
+            &records,
             2,
             |item| {
                 calls.borrow_mut().push(("group", item));
@@ -66,7 +70,7 @@ mod tests {
                 item.1
             },
         );
-        let expected_calls: Vec<_> = items
+        let expected_calls: Vec<_> = records
             .iter()
             .flat_map(|item| [("group", item), ("rank", item)])
             .collect();
@@ -75,33 +79,47 @@ mod tests {
             selected.keys().copied().collect::<Vec<_>>(),
             ["a", "b", "c"]
         );
-        assert_eq!(selected["a"], [&items[1], &items[3]]);
-        assert_eq!(selected["b"], [&items[2], &items[4]]);
-        assert_eq!(selected["c"], [&items[6]]);
+        assert_eq!(selected["a"], [&records[1], &records[3]]);
+        assert_eq!(selected["b"], [&records[2], &records[4]]);
+        assert_eq!(selected["c"], [&records[6]]);
         assert!(std::ptr::eq(
             selected["a"][0],
-            std::ptr::from_ref(&items[1])
+            std::ptr::from_ref(&records[1])
         ));
+    }
+
+    #[test]
+    fn supports_oversized_singleton_and_empty_selections() {
+        let records = sample_records();
         assert_eq!(
-            top_k_by_group(&items, usize::MAX, |item| item.0, |item| item.1)["b"],
-            [&items[2], &items[4], &items[0]]
+            top_k_by_group(&records, usize::MAX, |item| item.0, |item| item.1)["b"],
+            [&records[2], &records[4], &records[0]]
         );
         assert_eq!(
-            top_k_by_group(&items, 1, |item| item.0, |item| item.1)["a"],
-            [&items[1]]
+            top_k_by_group(&records, 1, |item| item.0, |item| item.1)["a"],
+            [&records[1]]
         );
         assert!(top_k_by_group(&[] as &[u8], 1, |item| *item, |item| *item).is_empty());
+    }
+
+    #[test]
+    fn zero_selection_does_not_call_group_or_rank_functions() {
+        let records = sample_records();
+        let calls = RefCell::new(Vec::new());
         assert!(
             top_k_by_group(
-                &items,
+                &records,
                 0,
                 |item| calls.borrow_mut().push(("group", item)),
                 |item| calls.borrow_mut().push(("rank", item))
             )
             .is_empty()
         );
-        assert_eq!(*calls.borrow(), expected_calls);
+        assert!(calls.borrow().is_empty());
+    }
 
+    #[test]
+    fn supports_borrowed_group_and_rank_keys() {
         let owned = [
             (String::from("key"), String::from("b")),
             (String::from("key"), String::from("c")),

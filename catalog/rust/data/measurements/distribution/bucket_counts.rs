@@ -18,12 +18,16 @@ pub fn bucket_counts<T: Ord>(samples: &[T], limits: &[T]) -> Option<Vec<usize>> 
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn counts_samples_in_inclusive_upper_bound_buckets() {
         assert_eq!(
             bucket_counts(&[0, 1, 2, 3, 4, 5], &[1, 3, 4]),
             Some(vec![2, 2, 1, 1])
         );
         assert_eq!(bucket_counts(&[1, 2], &[]), Some(vec![2]));
+    }
+
+    #[test]
+    fn rejects_duplicate_or_unsorted_bucket_bounds() {
         assert_eq!(bucket_counts::<u8>(&[], &[1, 1]), None);
         assert_eq!(bucket_counts::<u8>(&[], &[2, 1]), None);
     }

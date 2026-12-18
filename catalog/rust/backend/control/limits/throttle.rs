@@ -110,9 +110,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_interval() {
         assert!(matches!(Throttle::new(0), Err(ThrottleError::ZeroInterval)));
-        let mut throttle = Throttle::new(10).unwrap();
+    }
+
+    #[test]
+    fn admits_only_after_interval_and_rejects_reversed_clock() {
+        let mut throttle = Throttle::new(10).expect("positive throttle interval");
         assert_eq!(throttle.try_acquire(3), Ok(ThrottleDecision::Allowed));
         assert_eq!(
             throttle.try_acquire(3),
@@ -145,8 +149,11 @@ mod tests {
             })
         );
         assert_eq!(throttle.try_acquire(70), Ok(ThrottleDecision::Allowed));
+    }
 
-        let mut largest = Throttle::new(u64::MAX).unwrap();
+    #[test]
+    fn supports_maximum_interval_without_overflow() {
+        let mut largest = Throttle::new(u64::MAX).expect("positive throttle interval");
         assert_eq!(largest.try_acquire(0), Ok(ThrottleDecision::Allowed));
         assert_eq!(largest.try_acquire(u64::MAX), Ok(ThrottleDecision::Allowed));
         assert_eq!(

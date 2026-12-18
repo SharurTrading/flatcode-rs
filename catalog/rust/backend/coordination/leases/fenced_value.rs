@@ -50,10 +50,10 @@ mod tests {
     use crate::fence_counter::FenceCounter;
 
     #[test]
-    fn contract() {
+    fn accepts_newer_revisions_and_fences_and_returns_stale_writes() {
         let mut source = FenceCounter::default();
-        let first = source.issue().unwrap();
-        let second = source.issue().unwrap();
+        let first = source.issue().expect("fence counter has room");
+        let second = source.issue().expect("fence counter has room");
         let stamp = |fence, revision| FencedStamp { fence, revision };
         let mut value = FencedValue::new(stamp(first, 10), "old");
         assert_eq!(

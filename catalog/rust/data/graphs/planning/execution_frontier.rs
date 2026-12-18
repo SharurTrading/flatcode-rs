@@ -50,7 +50,7 @@ pub fn execution_frontier<K: Copy + Ord>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn returns_ready_nodes_within_remaining_capacity() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -64,6 +64,19 @@ mod tests {
             execution_frontier(&edges, &done, &BTreeSet::from([2]), 2),
             Ok(vec![3])
         );
+    }
+
+    #[test]
+    fn rejects_invalid_checkpoint_or_capacity() {
+        let edges = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([1])),
+            (4, BTreeSet::from([2, 3])),
+            (5, BTreeSet::new()),
+        ]);
+
+        let done = BTreeSet::from([1]);
         assert_eq!(
             execution_frontier(&edges, &done, &BTreeSet::from([4]), 2),
             Err(FrontierError::Checkpoint(4))

@@ -22,11 +22,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn trims_and_lowercases_ascii_headers() {
         assert_eq!(
             normalize_headers(&[" ID ", "\tTITLE", "É"]),
             Ok(vec!["id".to_owned(), "title".to_owned(), "É".to_owned()])
         );
+    }
+
+    #[test]
+    fn rejects_blank_duplicate_and_empty_headers_after_normalization() {
         assert_eq!(normalize_headers(&[" "]), Err(HeaderIndexError::Blank(0)));
         assert!(matches!(
             normalize_headers(&["ID", " id "]),

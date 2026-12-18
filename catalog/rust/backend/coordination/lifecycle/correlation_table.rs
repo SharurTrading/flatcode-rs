@@ -71,20 +71,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut requests = CorrelationTable::new(NonZeroUsize::new(2).unwrap());
-        let a = requests.register("first").unwrap();
-        let b = requests.register("second").unwrap();
+    fn resolves_and_cancels_requests_once_without_reusing_ids() {
+        let mut requests = CorrelationTable::new(NonZeroUsize::new(2).expect("nonzero test input"));
+        let first_id = requests.register("first").expect("request table has space");
+        let second_id = requests
+            .register("second")
+            .expect("request table has space");
         assert_eq!(
             requests.register("extra"),
             Err(CorrelationError::Full("extra"))
         );
-        assert_eq!(requests.resolve(b, 2), Ok(("second", 2)));
-        assert_eq!(requests.resolve(b, 3), Err(3));
-        assert_eq!(requests.cancel(a), Some("first"));
-        let c = requests.register("third").unwrap();
-        assert!(c > b);
-        assert_eq!(requests.resolve(a, 1), Err(1));
-        assert_eq!(requests.resolve(c, 4), Ok(("third", 4)));
+        assert_eq!(requests.resolve(second_id, 2), Ok(("second", 2)));
+        assert_eq!(requests.resolve(second_id, 3), Err(3));
+        assert_eq!(requests.cancel(first_id), Some("first"));
+        let third_id = requests.register("third").expect("request table has space");
+        assert!(third_id > second_id);
+        assert_eq!(requests.resolve(first_id, 1), Err(1));
+        assert_eq!(requests.resolve(third_id, 4), Ok(("third", 4)));
     }
 }

@@ -56,7 +56,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn merges_overlapping_and_adjacent_ranges_and_discards_empty_ranges() {
         let ranges = [5..7, 1..3, 2..5, 1..3, 3..4, 9..11, 8..8, 4..5];
         assert_eq!(merge_ranges(&ranges), Ok(vec![1..7, 9..11]));
         assert_eq!(
@@ -64,6 +64,10 @@ mod tests {
             Ok(vec![Range { start: 0, end: 8 }])
         );
         assert_eq!(merge_ranges(&[0..1, 2..3, 5..5]), Ok(vec![0..1, 2..3]));
+    }
+
+    #[test]
+    fn merges_ranges_at_maximum_tick_without_overflow() {
         let near_max = u64::MAX.saturating_sub(1);
         assert_eq!(
             merge_ranges(&[near_max..u64::MAX, 0..near_max]),
@@ -72,8 +76,16 @@ mod tests {
                 end: u64::MAX
             }])
         );
+    }
+
+    #[test]
+    fn empty_input_or_ranges_produce_no_merged_ranges() {
         assert_eq!(merge_ranges(&[0..0, u64::MAX..u64::MAX]), Ok(Vec::new()));
         assert_eq!(merge_ranges(&[]), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn rejects_reversed_ranges() {
         let reversed = Range { start: 4, end: 2 };
         assert_eq!(merge_ranges(&[0..5, reversed]), Err(InvalidRange));
     }

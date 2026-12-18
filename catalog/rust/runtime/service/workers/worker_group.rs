@@ -76,27 +76,36 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
-        let mut group = WorkerGroup::new(NonZeroUsize::new(1).unwrap());
-        let task = group.try_spawn(std::future::ready(7)).unwrap();
+    async fn enforces_capacity_until_finished_task_is_joined() {
+        let mut group = WorkerGroup::new(NonZeroUsize::new(1).expect("nonzero test input"));
+        let task = group
+            .try_spawn(std::future::ready(7))
+            .expect("one worker slot is available");
         assert!(!task.is_finished());
         assert!(!group.has_capacity());
         assert!(group.try_spawn(std::future::ready(8)).is_err());
-        assert_eq!(group.join_next().await.unwrap().unwrap(), 7);
+        assert_eq!(
+            group
+                .join_next()
+                .await
+                .expect("worker has an outstanding task")
+                .expect("worker completes normally"),
+            7
+        );
         assert!(group.is_empty());
         assert!(group.has_capacity());
-        let task = group.try_spawn(std::future::pending()).unwrap();
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn aborted_tasks_are_joined_and_removed() {
+        let mut group: WorkerGroup<u32> = WorkerGroup::new(NonZeroUsize::MIN);
+        let task = group
+            .try_spawn(std::future::pending())
+            .expect("one worker slot is available");
         task.abort();
         let outcomes = group.abort_and_join().await;
         assert_eq!(outcomes.len(), 1);
-        assert!(
-            outcomes
-                .first()
-                .unwrap()
-                .as_ref()
-                .unwrap_err()
-                .is_cancelled()
-        );
+        assert!(matches!(outcomes.first(), Some(Err(error)) if error.is_cancelled()));
         assert!(group.join_next().await.is_none());
     }
 }

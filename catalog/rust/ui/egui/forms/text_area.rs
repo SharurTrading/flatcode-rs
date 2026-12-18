@@ -53,7 +53,7 @@ mod tests {
     use eframe::egui::{Context, Event, RawInput};
 
     #[test]
-    fn contract() {
+    fn counts_unicode_characters_and_reports_limit_without_truncation() {
         let ctx = Context::default();
         let mut value = String::from("é");
         for (events, count) in [(vec![], 1), (vec![Event::Text("🙂界".into())], 3)] {

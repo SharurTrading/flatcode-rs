@@ -64,7 +64,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn decodes_valid_frame_and_rejects_incomplete_corrupt_or_oversize_frames() {
         struct Broken;
         impl Read for Broken {
             fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
@@ -74,17 +74,20 @@ mod tests {
                 ))
             }
         }
-        let limit = NonZeroU32::new(3).unwrap();
+        let limit = NonZeroU32::new(3).expect("positive payload limit");
         let frame = [
             b'F', b'L', b'0', b'1', 3, 0, 0, 0, 194, 65, 36, 53, b'a', b'b', b'c',
         ];
         assert!(read_record_frame(&mut Broken, limit).is_err());
         let mut input = frame.as_slice();
         assert_eq!(
-            read_record_frame(&mut input, limit).unwrap(),
+            read_record_frame(&mut input, limit).expect("read complete frame"),
             Some(b"abc".to_vec())
         );
-        assert_eq!(read_record_frame(&mut input, limit).unwrap(), None);
+        assert_eq!(
+            read_record_frame(&mut input, limit).expect("clean end of stream"),
+            None
+        );
         for end in 1..frame.len() {
             assert!(read_record_frame(&mut &frame[..end], limit).is_err());
         }
@@ -96,6 +99,12 @@ mod tests {
                 .kind(),
             io::ErrorKind::InvalidData
         );
-        assert!(read_record_frame(&mut frame.as_slice(), NonZeroU32::new(2).unwrap()).is_err());
+        assert!(
+            read_record_frame(
+                &mut frame.as_slice(),
+                NonZeroU32::new(2).expect("positive payload limit")
+            )
+            .is_err()
+        );
     }
 }

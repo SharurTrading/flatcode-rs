@@ -83,7 +83,26 @@ mod tests {
     use std::num::NonZeroUsize;
 
     #[test]
-    fn contract() {
+    fn encoding_failure_leaves_writer_usable() {
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(3).expect("positive fixture size"),
+            fields: NonZeroUsize::MIN,
+        };
+        let mut writer = CsvWriter::new(Vec::new(), CsvDialect::default(), limits);
+        assert!(matches!(
+            writer.write_record(&["long"]),
+            Err(CsvWriteError::Encode(_))
+        ));
+        writer
+            .write_record(&["a"])
+            .expect("short field fits within limits");
+        writer.flush().expect("vector-backed writer can flush");
+        assert_eq!(writer.into_inner(), b"a\r\n");
+    }
+
+    #[test]
+    fn io_failure_stops_subsequent_writes_and_flush() {
         struct Broken;
         impl Write for Broken {
             fn write(&mut self, _: &[u8]) -> io::Result<usize> {
@@ -94,18 +113,10 @@ mod tests {
             }
         }
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(8).unwrap(),
-            field_bytes: NonZeroUsize::new(3).unwrap(),
+            record_bytes: NonZeroUsize::new(8).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(3).expect("positive fixture size"),
             fields: NonZeroUsize::MIN,
         };
-        let mut writer = CsvWriter::new(Vec::new(), CsvDialect::default(), limits);
-        assert!(matches!(
-            writer.write_record(&["long"]),
-            Err(CsvWriteError::Encode(_))
-        ));
-        writer.write_record(&["a"]).unwrap();
-        writer.flush().unwrap();
-        assert_eq!(writer.into_inner(), b"a\r\n");
         let mut broken = CsvWriter::new(Broken, CsvDialect::default(), limits);
         assert!(matches!(
             broken.write_record(&["a"]),

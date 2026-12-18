@@ -178,7 +178,7 @@ mod tests {
     use std::cell::Cell;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_threshold_or_cooldown() {
         assert!(matches!(
             CircuitBreaker::new(0, 10),
             Err(CircuitConfigError::ZeroThreshold)
@@ -187,8 +187,12 @@ mod tests {
             CircuitBreaker::new(2, 0),
             Err(CircuitConfigError::ZeroCooldown)
         ));
+    }
 
-        let mut breaker = CircuitBreaker::new(2, 10).unwrap();
+    #[test]
+    fn opens_after_consecutive_failures_and_closes_after_recovery() {
+        let mut breaker =
+            CircuitBreaker::new(2, 10).expect("positive failure threshold and cooldown");
         let mut fail = || Err::<(), _>("failed");
         let calls = Cell::new(0u32);
         let mut pass = || {
@@ -243,8 +247,14 @@ mod tests {
         );
         assert_eq!(breaker.call(23, &mut pass), Ok(()));
         assert_eq!(calls.get(), 3);
+    }
 
-        let mut extreme = CircuitBreaker::new(1, u64::MAX).unwrap();
+    #[test]
+    fn maximum_cooldown_does_not_overflow() {
+        let mut fail = || Err::<(), _>("failed");
+        let mut pass = || Ok::<_, &str>(());
+        let mut extreme =
+            CircuitBreaker::new(1, u64::MAX).expect("positive failure threshold and cooldown");
         assert_eq!(
             extreme.call(u64::MAX, &mut fail),
             Err(CircuitError::Operation("failed"))
@@ -255,7 +265,8 @@ mod tests {
                 retry_after_ticks: u64::MAX
             })
         );
-        let mut boundary = CircuitBreaker::new(1, u64::MAX).unwrap();
+        let mut boundary =
+            CircuitBreaker::new(1, u64::MAX).expect("positive failure threshold and cooldown");
         assert_eq!(
             boundary.call(0, &mut fail),
             Err(CircuitError::Operation("failed"))

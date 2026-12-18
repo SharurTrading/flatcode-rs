@@ -163,7 +163,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_zero_size_or_age() {
         assert!(matches!(
             BatchBuffer::<String>::new(0, 1),
             Err(BatchConfigError::ZeroItems)
@@ -172,45 +172,69 @@ mod tests {
             BatchBuffer::<String>::new(1, 0),
             Err(BatchConfigError::ZeroAge)
         ));
-        let mut buffer = BatchBuffer::new(3, 10).unwrap();
+    }
+
+    #[test]
+    fn full_batch_flushes_after_rejected_item_is_retried() {
+        let mut buffer = BatchBuffer::new(3, 10).expect("positive size and age limit");
         assert!(buffer.is_empty());
         assert_eq!(buffer.poll(1), Ok(None));
-        assert_eq!(buffer.push(String::from("a"), 1), Ok(None));
-        assert_eq!(buffer.push(String::from("b"), 5), Ok(None));
+        assert_eq!(buffer.push(String::from("first"), 1), Ok(None));
+        assert_eq!(buffer.push(String::from("second"), 5), Ok(None));
         assert_eq!(buffer.len(), 2);
-        let rejected = buffer.push(String::from("c"), 4).unwrap_err();
+
+        let rejected = buffer
+            .push(String::from("third"), 4)
+            .expect_err("clock moved backward");
         assert_eq!(buffer.len(), 2);
         assert_eq!(buffer.poll(4), Err(ClockMovedBackward));
         assert_eq!(
             buffer.push(rejected.into_item(), 5),
             Ok(Some(vec![
-                String::from("a"),
-                String::from("b"),
-                String::from("c")
+                String::from("first"),
+                String::from("second"),
+                String::from("third")
             ]))
         );
         assert!(buffer.is_empty());
+    }
+
+    #[test]
+    fn push_at_age_limit_flushes_batch_including_new_item() {
+        let mut buffer = BatchBuffer::new(3, 10).expect("positive size and age limit");
         assert_eq!(buffer.poll(7), Ok(None));
-        assert_eq!(buffer.push(String::from("d"), 7), Ok(None));
+        assert_eq!(buffer.push(String::from("first"), 7), Ok(None));
         assert_eq!(buffer.poll(16), Ok(None));
         assert_eq!(
-            buffer.push(String::from("e"), 17),
-            Ok(Some(vec![String::from("d"), String::from("e")]))
+            buffer.push(String::from("second"), 17),
+            Ok(Some(vec![String::from("first"), String::from("second")]))
         );
-        assert_eq!(buffer.push(String::from("f"), 17), Ok(None));
-        assert_eq!(buffer.push(String::from("g"), 26), Ok(None));
+    }
+
+    #[test]
+    fn poll_at_age_limit_flushes_once_and_tracks_clock() {
+        let mut buffer = BatchBuffer::new(3, 10).expect("positive size and age limit");
+        assert_eq!(buffer.push(String::from("first"), 17), Ok(None));
+        assert_eq!(buffer.push(String::from("second"), 26), Ok(None));
         assert_eq!(
             buffer.poll(27),
-            Ok(Some(vec![String::from("f"), String::from("g")]))
+            Ok(Some(vec![String::from("first"), String::from("second")]))
         );
         assert_eq!(buffer.poll(27), Ok(None));
         assert_eq!(buffer.poll(26), Err(ClockMovedBackward));
         assert!(buffer.is_empty());
+    }
 
-        let mut single = BatchBuffer::new(1, 10).unwrap();
+    #[test]
+    fn single_item_batch_flushes_each_push() {
+        let mut single = BatchBuffer::new(1, 10).expect("positive batch size and age limit");
         assert_eq!(single.push(1, u64::MAX), Ok(Some(vec![1])));
         assert_eq!(single.push(2, u64::MAX), Ok(Some(vec![2])));
-        let mut long = BatchBuffer::new(3, u64::MAX).unwrap();
+    }
+
+    #[test]
+    fn maximum_age_does_not_overflow() {
+        let mut long = BatchBuffer::new(3, u64::MAX).expect("positive batch size and age limit");
         assert_eq!(long.push(1, 0), Ok(None));
         assert_eq!(long.poll(u64::MAX), Ok(Some(vec![1])));
         assert_eq!(long.push(2, u64::MAX), Ok(None));

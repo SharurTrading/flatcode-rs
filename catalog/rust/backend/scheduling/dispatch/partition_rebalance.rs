@@ -97,7 +97,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_missing_and_duplicate_workers_and_accepts_empty_assignment() {
         assert_eq!(
             partition_rebalance(&[Some("a")], &[]),
             Err(RebalanceError::NoWorkers)
@@ -106,18 +106,24 @@ mod tests {
             partition_rebalance(&[None], &["a", "a"]),
             Err(RebalanceError::DuplicateWorker)
         );
-        assert_eq!(partition_rebalance::<u8>(&[], &[]).unwrap(), [] as [u8; 0]);
+        assert_eq!(partition_rebalance::<u8>(&[], &[]), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn preserves_assignments_while_balancing_and_reassigning_partitions() {
         let before = [Some("b"), Some("b"), Some("b"), Some("x"), Some("a")];
-        let result = partition_rebalance(&before, &["a", "b"]).unwrap();
+        let result = partition_rebalance(&before, &["a", "b"])
+            .expect("two distinct workers can share five partitions");
         assert_eq!(result, ["b", "b", "b", "a", "a"]);
         let result = partition_rebalance(
             &[Some("a"), Some("a"), Some("a"), Some("a")],
             &["b", "a", "c"],
         )
-        .unwrap();
+        .expect("three distinct workers can share four partitions");
         assert_eq!(result, ["a", "a", "b", "c"]);
         assert_eq!(
-            partition_rebalance(&[Some("b"), None], &["a", "b", "c"]).unwrap(),
+            partition_rebalance(&[Some("b"), None], &["a", "b", "c"])
+                .expect("workers are available for unassigned partition"),
             ["b", "a"]
         );
     }

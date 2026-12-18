@@ -139,28 +139,54 @@ pub fn decode_commit(mut payload: &[u8]) -> io::Result<CommitRecord> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn contract() {
-        let mutations = vec![
+    fn mutations() -> Vec<Mutation> {
+        vec![
             Mutation::Put {
                 key: vec![0],
                 value: vec![1, 2],
             },
             Mutation::Delete { key: vec![] },
-        ];
-        let limit = NonZeroU32::new(25).unwrap();
-        let payload = encode_commit(1, &mutations, limit).unwrap();
+        ]
+    }
+
+    #[test]
+    fn round_trips_put_and_delete_mutations() {
+        let mutations = mutations();
+        let limit = NonZeroU32::new(25).expect("positive payload limit");
+        let payload = encode_commit(1, &mutations, limit).expect("encode valid commit");
         assert_eq!(
-            decode_commit(&payload).unwrap().into_parts(),
+            decode_commit(&payload)
+                .expect("decode valid commit")
+                .into_parts(),
             (1, mutations.clone())
         );
+    }
+
+    #[test]
+    fn encoding_rejects_zero_revision_empty_batch_and_oversize_payload() {
+        let mutations = mutations();
+        let limit = NonZeroU32::new(25).expect("positive payload limit");
         assert!(encode_commit(0, &mutations, limit).is_err());
         assert!(encode_commit(1, &[], limit).is_err());
-        assert!(encode_commit(1, &mutations, NonZeroU32::new(24).unwrap()).is_err());
+        assert!(
+            encode_commit(
+                1,
+                &mutations,
+                NonZeroU32::new(24).expect("positive payload limit")
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn decoding_rejects_truncated_payload_and_unknown_mutation_kind() {
+        let mutations = mutations();
+        let limit = NonZeroU32::new(25).expect("positive payload limit");
+        let payload = encode_commit(1, &mutations, limit).expect("valid commit");
         assert!(decode_commit(&payload[..9]).is_err());
         assert!(decode_commit(&payload[..24]).is_err());
-        let mut bad = payload;
-        bad[8] = 7;
-        assert!(decode_commit(&bad).is_err());
+        let mut unknown_kind = payload;
+        unknown_kind[8] = 7;
+        assert!(decode_commit(&unknown_kind).is_err());
     }
 }

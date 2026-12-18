@@ -93,25 +93,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut emission = OrderedEmission::new(NonZeroUsize::new(2).unwrap());
-        let first = emission.reserve().unwrap();
-        let second = emission.reserve().unwrap();
+    fn emits_reservations_in_order_even_when_completed_or_cancelled_out_of_order() {
+        let mut emission = OrderedEmission::new(NonZeroUsize::new(2).expect("nonzero test input"));
+        let first = emission
+            .reserve()
+            .expect("reservation capacity is available");
+        let second = emission
+            .reserve()
+            .expect("reservation capacity is available");
         assert!(emission.reserve().is_none());
-        emission.complete(second, "second").unwrap();
+        emission
+            .complete(second, "second")
+            .expect("active reservation is incomplete");
         assert_eq!(emission.complete(second, "duplicate"), Err("duplicate"));
         assert_eq!(emission.pop(), None);
         assert!(emission.cancel(first));
         assert!(!emission.cancel(first));
         assert_eq!(emission.complete(first, "late"), Err("late"));
         assert_eq!(emission.pop(), Some(OrderedOutcome::Skipped(first)));
-        let third = emission.reserve().unwrap();
+        let third = emission
+            .reserve()
+            .expect("reservation capacity is available");
         assert!(third > second);
         assert_eq!(
             emission.pop(),
             Some(OrderedOutcome::Ready(second, "second"))
         );
-        emission.complete(third, "third").unwrap();
+        emission
+            .complete(third, "third")
+            .expect("active reservation is incomplete");
         assert_eq!(emission.pop(), Some(OrderedOutcome::Ready(third, "third")));
         assert_eq!(emission.pop(), None);
     }

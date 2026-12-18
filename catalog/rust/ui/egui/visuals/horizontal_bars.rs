@@ -56,7 +56,7 @@ mod tests {
     use eframe::egui::{Context, RawInput, Shape};
 
     #[test]
-    fn contract() {
+    fn valid_magnitudes_render_proportional_widths_and_nan_is_unavailable() {
         let bars = [
             BarDatum {
                 label: "A",

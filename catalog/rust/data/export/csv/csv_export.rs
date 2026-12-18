@@ -81,33 +81,67 @@ mod tests {
     use std::num::NonZeroUsize;
 
     #[test]
-    fn contract() {
+    fn invalid_row_reports_completed_count_and_preserves_written_rows() {
         let schema = ExportSchema::new(&[ExportColumn {
             name: "id".to_owned(),
             kind: CellType::Integer,
             nullable: false,
         }])
-        .unwrap();
+        .expect("schema has one valid column");
         let limits = CsvLimits {
-            record_bytes: NonZeroUsize::new(20).unwrap(),
-            field_bytes: NonZeroUsize::new(10).unwrap(),
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
             fields: NonZeroUsize::MIN,
         };
         let mut writer = CsvWriter::new(Vec::new(), CsvDialect::default(), limits);
         let rows = [[CellValue::Integer(1)], [CellValue::Null]];
-        let error =
-            csv_export(&mut writer, &schema, rows.iter().map(<[_; 1]>::as_slice)).unwrap_err();
+        let error = csv_export(&mut writer, &schema, rows.iter().map(<[_; 1]>::as_slice))
+            .expect_err("second row has a null required cell");
         assert_eq!(error.completed, 1);
         assert!(matches!(error.cause, CsvExportError::Row(_)));
         assert_eq!(writer.into_inner(), b"id\r\n1\r\n");
+    }
+
+    #[test]
+    fn exports_header_and_valid_row() {
+        let schema = ExportSchema::new(&[ExportColumn {
+            name: "id".to_owned(),
+            kind: CellType::Integer,
+            nullable: false,
+        }])
+        .expect("schema has one valid column");
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::MIN,
+        };
         let mut writer = CsvWriter::new(Vec::new(), CsvDialect::default(), limits);
         assert_eq!(
-            csv_export(&mut writer, &schema, [&[CellValue::Integer(2)][..]]).unwrap(),
+            csv_export(&mut writer, &schema, [&[CellValue::Integer(2)][..]])
+                .expect("valid integer row fits within limits"),
             1
         );
         assert_eq!(writer.into_inner(), b"id\r\n2\r\n");
+    }
+
+    #[test]
+    fn empty_export_writes_only_the_header() {
+        let schema = ExportSchema::new(&[ExportColumn {
+            name: "id".to_owned(),
+            kind: CellType::Integer,
+            nullable: false,
+        }])
+        .expect("schema has one valid column");
+        let limits = CsvLimits {
+            record_bytes: NonZeroUsize::new(20).expect("positive fixture size"),
+            field_bytes: NonZeroUsize::new(10).expect("positive fixture size"),
+            fields: NonZeroUsize::MIN,
+        };
         let mut writer = CsvWriter::new(Vec::new(), CsvDialect::default(), limits);
-        assert_eq!(csv_export(&mut writer, &schema, []).unwrap(), 0);
+        assert_eq!(
+            csv_export(&mut writer, &schema, []).expect("header fits within limits"),
+            0
+        );
         assert_eq!(writer.into_inner(), b"id\r\n");
     }
 }

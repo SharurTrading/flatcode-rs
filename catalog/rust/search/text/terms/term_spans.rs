@@ -23,8 +23,12 @@ pub fn term_spans(text: &str) -> Vec<Range<usize>> {
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn finds_unicode_term_byte_ranges() {
         assert_eq!(term_spans(" ß2_東!é"), vec![1..4, 5..8, 9..11]);
+    }
+
+    #[test]
+    fn punctuation_has_no_terms() {
         assert_eq!(term_spans("_!"), Vec::<Range<usize>>::new());
     }
 }

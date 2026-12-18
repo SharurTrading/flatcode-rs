@@ -47,10 +47,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn rejects_invalid_watermarks() {
         assert_eq!(OverloadGate::new(4, 4), Err(InvalidWatermarks));
         assert_eq!(OverloadGate::new(5, 4), Err(InvalidWatermarks));
-        let mut gate = OverloadGate::new(2, 5).unwrap();
+    }
+
+    #[test]
+    fn closes_at_high_watermark_and_reopens_at_low_watermark() {
+        let mut gate = OverloadGate::new(2, 5).expect("low watermark is below high watermark");
         assert!(gate.observe(4));
         assert!(!gate.observe(5));
         for occupancy in [4, 3, usize::MAX, 4] {

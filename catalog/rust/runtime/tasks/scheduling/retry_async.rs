@@ -40,27 +40,40 @@ mod tests {
     use std::future::ready;
 
     #[tokio::test(flavor = "current_thread")]
-    async fn contract() {
+    async fn retries_transient_failures_until_success() {
         let mut outcomes = [Err("transient"), Err("transient"), Ok(5)].into_iter();
         let result = retry_async(
-            || ready(outcomes.next().unwrap()),
+            || ready(outcomes.next().expect("fixture has another outcome")),
             |error| *error == "transient",
             [ready(()), ready(())],
         )
         .await;
         assert_eq!(result, Ok(5));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn terminal_failure_stops_retrying() {
         let mut outcomes = [Err::<u8, _>("transient"), Err("terminal"), Ok(5)].into_iter();
         let result = retry_async(
-            || ready(outcomes.next().unwrap()),
+            || ready(outcomes.next().expect("fixture has another outcome")),
             |error| *error == "transient",
             [ready(()), ready(())],
         )
         .await;
         assert_eq!(result, Err("terminal"));
         assert_eq!(outcomes.next(), Some(Ok(5)));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn last_failure_is_returned_after_retry_delays_are_exhausted() {
         let mut outcomes = [Err::<(), _>(1), Err(2)].into_iter();
         assert_eq!(
-            retry_async(|| ready(outcomes.next().unwrap()), |_| true, [ready(())]).await,
+            retry_async(
+                || ready(outcomes.next().expect("fixture has another outcome")),
+                |_| true,
+                [ready(())]
+            )
+            .await,
             Err(2)
         );
     }

@@ -57,7 +57,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_skips_disabled_actions_and_activates_save() {
         let actions = [
             ToolbarAction {
                 id: 1,

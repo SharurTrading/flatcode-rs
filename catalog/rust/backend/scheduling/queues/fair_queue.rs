@@ -97,21 +97,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
-        let mut queue =
-            FairQueue::new(NonZeroUsize::new(4).unwrap(), NonZeroUsize::new(2).unwrap());
-        queue.try_push("a", 1).unwrap();
-        queue.try_push("a", 2).unwrap();
+    fn enforces_total_and_per_key_capacity_and_rotates_keys() {
+        let mut queue = FairQueue::new(
+            NonZeroUsize::new(4).expect("nonzero test input"),
+            NonZeroUsize::new(2).expect("nonzero test input"),
+        );
+        queue.try_push("a", 1).expect("item fits in queue");
+        queue.try_push("a", 2).expect("item fits in queue");
         assert_eq!(queue.try_push("a", 3), Err(FairQueueError::KeyFull("a", 3)));
-        queue.try_push("b", 3).unwrap();
-        queue.try_push("b", 4).unwrap();
+        queue.try_push("b", 3).expect("item fits in queue");
+        queue.try_push("b", 4).expect("item fits in queue");
         assert_eq!(queue.try_push("c", 5), Err(FairQueueError::Full("c", 5)));
         assert!(queue.pop_matching(|_| false).is_none());
         assert_eq!(queue.len(), 4);
         assert_eq!(queue.pop_matching(|key| *key == "b"), Some(("b", 3)));
         assert_eq!(queue.pop(), Some(("a", 1)));
         assert_eq!(queue.pop(), Some(("b", 4)));
-        queue.try_push("c", 5).unwrap();
+        queue.try_push("c", 5).expect("item fits in queue");
         assert_eq!(queue.pop(), Some(("a", 2)));
         assert_eq!(queue.pop(), Some(("c", 5)));
         assert!(queue.is_empty());

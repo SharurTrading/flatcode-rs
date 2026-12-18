@@ -75,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn contract() {
+    fn editing_unicode_and_clearing_query_report_changes_and_restore_focus() {
         let context = Context::default();
         let id = Id::unique("record-query");
         let mut query = String::new();

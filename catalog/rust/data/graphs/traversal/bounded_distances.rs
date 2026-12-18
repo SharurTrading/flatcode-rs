@@ -30,7 +30,7 @@ pub fn bounded_distances<K: Ord + Copy>(
 mod tests {
     use super::*;
     #[test]
-    fn contract() {
+    fn limits_traversal_to_requested_depth() {
         let edges = BTreeMap::from([
             (1, BTreeSet::new()),
             (2, BTreeSet::from([1])),
@@ -43,10 +43,22 @@ mod tests {
             bounded_distances(&edges, [4], 1),
             BTreeMap::from([(2, 1), (3, 1), (4, 0)])
         );
+        assert_eq!(bounded_distances(&edges, [4], 0), BTreeMap::from([(4, 0)]));
+    }
+
+    #[test]
+    fn assigns_zero_distance_to_each_start_node() {
+        let edges = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([1])),
+            (4, BTreeSet::from([2, 3])),
+            (5, BTreeSet::new()),
+        ]);
+
         assert_eq!(
             bounded_distances(&edges, [4, 1], usize::MAX).get(&1),
             Some(&0)
         );
-        assert_eq!(bounded_distances(&edges, [4], 0), BTreeMap::from([(4, 0)]));
     }
 }

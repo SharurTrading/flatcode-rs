@@ -41,7 +41,7 @@ mod tests {
     use eframe::egui::{Context, RawInput, Shape, Visuals};
 
     #[test]
-    fn contract() {
+    fn displays_notice_with_tone_border_in_both_themes() {
         for visuals in [Visuals::dark(), Visuals::light()] {
             let ctx = Context::default();
             ctx.set_visuals(visuals.clone());

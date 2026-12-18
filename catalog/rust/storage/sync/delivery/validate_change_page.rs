@@ -51,10 +51,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn accepts_contiguous_pages_and_empty_page_at_endpoint() {
         assert_eq!(validate_change_page(0, 4, [1, 2]), Ok(2));
         assert_eq!(validate_change_page(2, 4, [3, 4]), Ok(4));
         assert_eq!(validate_change_page(4, 4, []), Ok(4));
+    }
+
+    #[test]
+    fn rejects_regressed_endpoints_gaps_duplicates_and_nonprogress() {
         assert_eq!(
             validate_change_page(4, 3, []),
             Err(ChangePageError::RegressedEndpoint)
@@ -75,6 +79,10 @@ mod tests {
             validate_change_page(1, 3, []),
             Err(ChangePageError::NoProgress)
         );
+    }
+
+    #[test]
+    fn maximum_endpoint_accepts_empty_page() {
         assert_eq!(validate_change_page(u64::MAX, u64::MAX, []), Ok(u64::MAX));
     }
 }

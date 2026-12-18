@@ -88,7 +88,7 @@ mod tests {
     use eframe::egui::{Context, Event, Key, Modifiers, RawInput};
 
     #[test]
-    fn contract() {
+    fn keyboard_activates_then_closes_dirty_tab() {
         let tabs = [DocumentTab {
             id: 19,
             label: "Draft",

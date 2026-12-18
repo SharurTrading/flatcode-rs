@@ -57,10 +57,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn contract() {
+    fn returns_common_items_with_the_smaller_multiplicity() {
         let left = [1, 2, 2, 2, 3, 4, 6];
         let right = [0, 2, 2, 3, 3, 5, 6, 7];
-        let common = intersect_sorted(&left, &right).unwrap();
+        let common = intersect_sorted(&left, &right).expect("both slices are sorted");
         assert_eq!(common, [&2, &2, &3, &6]);
         assert!(std::ptr::eq(common[0], std::ptr::from_ref(&left[1])));
         assert!(std::ptr::eq(common[1], std::ptr::from_ref(&left[2])));
@@ -70,18 +70,33 @@ mod tests {
             intersect_sorted(&[1, 2, 2, 3], &[2, 3, 3]),
             Ok(vec![&2, &3])
         );
+    }
+
+    #[test]
+    fn disjoint_or_empty_input_has_no_common_items() {
+        let left = [1, 2, 2, 2, 3, 4, 6];
+        let right = [0, 2, 2, 3, 3, 5, 6, 7];
         assert_eq!(intersect_sorted(&[1, 3], &[2, 4]), Ok(Vec::new()));
         assert_eq!(intersect_sorted(&left, &[]), Ok(Vec::new()));
         assert_eq!(intersect_sorted(&[], &right), Ok(Vec::new()));
         assert_eq!(intersect_sorted::<u8>(&[], &[]), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn rejects_unsorted_input_even_when_the_other_slice_is_empty() {
+        let right = [0, 2, 2, 3, 3, 5, 6, 7];
         assert_eq!(intersect_sorted(&[3, 2], &right), Err(UnsortedInput));
         assert_eq!(intersect_sorted(&[], &[1, 0]), Err(UnsortedInput));
         assert_eq!(intersect_sorted(&[1, 0], &[]), Err(UnsortedInput));
         assert_eq!(intersect_sorted(&[1], &[1, 3, 2]), Err(UnsortedInput));
+    }
+
+    #[test]
+    fn borrows_results_only_from_the_left_slice() {
         let owned = [String::from("apple"), String::from("pear")];
         let common = {
             let query = [String::from("pear")];
-            intersect_sorted(&owned, &query).unwrap()
+            intersect_sorted(&owned, &query).expect("both slices are sorted")
         };
         assert!(std::ptr::eq(common[0], std::ptr::from_ref(&owned[1])));
     }

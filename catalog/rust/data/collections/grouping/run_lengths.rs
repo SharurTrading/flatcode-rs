@@ -34,12 +34,16 @@ mod tests {
     impl Eq for Counted<'_> {}
 
     #[test]
-    fn contract() {
+    fn counts_consecutive_equal_items_and_borrows_the_first() {
         let items = [3, 3, 1, 3];
         let runs = run_lengths(&items).collect::<Vec<_>>();
         assert_eq!(runs, [(&3, 2), (&1, 1), (&3, 1)]);
         assert!(std::ptr::eq(runs[0].0, std::ptr::from_ref(&items[0])));
         assert!(std::ptr::eq(runs[2].0, std::ptr::from_ref(&items[3])));
+    }
+
+    #[test]
+    fn handles_empty_singleton_identical_and_distinct_items() {
         assert_eq!(run_lengths::<u8>(&[]).next(), None);
         assert_eq!(run_lengths(&[1]).collect::<Vec<_>>(), [(&1, 1)]);
         assert_eq!(run_lengths(&[1, 1, 1]).collect::<Vec<_>>(), [(&1, 3)]);
@@ -47,12 +51,19 @@ mod tests {
             run_lengths(&[1, 2, 3]).collect::<Vec<_>>(),
             [(&1, 1), (&2, 1), (&3, 1)]
         );
+    }
+
+    #[test]
+    fn iterates_runs_of_owned_strings() {
         let owned = [String::from("a"), String::from("a"), String::from("b")];
         let mut runs = run_lengths(&owned);
         assert_eq!(runs.next(), Some((&owned[0], 2)));
         assert_eq!(runs.next(), Some((&owned[2], 1)));
         assert_eq!(runs.next(), None);
+    }
 
+    #[test]
+    fn compares_items_only_as_runs_are_consumed() {
         let comparisons = Cell::new(0);
         let items = [1, 1, 2, 2, 3, 3].map(|value| Counted {
             value,
