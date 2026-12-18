@@ -20,7 +20,7 @@ The `validation` subarea owns the validation model. It defines what counts as ev
 - Performance-specific obligations, benchmark policies and measurement evidence live in [performance](../performance/README.md); the shared evidence and status rules still apply to them.
 
 > [!NOTE]
-> `Proven` and `passed` remain distinct states.
+> `Proven` and `Passed` remain distinct states.
 
 ## Related documents
 

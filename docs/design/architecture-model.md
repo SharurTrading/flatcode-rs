@@ -2,7 +2,7 @@
 
 > How Flatcode records intended architecture, gives meaningful entities identity and ownership, enforces constraints, and reconciles design with real source.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
+The [Rust pilot](../scope.md#rust-mvp) uses one state owner and a supervised worker. This design specifies how the planned engine will check their boundaries and report changes in source.
 
 ## At a glance
 
@@ -41,8 +41,8 @@ The owner is the lowest architecture node responsible for the entity. An entity 
 | Identity | Purpose | Stability |
 | --- | --- | --- |
 | Stable entity ID | Permanent reference used by contracts, evidence, requirements and transactions | Survives renames, file moves and implementation replacement |
-| Architectural address | Human-readable location such as `execution.risk_engine.functions.validate_order` | May change when the design changes |
-| Language symbol path | Language-level name such as `crate::risk::validate_order` | Changes on rename or module move |
+| Architectural address | Human-readable location such as `job_runner.scheduler.is_due` | May change when the design changes |
+| Language symbol path | Language-level name such as `crate::scheduler::is_due` | Changes on rename or module move |
 | Source location | File and span in the current checkout | Ephemeral; never a durable reference |
 | Snippet instance ID | Provenance for a managed implementation | Changes when a new instance is created, including upgrade, replacement, reconfiguration or slot fill |
 
@@ -54,18 +54,13 @@ This illustrative query uses a short alias for the entity ID. Persist the full [
 
 ```yaml
 entity:
-  id: fn_02314
-  name: calculate_position_size
-  owner: execution.risk_engine
-  source: crates/rms/src/sizing.rs
-  provenance:
-    snippet: arithmetic.bounded_division
-    version: 1.2.0
-  contracts:
-    - maximum_risk_not_exceeded
+  id: fn_01925
+  name: is_due
+  owner: job_runner.scheduler
+  source: src/scheduler.rs
+  contracts: [never_dispatch_early]
   relationships:
-    called_by:
-      - validate_order
+    called_by: [dispatch_due_jobs]
 ```
 
 This is a view, not a committed record. The source location and relationships are observed facts, and inherited contracts remain owned by the pinned snippet.
@@ -103,25 +98,27 @@ Ownership forms one tree. Supervision must be acyclic. Pipelines, actor groups, 
 
 The engine filters candidates. A specialist can explain trade-offs. The architect selects a shape or defines a project subgraph. A child must accept every permitted input, preserve or strengthen guarantees, and fit the required ports, ownership, execution, dependencies and budgets. Keep missing structure as an architecture slot and missing evidence as a verification slot. Partial graphs carry both forward.
 
-M1 needs one worked example and zero published shapes. [The Rust pilot](https://github.com/SharurTrading/flatcode-rs/issues/4) owns library selection.
+Changing a child or binding creates a new instance. Update affected parent pins, then recheck interactions and dependent claims.
 
-For example, `JobScheduler` sends `RunJob` to a supervised worker over a bounded queue. Leave eligibility to a business rule. Reject an unbounded sender at that port. With a compatible sender, test for early execution and a full queue during shutdown. Changing the child or binding creates a new instance and updates each affected parent pin. Recheck the interactions and dependent claims.
+## The job runner
+
+The first application runs in one process. Use one worker to expose ordering and shutdown problems without introducing a pool. Keep the scheduling decision synchronous and side-effect free. Pass in the time so tests can control it. Sending and receiving work are asynchronous.
+
+| Owner | Responsibility | Failure to test |
+| --- | --- | --- |
+| `JobStore` | Own job state and validate every `JobLifecycle` transition. | A duplicate start or a late result cannot overwrite a terminal state. |
+| `JobScheduler` | Read scheduled jobs and evaluate `is_due(scheduled_at, now)`. | Before the scheduled instant, no job starts. At and after it, an eligible job can run. |
+| `JobCommandQueue` | Carry `RunJob` in accepted order. | A full queue leaves the job pending. A closed queue reports a typed failure. |
+| Worker | Request permission to start, execute and report an outcome. | Cancel a queued job. The store refuses the start even if its message is already in the queue. |
+| `WorkerSupervisor` | Observe worker exits and coordinate shutdown. | Stop intake with the queue full. Account for outstanding jobs and join the worker. |
+
+The store allows at most one outstanding dispatch per job. Only the store can authorize a start, and only for a dispatch from the scheduler. A cancelled job cannot be restarted by an old message. Keep worker failure visible to the caller. This pilot makes no delivery guarantee across process crashes.
 
 ## Architecture is an enforced contract
 
-Constraints are executable rules, not documentation. Examples from the trading engine:
+Check port types, direction, multiplicity, capacity and ownership before assembly. Reject an unbounded sender at the bounded port. Reject a worker that writes directly to the store's state. An intentional boundary change needs an approved architecture transaction.
 
-- The GUI cannot depend on the broker gateway.
-- Every order must pass through the risk engine.
-- The account ledger exclusively owns `AccountState`.
-- Market data cannot mutate account state.
-- The domain cannot depend on infrastructure.
-- The copy trader cannot bypass account risk.
-- The risk engine must not allocate per order and must meet its p99 latency budget.
-
-The engine evaluates a proposed change before applying it. A prohibited dependency, ownership violation or incompatible interface is rejected. A deliberate architecture change needs the appropriate human or architect approval and becomes an architecture transaction of its own.
-
-Not every rule is a graph check. Structural constraints are checked on dependencies, ownership and interfaces. Behavioral constraints, such as "no order reaches a broker without risk approval", become proof, test or runtime obligations with their own evidence. A complexity bound needs checked analysis. Latency and throughput require measurement under a declared workload and environment. The engine must state which kind of enforcement a rule has instead of implying graph inspection proves behavior. See [Performance](performance.md).
+A compatible graph still needs a test that observes **when work starts**. Use a controlled clock and drive the real path from scheduling through dispatch to the worker. Check cancellation, saturation, failure and shutdown on the composed system. Use [measurements](performance.md) for timing budgets and checked analysis for complexity bounds.
 
 ## Intended, observed and reconciliation
 
@@ -134,7 +131,7 @@ Drift is reported with its expected owner and required action. Examples:
 | New entity | A function added in an IDE | Assign an owner and prove it belongs to the intended design |
 | Removed entity | A required function deleted | Restore it or obtain an approved architecture change |
 | Changed interface | A public signature changed | Update contracts and revalidate evidence |
-| New dependency or ownership violation | GUI imports the gateway | Reject, or approve an architecture change |
+| New dependency or ownership violation | Worker mutates job state directly | Reject, or approve an architecture change |
 | Generated region changed | A generated snippet body was edited directly | Report `source_modified`; affected inherited evidence is not current; repair, replace or detach |
 | Protected artifact changed | A validator, contract, acceptance criterion, required documentation or pinned benchmark was edited | Report `protected_artifact_modified`; block certification until approved and revalidated |
 | Marker conflict | A marker is duplicated or names an unknown entity | Resolve the identity; never reassign silently |

@@ -1,8 +1,8 @@
 # Development lifecycle
 
-> Skeleton-first construction: architecture becomes a compilable, committed baseline before implementation begins.
+> Build and check the skeleton before asking a model to fill the business rule.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
+Use this workflow for the [planned Rust pilot](../scope.md#rust-mvp). Run one slot at a time until we can measure the cost and quality of an accepted change.
 
 ## At a glance
 
@@ -19,46 +19,38 @@ flowchart TB
 
 ## Stages
 
-The intended flow for a new system or a substantial change is:
-
-1. **Requirements.** The architect states the system requirements, invariants, acceptance criteria, performance budgets and design constraints.
-2. **High-level architecture selection.** The architect selects a high-level architecture snippet, such as a desktop application skeleton, or defines the top-level architecture explicitly.
-3. **Recursive decomposition.** The snippet expands into architecture slots; each slot is filled by a child architecture or remains an explicit gap. See [Snippets](snippets.md).
-4. **Snippet selection and parameter binding.** Components and mechanisms are bound to snippets, with parameters, types, names, performance profiles and compatibility checked.
-5. **Compilable skeleton.** The engine instantiates interfaces, types, ownership, communication, lifecycle management, required baseline tests and, where required, benchmark harnesses and profiles.
-6. **Baseline validation.** The skeleton must compile, respect architecture constraints, pass the tests that the high-level snippet provides and, where required, establish its initial performance baseline.
-7. **Baseline commit.** The validated skeleton, its architecture and provenance records, transaction claims, lockfile and evidence become a known-good commit with open slots and performance baselines recorded.
-8. **Implementation slot scheduling.** The engine derives ready slots from dependencies and, where independent, can schedule several at once.
-9. **Small-model implementation.** Each agent receives one bounded slot and fills it; the model writes only the remaining application-specific logic.
-10. **Incremental validation and commits.** Each change is verified against its obligations, including any required performance budgets, invalidates only affected evidence and commits as a verified increment.
+1. Agree on the outcome, failure cases, constraints and budgets with the owner. Have an independent author write the project acceptance cases.
+2. Select the smallest compatible shape or describe the graph directly. Bind names, types and units. Mark missing structure, business logic or evidence as explicit slots.
+3. Build and test the skeleton. Commit the baseline with its pins and evidence. Ask the architect to check ownership and interfaces.
+4. Send the next ready slot and its contract to the implementer. Validate the change in isolation. Commit only what the evidence supports.
 
 ## How to brief the architect
 
-The harness API supplies the business request, existing names, constraints, idioms, compatible shapes and acceptance criteria. Give the architect one worked example and ask for a proposed binding before generating code.
+Give the architect one business request, the project's vocabulary and one worked binding through the harness API. Supply compatible shapes, contracts, idioms, constraints and required checks alongside it. Use this instruction for the pilot.
 
-1. Describe the outcome in the user's words. Identify the actor, action, state owner, inputs, units and failure result. Clarify conflicting terms.
-2. Select the smallest compatible shape. Name the public modules, types, operations and errors for their roles. Keep registry IDs in provenance and generic helpers generic.
-3. Preview the bound interface, docs, tests and open decisions together. Check for collisions, misleading units and conflicting meanings. Use a semantic rename for existing symbols and revalidate dependents.
-4. Hand off only the remaining business rule with its contract. Have a reader explain the outcome and locate the rule and its failure test without consulting the template.
+> Use the scaffold for the mechanics. Name public modules, types, operations, errors and tests in the words someone doing the work would use. Show me who owns the state, what can fail and which decision needs custom code. If two meanings fit, show a case where the answers differ and ask before binding.
 
-For a job list, bind `floor_div(dividend, divisor)` to `full_pages_for_items(item_count, page_size)`. Reject a zero page size at the caller. Ask whether the user wants full pages or every page needed to display the jobs. With 13 jobs and six per page the answers are two and three. The second case needs a different contract.
+For example, 13 jobs at six per page give two full pages or three pages to display every job. Bind `floor_div(dividend, divisor)` to `full_pages_for_items(item_count, page_size)` only for full pages. Reject zero at the caller. A request to display every job needs a different contract.
 
-For the scheduler, expose `JobScheduler`, `RunJob` and `scheduled_at`. Keep capacity and cancellation in the queue contract. Give the implementation agent just the eligibility rule. Check that a reader can find where the system decides a job is due.
+### Preview before generating
+
+For the [job runner](architecture-model.md#the-job-runner), the architect should be able to hand back a preview this short.
+
+| Question | Example answer |
+| --- | --- |
+| Who owns a job? | `JobStore` alone changes its state. |
+| Which decision belongs to the business? | `JobScheduler` decides whether a job is due using `scheduled_at` and the supplied time. |
+| What stays in the scaffold? | Bounded delivery of `RunJob`, worker supervision, cancellation and shutdown. |
+| What would expose the wrong rule? | `job_does_not_start_before_scheduled_time` observes the actual worker. Also check the exact boundary. |
+| What does the implementer receive? | The eligibility slot, its inputs and units, allowed dependencies, examples and protected acceptance criteria. |
+
+Keep generic helpers generic and registry IDs in provenance. Preview the interface, docs and tests together. Reject collisions, misleading units and wording that promises a different result. Use a semantic rename for an existing symbol and recheck dependents. A new reader should be able to find the rule and its failure test without consulting a template.
 
 ## The skeleton is a milestone
 
-A skeleton is not empty files or TODO comments. It is a compiling application shape with the following in place:
+The skeleton compiles. Test the real interfaces, state ownership, backpressure, supervision, delivery, failure and shutdown. Run any required measurements on working paths. Record open architecture, implementation and verification slots. Keep missing behavior disabled and visible.
 
-- interfaces and types at every boundary;
-- state ownership and isolation;
-- communication paths and their backpressure behavior;
-- lifecycle, supervision and shutdown;
-- tests that establish the architecture's baseline behavior, such as startup, shutdown, command delivery and nonblocking frontend/backend separation;
-- required benchmark harnesses, profiles and initial measurements;
-- explicitly registered architecture, implementation and verification slots;
-- unimplemented capabilities safely disabled where necessary.
-
-The architect reviews the skeleton before significant inference is spent on implementation. That review is cheaper than reviewing thousands of generated lines later.
+The architect reviews the skeleton before handing out implementation work.
 
 ## Baseline commit
 

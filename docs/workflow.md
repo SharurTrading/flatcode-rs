@@ -1,12 +1,12 @@
 # Repository workflow
 
-> How Flatcode turns issues, pull requests, CI checks and frontier review into reviewed, traceable changes.
+> Work from an issue, check the commit locally and record the review.
 
 [Law 7](../AGENTS.md#law-7--issue-and-review-workflow-wf-github) governs the process. The [policy](../.github/workflow-policy.json) lists allowed values and the [review checklist](../.github/REVIEW_CHECKLIST.md) covers the judgments that need a reviewer.
 
-1. **Track the work.** Use an [issue form](../.github/ISSUE_TEMPLATE), describe one deliverable, add labels and a milestone and link the owning design. Give each follow-up its own issue.
-2. **Check the change.** Through the Rust MVP, work on `main`, reference the issue in the commit and run `./check` before pushing.
-3. **Review the commit.** Request [frontier review](#frontier-review) where required. Fix blockers, rerun checks and renew approval whenever the commit changes.
+1. **Track one deliverable.** Use an [issue form](../.github/ISSUE_TEMPLATE). Name the outcome, how to check it and the owning design. Add labels and a milestone. Give each follow-up its own issue.
+2. **Check the change.** Work on `main` through the Rust MVP. Reference the issue in the commit and run `./check` before pushing. Use a [batch PR](#snippet-batches) for registry publication.
+3. **Review the commit.** Request [frontier review](#frontier-review) where required. Fix blockers, rerun checks and renew approval after any commit change.
 
 ## Direct pushes through MVP
 
@@ -28,8 +28,6 @@ For a hosted run, use [Run workflow](https://github.com/SharurTrading/flatcode-r
 The Issue Gate is designed to check labels and milestone. It sets `status:needs-triage` on an incomplete open issue and clears it when corrected. Reviewers check [Law 5 attribution](../AGENTS.md#law-5--agent-attribution-attr-agents) on AI-authored bodies. The maintainer checks the one-time baseline record manually.
 
 ## Mandatory labels
-
-The labels are defined in [`.github/workflow-policy.json`](../.github/workflow-policy.json). The default GitHub labels are not part of this taxonomy.
 
 | Family | On an issue | On a pull request | Values |
 | --- | --- | --- | --- |
@@ -58,11 +56,7 @@ When opening a PR, complete the [template](../.github/PULL_REQUEST_TEMPLATE.md),
 | `Architecture impact` | When frontier review is required | The design decisions and boundaries affected |
 | `Snippet batch` | When registry content changes | Manifest path and packages submitted |
 
-A PR must have one `type:*`, one `difficulty:*` and at least one `area:*` label. A PR that changes registry content must have `type:snippet`; a `type:snippet` PR must change registry content.
-
-Do not hide a follow-up. Every deferred item, caveat or non-blocking review point is either resolved in the PR or listed as an issue under `Follow-ups`. A follow-up that exists only in prose is a review failure. Architecture and workflow PRs also keep `docs/scope.md`, the owning design documents and the README consistent with the change.
-
-The submitter may be an AI agent. Its PR body ends with the Law 5 attribution line. The template includes a replaceable example; never leave a placeholder or invent a model identifier. The final line is not repository documentation and must not be copied into source files.
+Use `type:snippet` and `area:registry` for registry content. The type must match the change. Resolve every finding or link its issue under `Follow-ups`. Keep scope, design and README consistent. AI authors replace the template attribution with the exact [Law 5](../AGENTS.md#law-5--agent-attribution-attr-agents) line.
 
 ## Required checks
 
@@ -75,14 +69,15 @@ The submitter may be an AI agent. Its PR body ends with the Law 5 attribution li
 
 ### After MVP, before enabling enforcement
 
-The PR Gate reads candidate data from the API under the default branch workflow. Its [trigger context](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) alone does not establish a result on the PR head. CI currently uses PR-controlled definitions. [#2](https://github.com/SharurTrading/flatcode-rs/issues/2) requires a real PR to demonstrate all of the following before enforcement.
+The [PR Gate trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) runs against the base. PR CI uses candidate definitions. A job name alone cannot establish which revision or producer ran the check.
 
-- Use protected definitions, scripts, configurations and pinned tools. Run candidate code in isolation without secrets, signing credentials or write access. Keep privileged policy evaluation separate.
-- Require a trusted workflow identity or a [dedicated check producer](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging). Verify the workflow revision, producer, PR, base and tested head. Reject a lookalike job name or stale result.
-- Recheck complete changes, including both sides of renames, and live issue, label and review state before merge. Incomplete inputs block the decision. Require the latest unambiguous maintainer verdict for the head and a later maintainer approval label. Verify each finding links a real issue.
-- Verify docs, Rust and policy failures and recovery. Include doctests, warning-free rustdoc and dependency checks in the trusted Rust definition. Confirm the check names shown by GitHub.
+After MVP, demonstrate rejection and recovery on a real PR under [#2](https://github.com/SharurTrading/flatcode-rs/issues/2) before enabling enforcement.
 
-Require an up-to-date PR, all three trusted results and resolved conversations. Block direct pushes, force pushes and deletion. Allow no bypass, including admins. A bypass never supplies approval.
+- Use protected definitions, scripts, configuration and pinned tools. Isolate candidate code from secrets and write access. Run privileged policy checks separately.
+- Verify the trusted producer, workflow revision, PR, base and tested head. Reject stale results and lookalike jobs. Exercise docs, Rust, doctests, rustdoc, dependencies and both gates.
+- Recheck the full diff including renames, issue links, package coverage and live metadata. Require the latest verdict on the commit and a later maintainer approval label. Incomplete inputs block merge.
+
+Require an up-to-date PR, all three trusted results and resolved conversations. Block direct and force pushes, deletion and bypasses including admins once enforcement starts.
 
 ## Frontier review
 

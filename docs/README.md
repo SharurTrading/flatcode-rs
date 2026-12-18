@@ -1,28 +1,19 @@
 # Documentation
 
-> Where to start reading Flatcode's documentation and which document owns each subject.
+> Start with the next working change. Follow the links for detail when you need it.
 
-This hub is for readers, contributors and reviewers working on Flatcode. It maps the repository's documents by reader goal and links to the document that owns each subject rather than repeating it; where a guide or design document disagrees with [repository law](../AGENTS.md), the law wins. The repository is at the design and scaffold stage: the design documents describe intended mechanisms, and none of those mechanisms is implemented yet.
+The [README](../README.md) shows what works today. The [scope](scope.md) separates the reviewed design from the first implementation.
 
 ## At a glance
 
-| Reader goal | Start with | Then read |
-| --- | --- | --- |
-| Understand the product | [Repository README](../README.md) | [Scope and M1](scope.md) |
-| Change the repository | [Repository law](../AGENTS.md) | [Repository workflow](workflow.md) and the [frontier review checklist](../.github/REVIEW_CHECKLIST.md) |
-| Understand a mechanism | [Design documents](design/README.md) | The design document that owns the mechanism |
-| Write or review documentation | [Markdown style guide](markdown-style-guide.md) | [Repository workflow](workflow.md) |
-| Write or review Rust | [Rust idioms and patterns review guide](rust-idioms-and-patterns-review.md) | [Repository law](../AGENTS.md), including Law 1 (`STYLE-IDIOMS`) and Law 6 (`STYLE-COMMENTS`) |
-| Work with snippets | [Snippet registry](../registry/README.md) | [Snippet batches](../registry/batches/README.md) and the [snippet design](design/snippets.md) |
-
-## Documents
-
-| Document | What it establishes |
+| I want to | Start with |
 | --- | --- |
-| [Scope and M1](scope.md) | Product scope, M1 scope, definition of done and scope control |
-| [Repository workflow](workflow.md) | Issues, labels, pull requests, required checks, snippet batches and frontier review |
-| [Markdown style guide](markdown-style-guide.md) | House style for READMEs and guides, with the documentation review checklist |
-| [Rust idioms and patterns review guide](rust-idioms-and-patterns-review.md) | The Rust review checks behind Law 1 (`STYLE-IDIOMS`) |
+| Build the first working change | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
+| Teach an architect to use a scaffold | [Business names and slot handoff](design/development-lifecycle.md#how-to-brief-the-architect) |
+| Decide how much testing to do | [Snippet and architecture checks](design/snippets.md#how-much-validation-is-enough) and [benchmark policy](design/performance.md#performance-requirements-and-policies) |
+| Compare local models | [Paired trial and decision criteria](design/evaluation.md#first-measurable-slice) |
+| Change Flatcode | [Repository law](../AGENTS.md), [local workflow](workflow.md#direct-pushes-through-mvp) and [review checklist](../.github/REVIEW_CHECKLIST.md) |
+| Write Rust or documentation | [Rust idioms](rust-idioms-and-patterns-review.md) and [Markdown style](markdown-style-guide.md) |
 
 ## Sub-indices
 

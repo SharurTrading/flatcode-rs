@@ -1,32 +1,25 @@
 # Snippets
 
-> Recursive, validated and optionally measured building blocks: how snippets compose, are discovered, are versioned and are upgraded.
+> Choose the smallest reusable part whose contract and checks cover the task.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
+Start the [Rust pilot](../scope.md#first-working-change) with one known package. A snippet carries its assumptions, guarantees, implementation, documentation and required checks together. The engine binds the same names, types and values to all of them. Publication adds reviewed, versioned evidence.
 
 ## At a glance
 
 ```mermaid
 flowchart TB
-    App["Async desktop application"] --> Frontend["Egui frontend"]
-    App --> Backend["Async backend"]
-    App --> Protocol["Application protocol"]
-    Frontend --> Publisher["Command publisher"]
-    Frontend --> Consumer["State consumer"]
-    Publisher --> Channel["Bounded channel"]
-    Consumer --> Snapshot["Atomic snapshot"]
-    Backend --> Runtime["Tokio runtime"]
-    Backend --> Supervisor["Service supervisor"]
-    Backend --> Dispatcher["Command dispatcher"]
-    Supervisor --> Lifecycle["Task lifecycle"]
-    Supervisor --> Cancellation["Cancellation"]
+    App["Job runner"] --> Store["JobStore"]
+    App --> Scheduler["JobScheduler"]
+    App --> Queue["JobCommandQueue"]
+    App --> Supervisor["WorkerSupervisor"]
+    Store --> State["JobLifecycle"]
+    Scheduler --> Rule["Eligibility slot"]
+    Supervisor --> Worker["Worker"]
 ```
 
 ## Recursive composition
 
-A snippet can be implemented by composing other snippets. A high-level snippet declares the architecture, interfaces, contracts and typed slots; child snippets fill those slots; and a child can itself be a composition of smaller snippets. A high-level snippet is therefore a composition graph, not a large template with many blanks.
-
-Each node in the composition above is a snippet instance, a slot or a bound implementation. The parent's contracts and tests cover how the children interact; each child keeps its own guarantees and evidence.
+Each node above can be another snippet, an open slot or a bound implementation. A parent checks its children's compatibility and carries its own tests for how they interact. For example, a queue can preserve message order while a worker starts a cancelled job. The [runner](architecture-model.md#the-job-runner) must test that path.
 
 ### Typed slots
 
@@ -50,18 +43,9 @@ Rust adapters check trait signatures, lifetimes, `Send` when needed and runtime 
 
 ## Granularity
 
-Snippets range from lightweight idioms to complete application architectures. They share one conceptual model, but they should not all pay the same packaging overhead.
+Keep a pure function small. Add state, ports or child slots only when the mechanism needs them. A good split lets a caller change a business rule without replacing the queue, and replace the queue without rewriting the rule. Keep parts together if neither has an independently useful contract.
 
-| Granularity | Example | Expected treatment |
-| --- | --- | --- |
-| Expression | Checked arithmetic | Lightweight idiom with a minimal manifest, contract and validation |
-| Function | Binary search | Verified implementation with call-site obligations |
-| Data structure | Ring buffer | Reusable component with fuller validation and configuration |
-| Pattern | Actor | Composable pattern with slots and lifecycle rules |
-| Subsystem | Service supervisor | Architectural component with child slots and integration tests |
-| Application | Async egui application | Architectural skeleton with composed subsystems and lifecycle tests |
-
-### How much validation is enough?
+## How much validation is enough?
 
 Start with what could go wrong. For each guarantee, name its assumptions, scope, failure cases and required executable checks. Every required check must support a guarantee. The author proposes the checks and an independent reviewer challenges gaps. Combine rows when risks overlap. For each failure, ask which check would catch it. Add a check when the answer is unclear.
 
@@ -72,29 +56,25 @@ Start with what could go wrong. For each guarantee, name its assumptions, scope,
 | Shared state, scheduling or unsafe operations | Cover relevant interleavings, capacity, close, cancellation and cleanup. Add applicable memory checks. Record exploration bounds and remaining assumptions. |
 | Architecture | Check ownership, ports and dependencies, then exercise real wiring under load, failure and shutdown. Test cross-component guarantees independently of child checks. |
 
+**First package.** We use [floor division](../../README.md#a-simplified-rust-snippet) to exercise proof, binding and reuse with a small input contract. For `numeric.floor_div`, require a proof of both bounds for unsigned inputs with a positive divisor. For quotient `q`, dividend `n` and divisor `d`, establish `q × d ≤ n < (q + 1) × d` over mathematical integers. A constant zero can satisfy the lower bound alone. Cross-check the emitted function with properties using wider arithmetic to avoid overflow. Include zero items, exact multiples, remainders and maximum inputs. The caller rejects zero page size. Without a compatible prover the required proof is `Unsupported`. When a compatible prover is available but has yet to run, it is `Pending`.
+
+**Stop adding tests** when every promised behavior and credible failure has a check at the right level. Add a case when a plausible bug could pass the current suite. For example, in a disposable copy, change `scheduled_at <= now` to `scheduled_at < now`. The test at the exact due instant should fail.
+
 Use a proof when the contract requires one. Passing samples or bounded exploration supports only the stated coverage. Review the bound code, documentation and executable examples alongside the reusable package. For Rust, apply [the idiom guide](../rust-idioms-and-patterns-review.md) to the implementation, validators and generated output.
 
 Skip timing for a pure helper with no performance promise. A latency, throughput or regression requirement needs a protected workload and threshold at the level of the claim. Measure a queue under contention and a service end to end when those budgets apply. A complexity or allocation bound needs appropriate analysis or instrumentation. See [Performance](performance.md#m1-decisions).
 
 ## Validation and execution profiles
 
-A snippet declares the evidence its guarantees need, the required test categories and any capabilities the executor must provide. It should not name a test runner unless the runner's behavior is part of the guarantee. Standard tests remain runner-neutral; a project can select Cargo test, nextest or another supported runner through its verification profile when that runner covers the required categories and capabilities.
-
-Tests, harnesses and validators are protected. Callers adapt through profiles; they do not rewrite checks to fit a runner. Where a tool-specific check or execution capability is required, a snippet may publish validation variants within a version, and the caller selects among declared variants. The rules are in [verification](verification.md#execution-profiles-and-tool-choice).
+Bind tests, examples and applicable benchmarks alongside the implementation. Declare the [required suites and execution capabilities](verification.md#execution-profiles-and-tool-choice). A runner must cover them all, using additional adapters if necessary. A caller selects a supported profile or variant and leaves the protected checks intact.
 
 ## Documentation
 
-A snippet carries the public documentation for the interface it introduces: summaries, input descriptions, required error, panic and safety sections, and executable examples. This documentation is versioned with the snippet and rendered using the current bindings. It is not generated by the implementation agent from the finished code, and a snippet without the documentation its public interface requires is incomplete.
-
-Snippet authors write the idiomatic target-language documentation and examples. The engine adds the facts the contract requires, checks that required sections and examples are present and runs documentation examples as tests. Project-specific purpose and domain meaning are supplied as a project overlay, so they survive snippet replacement. Local implementation comments belong to the implementation and cover only the why that is specific to that code. The full policy is in [documentation and comments](documentation.md).
+Ship the [interface documentation and executable examples](documentation.md). Render project purpose, names and units through the same binding. Include required error, panic and safety sections. A missing required section or failing example blocks publication.
 
 ## Performance and benchmarks
 
-Performance support is optional and first-class. A snippet may declare performance characteristics and carry executable benchmarks; it may also omit both. An architect can require benchmarks for a performance-critical component even when the snippet marks them optional.
-
-Benchmarks share the implementation's parameter bindings. They are versioned with the implementation and validation, so a benchmark cannot measure a different workload from the one the snippet promises. Benchmarks may apply at function, data-structure, component, subsystem, architecture or application level, and their results carry the environment in which they were measured.
-
-Performance-aware discovery can filter by declared characteristics and compare measured results for an eligible candidate set. Required performance budgets become obligations for certification. The complete model, including policies, adapters and protected workloads, is in [the performance design](performance.md).
+A package may omit performance claims and benchmarks. A project can still require a [measurement](performance.md) on the bound component. A parent budget needs evidence from the parent workload.
 
 ## Discovery and compatibility
 
@@ -104,11 +84,11 @@ A registry is only useful if an agent can find the right snippet without knowing
 | --- | --- |
 | Semantic intent | "Fast search" |
 | Capability | "Sorted collection lookup" |
-| Type compatibility | A lookup over a slice of `PriceLevel` |
+| Type compatibility | A lookup over scheduled jobs |
 | Contract compatibility | Must not allocate |
 | Performance requirement | Logarithmic complexity |
-| Measured performance | P99 latency below 500 ns on the requested benchmark profile |
-| Architectural compatibility | Backend-only, no dependency on the frontend |
+| Measured performance | Dispatch latency within the requested budget |
+| Architectural compatibility | Worker has no direct write access to job state |
 | Dependency compatibility | No new runtime dependency |
 | Verification requirement | Formally proven correctness |
 | Runner capability | Isolated processes or per-test timeout |
@@ -166,7 +146,7 @@ snippet/
 └── slots/
 ```
 
-The manifest declares metadata, parameters, contracts and optional performance declarations. Benchmark sources and workloads live in the package, not in ad hoc project scripts. Validation is grouped by the scope it supports; project-level obligations remain part of the project. Registry-stage evidence receipts live under `evidence/` in the package and are covered by its digest; project runs, including reruns at registry stage, live with the project.
+The manifest declares metadata, parameters, contracts and optional performance declarations. Benchmark sources and workloads live in the package, not in ad hoc project scripts. Validation is grouped by the scope it supports; project-level obligations remain part of the project. Registry-stage evidence receipts live under `evidence/registry/` in the package and are covered by its digest; project runs, including reruns at registry stage, live with the project.
 
 ## Registry growth
 

@@ -1,103 +1,54 @@
 # Evaluation
 
-> How we will test whether Flatcode makes smaller models produce larger, verified systems with less inference.
+> Find out whether local models can deliver readable, verified changes with less generated code.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
-
-## At a glance
-
-```mermaid
-flowchart TB
-    Tasks["Fixed, held-out tasks"] --> Baseline["Same model without Flatcode"]
-    Tasks --> Treatment["Same model with Flatcode"]
-    Tasks --> Larger["Larger conventional model"]
-    Baseline --> Accept["Independent acceptance"]
-    Treatment --> Accept
-    Larger --> Accept
-    Accept --> Measures["Success, tokens, time, cost, coverage, compliance"]
-    Measures --> Report["Compare conditions and report failures"]
-```
-
-## Claims to test
-
-The project's practical goals are to reduce generated output, to let smaller models deliver frontier-quality engineering, and to reduce duplicated validation by making registry checks and benchmarks available to consuming projects. The wider claim is that an architecture-first environment lets inexpensive, interchangeable models maintain and evolve a large system.
-
-These are empirical claims. Compilation success alone does not establish them, and a demonstration with a hand-picked task does not establish them. We should define the benchmark before claiming the result.
-
-This document evaluates Flatcode as an engineering environment. [Performance](performance.md) defines how individual snippets declare and measure their own performance; here, performance-budget compliance is an acceptance criterion for the environment's output.
-
-## Metrics
-
-| Metric | Objective |
-| --- | --- |
-| Snippet reuse rate | Maximize |
-| Registry-stage evidence reuse, when chosen | Maximize |
-| Unnecessary duplication of snippet checks and benchmarks | Minimize |
-| Consumer imports of registry checks and benchmarks | Report separately, not as avoidable duplication |
-| Novel code generated | Minimize |
-| Output tokens per completed task | Minimize |
-| Input context per completed task | Minimize |
-| Architectural violations | Minimize |
-| Functional correctness | Maximize |
-| Required verification coverage | Maximize |
-| Required performance-budget compliance | Maximize |
-| Performance evidence coverage | Maximize |
-| Human intervention | Minimize unnecessary intervention |
-| Time to verified implementation | Minimize |
-| Cost per verified implementation | Minimize |
-| Small-model task completion rate | Maximize |
-| Upgrade and maintenance cost | Minimize |
-
-Task success requires more than a build: the independent acceptance criteria must pass, architecture constraints must hold, required performance budgets must be met and required evidence must be current. Tokens spent on failed attempts count. The evaluation also records whether a consumer trusted registry-stage evidence or imported and reran the checks, and which project-stage or target-environment obligations remained. Deliberate imports are reported separately; only duplication a project could have avoided is counted against it.
-
-## Experiments
-
-These are illustrative experiment shapes, not results.
-
-| Experiment | Comparison | Question |
-| --- | --- | --- |
-| Harness effect | The same model, with and without Flatcode | Does the environment improve verified task success and reduce generated tokens? |
-| Capability lift | A larger conventional coding model versus a smaller model using Flatcode | Can the smaller model match or exceed the larger model on supported engineering tasks? |
-| Specialist value | Direct typed API versus the natural-language specialist | Does research assistance improve decisions or reduce architect effort? |
-| Lifecycle cost | Conventional upgrade versus managed snippet upgrade | Does management stay cheaper as the system evolves? |
-| Parallelism | Serial versus parallel slot execution | Does isolated parallel work reduce time and cost without increasing regressions? |
-| Performance-aware selection | Exhaustive manual benchmarking versus engine candidate comparison under the same policy | Does the engine choose candidates that meet required budgets with acceptable measurement overhead? |
-| Shared validation | Registry-trusted evidence versus imported and rerun checks in a consuming project | Does optional reuse reduce duplicated work without weakening project-stage or target-environment evidence? |
-
-The central comparison holds the model, task, repository snapshot and available tools fixed, and varies the engineering environment. A second comparison varies model size and measures how much of the gap the harness closes.
-
-## Method
-
-1. Define a task suite before running it. Include snippet insertion, component composition, subsystem implementation, bug fixes, refactors and architecture-constrained changes.
-2. Fix the repository snapshot, dependency versions, toolchain, model identifiers, prompts and available tools. Record them with each run.
-3. Define acceptance criteria independently of implementation agents. Use independent tests, formal evidence, architecture checks and required performance gates; do not accept model-authored tests or benchmarks as sufficient evidence without acceptance.
-4. Run the same tasks in each condition, with multiple trials where the model or tools are nondeterministic.
-5. Measure task outcome, token generation, context, time, cost, human interventions, verification coverage, performance-budget compliance and architectural compliance from raw records.
-6. Include failures. A benchmark that reports only successful runs cannot establish reliability.
-7. Evaluate against held-out tasks and held-out registry revisions so memorized repository content cannot masquerade as capability.
-8. Report per-task results, aggregate summaries and the analysis method; do not turn synthetic examples into headline claims.
-
-## Threats to validity
-
-- **Task selection.** Hand-picked tasks can make the harness or the baseline look better. Task categories and acceptance should be selected independently.
-- **Intent mismatch.** Passing tests or proofs may establish a property the user did not ask for. Evaluate requirement understanding separately from engineering correctness.
-- **Leakage.** Registry contents, prior conversations or public solution code can leak into training or prompts. Use pinned snapshots and held-out tasks.
-- **Model self-certification.** Tests, proofs or benchmarks written by an implementation agent cannot be the sole evidence for its own acceptance.
-- **Measurement noise.** Context windows, hardware, provider throttling and nondeterministic sampling affect token and time measurements. Record conditions and repeat runs.
-- **Benchmark environment bias.** Code performance depends on hardware, workload, toolchain and environment. Compare candidates on matched environments, and treat registry reference measurements as informational unless the environments are comparable.
-- **Metric gaming.** A candidate can meet a headline latency budget while regressing allocations, tail latency, throughput or other requirements. Acceptance uses the declared workload and full set of required budgets, not one favorable number.
-- **Environmental drift.** Toolchain, verifier and dependency versions change results. Pin versions and keep them with the results.
-- **Heavy prompt scaffolding.** A large hidden system prompt can distort the baseline. The comparison should isolate the harness's contribution and disclose prompt overhead.
+The [Rust pilot](../scope.md#rust-mvp) tests feasibility. No measurements exist yet. This comparison evaluates the engineering workflow. [Performance](performance.md) covers runtime budgets for the software it produces.
 
 ## First measurable slice
 
-After M1, start with the [job list binding](development-lifecycle.md#how-to-brief-the-architect), then a held-out scheduling change in the async job runner. Freeze the tasks, allowed tools, budgets and independent tests first. Include a wrong rounding rule, a zero page size and a changed binding that must invalidate evidence. Use a controlled clock to check just before, at and after the scheduled instant.
+Use **two local coding models, two tasks and three paired trials** per model and task. Each pair runs once with Flatcode and once without it. That gives 24 runs. Use the models available on the test machine and record the exact builds before starting.
 
-Run two available local coding models with and without the scaffold, three paired trials per task and model. Pin model builds, quantization, prompts, hardware, sampling settings and seeds. Use fresh workspaces and alternate run order. Give both arms the same business facts, starting API, independent acceptance and repair budget. In the assisted arm supply the scaffold, proposed binding, protected checks and open slot through the harness API. Label any manual rehearsal separately. It cannot establish engine performance.
+| Task | What to change | What independent acceptance must catch |
+| --- | --- | --- |
+| Job list | Bind a function that counts complete pages of jobs. | Wrong rounding, zero page size, a misleading name and stale results after rebinding. |
+| Job runner | Change the scheduling rule in a working runner. Keep the actual change out of worked examples. | Early starts, the wrong result at the exact boundary, missed eligible work, broken cancellation or shutdown. |
 
-Score verified completions first. Count all generated tokens, including repairs and failed attempts, per accepted task. Report zero successes explicitly. Have a reader blind to the condition explain the API, units and failure mode and find the rule and test. Record mistakes and time.
+The page task tests a worked example. The scheduling change tests transfer to a new request. Report them separately. Give both arms the same task inputs. Keep held-out cases and reference answers private until scoring.
 
-Expand only if both models complete at least one assisted trial per task, with no drop in accepted counts or reader accuracy per model and fewer output tokens per accepted task. If a baseline has no successes, report the difference in completions and repeat before claiming savings. Review the failed bindings, checks, costs and human effort before adding patterns. This pilot tests feasibility. A frontier-quality claim also needs the larger-model comparison.
+### Run each pair
+
+1. An independent author fixes the requirements, acceptance cases, initial project snapshot, allowed tools, model settings, time and repair budgets. Freeze the scoring method before looking at outputs.
+2. Start each arm in a clean workspace. Use the same model build, quantization, task, seed, hardware, API, underlying tool access and budgets. Alternate which arm goes first. Keep prompts, evidence and conversation history separate.
+3. Give both arms the same business facts. In the assisted arm, let the harness supply the scaffold, proposed bindings, contracts, protected checks and open slot. Record the extra context and setup cost. Label a manual rehearsal separately.
+4. Apply the same independent acceptance to the resulting behavior. Check architecture, idioms, documentation, applicable budgets and evidence. For the assisted arm, verify the engine also rejects stale or weakened checks. Save unsuccessful attempts, diagnostics and all repairs.
+5. Have a reader who does not know the condition explain the API, units and failure behavior, then locate the rule and its failure test. Score each answer against the same expected facts. Record mistakes and time.
+
+### Decide what to change
+
+Report results by model, task and condition. Keep failed attempts in the totals.
+
+| Measure | Calculation |
+| --- | --- |
+| Verified completion | Independently accepted runs out of three. A build alone earns no credit. |
+| Output cost | All output tokens, including failures and repairs, divided by accepted runs. With zero successes report the raw count and leave the ratio undefined. |
+| Readability | Correct reader answers out of the same questions, plus time to find the rule and test. |
+| Effort | Input tokens including scaffold context, elapsed time, machine cost, provider charges and human minutes. Separate setup from repeat runs. |
+| Coverage | Cases passed and cases solved entirely by composition, each over the fixed case list. Record novel code separately. |
+
+Expand only if **each model** completes at least one assisted run on each task, maintains accepted counts and reader accuracy, and reduces output tokens per accepted change. If a baseline has zero successes, report completions and repeat before claiming savings. Inspect failures and the cost of human help before expanding.
+
+- Wrong business behavior with passing component tests calls for a better contract or an independent acceptance case.
+- A reader who cannot locate the rule points to a naming, ownership or documentation problem.
+- A model repeatedly editing the scaffold points to a missing slot or a misplaced boundary.
+- More context or repairs than the work saves calls for a smaller brief or a simpler operation.
+
+Track follow-ups as issues linked to the [pilot](https://github.com/SharurTrading/flatcode-rs/issues/4). Make one change to the design and repeat the affected comparison on fresh cases.
+
+## What the pilot cannot establish
+
+A claim of frontier quality needs a larger conventional model under the same acceptance conditions. Broader claims need unseen registry revisions and held-out composition, maintenance, upgrade, refactoring and bug-fix tasks. Report noise, task selection, leakage risks and environment differences.
+
+Measure [evidence reuse](verification.md#registry-cicd-and-downstream-evidence-reuse) separately. Compare accepted registry evidence with imported reruns. Count the cost of producing evidence, duplication avoided by the consumer, deliberate imports and remaining project checks. Investigate a specialist, parallel work or automatic performance selection only against a measured problem.
 
 ## M1 decisions
 

@@ -2,12 +2,12 @@
 
 > Validated, reusable snippet packages, grouped first by target language.
 
-This directory holds the content of the snippet registry. The package model and its rules are defined in [domain/snippets](../src/domain/snippets/README.md) and [Law 2](../AGENTS.md#law-2--validation-travels-with-the-snippet-law-validation).
+Start with the [package design](../docs/design/snippets.md) and its [validation criteria](../docs/design/snippets.md#how-much-validation-is-enough). [Law 2](../AGENTS.md#law-2--validation-travels-with-the-snippet-law-validation) governs published evidence.
 
 ## What it owns
 
 - Versioned snippet packages, grouped first by target language and then by capability
-- The language-specific implementation, documentation, validation, benchmark and slot content of each package
+- Implementation, documentation, contracts, validation and any applicable benchmarks and slots
 - Batch submission manifests under [batches](batches/README.md), and the registry-stage evidence that CI/CD publishes with a package
 
 ## What it does not own

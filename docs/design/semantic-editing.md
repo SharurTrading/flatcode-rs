@@ -2,12 +2,12 @@
 
 > How agents change software through semantic operations, and how the engine applies, verifies and commits those changes atomically.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
+The [first insertion](../scope.md#first-working-change) needs one reliable transaction. Start with a known package and a named target. Keep automatic discovery and parallel edits off that path.
 
 ## At a glance
 
 ```mermaid
-flowchart LR
+flowchart TB
     Plan["Plan change"] --> Check{"Architecture checks?"}
     Check -->|No| Reject["Reject"]
     Check -->|Yes| Apply["Apply in isolation"]
@@ -18,9 +18,7 @@ flowchart LR
 
 ## Why semantic operations
 
-A text patch is not a safe unit of engineering change. It can break imports, names and ownership, bypass architectural constraints, and leave validation attached to code that has changed. It also forces a model to generate source text for operations the engine already understands.
-
-Flatcode exposes operations over entities, snippets, architecture and slots. The model decides what should change; the engine performs the change through the language adapter.
+The caller describes the intended result. The engine resolves symbols, names and ownership, previews the effect and controls validation. These operation names illustrate the typed API.
 
 | Operation family | Examples | Purpose |
 | --- | --- | --- |
@@ -36,19 +34,21 @@ An agent does not need to emit code to rename a symbol, instantiate a known impl
 
 ## Example
 
-The following is illustrative. A request to instantiate a sorted-lookup snippet into an order-book function binds names and target symbols, not lines of code:
+For the job list, request the number of **full** pages. This illustrates the change to preview, with the exact package supplied by the project lock.
 
 ```yaml
 operation: snippet.instantiate
-snippet: collections.binary_search
-target: market_data.orderbook.find_price
+snippet: numeric.floor_div
+target: job_list.full_pages_for_items
 bindings:
-  collection: price_levels
-  target: requested_price
-  result: price_level_index
+  dividend: item_count
+  divisor: page_size
+  quotient: pages
 ```
 
-The engine resolves the target entity, checks the snippet's preconditions and architecture compatibility, binds imports and names, applies the AST change, formats the result, instantiates the validators and records provenance. The caller approves or rejects a structured plan; it does not edit the resulting source by hand.
+Resolve the full pin, the target and its owner. Show the caller the changed interface, bound example, affected files and checks, including the positive page size obligation. Stop on a missing pin or name collision. Apply only the approved plan.
+
+For the first integration test, run the same request twice against identical starting inputs. Compare generated output and bindings, accounting for separately allocated IDs. Next, supply a candidate that fails a required check. In a separate trial, advance the base during validation. Both attempts must leave the accepted branch untouched by the transaction.
 
 ## Semantic locations
 

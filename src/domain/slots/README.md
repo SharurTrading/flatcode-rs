@@ -1,15 +1,15 @@
 # Slots
 
-> Typed implementation slots: the unit of work that can be scheduled, given context, filled and verified.
+> An explicit gap in the architecture, business logic or evidence.
 
-The `slots` subarea owns typed implementation slots. A slot is the unit of work that can be scheduled, given context, filled and verified; it is not a file or an empty function body.
+A [typed slot](../../../docs/design/snippets.md#typed-slots) describes what is missing, who owns it and which claims are blocked. In the Rust pilot the scheduler exposes one business rule through an implementation slot.
 
 > [!IMPORTANT]
 > Reserved module boundary. Not wired into the crate yet.
 
 ## What it owns
 
-- The location, contract, status, dependencies and readiness of a typed implementation slot
+- The identity, owner, purpose, contract, constraints, dependencies, status and readiness of each slot
 
 ## What it does not own
 

@@ -19,7 +19,7 @@ body:
     id: claims
     attributes:
       label: Guarantees and evidence
-      description: What each snippet claims, which validators establish it and which benchmarks measure it.
+      description: Which failures could break each guarantee? Name the checks that catch them and any performance budget that needs a benchmark.
   - type: textarea
     id: review
     attributes:
@@ -31,8 +31,8 @@ body:
       label: Priority
       description: Add the matching priority:* label after creating the issue.
       options:
-        - P0 - blocks the M1 baseline
-        - P1 - needed to complete M1
+        - P0 - blocks progress
+        - P1 - needed to complete this milestone
         - P2 - refinement or research
   - type: checkboxes
     id: metadata

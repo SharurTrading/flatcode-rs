@@ -2,12 +2,12 @@
 
 > How Flatcode produces idiomatic API documentation, preserves useful comments and validates documentation examples.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, including Law 1 and its [Rust idioms and patterns guide](../rust-idioms-and-patterns-review.md), and [the main README](../../README.md) is the overview.
+The [first insertion](../scope.md#first-working-change) binds the public description, names, units, preconditions and examples together. The Rust adapter renders them under the [Rust idioms guide](../rust-idioms-and-patterns-review.md). This is the design for generated code.
 
 ## At a glance
 
 ```mermaid
-flowchart LR
+flowchart TB
     Facts["Protected contract facts"] --> Render["Render with current bindings"]
     Snippet["Snippet docs and examples"] --> Render
     Overlay["Project overlay"] --> Render
@@ -56,23 +56,23 @@ Documentation sections are driven by the contract:
 | The item is unsafe | `# Safety`, with the caller's obligations and the operation's requirements |
 | The item has a public example | `# Examples`, with executable code |
 
-The first line is a one-sentence summary of the item's behavior. Subsequent paragraphs explain inputs, guarantees and caveats. For example, an illustrative snippet item:
+For the job list, the public summary should say **Count complete pages of jobs**. This illustrative rustdoc fragment assumes a bound function that accepts a positive page size. The caller checks that precondition. The panic section applies to this example because the underlying unsigned division panics on zero.
 
 ````rust
-/// Returns the largest `q` such that `q * divisor <= dividend`.
+/// Counts complete pages of jobs.
 ///
-/// `dividend` is the value being divided and `divisor` is the value it is
-/// divided by. `divisor` must be greater than zero.
+/// A final partial page does not count. `item_count` counts jobs and
+/// `page_size` is the number of jobs that fit on a page.
 ///
 /// # Panics
 ///
-/// Panics if `divisor` is zero.
+/// Panics if `page_size` is zero.
 ///
 /// # Examples
 ///
 /// ```
-/// # use flatcode_snippet::numeric::floor_div;
-/// assert_eq!(floor_div(7, 2), 3);
+/// # use job_list::full_pages_for_items;
+/// assert_eq!(full_pages_for_items(13, 6), 2);
 /// ```
 ````
 

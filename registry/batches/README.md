@@ -2,29 +2,24 @@
 
 > Submission manifests for batches of snippet packages entering the registry.
 
-A snippet batch is submitted by pull request. The PR adds one or more snippet packages under `registry/<language>/...` and a batch manifest under `registry/batches/`. The PR Gate validates the manifest and the minimum package structure; the frontier review in [the repository workflow](../../docs/workflow.md#frontier-review) decides whether the batch is approved. `registry/batches/` holds batch manifests and its README; package content and evidence stay in the package directories.
+Use a batch PR for publication. For [local development](../../docs/workflow.md#direct-pushes-through-mvp), exercise the pipeline with an unpublished fixture. Keep fixtures outside the published registry. A local test pass cannot publish a package.
 
-The maintainer may adjust this format after the first frontier review of [M1](../../docs/scope.md); until then the gate enforces the format below.
+The [PR Gate](../../.github/workflow-policy.json) checks the submission structure. The [Rust MVP](https://github.com/SharurTrading/flatcode-rs/issues/4) will add execution and replay. The gate does not yet run validators or benchmarks.
 
 ## Manifest
 
-Create `registry/batches/<batch-id>.toml`, where the file name matches `id`. The manifest declares the packages in the batch and nothing that belongs in a package manifest, contract or evidence record.
+Create `registry/batches/<batch-id>.toml` with a file name matching `id`. This illustrative `job-list-001.toml` lists one package. Its contract and evidence stay in the package directory.
 
 ```toml
 schema = 1
-id = "batch-2026-001"
-title = "Core collection primitives"
-summary = "Adds binary search and sorted insertion."
+id = "job-list-001"
+title = "Full pages in a job list"
+summary = "Adds floor division for positive divisors."
 
 [[packages]]
-snippet = "collections.binary_search"
-version = "1.3.0"
-path = "registry/rust/collections/binary_search"
-
-[[packages]]
-snippet = "collections.sorted_insert"
-version = "2.1.0"
-path = "registry/rust/collections/sorted_insert"
+snippet = "numeric.floor_div"
+version = "1.0.0"
+path = "registry/rust/numeric/floor_div"
 ```
 
 | Field | Requirement |
@@ -42,7 +37,7 @@ A package path must stay under `registry/`, may not use `..`, and may not be ins
 - `validation/` with at least one file
 - `evidence/registry/` with at least one file; the bootstrap gate checks presence, while receipt content and scope are reviewed and will be schema-checked when the engine exists
 
-The complete package design remains [the snippet design](../../docs/design/snippets.md#package-layout): implementation, documentation, contracts, validation, benchmarks, slots and registry-stage evidence are versioned together. The minimum above is only what the bootstrap gate can verify before the engine exists. A PR may change package files and batch manifests; the registry, language and batch README files are exempt from batch coverage, package READMEs are package content, and any other file under `registry/batches/` is rejected.
+See the [full package layout](../../docs/design/snippets.md#package-layout) for contracts, docs, checks, optional benchmarks and slots. Registry, language and batch index READMEs are exempt from batch coverage. A package README belongs to its package. Only batch manifests and this README belong in `registry/batches/`.
 
 ## Submission process
 
@@ -55,18 +50,7 @@ The complete package design remains [the snippet design](../../docs/design/snipp
 
 ## Registry CI/CD
 
-The repository's CI/CD is intended to execute the snippet's required registry-stage validators and benchmarks, produce scoped receipts, and attest the run under the execution profile in the package. The registry-stage receipts ship in the package and are part of the package digest; see [verification](../../docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
-
-The bootstrap gate in this repository verifies structure and the PR process. It does not yet execute snippet validators or benchmarks, because the engine is not implemented. That execution path is part of [the M1 review](https://github.com/SharurTrading/flatcode-rs/issues/1).
-
-## Consumer choice
-
-Registry CI/CD is shared validation infrastructure, not a mandatory dependency. A consuming project can:
-
-- trust the registry-stage evidence for a pinned package within its recorded scope and its own trust policy; or
-- import the tests, validators and benchmarks it wants and run them itself.
-
-Either way, the project still owns its instantiation, composition, project-stage and target-environment obligations. Imported tests remain protected snippet content; changing them is a new version or variant. The full rules are in [verification](../../docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
+The planned [registry workflow](../../docs/workflow.md#registry-cicd-and-consumer-choice) runs checks, seals the package and obtains independent review on the final commit. Test that removing a required receipt, changing a binding or weakening a check prevents reuse. Consumers may [trust matching results or rerun protected checks](../../docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse). They still own later validation stages.
 
 ## Related documents
 

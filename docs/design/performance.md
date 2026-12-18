@@ -2,26 +2,20 @@
 
 > How snippets declare performance, are measured against protected budgets, and are selected or rejected using benchmark evidence.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
-
-Correctness, architecture and performance are complementary engineering objectives. A correct implementation in the wrong place is not acceptable; a fast implementation that fails its contract is not acceptable; a correct architecture without evidence that it meets its resource budgets is incomplete for the components where those budgets matter.
-
-| Objective | Question | Evidence |
-| --- | --- | --- |
-| Correctness | Does the implementation satisfy its specification? | Proofs, tests, model checking and other validation |
-| Architecture | Does it belong here and interact as intended? | Intended graph, constraints, interfaces and composition |
-| Performance | Does it meet its resource and execution budgets? | Declared characteristics, benchmarks and regression comparisons |
+The [job runner](architecture-model.md#the-job-runner) starts without a speed target. Queue capacity and “never start early” are behavioral checks. Test them with controlled inputs and a clock. Add a timing benchmark when a decision depends on latency, throughput or regression.
 
 ## At a glance
 
 ```mermaid
 flowchart TB
     Candidates["Candidate snippets"] --> Filter["Correctness and architecture filter"]
-    Filter --> Measure["Benchmark on declared profile"]
+    Filter --> Need{"Measurement required?"}
+    Need -->|Yes| Measure["Benchmark on declared profile"]
+    Need -->|No| Skip["Continue with other checks"]
     Measure --> Evidence["Scoped performance evidence"]
     Requirements["Architect budgets and policy"] --> Decide{"Meets policy?"}
     Evidence --> Decide
-    Decide -->|Yes| Accept["Select and certify"]
+    Decide -->|Yes| Accept["Budget met for this profile"]
     Decide -->|No| Reject["Reject or leave unresolved"]
 ```
 
@@ -60,26 +54,11 @@ Benchmarks can exist at every architectural level:
 | Architecture | Scalability, startup time, responsiveness |
 | Application | Business-specific performance objectives |
 
-A high-level backend and GUI snippet can include a benchmark of backend throughput while rendering load is applied. That is evidence about the architecture's isolation under the tested workload; it is not evidence for every workload.
+A microbenchmark of queue operations cannot establish how long a job waits before a worker starts it.
 
 ## Performance requirements and policies
 
-The architect declares performance requirements independently of the implementation agent.
-
-```yaml
-component: execution.risk_engine
-
-performance_requirements:
-  allocations_per_order: 0
-  p99_latency_ns: 500
-  minimum_throughput_per_second: 100000
-
-benchmark_profile:
-  hardware: reference_machine
-  workload: realistic_order_flow
-
-enforcement: required
-```
+The architect chooses the metric, workload, units, hardware, threshold and decision rule before the implementation is measured. For dispatch latency, specify which jobs qualify, when the clock starts and stops, the arrival rate, queue capacity, worker load and how to count timeouts and dropped jobs. A run that silently omits failures cannot establish the budget.
 
 The engine supports four policies:
 
@@ -113,18 +92,9 @@ The measurement adapter owns tool invocation, configuration, raw logs and normal
 
 ## Discovery and selection
 
-Performance-aware discovery first applies correctness and architectural compatibility, then compares measured performance against the requested profile. A question such as "find the fastest verified lookup for 10,000 price levels with no lookup allocations" can return a table like this:
+Filter on correctness and architecture before ranking performance. Compare only compatible workloads and profiles. Report missing measurements and inconclusive intervals. For example, a faster queue is ineligible if it loses an accepted job under load.
 
-| Candidate | Median latency | P99 latency | Allocations | Complexity |
-| --- | ---: | ---: | ---: | --- |
-| Binary search | 85 ns | 120 ns | 0 | O(log n) |
-| Branchless binary search | 62 ns | 90 ns | 0 | O(log n) |
-| Eytzinger search | 45 ns | 70 ns | 0 | O(log n) |
-| Linear search | 1,200 ns | 1,500 ns | 0 | O(n) |
-
-The numbers are illustrative, not measured results. Results carry the environment and workload under which they were obtained. The specialist may present trade-offs, but evidence is attached to a profile and hardware; a fast result on another machine is not automatically evidence for the deployment environment.
-
-When several snippets satisfy the same functional contract and architectural constraints, the engine can evaluate each candidate's validators and benchmarks and select the best one for the architect's stated objective. The selection is a recorded decision with its constraints, workload and evidence. The model supplies the objective and constraints; it does not need to invent the implementation. Switching to a different candidate is a transaction with its own validation, or an automatic step only where the project's policy explicitly allows it.
+Return the measured trade-offs to the architect. Record the objective, constraints, workload and evidence behind the choice. Switch implementations only through a validated transaction with the approval described in [Q8](#m1-decisions).
 
 ## Reproducibility and provenance
 

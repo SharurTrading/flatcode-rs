@@ -34,8 +34,8 @@ body:
       label: Priority
       description: Add the matching priority:* label after creating the issue.
       options:
-        - P0 - blocks the M1 baseline
-        - P1 - needed to complete M1
+        - P0 - blocks progress
+        - P1 - needed to complete this milestone
         - P2 - refinement or research
   - type: checkboxes
     id: metadata

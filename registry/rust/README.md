@@ -4,7 +4,7 @@
 
 Rust snippet packages live beneath this directory. The generic package model is defined in [domain/snippets](../../src/domain/snippets/README.md); the language-specific support lives in the [Rust language adapter](../../src/adapters/languages/rust/README.md) and [Rust verifiers](../../src/adapters/verifiers/rust/README.md).
 
-No snippets are published yet. Capability subdirectories are added as packages are introduced; each package occupies its own directory and carries its manifest, implementation, documentation, validation, benchmarks and slots.
+No snippets are published yet. Start with [one job list binding](../../docs/scope.md#first-working-change). Each package has its own directory with the manifest, implementation, contracts, documentation, validation and registry evidence. Add benchmarks and slots [when the contract needs them](../../docs/design/snippets.md#how-much-validation-is-enough).
 
 ## What it owns
 

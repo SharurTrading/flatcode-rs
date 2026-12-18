@@ -3,6 +3,6 @@ contact_links:
   - name: Repository workflow
     url: https://github.com/SharurTrading/flatcode-rs/blob/main/docs/workflow.md
     about: Labels, issue and PR format, gates, snippet batches and frontier review.
-  - name: M1 scope
+  - name: Scope and Rust MVP
     url: https://github.com/SharurTrading/flatcode-rs/blob/main/docs/scope.md
-    about: What M1 covers and what counts as complete.
+    about: The design baseline, the Rust pilot and what each must demonstrate.

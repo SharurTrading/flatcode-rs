@@ -2,7 +2,7 @@
 
 > An optional research agent that turns intent into engine queries and returns verifiable engineering briefs.
 
-This is a proposed design; none of it is implemented yet. [AGENTS.md](../../AGENTS.md) is repository law, and [the main README](../../README.md) is the overview.
+Use direct typed calls for the [Rust MVP](../scope.md#rust-mvp). Consider this optional client only if the trial shows that finding and comparing parts costs substantial time or leads to wrong choices. Test a generic model first.
 
 ## At a glance
 
@@ -18,11 +18,9 @@ flowchart TB
     Transaction --> Engine
 ```
 
-## A research agent, not a wrapper
+## Role and access
 
-The specialist is a semantic front end to the engineering environment. It can run many cheap engine queries, inspect contracts and candidates, follow dependencies and return a compressed, evidence-linked brief. The architect spends its reasoning on decisions rather than information gathering.
-
-It is a product capability, not merely an inference-provider implementation detail. The engine remains fully usable without it.
+The specialist can inspect records, follow dependencies and summarize trade-offs for the architect. Applying a proposal is a separate transaction.
 
 | Interface | Purpose | Authority |
 | --- | --- | --- |
@@ -57,58 +55,15 @@ The specialist must not present a result from unrelated hardware as evidence for
 
 ## Structured brief
 
-A natural-language request should produce a structured result rather than a chat answer. One illustrative shape:
+Keep the brief short. Return the request ID, pinned registry revision, compatible candidates, rejected alternatives and the reason for each decision. Link guarantees and measurements to real evidence. Identify unverified assumptions, open slots and the next question for the architect.
 
-```yaml
-research_result:
-  request_id: research_0042
-  registry_revision: abc123
-
-  candidates: []
-  compatible_components: []
-  incompatible_components: []
-
-  established_guarantees: []
-  unverified_assumptions: []
-
-  performance_results: []
-  required_benchmark_profiles: []
-
-  architectural_decisions: []
-  clarification_required: []
-
-  missing_capabilities: []
-  implementation_slots: []
-
-  recommended_next_queries: []
-  evidence_references: []
-```
-
-Every claim about compatibility, verification or performance references an actual engine record. The engine validates returned IDs, versions and evidence references; the specialist must not invent guarantees or recommend snippets that do not exist. The most useful brief is not the longest one: it states the candidates, the decisions the architect must make, the unresolved assumptions and the next queries worth running.
-
-## Context compression
-
-The specialist's main value is not only answering a question. It can inspect dozens of manifests, contracts and compatibility results and return a short brief with references, so the architect does not carry the raw research context. The brief is a derived view of engine state; it is not a new source of truth and can be regenerated after registry or architecture changes.
+For example, an unbounded sender cannot satisfy the scheduler's bounded port. Show the incompatible limit and point to the port contract. If no compatible package exists, report the missing capability. The engine validates references against the current records. Regenerate the brief when those inputs change.
 
 ## Fine-tuning and routing
 
-Start with a generic model. The following training options are outside M1 and would require a separate decision after the typed API and schemas stabilize.
+Use direct calls for exact operations. Route ambiguous comparisons to a specialist only if it improves decisions or saves time on held-out tasks. Ask a human about product choices. Escalate unsupported engineering problems to a stronger model or a human.
 
-- Train on engine operations, schemas, query planning, benchmark-profile selection, error interpretation and escalation, not on memorized registry contents. Retrieval supplies the current registry; fine-tuning teaches how to operate the engine.
-- Generate training examples from the engine: valid operations, natural-language requests, executed operations, negative examples, failed compatibility checks and multi-step research trajectories.
-- Evaluate against held-out tasks and registry revisions, including out-of-distribution requests. Structural validity is not the same as correctly understanding the user's intent; measure both.
-- Route exact operations directly to the engine. Use the specialist for ambiguity, multi-step investigation and comparison. Escalate unresolved novel problems to a stronger model or a human.
-
-| Request | Preferred path |
-| --- | --- |
-| Exact snippet ID or known component | Direct engine call |
-| Simple deterministic search | Engine search |
-| Ambiguous natural-language request | Specialist |
-| Complex architecture comparison | Specialist, then architect |
-| Novel algorithm or unsupported pattern | Primary or frontier model |
-| Product decision or changed requirement | Human |
-
-The specialist can be run in several independent sessions for parallel research. Those sessions do not need different model weights; they need different objectives, modes and permissions.
+Training is outside the pilot. Consider it only after the API stabilizes and a measured problem remains. Use permitted examples of query planning, rejected candidates, diagnostic steps and escalation. Retrieve current registry facts at runtime. Evaluate intent and evidence quality separately from output format.
 
 ## M1 decisions
 

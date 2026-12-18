@@ -27,7 +27,7 @@ Subareas grow only when a concept is needed.
 | [snippets](snippets/README.md) | Versioned snippet packages and their composition model |
 | [validation](validation/README.md) | Guarantees, validation requirements, obligations, evidence and statuses |
 | [performance](performance/README.md) | Performance requirements, policies, benchmark profiles and measurement evidence |
-| [slots](slots/README.md) | Typed implementation slots |
+| [slots](slots/README.md) | Typed architecture, implementation and verification slots |
 | [symbols](symbols/README.md) | The observed symbol model |
 
 ## Related documents
