@@ -50,6 +50,39 @@ Resolve the full pin, the target and its owner. Show the caller the changed inte
 
 For the first integration test, run the same request twice against identical starting inputs. Compare generated output and bindings, accounting for separately allocated IDs. Next, supply a candidate that fails a required check. In a separate trial, advance the base during validation. Both attempts must leave the accepted branch untouched by the transaction.
 
+## What the pilot API returns
+
+Start with inspection of a known pin. Add search when the runner needs a choice of parts. The planned application API lets a test exercise the whole path without an inference provider.
+
+| Request | What the caller gets |
+| --- | --- |
+| Inspect a package at an exact pin | Purpose, assumptions, guarantees, supported variants and the checks for each guarantee. Identify missing or stale evidence. |
+| Search for a target slot | Compatible pins and variants, the reasons they fit, missing decisions and any unmet requirements. Show required children separately from options. |
+| Preview a binding or slot fill | Base revision, chosen pins, source of each constraint, public names, bound examples, affected files, open slots and checks to renew. |
+| Verify the approved preview | Results by guarantee and stage, including scope, failures and required checks that could not run. |
+| Commit a verified change | Commit and receipt references for the validated snapshot, or a reason the engine left the accepted project unchanged. |
+
+### Choosing an execution variant
+
+For example, an agent could ask for a sender by naming the target slot. This request is illustrative.
+
+```yaml
+operation: snippet.search
+target: job_runner.scheduler.command_sender
+```
+
+Combine the applicable project, [shape](architecture-model.md#architecture-shapes) and port requirements. Keep the source of each one. A local preference can rank compatible candidates. If two requirements conflict, show both sources and stop selection. If the [completion mode](snippets.md#synchronous-and-asynchronous-apis) is undecided, ask the architect even when only one variant exists.
+
+Suppose the scheduler requires asynchronous delivery to a bounded queue without blocking the calling thread. These three candidates illustrate why the engine checks each requirement separately.
+
+| Sender | Result |
+| --- | --- |
+| Returns immediately with a queue-full error | Reject. Completion is synchronous even though the thread never waits. |
+| Waits on the calling thread for space | Reject. Completion is synchronous and the wait blocks the thread. |
+| Awaits space without blocking the thread | Passes these two checks. Still check capacity, ordering, cancellation, shutdown, runtime and evidence. |
+
+Report missing evidence as a verification gap. Never start a task or insert a blocking wait implicitly. Check the selected variant again when binding it, even if the caller supplied its ID directly.
+
 ## Semantic locations
 
 A location may be expressed by file and line for convenience, but the engine resolves it to an architectural entity, a symbol or a supported anchor before applying a change. Raw line numbers are not durable.

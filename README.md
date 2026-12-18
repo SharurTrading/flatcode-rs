@@ -164,7 +164,7 @@ Plan for **roughly 2,000 validated Rust snippets** across shared Rust building b
 2. **Reuse the backend.** Run the scheduler as a service. Give it an egui desktop client that lists jobs, shows progress and cancels work. Keep the scheduling rule in one place.
 3. **Test the whole application.** Slow down the worker, fill the queue and cancel a job from the UI. Can the user still interact with the application, see the correct outcome and close it cleanly?
 
-Track [coverage and acceptance](docs/scope.md#counting-coverage) alongside the count. A queue reused by ten applications counts once. Measure the validation work those applications can safely reuse. Compare against a larger model before claiming frontier quality.
+Follow the [build plan](docs/scope.md#rust-mvp) and [track progress on #4](https://github.com/SharurTrading/flatcode-rs/issues/4). Report [application cases](docs/scope.md#application-acceptance-cases) alongside the count. A queue reused by ten applications counts once. Measure the validation work those applications can safely reuse. Compare against a larger model before claiming frontier quality.
 
 ## Development
 
