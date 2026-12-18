@@ -91,19 +91,23 @@ The central comparison holds the model, task, repository snapshot and available 
 
 ## First measurable slice
 
-A proof-carrying snippet insertion is the narrowest useful experiment: the same model inserts a validated implementation with and without the semantic operation, and independent acceptance checks compilation, correctness, provenance, validation coverage and token usage. Component and subsystem tasks follow once that loop is reliable.
+After M1, start with one [warehouse binding](development-lifecycle.md#how-to-brief-the-architect), then a held-out change to an async dispatch worker. Freeze the tasks, allowed tools, budgets and independent tests first. Include a wrong rounding rule, a zero capacity and a changed binding that must invalidate evidence.
 
-The benchmark should be able to show a null or negative result. If Flatcode does not improve verified task success or reduce inference enough to justify its constraints, the thesis needs revision; the environment should make that visible rather than hide it in anecdotes.
+Run two available local coding models with and without the scaffold, three paired trials per task and model. Pin model builds, quantization, prompts, hardware, sampling settings and seeds. Use fresh workspaces and alternate run order. Give both arms the same business facts, starting API, independent acceptance and repair budget. In the assisted arm supply the scaffold, proposed binding, protected checks and open slot through the harness API. Label any manual rehearsal separately. It cannot establish engine performance.
 
-## Open questions
+Score verified completions first. Count all generated tokens, including repairs and failed attempts, per accepted task. Report zero successes explicitly. Have a reader blind to the condition explain the API, units and failure mode and find the rule and test. Record mistakes and time.
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+Expand only if both models complete at least one assisted trial per task, with no drop in accepted counts or reader accuracy per model and fewer output tokens per accepted task. If a baseline has no successes, report the difference in completions and repeat before claiming savings. Review the failed bindings, checks, costs and human effort before adding patterns. This pilot tests feasibility. A frontier-quality claim also needs the larger-model comparison.
 
-- Which task sources and licenses are acceptable for a public benchmark?
-- How should cost be measured across local inference, hosted models and human time?
-- What is the smallest task set that still predicts performance on real engineering work?
-- How should we count inherited evidence that was validated before the task began?
-- How much of a performance-aware selection result depends on the benchmark hardware rather than the policy?
+## M1 decisions
+
+| Question | Decision |
+| --- | --- |
+| Q1 · Task rights | Start with original private fixtures. Public tasks require recorded source, revision, attribution and permission to redistribute inputs, fixtures and results. |
+| Q2 · Cost | Separate setup from each run. Report input and output tokens including retries, machine time, provider charges and human minutes. Publish rates for any cost conversion. |
+| Q3 · Sample size | No predictive minimum is established. Use the pilot for feasibility. Broader claims require held-out tasks across the categories above and unseen registry revisions. |
+| Q4 · Inherited evidence | Count each distinct accepted registry obligation once. Report production cost, avoided work, deliberate reruns and later-stage effort separately. |
+| Q5 · Hardware | Compare policies within one hardware and workload profile. Repeat on other targets to detect ranking changes. Limit conclusions to measured environments. |
 
 ## Related documents
 

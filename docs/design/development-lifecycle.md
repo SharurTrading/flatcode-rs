@@ -32,6 +32,17 @@ The intended flow for a new system or a substantial change is:
 9. **Small-model implementation.** Each agent receives one bounded slot and fills it; the model writes only the remaining application-specific logic.
 10. **Incremental validation and commits.** Each change is verified against its obligations, including any required performance budgets, invalidates only affected evidence and commits as a verified increment.
 
+## How to brief the architect
+
+The harness API supplies the business request, existing names, constraints, idioms, compatible shapes and acceptance criteria. Give the architect one worked example and ask for a proposed binding before generating code.
+
+1. Describe the outcome in the user's words. Identify the actor, action, state owner, inputs, units and failure result. Clarify conflicting terms.
+2. Select the smallest compatible shape. Name the public modules, types, operations and errors for their roles. Keep registry IDs in provenance and generic helpers generic.
+3. Preview the bound interface, docs, tests and open decisions together. Check for collisions, misleading units and conflicting meanings. Use a semantic rename for existing symbols and revalidate dependents.
+4. Hand off only the remaining business rule with its contract. Have a reader explain the outcome and locate the rule and its failure test without consulting the template.
+
+For example, a warehouse packs **full** cartons. Bind `floor_div(dividend, divisor)` to `full_cartons_for_stock(units_in_stock, units_per_carton)`. Thirteen units at six per carton fill two cartons with one unit left over. The caller must reject a zero capacity. If the request asks how many cartons are needed to ship **all** units, the answer is three. Reject that binding even if the names look right.
+
 ## The skeleton is a milestone
 
 A skeleton is not empty files or TODO comments. It is a compiling application shape with the following in place:
@@ -75,15 +86,15 @@ These gates are claims about evidence, not about how much code exists.
 
 Implementation proceeds slot by slot. Each increment runs its required validation and benchmark measurements, commits source, records, lockfile, claims and fresh receipts together, and rebuilds the local index afterward. If a change invalidates a proof, contract, architecture rule or measurement input, only the affected obligations are rechecked; unrelated evidence is retained. Merged trees are validated as new inputs. See [Verification](verification.md), [Performance](performance.md) and [Provenance and storage](provenance.md#transactions-git-and-merges).
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- Which parts of a skeleton must be generated from a high-level snippet, and which can be created by an architect directly?
-- How should an architecture slot be represented while it is unresolved so that tools and humans can inspect it?
-- Which gates apply to development branches, merged changes and releases?
-- How much of a skeleton's test suite belongs to the snippet versus the project?
-- Which performance benchmarks run at skeleton time, and which require a completed implementation to be meaningful?
+| Question | Decision |
+| --- | --- |
+| Q1 · Skeleton | The architect can define any subgraph directly. A selected shape supplies its protected graph, lifecycle and checks. Both paths need the same baseline evidence. |
+| Q2 · Open slot | Expose ID, owner, purpose, required ports, constraints, dependencies, blocked claims and reason in both the graph and harness. Keep the missing behavior disabled. |
+| Q3 · Gates | Development can preview incomplete work. Verify each claimed increment and recheck the combined tree on merge. Release requires every promised capability and its current evidence. |
+| Q4 · Test ownership | The shape tests its reusable interactions. An independent project author specifies acceptance for real bindings, business rules and end-to-end failures. |
+| Q5 · Measurements | Measure real startup, routing or shutdown paths when required. A stub cannot establish business throughput. Keep that budget pending until the full path runs. |
 
 ## Related documents
 

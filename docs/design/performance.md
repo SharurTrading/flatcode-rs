@@ -27,7 +27,7 @@ flowchart TB
 
 ## Snippet declarations
 
-Performance support is optional and first-class. A snippet can declare performance characteristics and carry executable benchmarks; it remains usable without them. An architect can require benchmarks for a performance-critical component even when the snippet marks them optional.
+Performance support is optional and first-class. A snippet can declare performance characteristics and carry executable benchmarks; it remains usable without them. An architect can require benchmarks for a performance-critical component even when the snippet marks them optional. A disabled or informational profile cannot discharge a required budget.
 
 ```toml
 [performance]
@@ -90,7 +90,7 @@ The engine supports four policies:
 | Regression | Reject an unacceptable regression against an agreed baseline |
 | Required | Enforce explicit performance budgets before certification |
 
-Most snippets can use informational benchmarks. Performance-critical components can use required budgets or regression gates. The policy belongs to the project's requirements or the component's contract; an implementation agent cannot turn a required policy into informational to make a change pass.
+Omit benchmarks when no measurement would inform a decision or support a claim. Use informational runs for exploration. Performance-critical components can use required budgets or regression gates. The policy belongs to the project's requirements or the component's contract; an implementation agent cannot turn a required policy into informational to make a change pass.
 
 Performance requirements, benchmark profiles, workloads and acceptance criteria are protected specification. Implementation agents may propose optimizations and candidate benchmark programs, but they cannot weaken a budget, change the workload, alter the measurement environment or acceptance threshold used to satisfy it. Candidate benchmarks become required evidence only after independent acceptance.
 
@@ -147,12 +147,12 @@ Performance evidence becomes stale when any relevant input changes: source, snip
 
 Registry CI/CD is shared measurement infrastructure. It can execute a snippet package's declared benchmark variants under recorded profiles and environments, and the deterministic engine records the results as scoped receipts pinned with the package. The snippet author supplies benchmark source and workloads; consumers may trust the receipt or import and run the sources themselves, and they do not rewrite the protected sources to fit their own CI. Receipt storage, attestation and trust follow [provenance](provenance.md#evidence-records) and [verification](verification.md#registry-cicd-and-downstream-evidence-reuse).
 
-A project using the pinned snippet can reuse registry benchmark evidence instead of duplicating the snippet's registry-stage benchmark run when its evidence inputs match, or it can import the benchmark sources and run them under its own profile and evidence. Matching covers the package and benchmark variant, parameter bindings, workload, toolchain, build settings, measurement configuration, execution profile, operating environment and hardware. Where the project's policy qualifies two environments as comparable, that qualification is recorded with the reuse and is not inferred from similar hardware names.
+A project using the pinned snippet can reuse registry benchmark evidence instead of duplicating the snippet's registry-stage benchmark run when its evidence inputs match, or it can import the benchmark sources and run them under its own profile and evidence. Matching covers the package and benchmark variant, parameter bindings, workload, toolchain, build settings, measurement configuration, execution profile, operating environment and hardware. An approved calibration may qualify environments for a reference comparison only. Record that decision and require every other input to match.
 
 | Situation | What the project does |
 | --- | --- |
-| Workload, bindings, package pin, toolchain, profile, environment and hardware match the receipt, or the policy qualifies the environments as comparable | Reuse the receipt as performance evidence for that scope, or import and run the declared benchmark itself; do not duplicate the registry run solely for duplication |
-| A target-hardware budget applies, such as a p99 latency gate on deployment hardware | Measure on the declared target hardware where policy requires it; a registry result from another environment is informational, not target evidence |
+| All inputs match the receipt within its recorded scope | Reuse the receipt as performance evidence for that scope, or import and run the declared benchmark itself; do not duplicate the registry run solely for duplication |
+| A target-hardware budget applies, such as a p99 latency gate on deployment hardware | Run the required workload on the declared target hardware. Reference comparisons cannot discharge this obligation |
 | Profile, environment, hardware, workload, bindings or another relevant input differs | The receipt is inapplicable or stale; import and run the benchmark under the matching profile, measure the required budget, or leave the obligation unresolved |
 | The project does not accept the registry's trust or evidence | Import the protected benchmark sources and record its own execution and evidence; the source is unchanged |
 
@@ -162,24 +162,24 @@ A reused performance receipt keeps its recorded statistical result, scope and li
 
 ## Protection and certification
 
-A required performance budget is an obligation. The engine executes the protected measurement or accepts independently produced evidence that meets its policy. An implementation that is correct and well-placed but fails a required performance budget is not certified for that requirement.
+A required performance budget is an obligation. The deterministic engine executes the protected measurement or reuses a matching trusted engine receipt within its recorded scope. An implementation that is correct and well-placed but fails a required performance budget is not certified for that requirement.
 
 Performance evidence does not override correctness or architecture. A fast implementation that fails a contract or violates a boundary is still rejected. Conversely, performance gate success does not establish that the architecture's performance promises hold outside the tested profile; claims remain scoped to the workload and environment.
 
 Benchmark workloads, budgets, baseline definitions and acceptance rules are part of the protected specification. The implementation agent may propose optimizations, additional workloads and candidate benchmark code; it may not shape the workload to pass, weaken a threshold or self-certify the result. The deterministic engine controls certification.
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- What statistical decision rule turns a noisy timing result into pass, fail or unresolved for a required budget?
-- Which regression thresholds are meaningful for each kind of workload, and how are they reviewed?
-- How should reference hardware be configured and maintained so registry measurements stay comparable and reusable by downstream projects?
-- What qualifies two environments as comparable for reusing a registry benchmark receipt, and who accepts that qualification?
-- Which performance claims can be established analytically rather than empirically, and how are those proofs represented?
-- How should allocation and instruction-count measurements be combined with timing when tools disagree?
-- Should benchmark workloads be expressed independently of benchmark frameworks so that measurement adapters can generate Criterion, Divan or custom drivers?
-- When may automatic candidate selection change production code, and when must it be proposed for approval?
+| Question | Decision |
+| --- | --- |
+| Q1 · Noisy budgets | Predeclare sampling, estimator, interval method, confidence and run limit. Pass only if the entire interval meets the budget. Fail if wholly outside. Overlap or too few samples blocks the claim. |
+| Q2 · Regression | The requirement owner sets a meaningful absolute or relative tolerance before the run using user impact and baseline variability. Review it independently. Apply the interval rule to the paired change. |
+| Q3 · Reference host | Version the machine image, hardware, power settings and load controls. Calibrate with a fixed workload before runs. Quarantine drift and rebaseline changed profiles. |
+| Q4 · Comparability | Require matching inputs by default. Only a protected, independently approved calibration for the metric, workload, tolerance and profiles can qualify a comparison. Never transfer target budgets. |
+| Q5 · Analysis | Record an analytical bound as a checked proposition with cost model, assumptions and proof scope. Timing and throughput need measurements. |
+| Q6 · Conflicting metrics | Judge each required metric separately. No offsetting a missed allocation limit with faster timing. Conflicting results for the same metric block the claim pending resolution. |
+| Q7 · Workloads | Define data, distribution, seeds, setup, operations and units independently of the framework. Pin each driver and verify its workload mapping. |
+| Q8 · Selection | Rank compatible candidates automatically. Require an approved transaction for production changes unless protected policy preauthorizes that exact class of switch and all checks pass. |
 
 ## Related documents
 
