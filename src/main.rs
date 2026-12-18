@@ -1,3 +1,5 @@
+//! Entry point for the Flatcode command line.
+
 use std::process::ExitCode;
 
 fn main() -> ExitCode {

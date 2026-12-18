@@ -4,10 +4,24 @@
 
 [Law 7](../AGENTS.md#law-7--issue-and-review-workflow-wf-github) governs the process. The [policy](../.github/workflow-policy.json) lists allowed values and the [review checklist](../.github/REVIEW_CHECKLIST.md) covers the judgments that need a reviewer.
 
-1. **Open an issue.** Use an [issue form](../.github/ISSUE_TEMPLATE), describe one deliverable, add the labels below and choose a milestone. Link the owning design.
-2. **Open a PR.** Use the [template](../.github/PULL_REQUEST_TEMPLATE.md), link the open issue and state how you tested the change. Give each remaining question or follow-up its own issue.
-3. **Review the commit.** Request frontier review where required. Fix blockers, rerun checks and renew approval after a commit changes.
-4. **Merge only with evidence.** Resolve conversations and verify required checks for the current revision. A failed, skipped, timed-out or unavailable required check blocks merge.
+1. **Track the work.** Use an [issue form](../.github/ISSUE_TEMPLATE), describe one deliverable, add labels and a milestone and link the owning design. Give each follow-up its own issue.
+2. **Check the change.** Through the Rust MVP, work on `main`, reference the issue in the commit and run `./check` before pushing.
+3. **Review the commit.** Request [frontier review](#frontier-review) where required. Fix blockers, rerun checks and renew approval whenever the commit changes.
+
+## Direct pushes through MVP
+
+Use Git, Node 22 with npm, Python 3.12 and rustup. [The toolchain file](../rust-toolchain.toml) selects Rust 1.100.1, rustfmt and Clippy. Run `./check` for everything, or `./check docs` and `./check rust` while iterating.
+
+Install the [pre-push hook](../.github/scripts/pre-push) once per clone. If you already use a hook, call this one from it with the push input.
+
+```sh
+hook=$(git rev-parse --git-path hooks/pre-push)
+test -e "$hook" || install -m 755 .github/scripts/pre-push "$hook"
+```
+
+The hook runs `./check` in a temporary worktree at the commit going to `main`. A failure stops that push. This is local feedback only. The [maintainer decision](https://github.com/SharurTrading/flatcode-rs/issues/1#issuecomment-7835669614) keeps hosted builds off direct pushes.
+
+For a hosted run, use [Run workflow](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) or `gh workflow run ci.yml --ref main`. PR and issue checks still run automatically and can use Actions minutes. If quota runs out, continue local work and report hosted checks as unverified.
 
 ## Issues
 
@@ -32,7 +46,7 @@ Request review with `review:astra-requested`. Only a configured maintainer appli
 
 ## Pull requests
 
-Complete the applicable [template](../.github/PULL_REQUEST_TEMPLATE.md) sections.
+When opening a PR, complete the [template](../.github/PULL_REQUEST_TEMPLATE.md), resolve conversations and verify every required check on the current revision. A failed, skipped, timed-out or unavailable required check blocks merge.
 
 | Section | When required | What it establishes |
 | --- | --- | --- |
@@ -55,11 +69,11 @@ The submitter may be an AI agent. Its PR body ends with the Law 5 attribution li
 | Check | Verifies |
 | --- | --- |
 | `CI / docs` | Markdown lint, relative links and anchors, presence of an issue URL per open-question section and workflow-script tests |
-| `CI / rust` | Rust 1.100.1 formatting, Clippy and tests |
+| `CI / rust` | Workspace formatting, pedantic Clippy on all targets and features with warnings denied, tests, doctests and warning-free rustdoc. Cargo uses locked dependencies. |
 | `PR Gate / policy` | Mandatory labels, linked issues, PR sections, follow-ups, snippet batches and frontier review |
 | `Issue Gate / policy` | Issue labels, milestone and `status:needs-triage` |
 
-### Before enabling enforcement
+### After MVP, before enabling enforcement
 
 The PR Gate reads candidate data from the API under the default branch workflow. Its [trigger context](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) alone does not establish a result on the PR head. CI currently uses PR-controlled definitions. [#2](https://github.com/SharurTrading/flatcode-rs/issues/2) requires a real PR to demonstrate all of the following before enforcement.
 
@@ -113,10 +127,6 @@ Consumers can [trust matching receipts or import and run protected checks](desig
 ## Scope and follow-ups
 
 The [milestone](scope.md#scope-control) defines the boundary. A maintainer records scope changes in issues. Keep decisions with their owning designs and link outstanding work from the review.
-
-## Bootstrap status
-
-[Billing](https://github.com/SharurTrading/flatcode-rs/issues/3) has blocked hosted checks before execution. [Branch protection](https://github.com/SharurTrading/flatcode-rs/issues/2) is off. Restore Actions, record positive and negative checks on a real PR, verify the trusted source and enable protection in that order. Local results alone cannot establish enforcement.
 
 ## Related documents
 

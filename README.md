@@ -4,7 +4,7 @@
 
 > Architecture-first, verification-driven software synthesis for small language models.
 
-[![CI workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
+[![On-demand CI on main](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
 
 Flatcode is a software synthesis engine. A human and an architect model describe a system from the top down; a registry of independently validated snippets supplies the established engineering mechanisms; and implementation models spend their effort on the business logic that is genuinely unique.
 
@@ -640,9 +640,9 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 
 ### Repository workflow
 
-Track work and follow-ups as issues with a type, difficulty, priority, area and milestone. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes, and changes to the paths listed under [frontier review](docs/workflow.md#frontier-review) (including this README), need a recorded review by a frontier reviewer at Astra 6.3 or better for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
+Through the Rust MVP, link an issue, work on `main` and run `./check` locally before pushing. [Install the pre-push hook](docs/workflow.md#direct-pushes-through-mvp) once per clone to check the outgoing commit automatically. Hosted CI is available on demand and runs automatically for PRs.
 
-[The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks a frontier reviewer at Astra 6.3 or better to finalise the scope, goals, CI/CD and small-model experiment ideas. Hosted checks are [blocked by billing](https://github.com/SharurTrading/flatcode-rs/issues/3). [Branch protection](https://github.com/SharurTrading/flatcode-rs/issues/2) is still pending.
+The [M1 scope](docs/scope.md) defines what must be done. [Frontier review](docs/workflow.md#frontier-review) covers the exact commit, with the M1 verdict on [#1](https://github.com/SharurTrading/flatcode-rs/issues/1). [Branch protection and hosted enforcement](https://github.com/SharurTrading/flatcode-rs/issues/2) follow the MVP.
 
 ### Layout
 

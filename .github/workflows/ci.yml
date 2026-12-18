@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
   pull_request:
     branches: [main]
 
@@ -25,12 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Lint Markdown
-        run: npx --yes markdownlint-cli2@0.23.3
-      - name: Check documentation links and open-question issue links
-        run: python3 .github/scripts/check_docs.py
-      - name: Test workflow scripts
-        run: python3 -m unittest discover -s .github/scripts -p "test_*.py"
+      - name: Lint Markdown, check links and test workflow scripts
+        run: ./check docs
 
   rust:
     name: rust
@@ -41,9 +36,5 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal
           rustup component add --toolchain 1.100.1 rustfmt clippy
-      - name: Format
-        run: cargo +1.100.1 fmt --check
-      - name: Clippy
-        run: cargo +1.100.1 clippy --all-targets -- -D warnings
-      - name: Test
-        run: cargo +1.100.1 test --all-targets
+      - name: Check formatting, run Clippy and test all targets
+        run: ./check rust

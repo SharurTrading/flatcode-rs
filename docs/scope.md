@@ -33,7 +33,7 @@ A project may instead import selected protected checks and run them. Record the 
 ## M1 scope
 
 - Settle the [ten designs](design/README.md), including [shapes and execution modes](https://github.com/SharurTrading/flatcode-rs/issues/5), and define the registry publication and consumer paths.
-- Exercise the [workflow](workflow.md) on GitHub, including issue metadata, snippet batch structure, protected checks and frontier review.
+- Check issue metadata and frontier records on GitHub. Test the [workflow](workflow.md), including snippet batch structure and policy rejection cases, locally.
 - Agree on the [local-model comparison](design/evaluation.md#first-measurable-slice). Execution belongs to the [post-M1 Rust direction](https://github.com/SharurTrading/flatcode-rs/issues/4).
 
 M1 excludes implementing the engine, harness, index, verifiers or benchmark runners, publishing snippets, training models and building a GUI. No package count or model result gates M1.
@@ -41,14 +41,13 @@ M1 excludes implementing the engine, harness, index, verifiers or benchmark runn
 ## Definition of done
 
 - [ ] Each design question has a decision in its owning document. Every remaining follow-up has a labeled issue and milestone.
-- [ ] [Hosted CI and both gates](https://github.com/SharurTrading/flatcode-rs/issues/3) pass on GitHub under protected definitions, with recorded rejection and recovery on a real PR.
-- [ ] [Branch protection](https://github.com/SharurTrading/flatcode-rs/issues/2) enforces trusted checks for the candidate revision and the documented bypass policy.
+- [ ] The exact baseline passes `./check` locally, including documentation, workflow tests, Rust formatting, Clippy, tests and rustdoc.
 - [ ] A frontier reviewer at Astra 6.3 or better approves the final baseline commit containing the designs and workflow. The maintainer verifies the record on [#1](https://github.com/SharurTrading/flatcode-rs/issues/1) and applies `review:astra-approved`.
 - [ ] All M1 issues are closed. Close the baseline issue last.
 
 ## Scope control
 
-The milestone defines scope. The maintainer records additions, removals or deferrals in an issue and updates this page through a reviewed PR. The [handoff](https://github.com/SharurTrading/flatcode-rs/issues/6) coordinates the review. [Law 7](../AGENTS.md#law-7--issue-and-review-workflow-wf-github) governs changes.
+The maintainer records scope changes in an issue and keeps this page in sync. The [decision on #1](https://github.com/SharurTrading/flatcode-rs/issues/1#issuecomment-7835669614) allows [direct pushes through MVP](workflow.md#direct-pushes-through-mvp). [Hosted enforcement and branch protection](https://github.com/SharurTrading/flatcode-rs/issues/2) follow the MVP. The [handoff](https://github.com/SharurTrading/flatcode-rs/issues/6) coordinates review under [Law 7](../AGENTS.md#law-7--issue-and-review-workflow-wf-github).
 
 ## Related documents
 

@@ -1,3 +1,5 @@
+//! Checks the command's exit codes and output streams.
+
 use std::process::Command;
 
 fn flatcode() -> Command {
@@ -9,6 +11,7 @@ fn version_reports_the_package_version() {
     let output = flatcode().arg("--version").output().expect("run flatcode");
 
     assert!(output.status.success());
+    assert_eq!(output.stderr, b"");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
         format!("flatcode {}", env!("CARGO_PKG_VERSION"))
@@ -20,6 +23,7 @@ fn help_exits_successfully() {
     let output = flatcode().arg("--help").output().expect("run flatcode");
 
     assert!(output.status.success());
+    assert_eq!(output.stderr, b"");
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("USAGE:"));
     assert!(stdout.contains("--version"));
@@ -30,5 +34,17 @@ fn unknown_argument_exits_with_usage_error() {
     let output = flatcode().arg("nonsense").output().expect("run flatcode");
 
     assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.stdout, b"");
     assert!(String::from_utf8_lossy(&output.stderr).contains("unrecognised argument"));
+}
+
+#[test]
+fn missing_command_reports_usage_on_stderr() {
+    let output = flatcode().output().expect("run flatcode");
+
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.stdout, b"");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("no command given"));
+    assert!(stderr.contains("USAGE:"));
 }

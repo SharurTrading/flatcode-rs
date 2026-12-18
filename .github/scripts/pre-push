@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+while read -r _ commit remote_ref _; do
+    [ "$remote_ref" = refs/heads/main ] || continue
+    git rev-parse --verify "$commit^{commit}" >/dev/null
+    echo "Checking $commit for $remote_ref"
+
+    # Check the outgoing commit even when the working tree has other edits.
+    snapshot=$(mktemp -d)
+    if ! git worktree add --quiet --detach "$snapshot" "$commit" </dev/null; then
+        rmdir "$snapshot"
+        exit 1
+    fi
+    trap 'git worktree remove --force "$snapshot"' EXIT
+    (
+        unset $(git rev-parse --local-env-vars)
+        cd "$snapshot"
+        ./check
+    ) </dev/null
+    exit 0
+done

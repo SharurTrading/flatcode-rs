@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+check_docs() {
+    npx --yes markdownlint-cli2@0.23.3
+    python3 .github/scripts/check_docs.py
+    python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+}
+
+check_rust() {
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+    cargo test --workspace --all-targets --locked
+    cargo test --workspace --doc --locked
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+}
+
+case "${1-all}" in
+    docs) check_docs ;;
+    rust) check_rust ;;
+    all)
+        check_docs
+        check_rust
+        ;;
+    *) echo "Usage: ./check [docs|rust|all]" >&2; exit 2 ;;
+esac
