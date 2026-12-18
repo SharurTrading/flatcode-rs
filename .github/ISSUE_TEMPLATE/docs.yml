@@ -1,0 +1,46 @@
+name: Documentation change
+description: Fix or improve repository documentation, guides or examples.
+labels: ["type:docs", "area:documentation"]
+body:
+  - type: markdown
+    attributes:
+      content: |
+        After creating this issue, add the matching `difficulty:*` and `priority:*` labels (and any additional `area:*` labels).
+        The Issue Gate marks missing tags with `status:needs-triage`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What needs changing
+      description: Link the page or section and quote the incorrect or missing text.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What should the reader be able to understand or do after the change?
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Add the matching difficulty:* label after creating the issue.
+      options:
+        - Small - bounded decision or edit
+        - Medium - one mechanism
+        - Large - cross-cutting or unresolved alternatives
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Add the matching priority:* label after creating the issue.
+      options:
+        - P0 - blocks the M1 baseline
+        - P1 - needed to complete M1
+        - P2 - refinement or research
+  - type: checkboxes
+    id: metadata
+    attributes:
+      label: Metadata
+      options:
+        - label: I will add the required labels and a milestone after creating this issue.
+          required: true

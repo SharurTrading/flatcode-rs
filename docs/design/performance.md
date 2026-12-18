@@ -139,9 +139,26 @@ Benchmark results carry the same provenance discipline as validation evidence. R
 - measurement tool, version and configuration;
 - statistical method, sample counts, warmup and environment controls.
 
-The engine can retrieve reference measurements from the registry, but reference measurements are informational unless they were produced on the declared reference environment or a qualified comparable environment. Deployment-specific gates are measured on the declared target hardware. Comparing latency from an Apple M2 Max with an Intel desktop without accounting for the environment is not evidence of a regression or improvement.
+Registry CI/CD can run a snippet's declared benchmarks and publish the results with the package; those receipts are reusable by consuming projects only within the scope they record, as defined in [registry benchmarks and reuse](#registry-benchmarks-and-reuse). Reference measurements are informational unless they were produced on the declared reference environment or a qualified comparable environment. Deployment-specific gates are measured on the declared target hardware. Comparing latency from an Apple M2 Max with an Intel desktop without accounting for the environment is not evidence of a regression or improvement.
 
 Performance evidence becomes stale when any relevant input changes: source, snippet version, bindings, dependencies, toolchain, flags, hardware, workload or configuration. [Verification](verification.md) owns the shared evidence and freshness rules.
+
+## Registry benchmarks and reuse
+
+Registry CI/CD is shared measurement infrastructure. It can execute a snippet package's declared benchmark variants under recorded profiles and environments, and the deterministic engine records the results as scoped receipts pinned with the package. The snippet author supplies benchmark source and workloads; consumers may trust the receipt or import and run the sources themselves, and they do not rewrite the protected sources to fit their own CI. Receipt storage, attestation and trust follow [provenance](provenance.md#evidence-records) and [verification](verification.md#registry-cicd-and-downstream-evidence-reuse).
+
+A project using the pinned snippet can reuse registry benchmark evidence instead of duplicating the snippet's registry-stage benchmark run when its evidence inputs match, or it can import the benchmark sources and run them under its own profile and evidence. Matching covers the package and benchmark variant, parameter bindings, workload, toolchain, build settings, measurement configuration, execution profile, operating environment and hardware. Where the project's policy qualifies two environments as comparable, that qualification is recorded with the reuse and is not inferred from similar hardware names.
+
+| Situation | What the project does |
+| --- | --- |
+| Workload, bindings, package pin, toolchain, profile, environment and hardware match the receipt, or the policy qualifies the environments as comparable | Reuse the receipt as performance evidence for that scope, or import and run the declared benchmark itself; do not duplicate the registry run solely for duplication |
+| A target-hardware budget applies, such as a p99 latency gate on deployment hardware | Measure on the declared target hardware where policy requires it; a registry result from another environment is informational, not target evidence |
+| Profile, environment, hardware, workload, bindings or another relevant input differs | The receipt is inapplicable or stale; import and run the benchmark under the matching profile, measure the required budget, or leave the obligation unresolved |
+| The project does not accept the registry's trust or evidence | Import the protected benchmark sources and record its own execution and evidence; the source is unchanged |
+
+Reuse does not promote a result beyond its scope: a registry measurement from a declared reference environment is not evidence for a deployment environment, and reusable snippet benchmark evidence does not satisfy project-stage performance budgets or application-level workloads. Benchmark source, workloads, budgets and acceptance thresholds remain protected specification. A consumer may import the benchmark sources or add project-specific benchmarks, but it may not reshape the registry workload, weaken the acceptance threshold or present a different environment's result as target evidence.
+
+A reused performance receipt keeps its recorded statistical result, scope and limits. When any relevant input under [reproducibility and provenance](#reproducibility-and-provenance) changes, the receipt becomes stale under the shared freshness rules, and the affected budget must be re-established.
 
 ## Protection and certification
 
@@ -153,9 +170,12 @@ Benchmark workloads, budgets, baseline definitions and acceptance rules are part
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - What statistical decision rule turns a noisy timing result into pass, fail or unresolved for a required budget?
 - Which regression thresholds are meaningful for each kind of workload, and how are they reviewed?
-- How should reference hardware be configured and maintained so registry measurements stay comparable?
+- How should reference hardware be configured and maintained so registry measurements stay comparable and reusable by downstream projects?
+- What qualifies two environments as comparable for reusing a registry benchmark receipt, and who accepts that qualification?
 - Which performance claims can be established analytically rather than empirically, and how are those proofs represented?
 - How should allocation and instruction-count measurements be combined with timing when tools disagree?
 - Should benchmark workloads be expressed independently of benchmark frameworks so that measurement adapters can generate Criterion, Divan or custom drivers?

@@ -141,6 +141,8 @@ Useful views include the architecture hierarchy, dependency and call graphs, dat
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - How much recovery can be automatic when a marker is lost during an out-of-band rename or move?
 - Which constraints can be represented declaratively, and which need a proof or a runtime check?
 - How much historical identity and architecture state must survive destructive refactors?

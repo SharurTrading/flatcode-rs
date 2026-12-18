@@ -97,6 +97,8 @@ This lets several small models implement independent parts of an application whi
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - Which changes can operate directly on an in-memory AST, and which require a compiler or language-server round trip?
 - How should transactions be isolated for large repositories: worktrees, in-memory overlays or both?
 - How does the engine choose between automatic conflict resolution and returning the conflict to the architect?

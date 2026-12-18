@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a defect in the scaffold, tooling, workflow or published content.
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      content: |
+        After creating this issue, add the matching `difficulty:*`, `priority:*` and at least one `area:*` label.
+        The Issue Gate marks missing tags with `status:needs-triage`.
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened
+      description: Include the command, input and observed output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Minimal steps, files or links needed to reproduce the defect.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Tool versions, operating system and relevant configuration.
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Add the matching difficulty:* label after creating the issue.
+      options:
+        - Small - bounded decision or edit
+        - Medium - one mechanism
+        - Large - cross-cutting or unresolved alternatives
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Add the matching priority:* label after creating the issue.
+      options:
+        - P0 - blocks the M1 baseline
+        - P1 - needed to complete M1
+        - P2 - refinement or research
+  - type: checkboxes
+    id: metadata
+    attributes:
+      label: Metadata
+      options:
+        - label: I will add the required labels and a milestone after creating this issue.
+          required: true

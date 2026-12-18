@@ -118,6 +118,8 @@ Documentation examples participate in validation. Changing or removing a require
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - How much of a public summary belongs in the project overlay versus the snippet template?
 - How should the stable-ID marker be placed so it remains parseable, survives tooling and never separates a doc block from its item?
 - How can deterministic checks detect prose that contradicts a changed contract beyond required sections, links and examples?

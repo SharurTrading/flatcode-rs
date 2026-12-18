@@ -1,0 +1,43 @@
+name: Snippet batch
+description: Propose or track a batch of snippet packages for registry review.
+labels: ["type:snippet", "area:registry", "area:snippets"]
+body:
+  - type: markdown
+    attributes:
+      content: |
+        A snippet batch enters through a PR containing a `registry/batches/<batch-id>.toml` manifest and the listed packages.
+        After creating this issue, add the matching `difficulty:*` and `priority:*` labels (and any additional `area:*` labels).
+        The Issue Gate marks missing tags with `status:needs-triage`.
+  - type: textarea
+    id: snippets
+    attributes:
+      label: Snippets to submit
+      description: Snippet IDs, versions and package paths, or the batch manifest path.
+    validations:
+      required: true
+  - type: textarea
+    id: claims
+    attributes:
+      label: Guarantees and evidence
+      description: What each snippet claims, which validators establish it and which benchmarks measure it.
+  - type: textarea
+    id: review
+    attributes:
+      label: Frontier review and CI/CD questions
+      description: What should Astra review, and which checks should registry CI/CD run before approval?
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Add the matching priority:* label after creating the issue.
+      options:
+        - P0 - blocks the M1 baseline
+        - P1 - needed to complete M1
+        - P2 - refinement or research
+  - type: checkboxes
+    id: metadata
+    attributes:
+      label: Metadata
+      options:
+        - label: I will add the required difficulty label and a milestone after creating this issue.
+          required: true

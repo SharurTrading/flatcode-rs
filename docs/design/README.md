@@ -33,11 +33,11 @@ flowchart TB
 | [Architecture model](architecture-model.md) | Intended and observed architecture, entity identity, ownership, enforcement, reconciliation and human views |
 | [Provenance and storage](provenance.md) | Durable project records, source identity, snippet pinning, evidence storage and the rebuildable query index |
 | [Snippets](snippets.md) | Recursive composition, typed slots, granularity, discovery, versions and upgrades |
-| [Performance](performance.md) | Performance characteristics, benchmarks, policies, adapters and selection |
+| [Performance](performance.md) | Performance characteristics, benchmarks, policies, adapters, registry benchmark reuse and selection |
 | [Documentation and comments](documentation.md) | API documentation, required sections, comments, rendering and preservation |
 | [Semantic editing](semantic-editing.md) | Semantic operations, transactions and parallel isolation |
 | [Development lifecycle](development-lifecycle.md) | Skeleton-first development, baseline commits, completeness gates and parallel slots |
-| [Verification](verification.md) | Incremental evidence, dependencies, caching and result states |
+| [Verification](verification.md) | Incremental evidence, dependencies, caching, result states and registry CI/CD reuse |
 | [Specialist](specialist.md) | Research agent, discovery interface, structured briefs and training plan |
 | [Evaluation](evaluation.md) | Metrics and experiments that test the thesis |
 
@@ -46,3 +46,10 @@ flowchart TB
 The main README states what Flatcode is for and how the workflow changes. A design document owns one mechanism in detail and links to the document that owns another concept rather than repeating it. The [Markdown style guide](../markdown-style-guide.md) applies to all of them.
 
 A design document is a contract for implementation, not evidence that the implementation exists. When code and a design document disagree, the repository laws and the implemented tests are the current state; open an update to the document in the same change that fixes the code.
+
+## Related repository documents
+
+- [Scope and M1](../scope.md) — product scope, M1 definition of done and scope control
+- [Repository workflow](../workflow.md) — issues, labels, pull requests, CI gates, snippet batches and frontier review
+- [Frontier review checklist](../../.github/REVIEW_CHECKLIST.md) — what GPT 6.3 Astra checks before approval
+- [Repository README](../../README.md) — overview and product goals

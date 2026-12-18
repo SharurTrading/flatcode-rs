@@ -20,9 +20,36 @@ flowchart TB
 
 A snippet declares its guarantees, the assumptions under which they hold and the validation that establishes them. The engine turns those declarations, plus requirements attached to the architecture, into obligations. Evidence is recorded per guarantee and carries the scope under which it was obtained.
 
-Validation runs at registry, instantiation, composition and project stages. An obligation from a higher stage is not satisfied by a local proof from a lower one. Registry-stage receipts ship in the snippet package and are pinned by the lock; the other stages produce project receipts. A receipt satisfies only an obligation at its stage and scope. The detailed rules for authoring, accepting and protecting evidence are in [Law 2](../../AGENTS.md).
+Validation runs at registry, instantiation, composition and project stages. An obligation from a higher stage is not satisfied by a local proof from a lower one. Registry-stage receipts ship in the snippet package and are pinned by the lock; the other stages produce project receipts. A receipt satisfies only an obligation at its stage and scope. A project may reuse a pinned registry receipt for a registry-stage obligation within its recorded scope, or import and rerun the required checks itself; see [registry CI/CD and downstream evidence reuse](#registry-cicd-and-downstream-evidence-reuse). The detailed rules for authoring, accepting and protecting evidence are in [Law 2](../../AGENTS.md).
 
 The deterministic engine executes required validators and measurements and alone determines certification. Trusted CI is an execution environment for that engine, not a separate certifier: it attests the run, inputs and outputs. Agents may write candidate tests, proofs and benchmark programs; they do not write verdicts.
+
+## Registry CI/CD and downstream evidence reuse
+
+Registry CI/CD is shared validation infrastructure: registry-stage receipts for a pinned package, bindings, environment and profile can be reused across projects. For a published snippet package, registry CI/CD runs the required registry-stage checks and benchmarks under a recorded execution profile and environment, and the deterministic engine records the scoped receipts. The trusted registry CI attests the run, inputs and outputs. [Provenance and storage](provenance.md#evidence-records) defines receipt and attestation records; [authority and protection](provenance.md#authority-and-protection) defines trusted producers.
+
+A consuming project has two supported paths for a pinned package. It may **trust the published evidence** for matching bindings, dependencies, toolchain, execution profile and environment, in which case the accepted registry-stage receipts serve as the required evidence for the snippet's registry-stage obligations and it does not rewrite or rerun those checks to duplicate the registry run. Or it may **import the validation and benchmark sources** it wants and run them itself under its own profile, recording its own evidence. The choice is per snippet or per obligation; neither path is forced. A project that imports owns the execution and evidence, but the imported tests and benchmarks remain protected snippet content: changing them is a new snippet version or variant, not caller configuration. A receipt records what the run produced, not a verdict, so trust does not inherit an approval: a trusted receipt qualifies as accepted evidence only when the registry's attestation is verified under the project's trust policy, and the engine recomputes certification from the project's current obligations and evidence.
+
+Neither path discharges the other three stages. Registry-stage receipts do not discharge:
+
+- instantiation obligations for the project's bindings, names, types, generated artifacts and filled implementation slots;
+- composition obligations, including exposed preconditions, cross-component guarantees and slot-fill behavior;
+- project-stage acceptance and application-specific validation; or
+- target-hardware performance budgets and measurements.
+
+A consuming project still establishes those obligations with its own required evidence, whether it trusts registry evidence or imports checks. "Do not duplicate the snippet's registry-stage checks and benchmarks" is not "no project tests": application acceptance tests, composition checks, project-stage budgets and target-environment measurements remain required where the project's guarantees and policy demand them. A project that selects a different profile, toolchain, environment or workload does not relabel the registry receipt; it establishes the required evidence under that scope, imports and runs the checks, or reports the obligation unresolved.
+
+Trust and scope apply to every reuse:
+
+| Condition | Requirement |
+| --- | --- |
+| Producer trust | The project's trust policy accepts the registry's attestation, or the required checks are re-executed by a trusted producer |
+| Package identity | The receipt belongs to the pinned snippet version, whole-package digest, parameter bindings and generated artifacts |
+| Execution scope | Toolchain, runner or benchmark profile, dependencies, features, build settings, environment, hardware and measurement configuration are within the recorded scope; benchmark environments may also be policy-qualified comparable environments |
+| Freshness | No relevant input has changed; a changed input makes the affected receipt stale rather than reusable |
+| Modification | A locally edited package, validator, benchmark, workload or receipt is not registry evidence; protected-artifact and conformance findings apply |
+
+Reuse never upgrades scope or result state: a bounded, sampled or model-checked result stays at that scope, and a benchmark measurement stays evidence only for its recorded workload, hardware, profile and environment, or a policy-qualified comparable environment. Reused evidence does not discharge target-hardware budgets. A project that imports the checks records its own execution and evidence; it does not inherit the registry receipt. [Performance](performance.md#registry-benchmarks-and-reuse) states the benchmark reuse and import rules, and [the execution profile rules](#execution-profiles-and-tool-choice) require a profile that actually runs every required check.
 
 ## Result states
 
@@ -88,7 +115,7 @@ A benchmark result is empirical evidence for a performance claim. It is scoped t
 
 Performance budgets can be required for a component even when a snippet's benchmarks are optional. A required budget becomes an obligation; an informational benchmark is recorded without gating. The architect's budgets, profiles and workloads are protected specification. Implementation agents may propose optimizations or candidate benchmarks, but cannot weaken a requirement or reshape the workload to pass it.
 
-A measurement that does not establish its required budget does not satisfy the obligation. [Performance](performance.md) defines the policies, adapters and reproducibility requirements. How the engine records statistically inconclusive results is an open question.
+A measurement that does not establish its required budget does not satisfy the obligation. Registry benchmark receipts are reusable across projects only within the environment, hardware, profile and workload they record; [Performance](performance.md#registry-benchmarks-and-reuse) states the reuse rules. [Performance](performance.md) defines the policies, adapters and reproducibility requirements. How the engine records statistically inconclusive results is an open question.
 
 ## Incremental verification
 
@@ -111,7 +138,7 @@ The dependency graph is the source of both invalidation and retention. Verificat
 
 Evidence receipts are durable; the local execution cache and query index are disposable. Anything whose deletion could change a certification claim is durable: receipts, the required-evidence and acceptance policy, acceptance decisions and any policy-required artifact. The local cache stores execution memoization and derived views only. A cache miss re-runs validation or reuses a receipt whose manifest matches the current execution snapshot, policy and scope.
 
-Evidence reuse is keyed by its semantic inputs, not by a path or time. A result is reusable only for the same execution snapshot, generated artifacts, specification, lock, bindings, validators or measurement tools, workload, coverage, settings, toolchain and environmental inputs. Content-addressed receipts make the connection between a result and what it certifies explicit. A receipt records what a run produced; it does not prove who produced it. Accepted evidence requires a trusted producer, meaning the deterministic engine, locally or in attested CI; reusing that evidence in a fresh environment requires a recorded attestation or re-execution. An unattested receipt is recorded, not certified. [Provenance and storage](provenance.md#evidence-records) defines where receipts, policies and required artifacts live and how trust is recorded.
+Evidence reuse is keyed by its semantic inputs, not by a path or time. A result is reusable only for the same execution snapshot, generated artifacts, specification, lock, bindings, validators or measurement tools, workload, coverage, settings, toolchain and environmental inputs. Content-addressed receipts make the connection between a result and what it certifies explicit. A receipt records what a run produced; it does not prove who produced it. Accepted evidence requires a trusted producer, meaning the deterministic engine, locally or in attested CI; reusing that evidence in a fresh environment requires a recorded attestation or re-execution. An unattested receipt is recorded, not certified. Registry-stage receipts reused by consuming projects follow the same producer, scope and attestation rules; see [registry CI/CD and downstream evidence reuse](#registry-cicd-and-downstream-evidence-reuse). [Provenance and storage](provenance.md#evidence-records) defines where receipts, policies and required artifacts live and how trust is recorded.
 
 The engine can discard cache entries at any time; a cache miss re-runs validation when no durable receipt covers the current inputs, or reuses a matching receipt. A cached or reused result never upgrades its scope: if a result was bounded, sampled or model-checked, so is its reused form. Cache entries cannot change the acceptance policy or bypass a required check. Receipts are append-only; a newer pass does not erase an earlier failure, and competing results for current inputs leave the obligation uncertified until the policy resolves them.
 
@@ -123,8 +150,10 @@ Partial evidence is reported honestly. Unsupported properties remain unsupported
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - How precisely can proof dependencies be extracted from Verus and other verifiers rather than approximated at crate or file level?
-- How should evidence be shared between projects and registry versions without weakening trust in its provenance?
+- How should the engine record a consuming project's reuse of a registry receipt so the reused scope and the obligations it did not discharge are visible in certification?
 - How should benchmark uncertainty map to result states when a required budget is close to the measured value?
 - Which environmental inputs must be recorded for benchmarks, and which are noise?
 - Which test-runner capabilities need standard names, and how do adapters declare the test categories they cover?

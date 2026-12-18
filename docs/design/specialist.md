@@ -112,6 +112,8 @@ The specialist can be run in several independent sessions for parallel research.
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - Which model sizes can reliably perform multi-step research over the engine API?
 - How is the specialist deployed: embedded in the harness, a local service or an optional MCP client?
 - Which training-data licenses and provenance rules apply to generated trajectories?

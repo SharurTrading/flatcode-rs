@@ -20,7 +20,7 @@ flowchart TB
 
 ## Claims to test
 
-The project's practical goals are to reduce generated output and to let smaller models deliver frontier-quality engineering. The wider claim is that an architecture-first environment lets inexpensive, interchangeable models maintain and evolve a large system.
+The project's practical goals are to reduce generated output, to let smaller models deliver frontier-quality engineering, and to reduce duplicated validation by making registry checks and benchmarks available to consuming projects. The wider claim is that an architecture-first environment lets inexpensive, interchangeable models maintain and evolve a large system.
 
 These are empirical claims. Compilation success alone does not establish them, and a demonstration with a hand-picked task does not establish them. We should define the benchmark before claiming the result.
 
@@ -31,6 +31,9 @@ This document evaluates Flatcode as an engineering environment. [Performance](pe
 | Metric | Objective |
 | --- | --- |
 | Snippet reuse rate | Maximize |
+| Registry-stage evidence reuse, when chosen | Maximize |
+| Unnecessary duplication of snippet checks and benchmarks | Minimize |
+| Consumer imports of registry checks and benchmarks | Report separately, not as avoidable duplication |
 | Novel code generated | Minimize |
 | Output tokens per completed task | Minimize |
 | Input context per completed task | Minimize |
@@ -45,7 +48,7 @@ This document evaluates Flatcode as an engineering environment. [Performance](pe
 | Small-model task completion rate | Maximize |
 | Upgrade and maintenance cost | Minimize |
 
-Task success requires more than a build: the independent acceptance criteria must pass, architecture constraints must hold, required performance budgets must be met and required evidence must be current. Tokens spent on failed attempts count.
+Task success requires more than a build: the independent acceptance criteria must pass, architecture constraints must hold, required performance budgets must be met and required evidence must be current. Tokens spent on failed attempts count. The evaluation also records whether a consumer trusted registry-stage evidence or imported and reran the checks, and which project-stage or target-environment obligations remained. Deliberate imports are reported separately; only duplication a project could have avoided is counted against it.
 
 ## Experiments
 
@@ -59,6 +62,7 @@ These are illustrative experiment shapes, not results.
 | Lifecycle cost | Conventional upgrade versus managed snippet upgrade | Does management stay cheaper as the system evolves? |
 | Parallelism | Serial versus parallel slot execution | Does isolated parallel work reduce time and cost without increasing regressions? |
 | Performance-aware selection | Exhaustive manual benchmarking versus engine candidate comparison under the same policy | Does the engine choose candidates that meet required budgets with acceptable measurement overhead? |
+| Shared validation | Registry-trusted evidence versus imported and rerun checks in a consuming project | Does optional reuse reduce duplicated work without weakening project-stage or target-environment evidence? |
 
 The central comparison holds the model, task, repository snapshot and available tools fixed, and varies the engineering environment. A second comparison varies model size and measures how much of the gap the harness closes.
 
@@ -92,6 +96,8 @@ A proof-carrying snippet insertion is the narrowest useful experiment: the same 
 The benchmark should be able to show a null or negative result. If Flatcode does not improve verified task success or reduce inference enough to justify its constraints, the thesis needs revision; the environment should make that visible rather than hide it in anecdotes.
 
 ## Open questions
+
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
 
 - Which task sources and licenses are acceptable for a public benchmark?
 - How should cost be measured across local inference, hosted models and human time?

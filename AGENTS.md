@@ -79,12 +79,27 @@ Code in Flatcode's own implementation, tests, scripts and tooling must be unders
 
 Reason: long comment blocks hide unclear names and drift from the implementation. This rule affects repository code review and maintainability; it does not change runtime validation or evidence.
 
+## Law 7 — Issue and review workflow (WF-GITHUB)
+
+GitHub issues and milestones are the canonical record of work, open questions and follow-ups. [docs/workflow.md](docs/workflow.md) defines the labels, templates, gates and review record; [.github/workflow-policy.json](.github/workflow-policy.json) is the machine-readable policy.
+
+1. **Issue first.** Every piece of work is tracked by an issue, except the one-time M1 workflow bootstrap. An issue states one problem or deliverable and belongs to a milestone. A pull request links at least one open issue. An open question or follow-up is an issue; it is never left only as a caveat in a design document, PR body, comment or review. The M1 baseline's pending design questions are collected in the first M1 issue until its review resolves them; after that review, any remaining question is its own issue.
+2. **Mandatory labels.** Every issue carries exactly one `type:*`, one `difficulty:*`, one `priority:*` and at least one `area:*` label, and one milestone. Every pull request carries exactly one `type:*` and one `difficulty:*` label, at least one `area:*` label, and links issues that satisfy the issue requirements. [docs/workflow.md](docs/workflow.md) lists the label values. The gates enforce these requirements; missing issue metadata is marked `status:needs-triage`.
+3. **Pull requests.** Pull requests use the repository template and state the summary, linked issues, scope and non-goals, validation, and follow-ups. Architecture, workflow and snippet PRs state their architecture impact; snippet PRs name their batch manifest. Follow-ups are issue links or an explicit "None." A PR that hides a follow-up in prose is not complete.
+4. **Gates.** CI runs documentation, script and Rust checks. The PR Gate checks metadata, linked issues, required sections, snippet-batch structure and frontier review. The PR Gate runs from the base revision, so a PR cannot approve itself by changing the gate. A failed, timed-out or unavailable required check is not a pass. Branch protection enforces the required checks once enabled; an admin bypass is not approval.
+5. **Frontier review.** Architecture, workflow and snippet changes require a recorded review by the designated frontier reviewer, currently GPT 6.3 Astra. The reviewer records a verdict in a PR comment with the required marker, reviewer, verdict, reviewed commit and Law 5 attribution. The maintainer applies `review:astra-approved` only after an approving review of the current commit. A later commit invalidates the approval. Non-blocking findings follow the follow-up rule: each is an issue. The M1 baseline is reviewed through the first M1 issue with the same record fields and approval rule.
+6. **Scope.** The M1 scope and milestone are the boundary for this work. Adding, removing or deferring scope requires a maintainer decision recorded in an issue. The first M1 issue is where the maintainer and frontier reviewer finalise the initial scope, goals, CI/CD and small-model experiment ideas.
+7. **Attribution.** AI-authored GitHub bodies follow Law 5. Attribution stays out of repository source and documentation.
+
+Reason: an untracked follow-up or an approval without an exact commit loses scope and reviewability. The workflow keeps every change traceable to an issue, its labels, its evidence and one reviewed commit.
+
 ## Applying the laws
 
 - Read this file and the guide before changing Rust or a Rust snippet.
 - The agent-facing contract is the harness API: language idioms, snippets, contracts and validation requirements served by the engine. Do not treat this file or the review guide as that contract.
 - A Rust review cites the guide's check ID and this file's law ID where applicable, and records the required outcome.
 - AI-authored GitHub bodies follow Law 5, and implementation, test and tooling comments and names follow Law 6.
+- Issues, labels, pull requests, gates and frontier review follow Law 7 and [docs/workflow.md](docs/workflow.md).
 - Generated, migrated and AI-authored code is subject to the same laws as handwritten code.
 - A law violation blocks publication or merge until it is fixed or explicitly approved by the maintainer.
 - If a task cannot be completed lawfully, report why. Do not silence a check, weaken a validator, or edit this file.

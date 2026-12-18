@@ -319,6 +319,8 @@ The `.flatcode/` paths, TOML serialization, marker syntax, digest algorithms and
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - What ID format and collision-resolution process preserve permanent identity without coordination while remaining practical for review?
 - How should generated regions be located for comparison when macros, multiple items or generated files cross entity boundaries, and which generated internals need project-level identities?
 - Which verification artifacts must be retained, for how long and where, given size and confidentiality constraints?

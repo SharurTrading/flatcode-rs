@@ -153,6 +153,8 @@ Automated discovery of repeated implementations across repositories can propose 
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - Which features belong in a lightweight idiom package versus a full snippet package?
 - How are cross-language architecture snippets represented when their children target different languages?
 - What compatibility rules govern major-version upgrades, especially when evidence depends on a specific verifier?

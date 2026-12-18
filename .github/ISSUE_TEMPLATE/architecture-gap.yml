@@ -1,0 +1,57 @@
+name: Architecture question or gap
+description: A decision, gap or open question in Flatcode's architecture.
+labels: ["type:architecture", "area:architecture"]
+body:
+  - type: markdown
+    attributes:
+      content: |
+        Issue-first rule: every open question or follow-up is an issue, not a note in a design document.
+        After creating this issue, add the matching `difficulty:*`, `priority:*` and any additional `area:*` labels.
+        The Issue Gate marks missing tags with `status:needs-triage`.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question or gap
+      description: What decision or missing capability needs to be resolved?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and constraints
+      description: Link the design documents, decisions or evidence that frame the question.
+  - type: textarea
+    id: resolution
+    attributes:
+      label: What would resolve it?
+      description: The decision, experiment or design change that closes this issue.
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Add the matching difficulty:* label after creating the issue.
+      options:
+        - Small - bounded decision or edit
+        - Medium - one mechanism
+        - Large - cross-cutting or unresolved alternatives
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Add the matching priority:* label after creating the issue.
+      options:
+        - P0 - blocks the M1 baseline
+        - P1 - needed to complete M1
+        - P2 - refinement or research
+  - type: checkboxes
+    id: metadata
+    attributes:
+      label: Metadata
+      options:
+        - label: I will add the required labels and a milestone after creating this issue.
+          required: true
+  - type: textarea
+    id: follow_ups
+    attributes:
+      label: Follow-ups
+      description: Any follow-up discovered while writing this issue is linked here as a separate issue, not described only in prose.

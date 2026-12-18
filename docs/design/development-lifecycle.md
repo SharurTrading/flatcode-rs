@@ -77,6 +77,8 @@ Implementation proceeds slot by slot. Each increment runs its required validatio
 
 ## Open questions
 
+Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
+
 - Which parts of a skeleton must be generated from a high-level snippet, and which can be created by an architect directly?
 - How should an architecture slot be represented while it is unresolved so that tools and humans can inspect it?
 - Which gates apply to development branches, merged changes and releases?

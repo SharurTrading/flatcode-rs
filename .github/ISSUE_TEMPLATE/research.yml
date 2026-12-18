@@ -1,0 +1,51 @@
+name: Research or evaluation question
+description: A question that needs experiments, measurement or a recorded scope decision.
+labels: ["type:research"]
+body:
+  - type: markdown
+    attributes:
+      content: |
+        After creating this issue, add the matching `difficulty:*`, `priority:*` and at least one `area:*` label.
+        The Issue Gate marks missing tags with `status:needs-triage`.
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question
+      description: State the question and the decision it is meant to inform.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Suggested method or experiment
+      description: What would produce credible evidence, and what would change the decision?
+  - type: textarea
+    id: resolution
+    attributes:
+      label: Decision rule
+      description: What outcome would resolve this issue, even if the decision is to defer the work?
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Add the matching difficulty:* label after creating the issue.
+      options:
+        - Small - bounded decision or edit
+        - Medium - one mechanism
+        - Large - cross-cutting or unresolved alternatives
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Add the matching priority:* label after creating the issue.
+      options:
+        - P0 - blocks the M1 baseline
+        - P1 - needed to complete M1
+        - P2 - refinement or research
+  - type: checkboxes
+    id: metadata
+    attributes:
+      label: Metadata
+      options:
+        - label: I will add the required labels and a milestone after creating this issue.
+          required: true

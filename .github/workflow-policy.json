@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "labels": {
+    "type": [
+      "type:architecture",
+      "type:workflow",
+      "type:snippet",
+      "type:bug",
+      "type:docs",
+      "type:research",
+      "type:chore"
+    ],
+    "difficulty": [
+      "difficulty:small",
+      "difficulty:medium",
+      "difficulty:large"
+    ],
+    "priority": [
+      "priority:p0",
+      "priority:p1",
+      "priority:p2"
+    ],
+    "area": [
+      "area:architecture",
+      "area:provenance",
+      "area:snippets",
+      "area:verification",
+      "area:performance",
+      "area:documentation",
+      "area:editing",
+      "area:lifecycle",
+      "area:specialist",
+      "area:evaluation",
+      "area:workflow",
+      "area:registry"
+    ]
+  },
+  "label_rules": {
+    "issue": {
+      "exactly_one": [
+        "type",
+        "difficulty",
+        "priority"
+      ],
+      "at_least_one": [
+        "area"
+      ],
+      "requires_milestone": true
+    },
+    "pull_request": {
+      "exactly_one": [
+        "type",
+        "difficulty"
+      ],
+      "at_least_one": [
+        "area"
+      ],
+      "type_required_areas": {
+        "type:snippet": [
+          "area:registry"
+        ]
+      }
+    }
+  },
+  "pull_request": {
+    "required_sections": [
+      "Summary",
+      "Linked issues",
+      "Scope and non-goals",
+      "Validation",
+      "Follow-ups"
+    ],
+    "review_required_sections": [
+      "Architecture impact"
+    ],
+    "issue_section": "Linked issues",
+    "follow_ups_section": "Follow-ups",
+    "snippet_section": "Snippet batch"
+  },
+  "review": {
+    "approved_label": "review:astra-approved",
+    "requested_label": "review:astra-requested",
+    "reviewer": "GPT 6.3 Astra",
+    "required_labels": [
+      "type:architecture",
+      "type:workflow",
+      "type:snippet"
+    ],
+    "required_paths": [
+      "AGENTS.md",
+      "README.md",
+      ".github/",
+      "docs/design/",
+      "docs/scope.md",
+      "docs/workflow.md",
+      "registry/"
+    ],
+    "record_marker": "<!-- flatcode:frontier-review -->",
+    "approved_verdict": "Approved",
+    "maintainers": [
+      "BurnOutTrader"
+    ],
+    "fields": {
+      "reviewer": "Reviewer",
+      "verdict": "Verdict",
+      "commit": "Reviewed commit",
+      "scope": "Scope",
+      "findings": "Findings"
+    }
+  },
+  "snippet_batch": {
+    "registry_prefix": "registry/",
+    "batch_dir": "registry/batches/",
+    "manifest_pattern": "^registry/batches/([a-z0-9][a-z0-9-]*)\\.toml$",
+    "exempt_readmes": [
+      "registry/README.md",
+      "registry/batches/README.md"
+    ],
+    "exempt_language_readme_pattern": "^registry/[^/]+/README\\.md$",
+    "required_package_files": [
+      "manifest.toml"
+    ],
+    "required_package_dirs": [
+      "implementation",
+      "validation",
+      "evidence/registry"
+    ],
+    "allowed_schema": 1
+  },
+  "status": {
+    "needs_triage": "status:needs-triage"
+  }
+}

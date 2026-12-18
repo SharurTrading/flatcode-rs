@@ -8,19 +8,22 @@ The name comes from flatpack furniture: a kit of parts and instructions that any
 
 ## What we are trying to achieve
 
-Flatcode has two practical goals:
+Flatcode has three practical goals:
 
 | Goal | What changes |
 | --- | --- |
 | Fewer output tokens | Models emit requirements, bindings and unresolved business logic instead of whole implementations; validated snippets supply the rest. |
 | Frontier-quality code from smaller models | Idioms, error handling, concurrency, tests and proofs come from the snippet and the engine, not from the model's recall. |
+| Less duplicated validation | Registry CI/CD validates and benchmarks snippets centrally. Consuming projects can trust that evidence or import and run the checks and benchmarks they choose, instead of duplicating the whole snippet suite in their own CI/CD. |
 
-Both goals come from the same move: shift established engineering work out of generation and into the registry, and let the model spend its capacity on the choices that remain.
+All three goals come from the same move: shift established engineering work out of generation and into the registry, and let the model spend its capacity on the choices that remain. Shared validation extends that move from implementation to evidence: a snippet's checks and benchmarks, like its code, are established in the registry and can be reused within their recorded scope.
+
+Shared registry validation reduces duplicated work; it does not remove project validation or force consumers to use the registry's evidence. For each snippet, a consuming project can either trust the published registry-stage evidence within its recorded scope and trust policy, or import the validation and benchmark sources it wants and run them in its own CI/CD. Both choices are supported. Registry-stage receipts cover only the registry-stage obligations of the pinned package, bindings, environment and profile they record. A project still establishes its instantiation, composition, project-stage acceptance and target-environment performance obligations. A project that imports tests owns their execution and evidence; imported tests remain protected snippet content, and rewriting them is a new version or variant. The rules are in [verification](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
 
 The aim is wider than generating new applications. Flatcode is intended to be the environment in which software is understood, changed, verified, upgraded and retired over its lifetime. Generation is one operation inside that environment, not the definition of it.
 
 > [!IMPORTANT]
-> Flatcode is an initial scaffold. The crate shell, CLI option handling, repository laws, layer boundaries and documentation style exist. The snippet registry, architecture engine, composition engine, verification system, performance measurement, documentation rendering and inference roles described here are the intended system and are not implemented yet.
+> Flatcode is an initial scaffold. The crate shell, CLI option handling, repository laws, layer boundaries and documentation style exist. The snippet registry, registry CI/CD, architecture engine, composition engine, verification system, performance measurement, documentation rendering and inference roles described here are the intended system and are not implemented yet.
 
 The examples in this README use a trading engine: market-data services, independent account ledgers, a risk engine and an execution gateway. Flatcode is not trading-specific; the domain is used because its invariants and failure costs are concrete.
 
@@ -466,6 +469,8 @@ A snippet carries the correctness evidence appropriate to its properties: formal
 
 Validation has four stages: evidence shipped with the snippet, evidence for the concrete instantiation, evidence that appears when components are composed, and evidence required by the project's own guarantees. Caller preconditions and cross-component invariants are obligations in their own right. No local proof discharges them by default.
 
+Registry CI/CD is the shared execution route for the first stage. It runs the required registry-stage checks and benchmarks for a published package under a recorded profile and environment, and the engine records the resulting receipts with the package for the lockfile to pin. A project that instantiates the package with matching inputs can trust those receipts for the snippet's registry-stage obligations, so it does not rewrite or rerun the snippet's required registry-stage checks and benchmarks. Alternatively, it can import the validation and benchmark sources and run them itself, owning that execution and evidence. Registry evidence does not cover the other three stages: instantiation, composition and project acceptance still require their own evidence, and trust, attestation, scope and staleness rules apply. This is not a claim that projects need no tests; it is a claim that they can avoid duplicating the snippet's registry-stage validation while retaining every project-stage obligation. See [verification](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
+
 Specifications, required checks and acceptance criteria are protected and established independently of implementation agents. Implementation agents may contribute exploratory tests, regression tests and formal proofs against those specifications, but they cannot change the proposition being proven, weaken the criteria or certify their own work. The deterministic engine executes the required validators and alone determines certification. Evidence is tied to its inputs and becomes stale when any of them changes.
 
 ### Test runners are execution profiles
@@ -476,7 +481,7 @@ Tool-specific checks are not runner choices. A Verus proof, a Kani bounded proof
 
 ### Verification is incremental
 
-Every result records its inputs: source and specification hashes, snippet version and bindings, dependencies, toolchain, test runner and execution profile, coverage, feature flags and build settings, verifier configuration, environment and assumptions. When an input changes, only evidence that depends on it becomes stale. A changed function invalidates its own evidence, then dependent contracts, composition arguments and affected integration tests; unrelated evidence is retained and reused. Cached results are valid only for exactly those inputs.
+Every result records its inputs: source and specification hashes, snippet version and bindings, dependencies, toolchain, test runner and execution profile, coverage, feature flags and build settings, verifier configuration, environment and assumptions. When an input changes, only evidence that depends on it becomes stale. A changed function invalidates its own evidence, then dependent contracts, composition arguments and affected integration tests; unrelated evidence is retained and reused. Cached results are valid only for exactly those inputs. A registry-stage receipt reused from registry CI/CD is current only for the inputs and scope it records.
 
 Results carry explicit states. A proof, a bounded proof and a passing empirical check remain distinct; failed, stale, pending, unsupported, timed-out, errored and blocked obligations never satisfy a required guarantee. Certification is derived from current evidence rather than stored as an approval flag. See [verification](docs/design/verification.md).
 
@@ -498,6 +503,8 @@ The architect can declare performance budgets independently of the implementatio
 Most snippets can use informational benchmarks; performance-critical components can require budgets or regression gates. Performance requirements, benchmark profiles, workloads and acceptance criteria are protected specification. An implementation agent may propose optimizations and candidate benchmarks, but it cannot weaken a budget, reshape a workload or alter the acceptance threshold used to satisfy it.
 
 Benchmarks run through extensible measurement adapters, separate from verifier adapters: statistical timing tools, instruction and cache simulators, allocation profilers, hardware counters and custom harnesses. Results are evidence only for the environment, workload, bindings, toolchain and configuration under which they were measured. They record CPU architecture, compiler flags, dependency versions, operating system, measurement settings and the statistical method. A result from another machine is not automatically evidence for the deployment hardware.
+
+Registry CI/CD can run a snippet's declared benchmarks as shared measurement infrastructure and pin the results with the package. A consuming project can reuse that evidence when the workload, bindings, package pin, toolchain, measurement configuration, profile and environment match, or the project's policy qualifies the environments as comparable. It can also import the benchmark sources and run them under its own profile and evidence. It does not repeat the snippet's benchmark solely to duplicate the registry run. Reuse is scoped: a target-hardware budget, such as a p99 latency gate on deployment hardware, is measured on the declared target hardware where policy requires it, and a result from another machine remains informational. The rules are in [the performance design](docs/design/performance.md#registry-benchmarks-and-reuse).
 
 Test-runner choice and benchmark-framework choice are not the same. Criterion and Divan benchmarks are different source programs; selecting a Divan adapter does not make a Criterion benchmark runnable. A snippet can ship variants for different frameworks with comparable workloads and parameter bindings, and the caller selects among the declared variants. External measurement tools can instrument or wrap a declared benchmark, but they do not replace its implementation. Test and benchmark source remains versioned with the snippet, not rewritten by the caller.
 
@@ -538,17 +545,20 @@ Additional views cover data flow, call relationships, dependency graphs, impleme
 
 ## Where the approach stops
 
-Flatcode does not turn every problem into a composition problem. Novel algorithms, ambiguous requirements, architectural trade-offs and behaviour outside a verifier's supported model still require stronger reasoning or human decisions. Formal verification covers defined subsets of a language, not arbitrary programs. A performance measurement is evidence only for its workload, environment and profile; it is not a proof for untested conditions or other hardware.
+Flatcode does not turn every problem into a composition problem. Novel algorithms, ambiguous requirements, architectural trade-offs and behaviour outside a verifier's supported model still require stronger reasoning or human decisions. Formal verification covers defined subsets of a language, not arbitrary programs. A performance measurement is evidence only for its workload, environment and profile; it is not a proof for untested conditions or other hardware. Registry CI/CD does not change those limits: its evidence is a choice, reusable only within its recorded scope, and does not replace project-stage validation or target-environment measurement.
 
 The engine should surface a missing capability or unverified assumption as an explicit slot or obligation. It must not present a gap as solved because no available validator can check it.
 
 ## How we will know it works
 
-The two practical goals are empirical claims. Compilation success alone does not establish them. The test is controlled comparison on identical tasks: the same model with and without Flatcode, and a smaller model using Flatcode against a larger conventional coding model.
+The three practical goals are empirical claims. Compilation success alone does not establish them. The test is controlled comparison on identical tasks: the same model with and without Flatcode, and a smaller model using Flatcode against a larger conventional coding model. Shared validation is measured by the snippet validation and benchmark effort that consuming repositories avoid while they still establish their own project-stage and target-environment evidence, and by the registry CI/CD effort that produces the reusable receipts. A consumer that imports and reruns the checks instead of trusting the registry's evidence is making a valid choice; its deliberate reruns are reported separately and are not counted as avoidable duplication.
 
 | Metric | Objective |
 | --- | --- |
 | Snippet reuse rate | Maximize |
+| Registry-stage evidence reuse, when the consumer chooses it | Maximize |
+| Unnecessary duplication of snippet checks and benchmarks | Minimize |
+| Consumer imports of registry checks and benchmarks | Report separately, not as avoidable duplication |
 | Novel code generation | Minimize |
 | Output tokens per completed task | Minimize |
 | Input context per completed task | Minimize |
@@ -561,7 +571,7 @@ The two practical goals are empirical claims. Compilation success alone does not
 | Cost per verified implementation | Minimize |
 | Small-model task completion rate | Maximize |
 
-Task success requires independent acceptance, valid architectural constraints, required performance budgets and current evidence, not merely a build. Tokens spent on failed attempts count. Performance-sensitive tasks also record budget compliance and benchmark overhead. The benchmark records failures, pins repository, toolchain and model conditions, holds out tasks and registry revisions, and reports per-task results. The method is described in [the evaluation design](docs/design/evaluation.md).
+Task success requires independent acceptance, valid architectural constraints, required performance budgets and current evidence, not merely a build. Tokens spent on failed attempts count. Performance-sensitive tasks also record budget compliance and benchmark overhead. The evaluation also records which required evidence was trusted from registry CI/CD or imported and rerun, and which project-stage or target-environment obligations remained. The benchmark records failures, pins repository, toolchain and model conditions, holds out tasks and registry revisions, and reports per-task results. The method is described in [the evaluation design](docs/design/evaluation.md).
 
 ## Design principles
 
@@ -574,6 +584,7 @@ Task success requires independent acceptance, valid architectural constraints, r
 | Configuration over modification | Preserve validated implementations |
 | Business logic over boilerplate | Focus intelligence on unique requirements |
 | Verification by construction | Inherit reusable correctness evidence |
+| Shared validation | Offer registry checks and benchmarks that consumers can trust or import within their recorded scope |
 | Performance as evidence | Select and gate on measured budgets, not estimates of speed |
 | Documentation as interface | Render API docs from the contract and purpose; keep examples executable |
 | Independent acceptance | Prevent self-certification |
@@ -584,7 +595,7 @@ Task success requires independent acceptance, valid architectural constraints, r
 
 ## The long-term objective
 
-The end state is not a faster way to generate the same software. It is to shrink what must be generated and to provide an environment in which a large system stays understood, changed, upgraded and verified with interchangeable small models. Each established problem encoded in the registry becomes something future agents can compose rather than solve from scratch, leaving generation for genuinely novel requirements. Correctness, architectural fit and measured performance become reusable engineering knowledge rather than claims rediscovered in each project. Creating a new application is one operation in that environment, not its purpose. The two goals above are the practical form of that shift.
+The end state is not a faster way to generate the same software. It is to shrink what must be generated and to provide an environment in which a large system stays understood, changed, upgraded and verified with interchangeable small models. Each established problem encoded in the registry becomes something future agents can compose rather than solve from scratch, leaving generation for genuinely novel requirements. Correctness, architectural fit and measured performance become reusable engineering knowledge rather than claims rediscovered in each project, and the registry's shared validation and benchmark evidence serves every project that chooses to trust or import it within its recorded scope. Creating a new application is one operation in that environment, not its purpose. The three goals above are the practical form of that shift.
 
 ## Repository
 
@@ -602,6 +613,13 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 | [Law 4](AGENTS.md#law-4--module-layout-style-mods) | `STYLE-MODS` | Directory modules use `mod.rs`; it contains only declarations and re-exports. |
 | [Law 5](AGENTS.md#law-5--agent-attribution-attr-agents) | `ATTR-AGENTS` | AI-authored GitHub bodies name the agent, exact model and known thinking or effort level. |
 | [Law 6](AGENTS.md#law-6--concise-code-and-comments-style-comments) | `STYLE-COMMENTS` | Code names and structure carry the business logic; implementation comments stay concise. |
+| [Law 7](AGENTS.md#law-7--issue-and-review-workflow-wf-github) | `WF-GITHUB` | Issues, mandatory labels, pull-request format, CI gates, follow-ups and frontier review. |
+
+### Repository workflow
+
+Issues are the unit of work and follow-ups; `type:*`, `difficulty:*`, `priority:*` and `area:*` labels are mandatory. Pull requests follow the template and pass the CI and PR gates. Architecture, workflow and snippet changes need a recorded GPT 6.3 Astra review for the exact commit. The process is in [the repository workflow](docs/workflow.md); the review criteria are in [the frontier review checklist](.github/REVIEW_CHECKLIST.md).
+
+[The M1 scope](docs/scope.md) is the current boundary and definition of done. [The first M1 issue](https://github.com/SharurTrading/flatcode-rs/issues/1) asks GPT 6.3 Astra to finalise the scope, goals, CI/CD and small-model experiment ideas. The bootstrap commit was pushed directly at maintainer direction; branch protection is [a tracked follow-up](https://github.com/SharurTrading/flatcode-rs/issues/2).
 
 ### Layout
 
@@ -614,6 +632,9 @@ Flatcode is an initial scaffold. The engine is arranged in four layers, and its 
 | [`src/main.rs`](src/main.rs) | Entry point and composition root |
 | [`registry/`](registry/README.md) | Snippet packages, grouped by target language |
 | [`docs/design/`](docs/design/README.md) | Mechanism design documents and their index |
+| [`docs/scope.md`](docs/scope.md) | Product scope, M1 scope, definition of done and scope control |
+| [`docs/workflow.md`](docs/workflow.md) | Issues, labels, PR format, gates, snippet batches and frontier review |
+| [`.github/`](.github/workflow-policy.json) | Issue and PR templates, workflow policy, gate scripts and CI workflows |
 
 ### Languages
 
@@ -650,11 +671,11 @@ The mechanism designs are indexed in [docs/design/README.md](docs/design/README.
 | [Architecture model](docs/design/architecture-model.md) | Identity, ownership, enforcement, reconciliation and human views |
 | [Provenance and storage](docs/design/provenance.md) | Durable project records, source identity, snippet pinning, evidence storage and the query index |
 | [Snippets](docs/design/snippets.md) | Recursive composition, slots, discovery, versions and upgrades |
-| [Performance](docs/design/performance.md) | Characteristics, benchmarks, policies, adapters and selection |
+| [Performance](docs/design/performance.md) | Characteristics, benchmarks, policies, adapters, reuse and selection |
 | [Documentation and comments](docs/design/documentation.md) | API documentation, required sections, comments, rendering and preservation |
 | [Semantic editing](docs/design/semantic-editing.md) | Semantic operations, transactions and parallel isolation |
 | [Development lifecycle](docs/design/development-lifecycle.md) | Skeleton-first construction, gates and slot scheduling |
-| [Verification](docs/design/verification.md) | Incremental evidence, states and caching |
+| [Verification](docs/design/verification.md) | Incremental evidence, registry CI/CD reuse, states and caching |
 | [Specialist](docs/design/specialist.md) | Research agent, discovery interface and training |
 | [Evaluation](docs/design/evaluation.md) | Metrics and benchmark design |
 
