@@ -1,6 +1,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs, io,
+    fs,
+    io::{self, BufRead, BufReader, BufWriter, Read, Write},
     path::Path,
     process::Command,
 };
@@ -18,7 +19,9 @@ use crate::{
     },
 };
 
-const MAX_LOCK_BYTES: u64 = 65_536;
+// Allow a million typical module records, including their fingerprints and review obligations.
+const MAX_LOCK_MIB: u64 = 512;
+const MAX_LOCK_BYTES: u64 = MAX_LOCK_MIB * 1024 * 1024;
 const LOCK: &str = ".flatcode/snippets.lock";
 const REPORT: &str = ".flatcode/evidence/local.txt";
 
@@ -33,6 +36,37 @@ struct Snapshot {
     checks: BTreeSet<String>,
     pending_review: BTreeSet<String>,
     files: BTreeMap<String, String>,
+}
+
+fn check_lock_size(bytes: u64) -> io::Result<()> {
+    if bytes > MAX_LOCK_BYTES {
+        return Err(invalid(format!("project lock exceeds {MAX_LOCK_MIB} MiB")));
+    }
+    Ok(())
+}
+
+impl Snapshot {
+    fn read(path: &Path) -> io::Result<Self> {
+        let metadata = path.symlink_metadata()?;
+        if !metadata.is_file() {
+            return Err(invalid("invalid project lock"));
+        }
+        check_lock_size(metadata.len())?;
+        // Read one extra byte so growth cannot turn a valid prefix into an accepted lock.
+        let mut input = fs::File::open(path)?.take(metadata.len().saturating_add(1));
+        let snapshot = serde_json::from_reader(BufReader::new(&mut input))?;
+        if input.limit() != 1 {
+            return Err(invalid("project lock changed size while reading"));
+        }
+        Ok(snapshot)
+    }
+
+    fn write(&self, path: &Path) -> io::Result<()> {
+        let mut output = BufWriter::new(fs::File::create(path)?);
+        serde_json::to_writer_pretty(&mut output, self)?;
+        output.flush()?;
+        check_lock_size(output.get_ref().metadata()?.len())
+    }
 }
 
 /// Project storage for the embedded Rust catalog.
@@ -50,10 +84,18 @@ pub(super) fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
-pub(super) fn digest(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .map(|byte| format!("{byte:02x}"))
-        .join("")
+pub(super) fn digest(mut input: impl BufRead) -> io::Result<String> {
+    let mut hash = Sha256::new();
+    loop {
+        let bytes = input.fill_buf()?;
+        let count = bytes.len();
+        if count == 0 {
+            break;
+        }
+        hash.update(bytes);
+        input.consume(count);
+    }
+    Ok(hash.finalize().map(|byte| format!("{byte:02x}")).join(""))
 }
 
 fn collect(root: &Path, path: &Path, files: &mut BTreeMap<String, String>) -> io::Result<()> {
@@ -72,7 +114,7 @@ fn collect(root: &Path, path: &Path, files: &mut BTreeMap<String, String>) -> io
         if kind.is_dir() {
             collect(root, &location, files)?;
         } else if kind.is_file() {
-            files.insert(name, digest(&fs::read(location)?));
+            files.insert(name, digest(BufReader::new(fs::File::open(location)?))?);
         } else {
             return Err(invalid(format!("unexpected link or special file: {name}")));
         }
@@ -154,12 +196,7 @@ impl ProjectTools for LocalProjects {
                 return Err(invalid("linked project inputs are unsupported"));
             }
         }
-        let lock = root.join(LOCK);
-        let meta = lock.metadata()?;
-        if !meta.is_file() || meta.len() > MAX_LOCK_BYTES {
-            return Err(invalid("invalid project lock"));
-        }
-        let snapshot: Snapshot = serde_json::from_slice(&fs::read(lock)?)?;
+        let snapshot = Snapshot::read(&root.join(LOCK))?;
         let build =
             Build::restore(&snapshot.package, &snapshot.parameters).map_err(io::Error::other)?;
         let resolved = build.composition().map_err(io::Error::other)?;
@@ -261,7 +298,7 @@ impl ProjectStore for StagedProject {
         );
         fs::create_dir_all(root.join(".flatcode/evidence"))?;
         fs::write(root.join(REPORT), report)?;
-        let snapshot = Snapshot {
+        Snapshot {
             package: self.build.pin().into(),
             parameters: self.build.parameters(),
             composition: self.resolution.components.clone(),
@@ -269,14 +306,8 @@ impl ProjectStore for StagedProject {
             checks: self.resolution.checks.clone(),
             pending_review: self.resolution.pending_review.clone(),
             files: inventory(root)?,
-        };
-        let lock = serde_json::to_vec_pretty(&snapshot)?;
-        if u64::try_from(lock.len()).map_err(io::Error::other)? > MAX_LOCK_BYTES {
-            return Err(invalid(
-                "selection exceeds replay lock capacity, select fewer roots",
-            ));
         }
-        fs::write(root.join(LOCK), lock)?;
+        .write(&root.join(LOCK))?;
         self.validated = Some(inventory(root)?);
         Ok(())
     }
@@ -350,4 +381,75 @@ fn install_new(_root: &Path, _destination: &Path) -> io::Result<()> {
         io::ErrorKind::Unsupported,
         "atomic project creation requires macOS or Linux",
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ui_library(module_count: usize) -> Snapshot {
+        let mut snapshot = Snapshot {
+            package: "ui.egui.document_tabs_000000@0.1.0".into(),
+            parameters: Vec::new(),
+            composition: Vec::new(),
+            modules: BTreeMap::new(),
+            checks: BTreeSet::new(),
+            pending_review: BTreeSet::new(),
+            files: BTreeMap::new(),
+        };
+        for index in 0..module_count {
+            let name = format!("document_tabs_{index:06}");
+            let pin = format!("ui.egui.{name}@0.1.0");
+            if index > 0 {
+                snapshot.parameters.extend(["--with".into(), pin.clone()]);
+            }
+            snapshot.composition.push(format!("{pin}#default"));
+            snapshot.checks.insert(format!("{pin}.contract"));
+            snapshot
+                .pending_review
+                .insert(format!("{pin} appearance in the consuming app"));
+            snapshot.modules.insert(pin, "a".repeat(64));
+            snapshot
+                .files
+                .insert(format!("src/{name}.rs"), "b".repeat(64));
+        }
+        snapshot
+    }
+
+    #[test]
+    fn a_large_lock_round_trips_without_changing_its_bytes() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("snippets.lock");
+        let snapshot = ui_library(1_000);
+        let expected = serde_json::to_vec_pretty(&snapshot)?;
+        assert!(expected.len() > 64 * 1024);
+
+        snapshot.write(&path)?;
+        assert_eq!(fs::read(&path)?, expected);
+        let restored = Snapshot::read(&path)?;
+        assert_eq!(serde_json::to_vec_pretty(&restored)?, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn the_sampled_ui_record_size_leaves_room_for_a_million_modules() -> io::Result<()> {
+        let batch = serde_json::to_vec_pretty(&ui_library(1_000))?;
+        let batch_bytes = u64::try_from(batch.len()).expect("sample fits a file length");
+        assert!(batch_bytes <= MAX_LOCK_BYTES / 1_000);
+        Ok(())
+    }
+
+    #[test]
+    fn the_lock_limit_is_inclusive() {
+        assert!(check_lock_size(512 * 1024 * 1024).is_ok());
+        assert!(check_lock_size(512 * 1024 * 1024 + 1).is_err());
+    }
+
+    #[test]
+    fn file_fingerprints_cover_every_buffer_and_the_final_partial_chunk() -> io::Result<()> {
+        let bytes = b"catalog";
+        let chunks = BufReader::with_capacity(3, bytes.as_slice());
+        assert_eq!(digest(chunks)?, digest(bytes.as_slice())?);
+        Ok(())
+    }
 }

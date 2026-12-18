@@ -58,7 +58,7 @@ impl Source {
         // A contract can change without changing the generated Rust.
         let bytes =
             serde_json::to_vec(&(self.descriptor, self.implementation, self.specification))?;
-        Ok(super::snapshot::digest(&bytes))
+        super::snapshot::digest(bytes.as_slice())
     }
 }
 

@@ -236,7 +236,7 @@ cargo run --locked -- replay ../orders
 
 `verify` runs local checks in a temporary directory and names the behaviors tested. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Assembly prints imports for your selections. The JSON field `import` gives the same line per module. Review egui controls in context.
 
-Replay checks the locked contract, source, tests and attached proof specification of every module. Reassemble older module libraries that lack these fingerprints in a fresh directory.
+Replay checks the locked contract, source, tests and attached proof specification of every module. Assembly and replay accept `.flatcode/snippets.lock` files up to 512 MiB. Reassemble older module libraries that lack these fingerprints in a fresh directory.
 
 ### Keep business rules in the caller
 
