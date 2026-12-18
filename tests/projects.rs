@@ -657,8 +657,8 @@ fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
     let guide = success(&flatcode(&["guide"]));
     for step in [
         "flatcode search --modules",
-        "flatcode brief PIN",
-        "flatcode assemble PIN",
+        "flatcode brief data.merge_ranges@0.1.0",
+        "flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0",
         "cargo test",
         "cargo clippy",
     ] {
