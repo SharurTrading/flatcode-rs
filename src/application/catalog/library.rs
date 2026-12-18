@@ -1,14 +1,16 @@
 use std::{collections::BTreeMap, sync::LazyLock};
 
 use super::{
-    Attribute, Availability, Child, Completion, Constraint, Package, PackageKind, PackagePin,
-    Requirement, Slot, SlotKind, Variant,
+    Attribute, Availability, Boundary, Child, Completion, Constraint, Overflow, Package,
+    PackageKind, PackagePin, Requirement, Slot, SlotKind, Variant,
 };
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Item {
     pub pin: &'static str,
     pub completion: Completion,
+    pub boundary: Option<Boundary>,
+    pub overflow: Option<Overflow>,
     pub proof: Option<&'static str>,
     architecture: bool,
     async_inputs: &'static [&'static str],
@@ -19,7 +21,7 @@ pub(crate) struct Item {
     pub assumption: &'static str,
     pub example: &'static str,
     requires: &'static [&'static str],
-    aliases: &'static [&'static str],
+    pub(super) aliases: &'static [&'static str],
 }
 
 impl Item {
@@ -68,6 +70,8 @@ impl Item {
             Constraint::attribute(Attribute::Contract, self.purpose),
             Constraint::Completion(self.completion),
         ];
+        facts.extend(self.boundary.map(Constraint::Boundary));
+        facts.extend(self.overflow.map(Constraint::Overflow));
         if id.starts_with("runtime.") {
             facts.push(Constraint::attribute(Attribute::Dependency, "tokio"));
             if self.completion == Completion::Asynchronous {
@@ -107,6 +111,8 @@ impl Item {
 macro_rules! modules {
     ($($pin:literal => $file:literal {
         $(proof: ($file_name:literal, $claim:literal),)?
+        $(boundary: $boundary:ident,)?
+        $(overflow: $overflow:ident,)?
         $(architecture: $shape:literal,)?
         $(completion: $mode:ident,)?
         $(async_inputs: $inputs:expr,)?
@@ -114,6 +120,8 @@ macro_rules! modules {
     })*) => {
         &[$(Item {
             pin: $pin,
+            boundary: modules!(@default None $(, Some(Boundary::$boundary))?),
+            overflow: modules!(@default None $(, Some(Overflow::$overflow))?),
             proof: modules!(@default None $(, Some($claim))?),
             architecture: modules!(@default false $(, $shape)?),
             completion: modules!(@default Completion::Synchronous $(, Completion::$mode)?),
@@ -132,7 +140,7 @@ macro_rules! folders {
     };
 }
 
-const FOLDERS: &[(&str, &[Item])] = include!("../../../catalog/rust/index.rs");
+pub(super) const FOLDERS: &[(&str, &[Item])] = include!("../../../catalog/rust/index.rs");
 
 pub(super) fn items() -> impl Iterator<Item = &'static Item> {
     FOLDERS.iter().flat_map(|(_, items)| *items)

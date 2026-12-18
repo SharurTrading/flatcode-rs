@@ -1,8 +1,8 @@
 use std::{collections::BTreeMap, fmt};
 
 use super::{
-    Availability, Catalog, Child, Completion, Constraint, Package, PackageKind, PackagePin,
-    Requirement, Slot, Variant,
+    Availability, Boundary, Catalog, Child, Completion, Constraint, Overflow, Package, PackageKind,
+    PackagePin, Requirement, Slot, Variant,
 };
 
 /// Text lookup and the constraints of the selected target, if any.
@@ -22,6 +22,12 @@ pub struct SearchRequest {
     pub architectures_only: bool,
     /// Require the selected variant to advertise this completion mode.
     pub completion: Option<Completion>,
+    /// Require a declared cutoff rule. Unknown values do not match.
+    pub boundary: Option<Boundary>,
+    /// Require a declared overflow policy.
+    pub overflow: Option<Overflow>,
+    /// Limit results to modules offering a direct formal check, regardless of run status.
+    pub proof_only: bool,
     /// Offset within deterministically ranked results.
     pub offset: usize,
     /// Maximum result count, including rejected near matches.
@@ -40,6 +46,9 @@ impl SearchRequest {
             modules_only: false,
             architectures_only: false,
             completion: None,
+            boundary: None,
+            overflow: None,
+            proof_only: false,
             offset: 0,
             limit: 12,
         }
@@ -338,6 +347,13 @@ impl Catalog {
                     continue;
                 }
             }
+            if request.proof_only
+                && super::Item::lookup(&pin.to_string())
+                    .and_then(|item| item.proof)
+                    .is_none()
+            {
+                continue;
+            }
             let exact_match = pin.id == query || pin.to_string() == query;
             let relevance = if exact_identity {
                 if !exact_match {
@@ -358,6 +374,12 @@ impl Catalog {
                 if request
                     .completion
                     .is_some_and(|mode| !variant.facts.contains(&Constraint::Completion(mode)))
+                    || request
+                        .boundary
+                        .is_some_and(|rule| !variant.facts.contains(&Constraint::Boundary(rule)))
+                    || request
+                        .overflow
+                        .is_some_and(|rule| !variant.facts.contains(&Constraint::Overflow(rule)))
                 {
                     continue;
                 }

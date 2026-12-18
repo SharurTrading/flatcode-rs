@@ -1,12 +1,13 @@
+use super::navigation;
 use crate::application::{
     catalog::{
-        Attribute, Catalog, Compatibility, Completion, Constraint, Item, Parameter, ParameterKind,
-        Recipe, SearchReport, SearchRequest, SearchResult,
+        Attribute, Boundary, Catalog, Compatibility, Completion, Constraint, Item, Overflow,
+        Parameter, ParameterKind, Recipe, SearchReport, SearchRequest, SearchResult,
     },
     transactions::{self, Build},
 };
 
-const USAGE: &str = "expected search [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
+const USAGE: &str = "expected a discovery command with flags before the query. See flatcode --help. Usage: search [--proof] [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
 
 fn route(item: &SearchResult<'_>) -> &'static str {
     if item.compatibility != Compatibility::Compatible {
@@ -52,15 +53,17 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
             })
             .collect::<Vec<_>>()
     };
+    let module = Item::lookup(&item.package.pin.to_string());
     serde_json::json!({
         "pin":item.package.pin.to_string(),
+        "boundary":module.and_then(|item|item.boundary).map(navigation::boundary),
+        "overflow":module.and_then(|item|item.overflow).map(navigation::overflow),
         "folder":Item::folder(&item.package.pin.to_string()),
         "variant":item.variant.name,
         "proof_available":item.proof_available(),
         "kind":format!("{:?}",item.package.kind),
         "completion":item.variant.facts.iter().find_map(|fact| match fact {
-            Constraint::Completion(Completion::Synchronous) => Some("sync"),
-            Constraint::Completion(Completion::Asynchronous) => Some("async"),
+            Constraint::Completion(mode) => Some(navigation::completion(*mode)),
             _ => None,
         }),
         "executors":values(Attribute::Executor),
@@ -84,7 +87,11 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
     })
 }
 
-fn find(report: &SearchReport<'_>) -> Result<String, String> {
+fn find(
+    catalog: &Catalog,
+    request: &SearchRequest,
+    report: &SearchReport<'_>,
+) -> Result<String, String> {
     let Some((first, alternatives)) = report.results.split_first() else {
         return Ok("No matching module. Try a different description or use Rust directly.".into());
     };
@@ -93,9 +100,13 @@ fn find(report: &SearchReport<'_>) -> Result<String, String> {
     }
     let mut brief =
         transactions::brief(&first.package.pin.to_string()).map_err(|error| error.to_string())?;
+    let related = navigation::suggestions(catalog, first, request);
+    navigation::append_related(&mut brief, &related);
     let pins = alternatives
         .iter()
-        .filter(|item| route(item) == "module")
+        .filter(|item| {
+            route(item) == "module" && !related.iter().any(|r| r.id() == item.package.pin.id)
+        })
         .map(|item| format!("{} ({})", item.package.pin, item.package.name))
         .collect::<Vec<_>>();
     if !pins.is_empty() {
@@ -105,85 +116,263 @@ fn find(report: &SearchReport<'_>) -> Result<String, String> {
     Ok(brief)
 }
 
-pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
-    let browse = action == "catalog";
+struct Options<'a> {
+    request: SearchRequest,
+    words: &'a [String],
+    structured: bool,
+    details: bool,
+}
+
+fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> {
     let best = action == "find";
-    let mut words = args;
-    let mut limit = if browse { usize::MAX } else { 12 };
-    let mut offset = 0;
-    let mut slot = None;
-    let mut modules_only = best;
-    let mut architectures = false;
-    let mut completion = None;
-    let mut folder = None;
+    let mut request = SearchRequest::new("");
+    request.modules_only = matches!(action, "find" | "select" | "explore");
+    request.limit = match action {
+        "catalog" => usize::MAX,
+        "find" => 3,
+        _ => 12,
+    };
     let mut details = false;
     let mut structured = false;
+    let mut words = args;
+    let mut slot = None;
     while let [flag, rest @ ..] = words {
         if !flag.starts_with("--") {
             break;
         }
         words = rest;
         match flag.as_str() {
-            "--modules" => modules_only = true,
-            "--architectures" => architectures = true,
+            "--modules" => request.modules_only = true,
+            "--architectures" => request.architectures_only = true,
+            "--proof" if !request.proof_only => request.proof_only = true,
             "--json" if !details && !best => structured = true,
-            "--details" if !structured && !best => details = true,
-            "--limit" | "--offset" | "--slot" | "--folder" | "--completion" => {
+            "--details" if !structured && matches!(action, "catalog" | "search") => details = true,
+            _ => {
                 let [value, rest @ ..] = words else {
                     return Err(USAGE.into());
                 };
                 words = rest;
                 match flag.as_str() {
-                    "--folder" if folder.is_none() => {
-                        if value.split('/').any(|part| matches!(part, "" | "." | "..")) {
-                            return Err("expected a catalog folder such as ui/egui".into());
-                        }
-                        folder = Some(value.clone());
-                        modules_only = true;
-                    }
-                    "--completion" if completion.is_none() => {
-                        completion = Some(match value.as_str() {
+                    "--folder" if request.folder.is_none() => set_folder(&mut request, value)?,
+                    "--completion" if request.completion.is_none() => {
+                        request.completion = Some(match value.as_str() {
                             "sync" => Completion::Synchronous,
                             "async" => Completion::Asynchronous,
                             _ => return Err("expected --completion sync or async".into()),
                         });
                     }
-                    _ if best => return Err(USAGE.into()),
-                    "--slot" if slot.is_none() => slot = Some(value),
+                    "--boundary" if request.boundary.is_none() => {
+                        request.boundary = Some(match value.as_str() {
+                            "inclusive" => Boundary::Inclusive,
+                            "exclusive" => Boundary::Exclusive,
+                            _ => return Err("expected --boundary inclusive or exclusive".into()),
+                        });
+                    }
+                    "--overflow" if request.overflow.is_none() => {
+                        request.overflow = Some(match value.as_str() {
+                            "saturate" => Overflow::Saturate,
+                            "reject" => Overflow::Reject,
+                            "return_none" => Overflow::ReturnNone,
+                            _ => {
+                                return Err(
+                                    "expected --overflow reject, saturate or return_none".into()
+                                );
+                            }
+                        });
+                    }
+                    _ if best || action == "select" => return Err(USAGE.into()),
+                    "--slot" if slot.is_none() && action != "explore" => slot = Some(value),
                     "--limit" => {
-                        limit = value
+                        request.limit = value
                             .parse()
                             .ok()
                             .filter(|n| *n > 0)
                             .ok_or("expected positive result limit")?;
                     }
-                    "--offset" => offset = value.parse().map_err(|_| "expected result offset")?,
+                    "--offset" => {
+                        request.offset = value.parse().map_err(|_| "expected result offset")?;
+                    }
                     _ => return Err(USAGE.into()),
                 }
             }
-            _ => return Err(USAGE.into()),
         }
     }
-    let query = words.join(" ");
-    if query.trim().is_empty() && !browse {
-        return Err(USAGE.into());
+    if let Some(target) = slot {
+        request.constrain_slot(target).map_err(|e| e.to_string())?;
     }
-    let mut request = match slot {
-        Some(target) => SearchRequest::for_slot(&query, target).map_err(|e| e.to_string())?,
-        None => SearchRequest::new(&query),
-    };
-    request.folder = folder;
-    request.modules_only = modules_only;
-    request.completion = completion;
-    request.architectures_only = architectures;
-    request.limit = if best { 3 } else { limit };
-    request.offset = offset;
+    Ok(Options {
+        request,
+        words,
+        structured,
+        details,
+    })
+}
+
+fn set_folder(request: &mut SearchRequest, value: &str) -> Result<(), String> {
+    if value.split('/').any(|part| matches!(part, "" | "." | "..")) {
+        return Err("expected a catalog folder such as ui/egui".into());
+    }
+    request.folder = Some(value.to_owned());
+    request.modules_only = true;
+    Ok(())
+}
+
+pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
+    let Options {
+        mut request,
+        words,
+        structured,
+        details,
+    } = options(action, args)?;
+    if words.iter().any(|word| word.starts_with("--")) {
+        return Err("put filters before the module ID, path or query".into());
+    }
+    if action == "explore" {
+        if args.is_empty() || args == ["--json"] {
+            return Ok(navigation::map(structured));
+        }
+        match words {
+            [] => {}
+            [folder] if request.folder.is_none() => set_folder(&mut request, folder)?,
+            _ => return Err("expected explore [FILTERS] [FOLDER]".into()),
+        }
+    } else if action == "select" {
+        return select(request, words, structured);
+    } else {
+        request.query = words.join(" ");
+        if request.query.trim().is_empty() && action != "catalog" {
+            return Err(USAGE.into());
+        }
+    }
     let catalog = Catalog::pilot().map_err(|e| e.to_string())?;
+    if action == "explore" {
+        return Ok(explore(&catalog, &request, structured));
+    }
     let report = catalog.search(&request);
-    if best {
-        return find(&report);
+    if action == "find" {
+        return find(&catalog, &request, &report);
     }
     Ok(render(&report, &request, structured, details))
+}
+
+fn explore(catalog: &Catalog, request: &SearchRequest, structured: bool) -> String {
+    let mut all = request.clone();
+    all.limit = usize::MAX;
+    all.offset = 0;
+    let matches = catalog.search(&all);
+    let prefix = request
+        .folder
+        .as_deref()
+        .map_or_else(String::new, |path| format!("{path}/"));
+    let folders = matches
+        .results
+        .iter()
+        .filter_map(|hit| {
+            let folder = Item::folder(&hit.package.pin.to_string())?;
+            let suffix = folder.strip_prefix(&prefix)?;
+            let branch = suffix.split('/').next()?;
+            Some(format!("{prefix}{branch}"))
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    let page = matches
+        .results
+        .iter()
+        .skip(request.offset)
+        .take(request.limit);
+    if structured {
+        return serde_json::json!({
+            "folders":folders, "total":matches.total_matches, "offset":request.offset,
+            "results":page.map(json).collect::<Vec<_>>()
+        })
+        .to_string();
+    }
+    let mut lines = vec![format!(
+        "{} modules · local, unpublished",
+        matches.total_matches
+    )];
+    if !folders.is_empty() {
+        lines.push(format!(
+            "Explore · {}",
+            folders.into_iter().collect::<Vec<_>>().join("  ")
+        ));
+    }
+    for hit in page {
+        if let Some(module) = Item::lookup(&hit.package.pin.to_string()) {
+            lines.push(format!(
+                "{} [{}] · {}",
+                module.pin,
+                navigation::summary(module),
+                module.name
+            ));
+        }
+    }
+    let next = request.offset.saturating_add(request.limit);
+    if next < matches.total_matches {
+        lines.push(format!("More results with --offset {next}"));
+    }
+    lines.join("\n")
+}
+
+fn select(
+    mut request: SearchRequest,
+    words: &[String],
+    structured: bool,
+) -> Result<String, String> {
+    let [name, task @ ..] = words else {
+        return Err("expected select MODULE [TASK]".into());
+    };
+    let item = Item::select(name)
+        .ok_or("unknown or ambiguous module. Use its exact ID from flatcode explore")?;
+    let catalog = Catalog::pilot().map_err(|e| e.to_string())?;
+    item.pin.clone_into(&mut request.query);
+    let report = catalog.search(&request);
+    let [selected] = report.results.as_slice() else {
+        return Err(format!(
+            "{} does not offer that combination. Available: {}",
+            item.pin,
+            navigation::summary(item)
+        ));
+    };
+    let mut brief = transactions::brief(item.pin).map_err(|e| e.to_string())?;
+    request.query = task.join(" ");
+    let related = navigation::suggestions(&catalog, selected, &request);
+    let proofs = selected
+        .required_children
+        .iter()
+        .filter_map(|part| Item::lookup(&part.child.pin.to_string()))
+        .filter(|part| part.proof.is_some())
+        .map(|part| part.pin)
+        .collect::<Vec<_>>();
+    if structured {
+        let suggestions = related
+            .iter()
+            .map(|part| {
+                serde_json::json!({
+                    "pin":part.pin,
+                    "interface":part.interface,
+                    "completion":navigation::completion(part.completion),
+                    "boundary":part.boundary.map(navigation::boundary),
+                    "overflow":part.overflow.map(navigation::overflow),
+                    "proof_available":part.proof
+                })
+            })
+            .collect::<Vec<_>>();
+        return Ok(serde_json::json!({
+            "selected":json(selected),
+            "brief":brief,
+            "included_proof_targets":proofs,
+            "related":suggestions,
+        })
+        .to_string());
+    }
+    brief.push_str("\nContract · ");
+    brief.push_str(&navigation::summary(item));
+    if !proofs.is_empty() {
+        brief.push_str("\nIncluded proof targets · ");
+        brief.push_str(&proofs.join(", "));
+    }
+    navigation::append_related(&mut brief, &related);
+    Ok(brief)
 }
 
 fn render(

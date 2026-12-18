@@ -15,17 +15,21 @@ modules! {
         ],
     }
     "backend.expiry@0.1.0" => "expiry.rs" {
+        boundary: Inclusive,
+        overflow: Reject,
         binding: stringify!(use app_components::expiry::Expiry;),
         interface: "Expiry::new(created_at_ms, ttl_ms), is_expired(now_ms), remaining_ms(now_ms)",
         name: "Expiry deadline",
         purpose: "Check a time to live and remaining milliseconds against a checked deadline.",
-        assumption: "Creation time and clock readings share one timeline.",
+        assumption: "Expiry starts at the deadline, including equality. Reject timestamp overflow. Use a common millisecond clock.",
         example: "Expire a cached search result after its TTL.",
         requires: &[],
         aliases: &["ttl", "time to live", "cache expiration", "expiry"],
     }
     "backend.time_window@0.1.0" => "time_window.rs" {
         proof: ("time_window.verus", "inclusive membership without timestamp wraparound"),
+        boundary: Inclusive,
+        overflow: Saturate,
         binding: stringify!(use app_components::time_window::within_window;),
         interface: "within_window(start_ms, now_ms, duration_ms)",
         name: "Inclusive time window",
@@ -35,6 +39,7 @@ modules! {
         requires: &[],
         aliases: &[
             "time window",
+            "inclusive lookahead window",
             "elapsed time",
             "timestamp interval",
             "inclusive deadline",

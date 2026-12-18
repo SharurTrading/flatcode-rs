@@ -94,3 +94,68 @@ fn completion_filters_do_not_authorize_a_boundary_change() {
         Compatibility::Unsupported
     );
 }
+
+#[test]
+fn filters_only_accept_declared_behavior_before_paging() {
+    use flatcode::application::catalog::{Boundary, Completion, Overflow};
+    let catalog = Catalog::pilot().unwrap();
+    let mut request = SearchRequest::new("");
+    request.proof_only = true;
+    request.boundary = Some(Boundary::Exclusive);
+    request.limit = 1;
+    request.offset = 1;
+    let page = catalog.search(&request);
+    assert_eq!(page.total_matches, 2);
+    assert_eq!(page.results[0].package.pin.id, "data.page_range");
+    request.overflow = Some(Overflow::ReturnNone);
+    request.offset = 0;
+    let page = catalog.search(&request);
+    assert_eq!(page.total_matches, 1);
+    assert_eq!(page.results[0].package.pin.id, "backend.next_periodic_tick");
+    request.completion = Some(Completion::Asynchronous);
+    assert_eq!(catalog.search(&request).total_matches, 0);
+    request.completion = None;
+    request.query = "data.current_ranked_page".into();
+    request.overflow = None;
+    request.boundary = None;
+    assert!(
+        catalog.search(&request).results.is_empty(),
+        "child proof leaked to parent"
+    );
+    request.proof_only = false;
+    request.boundary = Some(Boundary::Exclusive);
+    assert!(
+        catalog.search(&request).results.is_empty(),
+        "unknown cutoff treated as declared"
+    );
+}
+
+#[test]
+fn related_modules_cover_distinct_terms_and_respect_constraints() {
+    use flatcode::application::catalog::Boundary;
+    let catalog = Catalog::pilot().unwrap();
+    let report = catalog.search(&SearchRequest::new("data.current_ranked_page"));
+    let selected = &report.results[0];
+    let mut request = SearchRequest::new(
+        "current ranked page latest by key page range recurring deadline inclusive time window",
+    );
+    let related = |request: &SearchRequest| {
+        catalog
+            .related(selected, request)
+            .into_iter()
+            .map(|hit| hit.package.pin.id.as_str())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        related(&request),
+        ["backend.time_window", "backend.next_periodic_tick"]
+    );
+    request.boundary = Some(Boundary::Exclusive);
+    assert_eq!(related(&request), ["backend.next_periodic_tick"]);
+    request.folder = Some("data".into());
+    assert_eq!(related(&request), Vec::<&str>::new());
+    assert_eq!(
+        related(&SearchRequest::new("page range latest by key")),
+        Vec::<&str>::new()
+    );
+}

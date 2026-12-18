@@ -21,6 +21,8 @@ modules! {
     }
     "backend.next_periodic_tick@0.1.0" => "next_periodic_tick.rs" {
         proof: ("next_periodic_tick.verus", "the next aligned deadline or overflow"),
+        boundary: Exclusive,
+        overflow: ReturnNone,
         binding: stringify!(use app_components::next_periodic_tick::next_periodic_tick;),
         interface: "next_periodic_tick(origin: u64, now: u64, period: NonZeroU64) -> Option<u64>",
         name: "Phase-aligned next periodic timestamp",
@@ -28,7 +30,7 @@ modules! {
         assumption: "Common caller clock and positive period; origin is the first scheduled tick.",
         example: "Schedule the next periodic refresh without a catch-up burst.",
         requires: &[],
-        aliases: &["periodic schedule", "skip missed periods", "next interval", "phase aligned tick"],
+        aliases: &["periodic deadline", "recurring deadlines", "recurring schedule", "recurring interval", "periodic schedule", "skip missed periods", "next interval", "phase aligned tick"],
     }
     "backend.jittered_delay@0.1.0" => "jittered_delay.rs" {
         binding: stringify!(use app_components::jittered_delay::jittered_delay;),

@@ -154,6 +154,8 @@ fn child_pins(package: &Package) -> impl Iterator<Item = &PackagePin> {
         .map(|child| &child.pin)
 }
 
+const PRIMARY_WEIGHT: usize = 16;
+
 fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> SearchTerms {
     let mut primary = Vec::new();
     let mut descriptions = Vec::new();
@@ -193,7 +195,7 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
     // Count each term once at its strongest source, even across shared dependencies.
     let mut weights = BTreeMap::new();
     weights.extend(children.into_iter().map(|word| (word, 2)));
-    for (fields, weight) in [(&descriptions, 8), (&primary, 16)] {
+    for (fields, weight) in [(&descriptions, 8), (&primary, PRIMARY_WEIGHT)] {
         for field in fields {
             weights.extend(words(field).map(|word| (word.to_owned(), weight)));
         }
@@ -234,6 +236,10 @@ pub(super) fn query_words(query: &str) -> BTreeSet<&str> {
 }
 
 impl SearchTerms {
+    pub(super) fn names(&self, word: &str) -> bool {
+        self.weights.get(word) == Some(&PRIMARY_WEIGHT)
+    }
+
     pub(super) fn relevance(&self, query: &str, terms: &BTreeSet<&str>) -> usize {
         if terms.is_empty() || query.is_empty() {
             return 0;

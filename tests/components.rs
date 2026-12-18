@@ -494,6 +494,8 @@ extern crate self as app_components;
 macro_rules! modules {
     ($($pin:literal => $file:literal {
         $(proof: ($file_name:literal, $claim:literal),)?
+        $(boundary: $boundary:ident,)?
+        $(overflow: $overflow:ident,)?
         $(architecture: $shape:literal,)?
         $(completion: $mode:ident,)?
         $(async_inputs: $inputs:expr,)?

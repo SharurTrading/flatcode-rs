@@ -25,6 +25,7 @@ modules! {
         ],
     }
     "backend.retry_budget@0.1.0" => "retry_budget.rs" {
+        boundary: Inclusive,
         binding: stringify!(use app_components::retry_budget::RetryBudget;),
         interface: "RetryBudget::new(max_retries, max_elapsed_ms, started_at_ms), reserve_retry(now_ms, delay_ms)",
         name: "Retry budget",
@@ -35,6 +36,7 @@ modules! {
         aliases: &["retry policy", "limit attempts", "retry deadline"],
     }
     "backend.retry_plan@0.1.0" => "retry_plan.rs" {
+        boundary: Inclusive,
         binding: stringify!(use app_components::retry_plan::retry_plan;),
         interface: "retry_plan(initial_ms: u64, max_delay_ms: u64, max_retries: u32, budget_ms: u64) -> impl Iterator<Item = u64>",
         name: "Bounded retry schedule",
@@ -50,6 +52,7 @@ modules! {
         ],
     }
     "backend.retry_times@0.1.0" => "retry_times.rs" {
+        boundary: Inclusive,
         binding: stringify!(use app_components::retry_times::retry_times;),
         interface: "retry_times(start_ms: u64, initial_ms: u64, max_delay_ms: u64, max_retries: u32, budget_ms: u64) -> impl Iterator<Item = u64>",
         name: "Absolute retry timestamps",

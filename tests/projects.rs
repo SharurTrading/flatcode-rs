@@ -849,3 +849,113 @@ fn optional_proof_requires_the_pinned_implementation_and_specification() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("stale"));
     }
 }
+
+#[test]
+fn discovery_map_tracks_folders_and_offers_pinned_choices() {
+    let read = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).unwrap()
+    };
+    let map = read(&["explore", "--json"]);
+    let guide = success(&flatcode(&["guide"]));
+    let catalog = read(&["catalog", "--modules", "--json"]);
+    for item in catalog["results"].as_array().unwrap() {
+        let path = item["folder"].as_str().unwrap();
+        let (area, tail) = path.split_once('/').unwrap();
+        let group = tail.split('/').next().unwrap();
+        assert!(
+            map["children"][area]
+                .as_array()
+                .unwrap()
+                .contains(&serde_json::json!(group)),
+            "{path}"
+        );
+        assert!(
+            guide
+                .lines()
+                .any(|line| line.starts_with(&format!("{area} / "))
+                    && line.split_whitespace().any(|word| word == group)),
+            "{path}"
+        );
+    }
+    let branch = read(&["explore", "--limit", "1", "--json", "backend/scheduling"]);
+    assert_eq!(branch["results"].as_array().unwrap().len(), 1);
+    assert!(
+        branch["folders"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("backend/scheduling/policy"))
+    );
+    let available = read(&["explore", "--proof", "--json", "backend/scheduling"]);
+    assert_eq!(available["total"], 1);
+    let selected = read(&[
+        "select",
+        "--json",
+        "--overflow",
+        "return_none",
+        "--boundary",
+        "exclusive",
+        "periodic_deadline",
+    ]);
+    assert_eq!(selected["selected"]["pin"], available["results"][0]["pin"]);
+    assert_eq!(selected["selected"]["boundary"], "exclusive");
+    assert_eq!(selected["selected"]["overflow"], "return_none");
+    assert!(selected["selected"]["proof_available"].is_string());
+    let expiry = read(&["select", "--json", "--overflow", "reject", "backend.expiry"]);
+    assert_eq!(expiry["selected"]["boundary"], "inclusive");
+    for args in [
+        &["select", "--overflow", "reject", "periodic_deadline"][..],
+        &["select", "--boundary", "inclusive", "data.page_range"],
+        &["select", "--proof", "data.current_ranked_page"],
+        &["select", "--completion", "async", "periodic_deadline"],
+        &["select", "backend.next_periodic_tick@0.0.0"],
+        &["select", "leaderboard"],
+        &["select", "data.page_range", "--overflow", "reject"],
+        &["explore", "../backend"],
+        &["catalog", "--boundary", "open"],
+        &["catalog", "--overflow", "wrap"],
+        &[
+            "find",
+            "--boundary",
+            "exclusive",
+            "--boundary",
+            "inclusive",
+            "time",
+        ],
+    ] {
+        assert!(!flatcode(args).status.success(), "{args:?}");
+    }
+}
+
+#[test]
+fn recommendations_are_not_inherited_checks_or_assembly_inputs() {
+    let task = "paginate latest records by score and calculate recurring deadlines using an inclusive time window";
+    let pin = "data.current_ranked_page";
+    let answer = success(&flatcode(&["find", task]));
+    assert!(answer.contains("Related (optional) backend.next_periodic_tick@"));
+    let selected: serde_json::Value =
+        serde_json::from_str(&success(&flatcode(&["select", "--json", pin, task]))).unwrap();
+    assert_eq!(
+        selected["included_proof_targets"],
+        serde_json::json!(["data.page_range@0.1.0"])
+    );
+    assert_eq!(selected["related"].as_array().unwrap().len(), 2);
+    let temp = tempfile::tempdir().unwrap();
+    let out = temp.path().join("parts");
+    success(&flatcode(&["assemble", pin, out.to_str().unwrap()]));
+    let lock = fs::read_to_string(out.join(".flatcode/snippets.lock")).unwrap();
+    assert!(lock.contains("data.page_range@0.1.0.contract"));
+    for suggestion in selected["related"].as_array().unwrap() {
+        let optional = suggestion["pin"].as_str().unwrap();
+        assert!(!lock.contains(optional));
+        assert!(
+            !selected["selected"]["requires"]
+                .to_string()
+                .contains(optional)
+        );
+        assert!(
+            !selected["selected"]["required_checks"]
+                .to_string()
+                .contains(optional)
+        );
+    }
+}

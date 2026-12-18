@@ -1,6 +1,8 @@
 modules! {
     "data.page_range@0.1.0" => "page_range.rs" {
         proof: ("page_range.verus", "exact clipped page bounds, including overflowing offsets"),
+        boundary: Exclusive,
+        overflow: Saturate,
         binding: stringify!(use app_components::page_range::page_range;),
         interface: "page_range(item_count, page_index, page_size)",
         name: "Page boundaries",

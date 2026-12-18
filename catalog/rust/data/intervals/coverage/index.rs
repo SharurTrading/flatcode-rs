@@ -16,6 +16,7 @@ modules! {
         ],
     }
     "data.merge_ranges@0.1.0" => "merge_ranges.rs" {
+        boundary: Exclusive,
         binding: stringify!(use app_components::merge_ranges::merge_ranges;),
         interface: "merge_ranges(ranges) -> combined ranges or InvalidRange",
         name: "Merge overlapping intervals",

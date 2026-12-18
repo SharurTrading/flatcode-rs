@@ -20,6 +20,12 @@ impl SearchRequest {
     /// # Errors
     /// Returns an error when the requested architectural slot is unknown.
     pub fn for_slot(query: &str, target: &str) -> Result<Self, CatalogError> {
+        let mut request = Self::new(query);
+        request.constrain_slot(target)?;
+        Ok(request)
+    }
+
+    pub(crate) fn constrain_slot(&mut self, target: &str) -> Result<(), CatalogError> {
         let constraints = match target {
             "job_runner.scheduler.command_sender" => {
                 sender_requirements(Some(Completion::Asynchronous))
@@ -46,10 +52,9 @@ impl SearchRequest {
             "job_desktop.service" => vec![fact(Attribute::Capability, "job service")],
             _ => return Err(CatalogError::UnknownSlot(target.into())),
         };
-        let mut request = Self::new(query);
-        request.target = Some(target.into());
-        request.requirements = requirements(target, constraints);
-        Ok(request)
+        self.target = Some(target.into());
+        self.requirements.extend(requirements(target, constraints));
+        Ok(())
     }
 }
 

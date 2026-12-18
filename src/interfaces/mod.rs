@@ -8,5 +8,6 @@
 pub mod cli;
 mod discovery;
 mod inputs;
+mod navigation;
 mod projects;
 mod registry;

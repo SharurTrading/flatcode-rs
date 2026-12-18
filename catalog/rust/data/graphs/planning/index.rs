@@ -1,5 +1,6 @@
 modules! {
     "data.critical_path@0.1.0" => "critical_path.rs" {
+        overflow: Reject,
         binding: stringify!(use app_components::critical_path::critical_path;),
         interface: "critical_path<K:Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>,ticks:&BTreeMap<K,u64>)->Result<BTreeMap<K,u64>,TimingError<K>>",
         name: "Critical path duration",

@@ -56,6 +56,26 @@ pub enum Completion {
     Asynchronous,
 }
 
+/// Whether equality at the contract's cutoff is included.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Boundary {
+    /// Include the cutoff.
+    Inclusive,
+    /// Exclude the cutoff.
+    Exclusive,
+}
+
+/// Response to an unrepresentable arithmetic result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Overflow {
+    /// Report an error.
+    Reject,
+    /// Clamp to a representable bound.
+    Saturate,
+    /// Signal absence of a representable answer.
+    ReturnNone,
+}
+
 /// Whether the caller's thread may wait for progress.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blocking {
@@ -116,6 +136,10 @@ impl Attribute {
 pub enum Constraint {
     /// Completion mode.
     Completion(Completion),
+    /// Treatment of equality at a cutoff.
+    Boundary(Boundary),
+    /// Treatment of arithmetic overflow.
+    Overflow(Overflow),
     /// Blocking behavior.
     Blocking(Blocking),
     /// An exact named contract or structural property.
@@ -142,9 +166,10 @@ impl Constraint {
             return false;
         }
         match (self, other) {
-            (Self::Completion(_), Self::Completion(_)) | (Self::Blocking(_), Self::Blocking(_)) => {
-                true
-            }
+            (Self::Boundary(_), Self::Boundary(_))
+            | (Self::Overflow(_), Self::Overflow(_))
+            | (Self::Completion(_), Self::Completion(_))
+            | (Self::Blocking(_), Self::Blocking(_)) => true,
             (
                 Self::Attribute {
                     attribute: left, ..
@@ -162,6 +187,8 @@ impl fmt::Display for Constraint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Completion(value) => write!(f, "completion={value:?}"),
+            Self::Boundary(value) => write!(f, "boundary={value:?}"),
+            Self::Overflow(value) => write!(f, "overflow={value:?}"),
             Self::Blocking(value) => write!(f, "blocking={value:?}"),
             Self::Attribute { attribute, value } => write!(f, "{attribute:?}={value}"),
         }

@@ -3,27 +3,13 @@ use std::process::ExitCode;
 
 use crate::application::transactions::{self, Build, ProjectTools};
 
-const GUIDE: &str = "Build with Flatcode
-
-Before coding, run flatcode find once per multi-step operation. Name the outcome and constraints such as tie order, revisions or quiet windows. Use ordinary Rust for simple operations.
-
-For a larger system, start with flatcode catalog --modules --architectures. Use --completion async or --completion sync when the boundary is decided.
-
-Example
-  flatcode find 'merge overlapping intervals'
-  flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
-
-The first result is already the full brief. Check its assumptions and example. To compare alternatives, use flatcode search --modules and copy a result ID into flatcode brief. For example, flatcode brief data.merge_ranges@0.1.0 shows one contract. Inspect source with flatcode preview if needed.
-
-If a module fits, copy its import and call it. Leave ordering, bounds and error handling it already covers to the module. Otherwise identify the gap and use Rust. Assemble missing modules together in a new directory and add app_components as a Cargo path dependency.
-
-Use domain names for caller functions, types and fields. Keep business rules in the caller. Test a business case and a boundary that exposes wrong bindings. Run cargo test and cargo clippy. Fix failures or report them. Local tests cover only the selected contracts.";
-
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
-        "guide" if args.is_empty() => Ok(GUIDE.to_owned()),
+        "guide" if args.is_empty() => Ok(super::navigation::guide()),
         "guide" => Err("expected guide without arguments".into()),
-        "find" | "search" | "catalog" => super::discovery::search(action, args),
+        "explore" | "select" | "find" | "search" | "catalog" => {
+            super::discovery::search(action, args)
+        }
         "fix" => match args {
             [file] => projects
                 .suggest_fixes(file, None)

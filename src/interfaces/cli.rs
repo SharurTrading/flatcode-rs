@@ -9,9 +9,11 @@ const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
     flatcode guide
-    flatcode find [--folder PATH] [--architectures] [--completion sync|async] QUERY
-    flatcode catalog [--modules] [--folder PATH] [--architectures] [--completion sync|async] [--json] [--limit N] [--offset N]
-    flatcode search [--modules] [--folder PATH] [--architectures] [--completion sync|async] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
+    flatcode explore [FILTERS] [--json] [FOLDER]
+    flatcode select [FILTERS] [--json] MODULE [TASK]
+    flatcode find [FILTERS] QUERY
+    flatcode catalog [--modules] [FILTERS] [--json] [--limit N] [--offset N]
+    flatcode search [--modules] [FILTERS] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
     flatcode brief PACKAGE
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
@@ -23,6 +25,11 @@ USAGE:
     flatcode preview PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode prove MODULE [ASSEMBLED_DIRECTORY]
     flatcode verify PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+
+FILTERS:
+    --folder PATH  --architectures  --completion sync|async
+    --boundary inclusive|exclusive  --overflow reject|saturate|return_none
+    --proof   require an available formal check for the module itself
 
 PACKAGE:
     numeric.floor_div@1.0.0     optional FUNCTION DIVIDEND DIVISOR QUOTIENT
@@ -67,6 +74,8 @@ pub fn run(
             action.as_str(),
             "guide"
                 | "prove"
+                | "explore"
+                | "select"
                 | "find"
                 | "catalog"
                 | "search"
