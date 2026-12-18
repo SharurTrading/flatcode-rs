@@ -347,13 +347,6 @@ impl Catalog {
                     continue;
                 }
             }
-            if request.proof_only
-                && super::Item::lookup(&pin.to_string())
-                    .and_then(|item| item.proof)
-                    .is_none()
-            {
-                continue;
-            }
             let exact_match = pin.id == query || pin.to_string() == query;
             let relevance = if exact_identity {
                 if !exact_match {
@@ -371,6 +364,9 @@ impl Catalog {
                 continue;
             }
             for variant in &package.variants {
+                if request.proof_only && super::Item::proof_for(pin, variant).is_none() {
+                    continue;
+                }
                 if request
                     .completion
                     .is_some_and(|mode| !variant.facts.contains(&Constraint::Completion(mode)))
@@ -595,6 +591,6 @@ impl SearchResult<'_> {
     /// The optional formal check offered by this local module, independent of its run status.
     #[must_use]
     pub fn proof_available(&self) -> Option<&'static str> {
-        super::Item::lookup(&self.package.pin.to_string()).and_then(|item| item.proof)
+        super::Item::proof_for(&self.package.pin, self.variant)
     }
 }

@@ -292,3 +292,38 @@ fn lexical_retrieval_evaluation_covers_id_plain_language_service_and_absence() {
         11
     );
 }
+
+#[test]
+fn alternate_variants_cannot_inherit_the_embedded_functions_proof() {
+    let item = super::Item::lookup("data.page_range").unwrap();
+    let mut package = item.package();
+    let mut alternate = package.variants[0].clone();
+    alternate.name = "unavailable".into();
+    alternate.availability = Availability::Unsupported;
+    package.variants.push(alternate);
+    let mut catalog = Catalog::new(std::slice::from_ref(&package)).unwrap();
+    let mut request = SearchRequest::new(item.pin);
+    let all = catalog.search(&request);
+    assert_eq!(all.total_matches, 2);
+    for result in all.results {
+        assert_eq!(
+            result.proof_available().is_some(),
+            result.variant.name == "default"
+        );
+    }
+    request.proof_only = true;
+    let offered = catalog.search(&request);
+    assert_eq!(offered.total_matches, 1);
+    assert_eq!(offered.results[0].variant.name, "default");
+    package.variants[0].required_checks.clear();
+    catalog.refresh(&[package]).unwrap();
+    assert_eq!(catalog.search(&request).total_matches, 0);
+    request.proof_only = false;
+    assert!(
+        catalog
+            .search(&request)
+            .results
+            .iter()
+            .all(|result| result.proof_available().is_none())
+    );
+}

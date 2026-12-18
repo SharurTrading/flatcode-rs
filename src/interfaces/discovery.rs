@@ -339,9 +339,10 @@ fn select(
     let proofs = selected
         .required_children
         .iter()
-        .filter_map(|part| Item::lookup(&part.child.pin.to_string()))
-        .filter(|part| part.proof.is_some())
-        .map(|part| part.pin)
+        .filter_map(|part| {
+            Item::proof_for(&part.child.pin, part.variant?)?;
+            Some(part.child.pin.to_string())
+        })
         .collect::<Vec<_>>();
     if structured {
         let suggestions = related

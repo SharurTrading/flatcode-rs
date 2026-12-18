@@ -33,6 +33,12 @@ impl Item {
         index().get(query).map(|(_, item)| *item)
     }
 
+    pub(crate) fn proof_for(pin: &PackagePin, variant: &Variant) -> Option<&'static str> {
+        let item = Self::lookup(&pin.to_string())?;
+        let claim = item.proof?;
+        item.package().variants.contains(variant).then_some(claim)
+    }
+
     pub(crate) fn folder(pin: &str) -> Option<&'static str> {
         index().get(pin).map(|(folder, _)| *folder)
     }
