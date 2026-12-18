@@ -20,7 +20,7 @@ flowchart TB
 
 A snippet declares its guarantees, the assumptions under which they hold and the validation that establishes them. The engine turns those declarations, plus requirements attached to the architecture, into obligations. Evidence is recorded per guarantee and carries the scope under which it was obtained.
 
-Validation runs at registry, instantiation, composition and project stages. An obligation from a higher stage is not satisfied by a local proof from a lower one. Registry-stage receipts ship in the snippet package and are pinned by the lock; the other stages produce project receipts. A receipt satisfies only an obligation at its stage and scope. A project may reuse a pinned registry receipt for a registry-stage obligation within its recorded scope, or import and rerun the required checks itself; see [registry CI/CD and downstream evidence reuse](#registry-cicd-and-downstream-evidence-reuse). The detailed rules for authoring, accepting and protecting evidence are in [Law 2](../../AGENTS.md).
+Validation runs at registry, instantiation, composition and project stages. An obligation from a higher stage is not satisfied by a local proof from a lower one. Published registry receipts ship in the locked package. Consumer reruns produce project-held receipts at the original stage. A receipt satisfies only an obligation at its stage and scope. A project may reuse a pinned registry receipt for a registry-stage obligation within its recorded scope, or import and rerun the required checks itself; see [registry CI/CD and downstream evidence reuse](#registry-cicd-and-downstream-evidence-reuse). The detailed rules for authoring, accepting and protecting evidence are in [Law 2](../../AGENTS.md).
 
 The deterministic engine executes required validators and measurements and alone determines certification. Trusted CI is an execution environment for that engine, not a separate certifier: it attests the run, inputs and outputs. Agents may write candidate tests, proofs and benchmark programs; they do not write verdicts.
 
@@ -44,12 +44,12 @@ Trust and scope apply to every reuse:
 | Condition | Requirement |
 | --- | --- |
 | Producer trust | The project's trust policy accepts the registry's attestation, or the required checks are re-executed by a trusted producer |
-| Package identity | The receipt belongs to the pinned snippet version, whole-package digest, parameter bindings and generated artifacts |
-| Execution scope | Toolchain, runner or benchmark profile, dependencies, features, build settings, environment, hardware and measurement configuration are within the recorded scope; benchmark environments may also be policy-qualified comparable environments |
+| Package identity | Verify the receipt’s input digest, bindings and generated artifacts against the [sealed package and external attestation](provenance.md#evidence-records) |
+| Execution scope | Toolchain, runner or benchmark profile, dependencies, features, build settings, environment, hardware and measurement configuration are within the recorded scope; environment qualifications apply only to reference comparisons with all other inputs matched |
 | Freshness | No relevant input has changed; a changed input makes the affected receipt stale rather than reusable |
 | Modification | A locally edited package, validator, benchmark, workload or receipt is not registry evidence; protected-artifact and conformance findings apply |
 
-Reuse never upgrades scope or result state: a bounded, sampled or model-checked result stays at that scope, and a benchmark measurement stays evidence only for its recorded workload, hardware, profile and environment, or a policy-qualified comparable environment. Reused evidence does not discharge target-hardware budgets. A project that imports the checks records its own execution and evidence; it does not inherit the registry receipt. [Performance](performance.md#registry-benchmarks-and-reuse) states the benchmark reuse and import rules, and [the execution profile rules](#execution-profiles-and-tool-choice) require a profile that actually runs every required check.
+Reuse never upgrades scope or result state: a bounded, sampled or model-checked result stays at that scope, and a benchmark measurement stays evidence only for its recorded workload, hardware, profile and environment, with any [qualified reference comparison](performance.md#registry-benchmarks-and-reuse) recorded separately. Reused evidence does not discharge target-hardware budgets. A project that imports the checks records its own execution and evidence; it does not inherit the registry receipt. [Performance](performance.md#registry-benchmarks-and-reuse) states the benchmark reuse and import rules, and [the execution profile rules](#execution-profiles-and-tool-choice) require a profile that actually runs every required check.
 
 ## Result states
 
@@ -64,7 +64,7 @@ Reuse never upgrades scope or result state: a bounded, sampled or model-checked 
 | Errored | The tool or harness failed to produce a verdict |
 | Pending | Required validation has not yet run |
 | Stale | Relevant inputs changed and the prior result is no longer current |
-| Blocked | Required assumptions or prerequisite obligations remain unresolved |
+| Blocked | An assumption, prerequisite or required measurement remains unresolved |
 
 `Pending`, `Stale` and `Blocked` often describe an obligation's state rather than a tool's verdict. A single guarantee can have several required checks, and it is satisfied only when all required evidence is current and accepted.
 
@@ -115,11 +115,11 @@ A benchmark result is empirical evidence for a performance claim. It is scoped t
 
 Performance budgets can be required for a component even when a snippet's benchmarks are optional. A required budget becomes an obligation; an informational benchmark is recorded without gating. The architect's budgets, profiles and workloads are protected specification. Implementation agents may propose optimizations or candidate benchmarks, but cannot weaken a requirement or reshape the workload to pass it.
 
-A measurement that does not establish its required budget does not satisfy the obligation. Registry benchmark receipts are reusable across projects only within the environment, hardware, profile and workload they record; [Performance](performance.md#registry-benchmarks-and-reuse) states the reuse rules. [Performance](performance.md) defines the policies, adapters and reproducibility requirements. How the engine records statistically inconclusive results is an open question.
+A measurement that does not establish its required budget does not satisfy the obligation. Registry benchmark receipts are reusable across projects only within the environment, hardware, profile and workload they record; [Performance](performance.md#registry-benchmarks-and-reuse) states the reuse rules. [Performance](performance.md) defines the policies, adapters and reproducibility requirements. An inconclusive interval blocks the budget even when the point estimate looks favorable.
 
 ## Incremental verification
 
-Every result has explicit dependencies. Those include the content-addressed execution snapshot of source, generated and vendored inputs and dependency locks, specification and protected-policy hashes, snippet version, package digest and parameter bindings, test runner and execution profile, coverage and test filters, validator or benchmark version and configuration, feature flags and build settings, toolchain and dependency versions, target hardware and execution environment, benchmark profile and measurement settings, seeds and any upstream assumptions or contracts. A Git commit or tree ID is provenance for where a receipt was recorded, not a substitute for the materialized execution snapshot.
+Every result has explicit dependencies. Those include the content-addressed execution snapshot of source, generated and vendored inputs and dependency locks, specification and protected-policy hashes, snippet version, package input digest, sealed package pin for downstream runs and parameter bindings, test runner and execution profile, coverage and test filters, validator or benchmark version and configuration, feature flags and build settings, toolchain and dependency versions, target hardware and execution environment, benchmark profile and measurement settings, seeds and any upstream assumptions or contracts. A Git commit or tree ID is provenance for where a receipt was recorded, not a substitute for the materialized execution snapshot.
 
 When an input changes, the engine follows those dependencies:
 
@@ -148,18 +148,18 @@ Certification is a derived, current state of the obligation graph, not a stored 
 
 Partial evidence is reported honestly. Unsupported properties remain unsupported, unresolved assumptions remain blocked, and evidence from other guarantees is not counted toward them. If no available validator can establish a required property, the obligation is explicit; it is not converted into a weaker test and called complete.
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- How precisely can proof dependencies be extracted from Verus and other verifiers rather than approximated at crate or file level?
-- How should the engine record a consuming project's reuse of a registry receipt so the reused scope and the obligations it did not discharge are visible in certification?
-- How should benchmark uncertainty map to result states when a required budget is close to the measured value?
-- Which environmental inputs must be recorded for benchmarks, and which are noise?
-- Which test-runner capabilities need standard names, and how do adapters declare the test categories they cover?
-- When is another tool an acceptable equivalent for tool-specific evidence, and who accepts that equivalence?
-- How should quick development profiles be kept separate from certification profiles without making them easy to confuse?
-- When, if ever, should a recorded human waiver allow a claim to proceed while the unmet evidence stays visibly unmet?
+| Question | Decision |
+| --- | --- |
+| Q1 · Proof dependencies | Track the whole compilation unit and transitive inputs until an adapter demonstrates complete finer dependencies. Widen invalidation when uncertain. |
+| Q2 · Consumer choice | For each obligation record trust or rerun, pin, receipt digest, scope, producer, policy decision and outstanding stages. A missing required receipt stays pending. |
+| Q3 · Uncertainty | Apply the [budget rule](performance.md#m1-decisions). Record an inconclusive measurement as `Blocked` with its interval and reason. Preserve distinct errors and timeouts. |
+| Q4 · Environment | Record the [measurement inputs](performance.md#reproducibility-and-provenance), seeds, load and power controls. Only the protected profile may exclude demonstrated irrelevant variation. |
+| Q5 · Runners | Adapters declare unit, integration, documentation and property suites plus isolation, timeout, filtering and seed support. Compare planned and executed cases. Missing coverage blocks certification. |
+| Q6 · Equivalent tools | Require a protected mapping of proposition, assumptions, scope, coverage and assurance, approved by the snippet author or recorded human authority. Revalidate with the selected tool. |
+| Q7 · Profiles | Give development and certification distinct IDs, cache keys and displayed status. A quick run is diagnostic only. Certification checks the complete protected profile. |
+| Q8 · Waivers | A waiver never satisfies a missing check. A separately authorized, narrower claim needs its own obligations and fresh evidence. Keep the original unmet claim visible. |
 
 ## Related documents
 

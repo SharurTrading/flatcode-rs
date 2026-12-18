@@ -50,11 +50,11 @@ Stable IDs are opaque. They are never derived from a name, path or line number. 
 
 For semantic operations, the engine carries identity through the change. For out-of-band edits, it reindexes the source and attempts deterministic re-identification. Source markers and committed source-binding hints help carry identity and are advisory anchors, not authority: a marker never creates or overrides a committed ID. Missing, duplicate or conflicting markers are drift. When names, paths, signatures and committed hints cannot identify an entity unambiguously, the result is drift for a human or architect to reconcile, not a silently reassigned ID. Storage and marker rules are in [provenance and storage](provenance.md#source-markers).
 
-A query view of an entity might look like this, with illustrative names:
+This illustrative query uses a short alias for the entity ID. Persist the full [opaque identifier](provenance.md#m1-decisions).
 
 ```yaml
 entity:
-  id: fn_01842
+  id: fn_02314
   name: calculate_position_size
   owner: execution.risk_engine
   source: crates/rms/src/sizing.rs
@@ -87,6 +87,26 @@ Relationships can cross ownership boundaries; that is why they are separate from
 
 Documentation overlays that supply project-specific purpose, parameter meanings and units use the same entity IDs. They are architecture state, not local source comments, so they survive an implementation replacement. Observed doc comments are attached to symbols in the symbol model. See [Documentation and comments](documentation.md).
 
+## Architecture shapes
+
+A shape is a versioned [architecture snippet](snippets.md#recursive-composition). Bind parameters and fill typed slots to specialize its graph. Use the same package, review, lock, lifecycle tests and evidence rules as any other snippet.
+
+| Element | What the architect supplies |
+| --- | --- |
+| Role | System, component, interface, operation, state or data type. Every role except the root has one owner |
+| Port | A provided or required operation, message source or sink, or state reader or writer, with type, direction, multiplicity, execution contract and limits |
+| Edge | A relationship above, a directed `connects` between compatible ports or a `supervises` edge for lifecycle control |
+| Slot | A typed architecture, implementation or verification gap with an owner and blocking obligations |
+| Rule | A constraint, lifecycle transition or guarantee with its enforcement method |
+
+Ownership forms one tree. Supervision must be acyclic. Pipelines, actor groups, state machines, request/reply and fan-out are combinations of these elements. Declare feedback paths, capacity, delivery, failure and shutdown behavior where they apply. Reject undeclared cycles and incompatible port direction, type or multiplicity. Adapters map the graph to language constructs.
+
+The engine filters candidates. A specialist can explain trade-offs. The architect selects a shape or defines a project subgraph. A child must accept every permitted input, preserve or strengthen guarantees, and fit the required ports, ownership, execution, dependencies and budgets. Keep missing structure as an architecture slot and missing evidence as a verification slot. Partial graphs carry both forward.
+
+M1 needs one worked example and zero published shapes. [The Rust pilot](https://github.com/SharurTrading/flatcode-rs/issues/4) owns library selection.
+
+For example, a supervisor starts a dispatch worker behind a bounded queue. The architect names the payload `DispatchShipment` and leaves carrier selection to a business rule. Reject an unbounded sender at that port. A compatible sender still needs a test for a full queue during shutdown. Changing the child or binding creates a new instance and updates each affected parent pin. Recheck the interactions and dependent claims.
+
 ## Architecture is an enforced contract
 
 Constraints are executable rules, not documentation. Examples from the trading engine:
@@ -101,7 +121,7 @@ Constraints are executable rules, not documentation. Examples from the trading e
 
 The engine evaluates a proposed change before applying it. A prohibited dependency, ownership violation or incompatible interface is rejected. A deliberate architecture change needs the appropriate human or architect approval and becomes an architecture transaction of its own.
 
-Not every rule is a graph check. Structural constraints are checked on dependencies, ownership and interfaces. Behavioral constraints, such as "no order reaches a broker without risk approval", become proof, test or runtime obligations with their own evidence. Performance requirements become benchmark obligations scoped to a declared environment and workload. The engine must state which kind of enforcement a rule has instead of implying graph inspection proves behavior. See [Performance](performance.md).
+Not every rule is a graph check. Structural constraints are checked on dependencies, ownership and interfaces. Behavioral constraints, such as "no order reaches a broker without risk approval", become proof, test or runtime obligations with their own evidence. A complexity bound needs checked analysis. Latency and throughput require measurement under a declared workload and environment. The engine must state which kind of enforcement a rule has instead of implying graph inspection proves behavior. See [Performance](performance.md).
 
 ## Intended, observed and reconciliation
 
@@ -139,14 +159,14 @@ The GUI is deferred, but its requirements shape the model now. The human and the
 
 Useful views include the architecture hierarchy, dependency and call graphs, data flow, implementation progress, architectural diffs and verification coverage. These are queries over the model, not separate documents that must be kept in sync.
 
-## Open questions
+## M1 decisions
 
-Tracked by the M1 scope review in [#1](https://github.com/SharurTrading/flatcode-rs/issues/1); the review classifies each question as an M1 blocker, an M1 follow-up or post-M1.
-
-- How much recovery can be automatic when a marker is lost during an out-of-band rename or move?
-- Which constraints can be represented declaratively, and which need a proof or a runtime check?
-- How much historical identity and architecture state must survive destructive refactors?
-- How should identity conflicts between concurrently developed branches be resolved without blocking unrelated work?
+| Question | Decision |
+| --- | --- |
+| Q1 · Lost marker | Record drift. Recover only in a transaction with one unopposed match on owner, parent, kind, normalized interface and a surviving binding or structural digest. Escalate all other cases. |
+| Q2 · Enforcement | Tag each constraint with a graph predicate, behavioral check, proof or measurement. Incomplete extraction means unknown. A graph pass covers only the predicate. |
+| Q3 · History | Preserve retired IDs, role and owner history, predecessor links, decisions, pins, claims and receipts. Keep source and graph revisions in Git. |
+| Q4 · Branch conflicts | Deduplicate identical records. Freeze competing identities and dependent claims until an approved lineage decision and revalidation. Unrelated work can continue. |
 
 ## Related documents
 
