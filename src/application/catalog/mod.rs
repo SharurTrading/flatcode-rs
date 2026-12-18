@@ -3,6 +3,7 @@
 mod capabilities;
 mod index;
 mod library;
+mod lookup;
 mod model;
 mod pilot;
 mod recipe;

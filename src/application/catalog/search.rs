@@ -1,8 +1,11 @@
-use std::{collections::BTreeMap, fmt};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+};
 
 use super::{
-    Availability, Boundary, Catalog, Child, Completion, Constraint, Overflow, Package, PackageKind,
-    PackagePin, Requirement, Slot, Variant,
+    Availability, Boundary, Catalog, Child, Completion, Constraint, Overflow, Package, PackagePin,
+    Requirement, Slot, Variant,
 };
 
 /// Text lookup and the constraints of the selected target, if any.
@@ -16,6 +19,10 @@ pub struct SearchRequest {
     pub(super) requirements: Vec<Requirement>,
     /// Restrict module results to this folder and its descendants.
     pub folder: Option<String>,
+    /// Require this exact, case-sensitive identifier in the variant's advertised interface.
+    pub interface_name: Option<String>,
+    /// Require all of these pinned child variants in a complete, compatible composition.
+    pub includes: BTreeSet<(PackagePin, String)>,
     /// Restrict results to modules before ranking and paging.
     pub modules_only: bool,
     /// Limit results to architecture roots before ranking.
@@ -43,6 +50,8 @@ impl SearchRequest {
             target: None,
             requirements: Vec::new(),
             folder: None,
+            interface_name: None,
+            includes: BTreeSet::new(),
             modules_only: false,
             architectures_only: false,
             completion: None,
@@ -202,7 +211,7 @@ pub struct SearchResult<'a> {
 /// Paged results and any conflicts that blocked selection before lookup.
 #[derive(Debug, PartialEq, Eq)]
 pub struct SearchReport<'a> {
-    /// All lexical matches, before paging.
+    /// All matches after filtering and before paging.
     pub total_matches: usize,
     /// Global selection conflicts.
     pub conflicts: Vec<Finding>,
@@ -323,63 +332,27 @@ impl Catalog {
                 results: Vec::new(),
             };
         }
-        let query = request.query.trim();
-        let exact_identity = query.contains('@')
-            || (query.contains('.') && !query.contains(char::is_whitespace))
-            || self.packages.keys().any(|pin| pin.id == query);
-        let normalized = super::index::normalize(query);
-        let terms = super::index::query_words(&normalized);
+        let normalized = super::index::normalize(&request.query);
+        let lookup = super::lookup::Lookup::new(self, request, &normalized);
         let mut results = Vec::new();
         for (pin, package) in &self.packages {
-            if request.architectures_only && package.kind != PackageKind::Shape {
+            if !request.accepts_package(package) {
                 continue;
             }
-            if request.modules_only || request.folder.is_some() {
-                let Some(folder) = super::Item::folder(&pin.to_string()) else {
-                    continue;
-                };
-                if let Some(prefix) = request.folder.as_deref()
-                    && folder != prefix
-                    && !folder
-                        .strip_prefix(prefix)
-                        .is_some_and(|suffix| suffix.starts_with('/'))
-                {
-                    continue;
-                }
-            }
-            let exact_match = pin.id == query || pin.to_string() == query;
-            let relevance = if exact_identity {
-                if !exact_match {
-                    continue;
-                }
-                1000
-            } else if query.is_empty() {
-                1
-            } else {
-                self.terms
-                    .get(pin)
-                    .map_or(0, |index| index.relevance(&normalized, &terms))
-            };
+            let relevance = lookup.relevance(self, pin);
             if relevance == 0 {
                 continue;
             }
             for variant in &package.variants {
-                if request.proof_only && super::Item::proof_for(pin, variant).is_none() {
-                    continue;
-                }
-                if request
-                    .completion
-                    .is_some_and(|mode| !variant.facts.contains(&Constraint::Completion(mode)))
-                    || request
-                        .boundary
-                        .is_some_and(|rule| !variant.facts.contains(&Constraint::Boundary(rule)))
-                    || request
-                        .overflow
-                        .is_some_and(|rule| !variant.facts.contains(&Constraint::Overflow(rule)))
+                if !request.accepts_variant(pin, variant)
+                    || !lookup.matches_variant(package, variant)
                 {
                     continue;
                 }
-                results.push(self.preview(package, variant, relevance, request));
+                let hit = self.preview(package, variant, relevance, request);
+                if request.includes.is_empty() || hit.covers(&request.includes) {
+                    results.push(hit);
+                }
             }
         }
         results.sort_by(|left, right| {
@@ -389,6 +362,7 @@ impl Catalog {
                 .cmp(&incompatible(right.compatibility))
                 .then_with(|| right.relevance.cmp(&left.relevance))
                 .then_with(|| left.compatibility.cmp(&right.compatibility))
+                .then_with(|| lookup.compare_scope(request, left, right))
                 .then_with(|| left.package.pin.cmp(&right.package.pin))
                 .then_with(|| left.variant.name.cmp(&right.variant.name))
         });

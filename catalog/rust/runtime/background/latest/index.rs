@@ -24,7 +24,7 @@ modules! {
         completion: Asynchronous,
         async_inputs: &["runtime.shutdown_signal@0.1.0"],
         binding: stringify!(use app_components::latest_pipeline::latest_pipeline;),
-        interface: "latest_pipeline(input: RevisionReceiver<T>, output: watch::Sender<RevisionStatus<R>>, shutdown, process).await -> PipelineExit",
+        interface: "latest_pipeline(input: RevisionReceiver<T>, output: watch::Sender<RevisionStatus<R>>, shutdown, process: FnMut(Arc<Revision<T>>) -> F).await -> PipelineExit where F: Future<Output = R>",
         name: "Background pipeline for the latest request",
         purpose: "Cancel superseded work and tag results by revision so the UI can ignore stale updates.",
         assumption: "Tokio async executor. Use cancellation-safe futures and gate presentation with RevisionStatus::current. Release watch guards before sending or awaiting. Drain and abort both interrupt disposable work.",
@@ -35,7 +35,7 @@ modules! {
     "runtime.debounce_latest@0.1.0" => "debounce_latest.rs" {
         completion: Asynchronous,
         binding: stringify!(use app_components::debounce_latest::debounce_latest;),
-        interface: "debounce_latest(&mut input: RevisionReceiver<T>, quiet_period_factory).await -> Option<Arc<Revision<T>>>",
+        interface: "debounce_latest(&mut input: RevisionReceiver<T>, quiet_period: FnMut() -> F).await -> Option<Arc<Revision<T>>> where F: Future<Output = ()>",
         name: "Trailing asynchronous debounce",
         purpose: "Restart a caller-defined quiet-period timer whenever new revision input arrives; deliver the latest input after inactivity or source closure.",
         assumption: "Tokio async executor. The receiver retains one latest value; cancelling the wait consumes revisions already observed.",

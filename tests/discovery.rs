@@ -159,3 +159,37 @@ fn related_modules_cover_distinct_terms_and_respect_constraints() {
         Vec::<&str>::new()
     );
 }
+
+#[test]
+fn slot_search_keeps_compatible_candidates_outside_a_same_named_folder() {
+    use flatcode::application::catalog::Compatibility;
+
+    let catalog = Catalog::pilot().unwrap();
+    for (term, slot, expected, folder) in [
+        (
+            "service",
+            "job_desktop.service",
+            "job.service",
+            "runtime/service",
+        ),
+        (
+            "chrome",
+            "job_desktop.chrome",
+            "ui.egui.chrome",
+            "ui/egui/chrome",
+        ),
+    ] {
+        let mut request = SearchRequest::for_slot(term, slot).unwrap();
+        request.limit = 1;
+        let report = catalog.search(&request);
+        let best = report.results.first().expect("compatible candidate");
+        assert_eq!(best.package.pin.id, expected);
+        assert_eq!(best.compatibility, Compatibility::Compatible);
+
+        request.folder = Some(folder.into());
+        let filtered = catalog.search(&request);
+        let first = filtered.results.first().expect("folder candidate");
+        assert_ne!(first.package.pin.id, expected);
+        assert_eq!(first.compatibility, Compatibility::Rejected);
+    }
+}

@@ -66,8 +66,13 @@ impl Item {
         }
     }
 
-    pub fn package(&self) -> Package {
+    pub fn package_pin(&self) -> PackagePin {
         let (id, version) = self.pin.split_once('@').unwrap_or((self.pin, ""));
+        PackagePin::new(id, version)
+    }
+
+    pub fn package(&self) -> Package {
+        let id = self.id();
         let mut facts = vec![
             Constraint::attribute(Attribute::Language, "Rust"),
             Constraint::attribute(Attribute::Capability, self.name),
@@ -88,7 +93,7 @@ impl Item {
             facts.push(Constraint::attribute(Attribute::Framework, "egui"));
         }
         Package {
-            pin: PackagePin::new(id, version),
+            pin: self.package_pin(),
             kind: if self.architecture {
                 PackageKind::Shape
             } else if id.starts_with("data.") {

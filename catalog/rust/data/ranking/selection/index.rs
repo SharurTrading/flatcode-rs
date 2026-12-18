@@ -1,7 +1,7 @@
 modules! {
     "data.frequency_rank@0.1.0" => "frequency_rank.rs" {
         binding: stringify!(use app_components::frequency_rank::frequency_rank;),
-        interface: "frequency_rank(items) -> list of (reference, count)",
+        interface: "frequency_rank<T: Ord>(items: &[T]) -> Vec<(&T, usize)>",
         name: "Frequency ranking",
         purpose: "Rank distinct values by occurrence count, breaking ties by first appearance.",
         assumption: "Consistent ordering defines equivalence. The result borrows the first instance of each value.",
@@ -17,7 +17,7 @@ modules! {
     }
     "data.top_k@0.1.0" => "top_k.rs" {
         binding: stringify!(use app_components::top_k::top_k;),
-        interface: "top_k(items, k, rank)",
+        interface: "top_k<'a, T, K: Ord>(items: &'a [T], k: usize, rank: impl FnMut(&'a T) -> K) -> Vec<&'a T>",
         name: "Highest ranked items",
         purpose: "Select up to k highest ranked values with deterministic ties.",
         assumption: "Use a consistent ordering. Equal ranks keep their input order.",

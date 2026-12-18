@@ -61,7 +61,7 @@ modules! {
     }
     "storage.revisioned_records@0.1.0" => "revisioned_records.rs" {
         binding: stringify!(use app_components::revisioned_records::RevisionedRecords;),
-        interface: "RevisionedRecords::default(), from_checkpoint(revision, records), apply(revision: u64, mutations: &[Mutation]) -> Result<(), RevisionError>, records(), revision()",
+        interface: "RevisionedRecords::default(), from_checkpoint(revision: u64, records: BTreeMap<Vec<u8>, Vec<u8>>), apply(revision: u64, mutations: &[Mutation]) -> Result<(), RevisionError>, records(), revision()",
         name: "Contiguous revision record projection",
         purpose: "Apply ordered batches to current records only when revisions are contiguous.",
         assumption: "Checkpoint, if provided, is caller-validated. Empty batches are rejected.",

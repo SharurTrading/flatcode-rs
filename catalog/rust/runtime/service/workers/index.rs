@@ -2,7 +2,7 @@ modules! {
     "runtime.worker_group@0.1.0" => "worker_group.rs" {
         completion: Asynchronous,
         binding: stringify!(use app_components::worker_group::WorkerGroup;),
-        interface: "WorkerGroup::new(limit), has_capacity(), try_spawn(future), join_next().await, abort_and_join().await",
+        interface: "WorkerGroup::new(limit), has_capacity(), try_spawn(future: impl Future<Output = T> + Send + 'static), join_next().await, abort_and_join().await -> Vec<Result<T, JoinError>>",
         name: "Bounded structured task group",
         purpose: "Keep a fixed maximum of spawned unjoined tasks; recover rejected futures and observe task outcomes.",
         assumption: "Active Tokio runtime required for spawning; completed tasks occupy slots until joined. Dropping group aborts tasks.",
@@ -13,7 +13,7 @@ modules! {
     "runtime.keyed_worker_group@0.1.0" => "keyed_worker_group.rs" {
         completion: Asynchronous,
         binding: stringify!(use app_components::keyed_worker_group::KeyedWorkerGroup;),
-        interface: "KeyedWorkerGroup::new(limit), try_spawn(key, future), join_next().await",
+        interface: "KeyedWorkerGroup::new(limit), try_spawn(key, future: impl Future<Output = T> + Send + 'static), join_next().await",
         name: "Keyed bounded worker group",
         purpose: "Deduplicate in-flight and completed-but-unjoined work by key and release the reservation when its task is joined, including failures.",
         assumption: "Active Tokio runtime required. Small equality-comparable keys; task slots are held until joined.",
@@ -26,7 +26,7 @@ modules! {
         completion: Asynchronous,
         async_inputs: &["runtime.request_client@0.1.0", "runtime.serve_request@0.1.0", "runtime.shutdown_signal@0.1.0"],
         binding: stringify!(use app_components::worker_service::worker_service;),
-        interface: "worker_service(requests, shutdown, parallelism: NonZeroUsize, handler).await -> Result<ServiceExit, JoinError>",
+        interface: "worker_service(requests, shutdown, parallelism: NonZeroUsize, handler: Fn(T) -> F + Send + Sync + 'static).await -> Result<ServiceExit, JoinError> where F: Future<Output = R> + Send + 'static",
         name: "Supervised worker service",
         purpose: "Limit concurrent requests, match replies to their callers and report worker failures during shutdown.",
         assumption: "Active Tokio runtime and cancellation-safe Send operations. Keep shutdown trigger alive during drain. Accepted work runs even if reply is abandoned.",

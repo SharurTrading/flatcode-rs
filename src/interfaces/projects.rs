@@ -34,7 +34,10 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
             _ => Err("expected prove MODULE [ASSEMBLED_DIRECTORY]".into()),
         },
         "brief" => match args {
-            [pin] => transactions::brief(pin).map_err(|e| e.to_string()),
+            [pin] => match crate::application::catalog::Item::select(pin) {
+                Some(module) => super::discovery::search("find", &[module.pin.into()]),
+                None => transactions::brief(pin).map_err(|e| e.to_string()),
+            },
             _ => Err("expected brief PACKAGE".into()),
         },
         "assemble" => match args {

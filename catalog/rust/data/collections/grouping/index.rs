@@ -1,7 +1,7 @@
 modules! {
     "data.group_by_key@0.1.0" => "group_by_key.rs" {
         binding: stringify!(use app_components::group_by_key::group_by_key;),
-        interface: "group_by_key(items, key)",
+        interface: "group_by_key<'a, T, K: Ord>(items: &'a [T], key: impl FnMut(&'a T) -> K) -> BTreeMap<K, Vec<&'a T>>",
         name: "Group by key",
         purpose: "Collect records under a key while preserving input order within each group.",
         assumption: "The caller supplies the grouping key.",
@@ -21,7 +21,7 @@ modules! {
     }
     "data.stable_unique@0.1.0" => "stable_unique.rs" {
         binding: stringify!(use app_components::stable_unique::stable_unique;),
-        interface: "stable_unique(items)",
+        interface: "stable_unique<T: Ord>(items: &[T]) -> Vec<&T>",
         name: "Remove duplicates in order",
         purpose: "Keep the first occurrence of each distinct value and preserve input order.",
         assumption: "Equality must consistently identify duplicates.",

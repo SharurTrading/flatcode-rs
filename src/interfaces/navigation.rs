@@ -30,21 +30,22 @@ Proof targets include {targets}
 
 Search and filter silently. Summarize once when the task is complete.
 
-Use plain Rust for simple operations. Search by programming concept with flatcode find, browse a folder with flatcode explore or look up a known ID directly. Check assumptions and prefer a matching composition. Related suggestions are optional.
-
+Search by programming concept, function or type. Use plain Rust for simple operations.
+  flatcode search graphs
+  flatcode search --modules --type Range intervals
   flatcode find 'merge overlapping intervals'
-  flatcode explore backend/scheduling
-  flatcode select data.merge_ranges 'merge intervals and find gaps'
-  flatcode catalog --modules --architectures
-  flatcode catalog --proof
+  flatcode brief data.merge_ranges@0.1.0
 
-Filter by --completion sync|async, --boundary inclusive|exclusive or --overflow reject|saturate|return_none. --proof means a check is available. Run flatcode prove with Verus on PATH.
+Before --with, check for one component covering your parts. Prefer it if its interface and assumptions fit.
+  flatcode search --uses dependency_layers affected_consumers
+  flatcode select data.rebuild_plan
 
-Compare via flatcode search --modules or flatcode brief data.merge_ranges@0.1.0. Use preview for editable Rust and tests. For reuse, add app_components as a Cargo path dependency. Keep the assembled files unchanged for replay.
+Filter with --completion sync|async, --boundary, --overflow or --proof. Run flatcode prove with Verus for evidence.
+Add app_components as a Cargo path dependency. Keep assembled files unchanged for replay.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
 
 Assembly prints imports. Name them in the caller, e.g. use app_components::merge_ranges::merge_ranges as merge_shifts;
-Keep inputs, unit conversions, business rules and outputs in your app. Edited copies need fresh checks. Test a business case and a boundary. Run cargo test and cargo clippy. Fix failures or report them.",map(false))
+Keep inputs, units, business rules and outputs in the caller. Test decisions, boundaries and integration. Reuse the module checks instead of copying them. Edited copies need fresh checks. Run cargo test and cargo clippy. Fix failures or report them.",map(false))
 }
 
 pub(super) fn boundary(value: Boundary) -> &'static str {

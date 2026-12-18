@@ -672,6 +672,9 @@ fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
     for step in [
         "Search and filter silently. Summarize once when the task is complete.",
         "Search by programming concept",
+        "flatcode search --uses",
+        "Test decisions, boundaries and integration",
+        "Reuse the module checks",
         "flatcode find 'merge overlapping intervals'",
         "flatcode search --modules",
         "flatcode brief data.merge_ranges@0.1.0",
@@ -974,5 +977,179 @@ fn recommendations_are_not_inherited_checks_or_assembly_inputs() {
                 .to_string()
                 .contains(optional)
         );
+    }
+}
+
+#[test]
+fn search_narrows_a_concept_to_interfaces_and_callable_names() {
+    let read = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).unwrap()
+    };
+    let graphs = read(&["search", "--json", "graphs"]);
+    assert_eq!(graphs, read(&["search", "--json", "data/graphs"]));
+    assert_eq!(graphs["results"][0]["pin"], "data.rebuild_plan@0.1.0");
+    assert!(
+        graphs["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|hit| hit["folder"].as_str().unwrap().starts_with("data/graphs/"))
+    );
+    assert!(
+        success(&flatcode(&["search", "graphs"]))
+            .contains("uses data.affected_consumers, data.dependency_layers")
+    );
+    assert_eq!(read(&["search", "--json", "data/unknown"])["total"], 0);
+    for (query, id) in [
+        ("topological_sort", "data.dependency_layers"),
+        ("merge_ranges", "data.merge_ranges"),
+        ("merge_ranges()", "data.merge_ranges"),
+        ("within_window", "backend.time_window"),
+        ("encode_snapshot", "storage.snapshot_codec"),
+    ] {
+        let result = read(&["search", "--json", query]);
+        assert_eq!(result["total"], 1, "{query}");
+        assert_eq!(result["results"][0]["pin"], format!("{id}@0.1.0"));
+        let details = success(&flatcode(&["inspect", query]));
+        assert!(details.contains(id) && details.contains("Interface="));
+        assert_eq!(details, success(&flatcode(&["inspect", id])));
+    }
+    for name in ["Range", "BTreeMap", "Future"] {
+        let exact = read(&["search", "--json", "--type", name]);
+        assert!(exact["total"].as_u64().unwrap() > 0);
+        assert_eq!(exact, read(&["search", "--json", name]));
+    }
+    let proven = read(&["search", "--json", "--proof", "--type", "Range"]);
+    assert!(
+        proven["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|hit| hit["pin"] == "data.page_range@0.1.0")
+    );
+    let page = read(&[
+        "search",
+        "--json",
+        "--type",
+        "Range",
+        "--proof",
+        "intervals",
+    ]);
+    assert_eq!(page["total"], 0);
+    let async_only = read(&[
+        "search",
+        "--json",
+        "--type",
+        "Future",
+        "--completion",
+        "sync",
+    ]);
+    assert_eq!(async_only["total"], 0);
+    let restricted = read(&[
+        "search",
+        "--json",
+        "--type",
+        "Range",
+        "--folder",
+        "data/intervals",
+        "--limit",
+        "1",
+        "--offset",
+        "1",
+    ]);
+    assert_eq!(restricted["results"].as_array().unwrap().len(), 1);
+    assert!(restricted["total"].as_u64().unwrap() > 1);
+    assert_eq!(read(&["search", "--json", "--type", "BTreeMa"])["total"], 0);
+}
+
+#[test]
+fn optional_compositions_cover_every_requested_part_before_paging() {
+    let read = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).unwrap()
+    };
+    let parent = "data.rebuild_plan@0.1.0";
+    let pair = read(&[
+        "search",
+        "--json",
+        "--uses",
+        "dependency_layers",
+        "data.affected_consumers@0.1.0",
+    ]);
+    assert_eq!(pair["total"], 1);
+    assert_eq!(pair["results"][0]["pin"], parent);
+    assert_eq!(
+        pair,
+        read(&[
+            "search",
+            "--uses",
+            "--json",
+            "affected_consumers",
+            "topological_sort"
+        ])
+    );
+    let indirect = read(&[
+        "search",
+        "--json",
+        "--uses",
+        "missing_dependencies",
+        "affected_consumers",
+    ]);
+    assert_eq!(indirect["results"][0]["pin"], parent);
+    let selected = read(&["select", "--json", "dependency_layers"]);
+    assert!(
+        selected["compositions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|hit| hit["pin"] == parent)
+    );
+    assert!(
+        !selected["selected"]["requires"]
+            .to_string()
+            .contains(parent)
+    );
+    assert!(
+        !selected["selected"]["required_checks"]
+            .to_string()
+            .contains(parent)
+    );
+    assert!(success(&flatcode(&["brief", "dependency_layers"])).contains(parent));
+    let filtered = read(&["select", "--json", "--proof", "data.page_range"]);
+    assert_eq!(filtered["compositions"], serde_json::json!([]));
+    for args in [
+        &[
+            "search",
+            "--json",
+            "--uses",
+            "dependency_layers",
+            "data.page_range",
+        ][..],
+        &["search", "--json", "--proof", "--uses", "dependency_layers"],
+        &[
+            "search",
+            "--json",
+            "--folder",
+            "runtime",
+            "--uses",
+            "affected_consumers",
+        ],
+    ] {
+        assert_eq!(read(args)["total"], 0);
+    }
+    for args in [
+        &["search", "--uses"][..],
+        &["search", "--uses", "leaderboard"],
+        &[
+            "search",
+            "--uses",
+            "dependency_layers",
+            "data.affected_consumers@9",
+        ],
+        &["search", "--type", ""],
+        &["search", "--type", "Range<T>"],
+        &["search", "--type", "9"],
+        &["search", "--type", "Range", "--type", "Vec"],
+    ] {
+        assert!(!flatcode(args).status.success(), "{args:?}");
     }
 }

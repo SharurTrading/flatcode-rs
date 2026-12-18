@@ -41,10 +41,10 @@ modules! {
     }
     "data.latency_by_period@0.1.0" => "latency_by_period.rs" {
         binding: stringify!(use app_components::latency_by_period::latency_by_period;),
-        interface: "latency_by_period(samples:&[(u64,u64)],origin_tick:u64,width_ticks:NonZeroU64,latency_limits:&[u64])->Option<BTreeMap<u64,LatencyProfile>>",
+        interface: "latency_by_period(samples: &[(u64, u64)], origin_tick: u64, width_ticks: NonZeroU64, latency_limits: &[u64]) -> Option<BTreeMap<u64, LatencyProfile>> keyed by period start. Each profile has count, min_ticks, median_ticks, p95_ticks, p99_ticks, max_ticks and bins.",
         name: "Latency percentiles by time period",
-        purpose: "Build a sparse latency dashboard with comparable time buckets, percentiles and histograms.",
-        assumption: "Use one unit for timestamps and bucket widths, and one for latencies and limits. No implicit missing periods or partial results on invalid inputs.",
+        purpose: "Group (timestamp, latency) pairs into nonempty half-open periods. Return nearest-rank percentiles and counts per inclusive upper limit followed by one overflow bin.",
+        assumption: "Use one unit for timestamps and widths, and one for latencies and limits. Pre-origin timestamps or limits that fail to increase strictly return None.",
         example: "latency_by_period(&events, start_tick, width_ticks, &latency_limits)",
         requires: &["data.time_buckets@0.1.0", "data.latency_profile@0.1.0"],
         aliases: &["latency time series", "p95 per interval", "histogram timeline"],

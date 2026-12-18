@@ -191,16 +191,19 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 ### Find and combine modules
 
-Give the agent `flatcode guide` at startup. It lists catalog areas and the first few proof targets. Run `find` with the task description. The first match includes its import, interface and assumptions. Related suggestions address other terms in the task. Check units and business rules before adding a suggestion with `--with`.
-
-Use `explore` to narrow the list and `select` to inspect one module. Add a task after the ID to get related suggestions. Both commands support `--json`.
+Give the agent `flatcode guide` at startup. Search and filter silently, then summarize the completed task once. Start with a programming concept or folder. Narrow by function, alias or type when useful.
 
 ```sh
-cargo run --locked -- explore backend/scheduling
-cargo run --locked -- explore --proof --boundary exclusive backend
-cargo run --locked -- select --overflow return_none periodic_deadline
-cargo run --locked -- select data.current_ranked_page "rank upcoming recurring deadlines"
+flatcode search graphs
+flatcode search topological_sort
+flatcode search --type BTreeMap graphs
+flatcode search --uses dependency_layers affected_consumers
+flatcode select data.rebuild_plan
 ```
+
+`--uses` finds components that require **all** named modules, including nested dependencies. The smallest matches come first. Here `data.rebuild_plan` combines both operations. Suggestions are optional. Check assumptions before assembly, reuse the component checks and test your own decisions, boundaries and integration.
+
+For a task description, `find` returns a short brief with imports. Use `explore` to browse folders and `inspect` for full details. Search and selection support `--json`. A type such as `Future` matches a whole, case-sensitive name advertised in an interface. This helps discovery. Verify type compatibility in the caller.
 
 Filters narrow the available implementations. `--completion` takes `sync` or `async`. Where a contract declares a cutoff, `--boundary` takes `inclusive` or `exclusive`. For arithmetic overflow, use `--overflow` with `reject`, `saturate` or `return_none`. A missing declaration never matches a requested rule. `--proof` requires an available formal check on the selected function itself. [Run the check](#check-a-formal-guarantee) to obtain evidence.
 

@@ -14,6 +14,7 @@ USAGE:
     flatcode find [FILTERS] QUERY
     flatcode catalog [--modules] [FILTERS] [--json] [--limit N] [--offset N]
     flatcode search [--modules] [FILTERS] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
+    flatcode search [FILTERS] [--json] --uses MODULE [MODULE...]
     flatcode brief PACKAGE
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
@@ -29,10 +30,12 @@ USAGE:
 FILTERS:
     --folder PATH  --architectures  --completion sync|async
     --boundary inclusive|exclusive  --overflow reject|saturate|return_none
+    --type NAME   exact name in the advertised interface
     --proof   require an available formal check for the module itself
 
 PACKAGE:
     numeric.floor_div@1.0.0     optional FUNCTION DIVIDEND DIVISOR QUOTIENT
+    Search by concept, folder, function or type. --uses finds compositions requiring every named module.
     Job examples only: brief PACKAGE lists optional --set NAME=VALUE settings.
     Versions may be omitted for local fixtures.
     Preview prints Rust and tests. Assemble adds dependencies and prints caller imports.
@@ -89,12 +92,21 @@ pub fn run(
         return super::projects::dispatch(action, rest, projects);
     }
     if let [action, pin] = args.as_slice()
+        && action == "inspect"
+        && let Some(item) = crate::application::catalog::Item::select(pin)
+    {
+        return super::projects::print_result(super::discovery::search(
+            "search",
+            &["--details".into(), item.pin.into()],
+        ));
+    }
+    if let [action, pin] = args.as_slice()
         && matches!(action.as_str(), "preview" | "inspect" | "verify")
         && let Ok(build) = crate::application::transactions::Build::select(pin, &[])
     {
         use crate::application::transactions::{self, Build};
         let result = match (action.as_str(), build) {
-            ("inspect", Build::Library(_) | Build::Application(_)) => {
+            ("inspect", Build::Application(_)) => {
                 super::discovery::search("search", &["--details".into(), pin.clone()])
             }
             ("preview", Build::Library(library)) => projects

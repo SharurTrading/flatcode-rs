@@ -1,7 +1,7 @@
 modules! {
     "data.export_schema@0.1.0" => "export_schema.rs" {
         binding: stringify!(use app_components::export_schema::ExportSchema;),
-        interface: "ExportSchema::new(columns: &[ExportColumn]) -> Result<Self,ExportSchemaError>; header(), format_row(row: &[CellValue])",
+        interface: "ExportSchema::new(columns: &[ExportColumn]) -> Result<Self,ExportSchemaError>; header() -> Vec<&str>, format_row(row: &[CellValue]) -> Result<Vec<String>, ExportRowError>",
         name: "Typed output schema",
         purpose: "Validate unique output column names and format complete typed rows with all column issues.",
         assumption: "Rows must match schema width, kinds and null policy. Unsupported decimal scales rejected.",

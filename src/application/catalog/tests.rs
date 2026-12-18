@@ -327,3 +327,80 @@ fn alternate_variants_cannot_inherit_the_embedded_functions_proof() {
             .all(|result| result.proof_available().is_none())
     );
 }
+
+#[test]
+fn interface_names_match_whole_identifiers_on_the_requested_variant() {
+    use super::Attribute;
+    let mut package = super::Item::lookup("data.page_range").unwrap().package();
+    let mut alternate = package.variants[0].clone();
+    alternate.name = "other".into();
+    alternate.facts.retain(|fact| {
+        !matches!(
+            fact,
+            Constraint::Attribute {
+                attribute: Attribute::Interface,
+                ..
+            }
+        )
+    });
+    alternate.facts.push(Constraint::attribute(
+        Attribute::Interface,
+        "read(values: RangeSet)",
+    ));
+    package.variants.push(alternate);
+    let mut catalog = Catalog::new(std::slice::from_ref(&package)).unwrap();
+    let mut request = SearchRequest::new("");
+    request.interface_name = Some("RangeSet".into());
+    let report = catalog.search(&request);
+    assert_eq!(report.total_matches, 1);
+    assert_eq!(report.results[0].variant.name, "other");
+    assert_eq!(report, catalog.search(&SearchRequest::new("RangeSet")));
+    let function = catalog.search(&SearchRequest::new("read()"));
+    assert_eq!(function.total_matches, 1);
+    assert_eq!(function.results[0].variant.name, "other");
+    request.interface_name = Some("RangeSe".into());
+    assert_eq!(catalog.search(&request).total_matches, 0);
+    package.variants.pop();
+    catalog.refresh(&[package]).unwrap();
+    request.interface_name = Some("RangeSet".into());
+    assert_eq!(catalog.search(&request).total_matches, 0);
+}
+
+#[test]
+fn compositions_require_the_exact_variant_and_complete_required_graph() {
+    let make = |id| super::Item::lookup(id).unwrap().package();
+    let page = make("data.page_range");
+    let mut ranked = make("data.ranked_page");
+    let mut request = SearchRequest::new("");
+    request
+        .includes
+        .insert((page.pin.clone(), "default".into()));
+    let mut catalog = Catalog::new(&[ranked.clone(), page.clone()]).unwrap();
+    assert_eq!(catalog.search(&request).total_matches, 1);
+
+    for other in [
+        (PackagePin::new("data.page_range", "0.0.9"), "default"),
+        (page.pin.clone(), "other"),
+    ] {
+        let mut wrong = request.clone();
+        wrong.includes = BTreeSet::from([(other.0, other.1.into())]);
+        assert_eq!(catalog.search(&wrong).results, []);
+    }
+    catalog.refresh(std::slice::from_ref(&ranked)).unwrap();
+    assert_eq!(catalog.search(&request).results, []);
+    let mut incomplete = page.clone();
+    incomplete.variants[0]
+        .open_slots
+        .push(ranked.variants[0].required_children[0].slot.clone());
+    catalog.refresh(&[ranked.clone(), incomplete]).unwrap();
+    assert_eq!(catalog.search(&request).results, []);
+
+    let mut incompatible = page.clone();
+    incompatible.variants[0].availability = Availability::Unsupported;
+    catalog.refresh(&[ranked.clone(), incompatible]).unwrap();
+    assert_eq!(catalog.search(&request).results, []);
+    let root = &mut ranked.variants[0];
+    root.optional_parts.append(&mut root.required_children);
+    catalog.refresh(&[ranked, page]).unwrap();
+    assert_eq!(catalog.search(&request).results, []);
+}

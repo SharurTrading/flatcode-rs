@@ -37,7 +37,7 @@ modules! {
     }
     "data.latest_by_key@0.1.0" => "latest_by_key.rs" {
         binding: stringify!(use app_components::latest_by_key::latest_by_key;),
-        interface: "latest_by_key(items, key, revision) -> ordered map from key to record reference",
+        interface: "latest_by_key<'a, T, K: Ord, R: Ord>(items: &'a [T], key: impl FnMut(&'a T) -> K, revision: impl FnMut(&'a T) -> R) -> BTreeMap<K, &'a T>",
         name: "Latest record per key",
         purpose: "Select the highest revision of each key. Keep the first record on ties, sorted by key.",
         assumption: "Keys and revisions must have consistent order. Apply any status filter after resolving versions.",

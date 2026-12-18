@@ -31,7 +31,7 @@ modules! {
     }
     "search.term_postings@0.1.0" => "term_postings.rs" {
         binding: stringify!(use app_components::term_postings::TermPostings;),
-        interface: "TermPostings::default(), replace(id: u64, text: &str), remove(id), counts(lowercase_word), prefix(prefix)",
+        interface: "TermPostings::default(), replace(id: u64, text: &str), remove(id), counts(lowercase_word) -> Option<&BTreeMap<u64, usize>>, prefix(prefix)",
         name: "Updatable inverted word index",
         purpose: "Replace and remove keyed documents while retaining counts for each original term.",
         assumption: "One live document per key. Exact lowercase word keys. No stemming, normalization or persistence.",

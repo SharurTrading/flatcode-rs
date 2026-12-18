@@ -1,7 +1,7 @@
 modules! {
     "data.equal_range@0.1.0" => "equal_range.rs" {
         binding: stringify!(use app_components::equal_range::equal_range;),
-        interface: "equal_range(items, needle)",
+        interface: "equal_range<T: Ord>(items: &[T], needle: &T) -> Result<Range<usize>, UnsortedInput>",
         name: "All equal values",
         purpose: "Find the range occupied by one key, including duplicates.",
         assumption: "Input must already be sorted in ascending order.",

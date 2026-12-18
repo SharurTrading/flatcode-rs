@@ -4,7 +4,7 @@ modules! {
         boundary: Exclusive,
         overflow: Saturate,
         binding: stringify!(use app_components::page_range::page_range;),
-        interface: "page_range(item_count, page_index, page_size)",
+        interface: "page_range(item_count: usize, page_index: usize, page_size: NonZeroUsize) -> Range<usize>",
         name: "Page boundaries",
         purpose: "Select one zero-based page of a slice and clip its last index.",
         assumption: "Positive page size. Pages beyond the input are empty.",

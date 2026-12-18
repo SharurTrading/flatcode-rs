@@ -10,9 +10,12 @@ impl Item {
         if name.is_empty() || name.contains(['.', '@']) {
             return None;
         }
+        let name = name.strip_suffix("()").unwrap_or(name);
         let alias = name.replace('_', " ");
         let mut matches = library::items().filter(|item| {
-            item.id().rsplit('.').next() == Some(name) || item.aliases.contains(&alias.as_str())
+            item.id().rsplit('.').next() == Some(name)
+                || super::lookup::identifiers(item.interface).next() == Some(name)
+                || item.aliases.contains(&alias.as_str())
         });
         let first = matches.next()?;
         matches.next().is_none().then_some(first)
@@ -39,6 +42,27 @@ impl Item {
 }
 
 impl Catalog {
+    /// Find up to four optional compositions that require this exact selection.
+    /// The search retains variant and folder filters, independent of the current page.
+    #[must_use]
+    pub fn compositions(
+        &self,
+        selected: &SearchResult<'_>,
+        request: &SearchRequest,
+    ) -> Vec<SearchResult<'_>> {
+        if selected.compatibility != Compatibility::Compatible || request.target().is_some() {
+            return Vec::new();
+        }
+        let mut parents = request.clone();
+        parents.query.clear();
+        parents
+            .includes
+            .insert((selected.package.pin.clone(), selected.variant.name.clone()));
+        parents.offset = 0;
+        parents.limit = 4;
+        self.search(&parents).results
+    }
+
     /// Suggest up to two complementary modules for parts of the task not named
     /// by the selected module or its required children. Suggestions are optional.
     #[must_use]

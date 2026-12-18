@@ -21,9 +21,9 @@ modules! {
     }
     "data.latency_profile@0.1.0" => "latency_profile.rs" {
         binding: stringify!(use app_components::latency_profile::latency_profile;),
-        interface: "latency_profile(latencies:&[u64],latency_limits:&[u64])->Option<LatencyProfile>",
+        interface: "latency_profile(latencies: &[u64], latency_limits: &[u64]) -> Option<LatencyProfile> with count: usize, min_ticks, median_ticks, p95_ticks, p99_ticks, max_ticks: u64 and bins: Vec<usize>",
         name: "Latency distribution summary",
-        purpose: "Summarize request latency with exact extrema, three nearest-rank percentiles and a configured histogram.",
+        purpose: "Summarize request latency with exact extrema, three nearest-rank percentiles and counts per inclusive upper limit followed by one overflow bin.",
         assumption: "Use one unit for all nonnegative latencies and limits. Empty samples or non-increasing bucket limits return None.",
         example: "latency_profile(&latencies, &[100,500,1000])",
         requires: &["data.percentile_ranks@0.1.0", "data.bucket_counts@0.1.0"],

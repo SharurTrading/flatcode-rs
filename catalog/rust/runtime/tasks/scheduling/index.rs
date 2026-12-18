@@ -13,7 +13,7 @@ modules! {
     "runtime.ordered_parallel_map@0.1.0" => "ordered_parallel_map.rs" {
         completion: Asynchronous,
         binding: stringify!(use app_components::ordered_parallel_map::ordered_parallel_map;),
-        interface: "ordered_parallel_map(inputs, parallelism, map).await -> Result<Vec<T>, ParallelMapError<E>>",
+        interface: "ordered_parallel_map(inputs, parallelism, map: FnMut(I::Item) -> F).await -> Result<Vec<T>, ParallelMapError<E>> where F: Future<Output = Result<T, E>> + Send + 'static",
         name: "Bounded input-order parallel map",
         purpose: "Run a finite input iterator with bounded concurrent tasks, preserving input-order output and aborting active work on first observed failure.",
         assumption: "Active Tokio runtime; input finite and future cancellation-safe. Results are collected in memory.",
@@ -24,7 +24,7 @@ modules! {
     "runtime.retry_async@0.1.0" => "retry_async.rs" {
         completion: Asynchronous,
         binding: stringify!(use app_components::retry_async::retry_async;),
-        interface: "retry_async(operation, can_retry, delays).await -> Result<T, E>",
+        interface: "retry_async(operation: FnMut() -> F, can_retry, delays: IntoIterator<Item = D>).await -> Result<T, E> where F: Future<Output = Result<T, E>>, D: Future<Output = ()>",
         name: "Scheduled asynchronous retry",
         purpose: "Retry only errors classified as transient, consuming exactly one delay future per retry and returning the last failed attempt on exhaustion.",
         assumption: "Use a finite delay schedule for a finite bound. Operation must tolerate repetition and cancellation; caller owns retry policy.",
@@ -36,7 +36,7 @@ modules! {
         completion: Asynchronous,
         async_inputs: &["runtime.shutdown_signal@0.1.0"],
         binding: stringify!(use app_components::periodic_worker::periodic_worker;),
-        interface: "periodic_worker(interval, shutdown, operation).await -> Result<ShutdownMode, E>",
+        interface: "periodic_worker(interval, shutdown, operation: FnMut() -> F).await -> Result<ShutdownMode, E> where F: Future<Output = Result<(), E>>",
         name: "Serial periodic worker with shutdown",
         purpose: "Execute a serial periodic operation with missed ticks skipped, finishing active work on drain or cancelling it on abort.",
         assumption: "Tokio time runtime; caller supplies interval. Operations must tolerate cancellation. First tick follows the supplied interval.",

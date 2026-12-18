@@ -16,7 +16,7 @@ modules! {
     }
     "data.header_mapping@0.1.0" => "header_mapping.rs" {
         binding: stringify!(use app_components::header_mapping::HeaderMapping;),
-        interface: "HeaderMapping::new(index, requests: &[HeaderRequest], unknown: UnknownColumns) -> Result<Self,HeaderMappingError>; project(row)",
+        interface: "HeaderMapping::new(index, requests: &[HeaderRequest], unknown: UnknownColumns) -> Result<Self,HeaderMappingError>; project(row: &[T]) -> Result<Vec<Option<&T>>, HeaderMappingError>",
         name: "Alias-aware header mapping",
         purpose: "Resolve canonical names and aliases to input positions and project exact-width rows into schema order.",
         assumption: "Only one match per requested column; shared inputs and ambiguous aliases rejected. Missing optional columns use None.",

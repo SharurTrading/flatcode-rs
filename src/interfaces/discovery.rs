@@ -7,7 +7,7 @@ use crate::application::{
     transactions::{self, Build},
 };
 
-const USAGE: &str = "expected a discovery command with flags before the query. See flatcode --help. Usage: search [--proof] [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
+const USAGE: &str = "expected a discovery command with flags before the query. See flatcode --help. Usage: search [--type NAME] [--proof] [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] (QUERY | --uses MODULE...)";
 
 fn route(item: &SearchResult<'_>) -> &'static str {
     if item.compatibility != Compatibility::Compatible {
@@ -101,6 +101,7 @@ fn find(
     }
     let mut brief =
         transactions::brief(&first.package.pin.to_string()).map_err(|error| error.to_string())?;
+    append_compositions(&mut brief, &catalog.compositions(first, request));
     let related = navigation::suggestions(catalog, first, request);
     navigation::append_related(&mut brief, &related);
     let pins = alternatives
@@ -117,11 +118,25 @@ fn find(
     Ok(brief)
 }
 
+fn append_compositions(text: &mut String, parents: &[SearchResult<'_>]) {
+    if !parents.is_empty() {
+        text.push_str("\nUsed by (optional) · ");
+        text.push_str(
+            &parents
+                .iter()
+                .map(|hit| hit.package.pin.to_string())
+                .collect::<Vec<_>>()
+                .join(", "),
+        );
+    }
+}
+
 struct Options<'a> {
     request: SearchRequest,
     words: &'a [String],
     structured: bool,
     details: bool,
+    uses: bool,
 }
 
 fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> {
@@ -134,6 +149,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
         _ => 12,
     };
     let mut details = false;
+    let mut uses = false;
     let mut structured = false;
     let mut words = args;
     let mut slot = None;
@@ -144,6 +160,10 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
         words = rest;
         match flag.as_str() {
             "--modules" => request.modules_only = true,
+            "--uses" if action == "search" && !uses => {
+                uses = true;
+                request.modules_only = true;
+            }
             "--architectures" => request.architectures_only = true,
             "--proof" if !request.proof_only => request.proof_only = true,
             "--json" if !details && !best => structured = true,
@@ -154,6 +174,14 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
                 };
                 words = rest;
                 match flag.as_str() {
+                    "--type" if request.interface_name.is_none() => {
+                        if !value.starts_with(|ch: char| ch.is_alphabetic() || ch == '_')
+                            || !value.chars().all(|ch| ch.is_alphanumeric() || ch == '_')
+                        {
+                            return Err("expected one interface name such as Range".into());
+                        }
+                        request.interface_name = Some(value.clone());
+                    }
                     "--folder" if request.folder.is_none() => set_folder(&mut request, value)?,
                     "--completion" if request.completion.is_none() => {
                         request.completion = Some(match value.as_str() {
@@ -206,6 +234,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
         words,
         structured,
         details,
+        uses,
     })
 }
 
@@ -224,11 +253,23 @@ pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
         words,
         structured,
         details,
+        uses,
     } = options(action, args)?;
     if words.iter().any(|word| word.starts_with("--")) {
         return Err("put filters before the module ID, path or query".into());
     }
-    if action == "explore" {
+    if uses {
+        if words.is_empty() {
+            return Err("expected at least one module after --uses".into());
+        }
+        for name in words {
+            let item = Item::select(name)
+                .ok_or_else(|| format!("unknown or ambiguous module {name:?}"))?;
+            request
+                .includes
+                .insert((item.package_pin(), "default".into()));
+        }
+    } else if action == "explore" {
         if args.is_empty() || args == ["--json"] {
             return Ok(navigation::map(structured));
         }
@@ -241,7 +282,10 @@ pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
         return select(request, words, structured);
     } else {
         request.query = words.join(" ");
-        if request.query.trim().is_empty() && action != "catalog" {
+        if request.query.trim().is_empty()
+            && action != "catalog"
+            && request.interface_name.is_none()
+        {
             return Err(USAGE.into());
         }
     }
@@ -253,7 +297,15 @@ pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
     if action == "find" {
         return find(&catalog, &request, &report);
     }
-    Ok(render(&report, &request, structured, details))
+    let mut output = render(&report, &request, structured, details);
+    if details
+        && report.total_matches == 1
+        && let [hit] = report.results.as_slice()
+        && route(hit) == "module"
+    {
+        append_compositions(&mut output, &catalog.compositions(hit, &request));
+    }
+    Ok(output)
 }
 
 fn explore(catalog: &Catalog, request: &SearchRequest, structured: bool) -> String {
@@ -336,6 +388,7 @@ fn select(
     };
     let mut brief = transactions::brief(item.pin).map_err(|e| e.to_string())?;
     request.query = task.join(" ");
+    let parents = catalog.compositions(selected, &request);
     let related = navigation::suggestions(&catalog, selected, &request);
     let proofs = selected
         .required_children
@@ -364,6 +417,9 @@ fn select(
             "selected":json(selected),
             "brief":brief,
             "included_proof_targets":proofs,
+            "compositions":parents.iter().map(|hit|serde_json::json!({
+                "pin":hit.package.pin.to_string(), "purpose":hit.package.purpose
+            })).collect::<Vec<_>>(),
             "related":suggestions,
         })
         .to_string());
@@ -374,6 +430,7 @@ fn select(
         brief.push_str("\nIncluded proof targets · ");
         brief.push_str(&proofs.join(", "));
     }
+    append_compositions(&mut brief, &parents);
     navigation::append_related(&mut brief, &related);
     Ok(brief)
 }
@@ -404,6 +461,24 @@ fn render(
     for item in &report.results {
         if request.modules_only {
             rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
+            continue;
+        }
+        if route(item) == "module" {
+            let children = item
+                .variant
+                .required_children
+                .iter()
+                .map(|part| part.pin.id.as_str())
+                .collect::<Vec<_>>();
+            let includes = if children.is_empty() {
+                String::new()
+            } else {
+                format!(" · uses {}", children.join(", "))
+            };
+            rows.push(format!(
+                "{} · {}{includes}",
+                item.package.pin, item.package.name
+            ));
             continue;
         }
         rows.push(format!(
