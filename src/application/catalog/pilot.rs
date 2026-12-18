@@ -619,7 +619,7 @@ fn desktop() -> Package {
 }
 
 pub(super) fn packages() -> Vec<Package> {
-    vec![
+    let mut entries = vec![
         pages(),
         sender(),
         queue(),
@@ -634,5 +634,7 @@ pub(super) fn packages() -> Vec<Package> {
         chrome(),
         actions(),
         desktop(),
-    ]
+    ];
+    entries.extend(super::library::ITEMS.iter().map(super::Item::package));
+    entries
 }

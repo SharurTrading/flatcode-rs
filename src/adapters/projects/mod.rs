@@ -2,6 +2,7 @@
 
 mod checks;
 mod files;
+mod library;
 mod snapshot;
 mod toolchain;
 

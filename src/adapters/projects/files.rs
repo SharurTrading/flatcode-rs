@@ -8,6 +8,7 @@ use crate::{
     },
 };
 
+pub(super) const UI_DEPENDENCY: &str = r#"eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }"#;
 const TOOLCHAIN: &str = include_str!("../../../rust-toolchain.toml");
 const DEPENDENCIES: &str = include_str!("../../../Cargo.lock");
 
@@ -150,7 +151,7 @@ fn jobs_manifest(app: JobApp) -> String {
 name = "job_desktop"
 path = "src/job_desktop/main.rs"
 "#,
-            r#"eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }"#,
+            UI_DEPENDENCY,
         )
     } else {
         (backend, "", "")
@@ -181,6 +182,7 @@ pub(super) fn materialize(root: &Path, build: &Build) -> io::Result<()> {
     let src = root.join("src");
     fs::create_dir(&src)?;
     let manifest = match build {
+        Build::Library(library) => super::library::materialize(&src, library)?,
         Build::Pages(names) => {
             let pages = Pages::inspect(Pages::PIN, &LocalPages).map_err(io::Error::other)?;
             fs::write(

@@ -14,7 +14,7 @@ use crate::{
     adapters::LocalPages,
     application::{
         Pages,
-        transactions::{Build, ProjectStore, ProjectTools, Resolution},
+        transactions::{Build, Library, ProjectStore, ProjectTools, Resolution},
     },
 };
 
@@ -94,6 +94,17 @@ pub(super) fn run(command: &mut Command) -> io::Result<String> {
 
 impl ProjectTools for LocalProjects {
     type Stage = StagedProject;
+
+    fn preview_component(&self, library: &Library) -> io::Result<String> {
+        let mut pins = library.pins();
+        let Some(pin) = pins.next() else {
+            return Err(invalid("empty selection"));
+        };
+        if pins.next().is_some() {
+            return Err(invalid("preview one component at a time"));
+        }
+        super::library::source(pin).map(str::to_owned)
+    }
 
     fn check_destination(&self, directory: &str) -> io::Result<()> {
         match Path::new(directory).symlink_metadata() {
@@ -175,7 +186,7 @@ impl ProjectStore for StagedProject {
                 }
                 pages.verify(bindings).map_err(io::Error::other)?
             }
-            Build::Jobs { .. } => {
+            Build::Jobs { .. } | Build::Library(_) => {
                 tools.cargo(&["fmt", "--all", "--check"])?;
                 let tests = tools.cargo(&[
                     "test",

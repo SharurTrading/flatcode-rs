@@ -195,6 +195,21 @@ cargo run --locked --manifest-path ../dispatch/Cargo.toml -- --demo
 
 Flatcode checks the selected parts, runs the project tests and creates a Git commit with ordinary Rust files, `.flatcode/snippets.lock` and local results. The evidence lists executed checks and any outstanding visual review. Replay rebuilds from embedded sources with isolated Cargo settings. It reports drift and leaves edits untouched. It checks the original snapshot only.
 
+### Find and combine modules
+
+Search by task or API name. Use `--json` for pinned versions, interfaces, assumptions and compatibility. A result marked `module` can stand alone. A result marked `unresolved` needs a decision before use.
+
+```sh
+cargo run --locked -- catalog --json --limit 10
+cargo run --locked -- search "wait until a user stops typing"
+cargo run --locked -- brief backend.debounce
+cargo run --locked -- preview data.page_count
+cargo run --locked -- assemble data.page_count ../paging --with data.page_range --with backend.debounce
+cargo run --locked -- replay ../paging
+```
+
+Each selected module arrives as a readable [Rust file](examples/catalog) with its contract tests. Assembly checks the library. You still need to test how the parts interact in your application and review egui controls in context.
+
 ### Check a calculation
 
 Inspect the contract or print the generated Rust. Change the four names to match the business.
@@ -206,6 +221,8 @@ cargo run --locked -- preview numeric.floor_div full_boxes units box_size boxes
 cargo run --locked --example job_runner
 cargo test --locked --example job_runner
 ```
+
+The CLI also accepts `'full_boxes(units, box_size) -> boxes'` as one argument. For the job list, it reports when it recovers default names from a repeated package ID or a consistent numeric example. Explicit names are preserved. Job windows accept equivalent forms like `--window-ms 45_000` and `--window-ms=45s`.
 
 With `z3` on your path, run the protected checks for the embedded fixture. The verifier compiles and tests the generated Rust in a temporary directory. Z3 checks both bounds for mathematical division over the declared input range. The Rust tests give sampled evidence. If Z3 is unavailable, verification reports `Unsupported` and fails.
 

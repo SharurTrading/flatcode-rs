@@ -68,6 +68,14 @@ pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<Str
     }
     let mut records = Vec::new();
     for check in checks {
+        if check.ends_with(".contract") {
+            let case = super::library::contract_case(check)?;
+            if !passed.contains(&case.as_str()) {
+                return Err(invalid(format!("unrun component check {case}")));
+            }
+            records.push(format!("Passed {check} via {case}"));
+            continue;
+        }
         let names = cases(check)?;
         for name in names {
             if !passed.contains(name) {

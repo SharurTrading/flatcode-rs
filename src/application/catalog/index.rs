@@ -4,7 +4,7 @@ use std::{
     fmt,
 };
 
-use super::{Package, PackagePin};
+use super::{Attribute, Constraint, Package, PackagePin};
 
 /// A disposable index of a local catalog snapshot.
 #[derive(Debug)]
@@ -162,6 +162,15 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
     if let Some(package) = packages.get(pin) {
         primary.extend([normalize(&package.pin.id), normalize(&package.name)]);
         primary.extend(package.aliases.iter().map(|alias| normalize(alias)));
+        for fact in package.variants.iter().flat_map(|variant| &variant.facts) {
+            if let Constraint::Attribute {
+                attribute: Attribute::Interface,
+                value,
+            } = fact
+            {
+                descriptions.push(normalize(value));
+            }
+        }
         descriptions.push(normalize(&package.purpose));
         descriptions.extend(package.examples.iter().map(|example| normalize(example)));
         let mut visited = BTreeSet::from([pin]);
@@ -223,6 +232,10 @@ impl SearchTerms {
         let mut score: usize = 0;
         if self.primary.contains(&query) {
             score = score.saturating_add(100);
+        } else if query.split_whitespace().count() > 1
+            && self.primary.iter().any(|field| field.contains(&query))
+        {
+            score = score.saturating_add(32);
         }
         for term in words(&query).collect::<BTreeSet<_>>() {
             let weight = if self

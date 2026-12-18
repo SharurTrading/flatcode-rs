@@ -214,6 +214,9 @@ impl fmt::Display for SearchReport<'_> {
                 "  {} (relevance {})",
                 result.package.purpose, result.relevance
             )?;
+            for fact in &result.variant.facts {
+                writeln!(f, "  {fact}")?;
+            }
             if let Some(example) = result.package.examples.first() {
                 writeln!(f, "  Example: {example}")?;
             }
@@ -320,9 +323,12 @@ impl Catalog {
             }
         }
         results.sort_by(|left, right| {
-            left.compatibility
-                .cmp(&right.compatibility)
+            let incompatible =
+                |status| matches!(status, Compatibility::Rejected | Compatibility::Unsupported);
+            incompatible(left.compatibility)
+                .cmp(&incompatible(right.compatibility))
                 .then_with(|| right.relevance.cmp(&left.relevance))
+                .then_with(|| left.compatibility.cmp(&right.compatibility))
                 .then_with(|| left.package.pin.cmp(&right.package.pin))
                 .then_with(|| left.variant.name.cmp(&right.variant.name))
         });

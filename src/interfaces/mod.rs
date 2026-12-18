@@ -6,5 +6,7 @@
 //! deferred.
 
 pub mod cli;
+mod discovery;
+mod inputs;
 mod projects;
 mod registry;

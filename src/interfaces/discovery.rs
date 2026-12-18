@@ -1,0 +1,127 @@
+use crate::application::{
+    catalog::{Attribute, Catalog, Compatibility, Constraint, SearchRequest, SearchResult},
+    transactions::Build,
+};
+
+const USAGE: &str =
+    "expected search [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
+
+fn route(item: &SearchResult<'_>) -> &'static str {
+    if item.compatibility != Compatibility::Compatible {
+        return "unresolved";
+    }
+    match Build::select(&item.package.pin.to_string(), &[]) {
+        Ok(Build::Library(_)) => "module",
+        Ok(Build::Jobs { .. }) => "application",
+        Ok(Build::Pages(_)) => "binding",
+        Err(_) => "component only",
+    }
+}
+
+fn json(item: &SearchResult<'_>) -> serde_json::Value {
+    let values = |kind| {
+        item.variant
+            .facts
+            .iter()
+            .filter_map(|fact| match fact {
+                Constraint::Attribute { attribute, value } if *attribute == kind => Some(value),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    serde_json::json!({
+        "pin":item.package.pin.to_string(),
+        "variant":item.variant.name,
+        "name":item.package.name,
+        "purpose":item.package.purpose,
+        "interfaces":values(Attribute::Interface),
+        "assumptions":values(Attribute::Assumption),
+        "use":route(item),
+        "compatibility":format!("{:?}",item.compatibility),
+        "availability":item.variant.availability.to_string(),
+        "reasons":item.findings.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        "requires":item.required_children.iter().map(|part|format!("{}#{}",part.child.pin,part.child.variant)).collect::<Vec<_>>(),
+        "open_slots":item.open_slots.iter().map(|slot|&slot.address).collect::<Vec<_>>(),
+    })
+}
+
+pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
+    let mut words = args;
+    let mut limit = if browse { usize::MAX } else { 12 };
+    let mut offset = 0;
+    let mut slot = None;
+    let mut details = false;
+    let mut structured = false;
+    while let [flag, rest @ ..] = words {
+        if !flag.starts_with("--") {
+            break;
+        }
+        words = rest;
+        match flag.as_str() {
+            "--json" if !details => structured = true,
+            "--details" if !structured => details = true,
+            "--limit" | "--offset" | "--slot" => {
+                let [value, rest @ ..] = words else {
+                    return Err(USAGE.into());
+                };
+                words = rest;
+                match flag.as_str() {
+                    "--slot" if slot.is_none() => slot = Some(value),
+                    "--limit" => {
+                        limit = value
+                            .parse()
+                            .ok()
+                            .filter(|n| *n > 0)
+                            .ok_or("expected positive result limit")?;
+                    }
+                    "--offset" => offset = value.parse().map_err(|_| "expected result offset")?,
+                    _ => return Err(USAGE.into()),
+                }
+            }
+            _ => return Err(USAGE.into()),
+        }
+    }
+    let query = words.join(" ");
+    if query.trim().is_empty() && !browse {
+        return Err(USAGE.into());
+    }
+    let mut request = match slot {
+        Some(target) => SearchRequest::for_slot(&query, target).map_err(|e| e.to_string())?,
+        None => SearchRequest::new(&query),
+    };
+    request.limit = limit;
+    request.offset = offset;
+    let catalog = Catalog::pilot().map_err(|e| e.to_string())?;
+    let report = catalog.search(&request);
+    if structured {
+        return Ok(serde_json::json!({
+            "total":report.total_matches,
+            "offset":offset,
+            "conflicts":report.conflicts.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            "results":report.results.iter().map(json).collect::<Vec<_>>()
+        })
+        .to_string());
+    }
+    if details || request.target().is_some() || report.results.is_empty() {
+        return Ok(report.to_string());
+    }
+    let mut rows = vec![format!(
+        "{} matches · local, unpublished",
+        report.total_matches
+    )];
+    for item in &report.results {
+        rows.push(format!(
+            "{} [{}]  {} · {:?} · {}",
+            item.package.pin,
+            item.variant.name,
+            item.package.name,
+            item.compatibility,
+            route(item)
+        ));
+    }
+    let next = offset.saturating_add(report.results.len());
+    if next < report.total_matches {
+        rows.push(format!("More results with --offset {next}"));
+    }
+    Ok(rows.join("\n"))
+}

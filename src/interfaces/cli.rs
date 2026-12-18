@@ -8,7 +8,8 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
-    flatcode search [--details] [--slot TARGET] QUERY
+    flatcode catalog [--json] [--limit N] [--offset N]
+    flatcode search [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
     flatcode brief PACKAGE
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
@@ -25,7 +26,9 @@ PACKAGE:
     job.service@0.1.0           optional --window-ms MILLISECONDS
     job.egui@0.1.0              optional --window-ms MILLISECONDS and --title NAME
     Versions may be omitted for these local fixtures.
-    Inspect, preview and verify apply to numeric.floor_div.
+    Job windows also accept grouped digits and ms, s or min units.
+    Library modules support preview and assemble with optional --with MODULE.
+    Verify and registry commands apply to numeric.floor_div.
 
 OPTIONS:
     -h, --help       Print this help
@@ -42,16 +45,43 @@ pub fn run(
     receipts: &impl crate::application::receipts::ReceiptTools,
     trust: &impl crate::application::receipts::ReceiptTrust,
 ) -> ExitCode {
-    let args: Vec<_> = args.into_iter().collect();
+    let mut args: Vec<_> = args.into_iter().collect();
+    match super::inputs::normalize(&mut args) {
+        Ok(Some(notice)) => {
+            let _ = writeln!(io::stderr().lock(), "flatcode: {notice}");
+        }
+        Ok(None) => {}
+        Err(hint) => {
+            let _ = writeln!(io::stderr().lock(), "flatcode: {hint}");
+            return ExitCode::from(2);
+        }
+    }
     if let [action, rest @ ..] = args.as_slice()
         && action == "registry"
     {
         return super::projects::print_result(super::registry::dispatch(rest, receipts, trust));
     }
     if let Some((action, rest)) = args.split_first()
-        && matches!(action.as_str(), "search" | "brief" | "assemble" | "replay")
+        && matches!(
+            action.as_str(),
+            "catalog" | "search" | "brief" | "assemble" | "replay"
+        )
     {
         return super::projects::dispatch(action, rest, projects);
+    }
+    if let [action, pin] = args.as_slice()
+        && matches!(action.as_str(), "preview" | "inspect")
+        && let Ok(crate::application::transactions::Build::Library(library)) =
+            crate::application::transactions::Build::select(pin, &[])
+    {
+        let result = if action == "inspect" {
+            super::discovery::search(false, &["--details".into(), pin.clone()])
+        } else {
+            projects
+                .preview_component(&library)
+                .map_err(|e| e.to_string())
+        };
+        return super::projects::print_result(result);
     }
     write_response(&args, tools, io::stdout(), io::stderr()).unwrap_or(ExitCode::FAILURE)
 }

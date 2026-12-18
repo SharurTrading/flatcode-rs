@@ -1,8 +1,9 @@
 use std::{collections::BTreeSet, error::Error, fmt};
 
+use super::Library;
 use crate::application::{
     Bindings,
-    catalog::{Catalog, Compatibility, SearchRequest},
+    catalog::{Catalog, Compatibility, Item, SearchRequest},
 };
 
 /// Entry points that share the same job lifecycle and scheduling policy.
@@ -21,6 +22,8 @@ pub enum JobApp {
 pub enum Build {
     /// An isolated package binding.
     Pages(Bindings),
+    /// A set of independently tested modules.
+    Library(Library),
     /// A job application with an optional upper bound on automatic eligibility.
     Jobs {
         /// Which entry points to include.
@@ -44,6 +47,9 @@ impl Build {
     /// # Errors
     /// Returns a usage diagnostic for an unknown pin, slot or parameter.
     pub fn select(pin: &str, args: &[String]) -> Result<Self, SelectionError> {
+        if let Some(item) = Item::lookup(pin) {
+            return Library::select(item, args).map(Self::Library);
+        }
         let app = match pin {
             "numeric.floor_div" | "numeric.floor_div@1.0.0" => {
                 return match args {
@@ -100,6 +106,7 @@ impl Build {
     #[must_use]
     pub fn pin(&self) -> &'static str {
         match self {
+            Self::Library(library) => library.primary.pin,
             Self::Pages(_) => crate::application::Pages::PIN,
             Self::Jobs {
                 app: JobApp::Runner,
@@ -122,6 +129,9 @@ impl Build {
     /// Rejects unsupported, missing or ambiguous components and unknown obligations.
     pub(crate) fn composition(&self) -> Result<Resolution, SelectionError> {
         let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
+        if let Self::Library(library) = self {
+            return library.resolve(&catalog);
+        }
         let report = catalog.search(&SearchRequest::new(self.pin()));
         let [result] = report.results.as_slice() else {
             return Err(SelectionError("missing or ambiguous root"));
@@ -176,6 +186,7 @@ impl Build {
     #[must_use]
     pub fn parameters(&self) -> Vec<String> {
         match self {
+            Self::Library(library) => library.parameters(),
             Self::Pages(b) => vec![
                 b.function.clone(),
                 b.dividend.clone(),
@@ -200,7 +211,7 @@ impl Build {
 
 /// Unsupported or incomplete project selection.
 #[derive(Debug)]
-pub struct SelectionError(&'static str);
+pub struct SelectionError(pub(super) &'static str);
 
 impl fmt::Display for SelectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -235,6 +246,14 @@ pub trait ProjectStore {
 pub trait ProjectTools {
     /// An isolated project owned by this operation.
     type Stage: ProjectStore;
+    /// Read one embedded implementation, including its checks, without running it.
+    ///
+    /// # Errors
+    /// Fails for missing or unsupported source.
+    fn preview_component(
+        &self,
+        library: &Library,
+    ) -> Result<String, <Self::Stage as ProjectStore>::Failure>;
     /// Fail early when installation would replace existing work.
     ///
     /// # Errors
