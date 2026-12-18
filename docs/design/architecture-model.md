@@ -114,6 +114,14 @@ The first application runs in one process. Use one worker to expose ordering and
 
 The store allows at most one outstanding dispatch per job. Only the store can authorize a start, and only for a dispatch from the scheduler. A cancelled job cannot be restarted by an old message. Keep worker failure visible to the caller. This pilot makes no delivery guarantee across process crashes.
 
+## egui and backend architectures
+
+After the pilot, expose one backend through two entry points. A headless service handles typed requests and replies. An egui desktop application submits commands and renders snapshots. Use the same scheduler, store and worker in both. The backend owns job state and eligibility. The UI owns selection, form input and display state.
+
+Keep rendering independent of worker progress. Submit commands without waiting on the UI thread. If the bounded queue is full, show that submission is pending or rejected. Keep cancellation and shutdown available even when the job queue is full. Match acknowledgments and outcomes by job ID. Ignore older snapshots once a newer revision has been displayed.
+
+Pause the worker, fill the queue and cancel a queued job from the UI. After the backend confirms cancellation, release the worker and deliver an older snapshot. Check that the job never runs and the UI still shows it as cancelled. Close the app with work outstanding and verify that the supervisor accounts for it. Use a measured workload for any [frame or latency budget](performance.md#performance-requirements-and-policies).
+
 ## Architecture is an enforced contract
 
 Check port types, direction, multiplicity, capacity and ownership before assembly. Reject an unbounded sender at the bounded port. Reject a worker that writes directly to the store's state. An intentional boundary change needs an approved architecture transaction.
@@ -143,7 +151,7 @@ A conventional agent that edits source directly is allowed to do so, but it beco
 
 ## The human view
 
-The GUI is deferred, but its requirements shape the model now. The human and the agents must be able to query the same graph, at different levels of detail.
+Flatcode’s own GUI is deferred. Humans and agents must be able to query the same graph at different levels of detail.
 
 | Zoom level | What the reader sees |
 | --- | --- |

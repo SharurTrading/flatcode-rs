@@ -10,7 +10,7 @@ Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on
 
 ## Rust MVP
 
-The [reviewed direction](https://github.com/SharurTrading/flatcode-rs/issues/4) is one verified insertion, one async job runner and one held-out change. Start locally. Use the typed engine API directly and keep Rust syntax, Cargo and verification tools in adapters.
+The [working estimate](https://github.com/SharurTrading/flatcode-rs/issues/4) is **about 2,000 validated Rust snippets** for egui and backend architectures. The job runner is the first experiment. Use it to test the engine and real local models while the library is still small. Use the typed engine API directly. Keep Rust syntax, Cargo and verifier details in adapters.
 
 ### First working change
 
@@ -30,11 +30,30 @@ A local fixture can exercise this loop. Before counting a published package, dem
 | [Model change](design/evaluation.md#first-measurable-slice) | A real local model changes the eligibility rule in its assigned slot. Independent checks pass. A reader can explain the behavior and find the rule and its failure test. |
 | Decision to expand | Report accepted cases and cases solved entirely by composition against the same fixed list. Include custom logic, failures, cost and reader errors. Apply the [trial criteria](design/evaluation.md#first-measurable-slice) before expanding. |
 
+### Beyond the pilot
+
+Build from the [same job runner](design/architecture-model.md#egui-and-backend-architectures). Keep a fixed set of acceptance cases for each area so missing coverage stays visible.
+
+| Area | What the MVP must demonstrate |
+| --- | --- |
+| Shared Rust | Reuse types, collections, errors and state transitions under business names. Validate each binding. |
+| Backend architectures | Run a supervised service with bounded work, typed commands and replies, failure reporting, cancellation and orderly shutdown. |
+| egui | Compose navigation, forms, lists and progress views. Keep input responsive while work is slow or the queue is full. |
+| Integration | Exercise a job from submission to completion or cancellation. A stale update cannot undo the outcome. The same scheduler passes its independent tests with and without the UI. |
+
+Have a local model make an unseen change that touches both the UI and backend. Apply the [same acceptance and readability measures](design/evaluation.md#decide-what-to-change). Record the code it had to write and where it had to work around the scaffold.
+
+### Counting coverage
+
+Count a distinct published capability once when its pinned version has current required evidence and independent approval. A reusable composition can count if it has its own contract and interaction checks. Renames, bindings, versions and sync/async variants of one capability do not multiply the count.
+
+Report accepted cases and cases solved entirely by composition against each area’s fixed list. Record what still needs custom work. Revisit 2,000 after the pilot and again after the first integrated app. Use recurring gaps and the cost of authoring, reviewing and rerunning checks to adjust the estimate. Meeting the count alone cannot satisfy a failing case.
+
 ## Product scope
 
 Keep the [engine design](design/README.md) broader than the pilot. Build the smallest path that meets the current claim. Add another pattern when a task exposes a repeated gap. Revisit a boundary when a business change repeatedly crosses it. Fix misleading names or missing context before adding more agent roles.
 
-Leave parallel agents, a trained specialist, a desktop UI, distributed execution, additional languages and a hosted registry service outside the pilot. The core must work without an inference provider. [Hosted repository enforcement](https://github.com/SharurTrading/flatcode-rs/issues/2) follows the MVP.
+The egui target is an application built with Flatcode. Flatcode’s own GUI, parallel agents, a trained specialist, distributed execution, additional languages and a hosted registry service remain outside the pilot. The core must work without an inference provider. [Hosted repository enforcement](https://github.com/SharurTrading/flatcode-rs/issues/2) follows the MVP.
 
 ## M1 scope
 

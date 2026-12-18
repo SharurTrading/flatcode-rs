@@ -20,7 +20,7 @@ The name comes from flatpack furniture. The parts come with instructions for put
 
 The aim is for someone new to the project to read the code in the customer's vocabulary, find the rule they need to change and know which tests protect it. The architecture, decisions and evidence travel with the code so the next developer or model can pick up where the last one stopped.
 
-**Where we are today.** The Rust CLI supports `--help` and `--version`. The engine and registry pipeline are still designs. There are no published packages or model results yet. The [Rust MVP](#rust-mvp-goal) is our first test of the idea.
+**Where we are today.** The Rust CLI supports `--help` and `--version`. The engine and registry pipeline are still designs. There are no published packages or model results yet. The [Rust MVP](#rust-mvp-goal) starts with a job runner and grows to cover egui and backend architectures.
 
 ## The idea
 
@@ -152,13 +152,13 @@ We chose this small proof obligation to test whether the contract survives a ren
 
 ## Rust MVP goal
 
-Build a single-process async job runner in Rust. Can a local model change the scheduling rule correctly, with fewer generated tokens, while leaving code a new reader can understand?
+Plan for **roughly 2,000 validated Rust snippets** across shared Rust building blocks, egui interfaces, backend services and the architectures that connect them. The test is whether a small local model can assemble and change a real application while the business logic stays easy to find.
 
-1. Bind the arithmetic function to a job list. Show that changing a binding invalidates the affected results.
-2. Assemble the scheduler and supervised worker. Test delivery, cancellation, failure and shutdown before handing over the business rule.
-3. Compare two local models with and without the scaffold. Count failures, repairs, time, cost and reader mistakes.
+1. **Try the idea early.** Bind the page calculation and build the headless job runner. [Compare two local models](docs/design/evaluation.md#first-measurable-slice) with and without the scaffold before growing the library.
+2. **Reuse the backend.** Run the scheduler as a service. Give it an egui desktop client that lists jobs, shows progress and cancels work. Keep the scheduling rule in one place.
+3. **Test the whole application.** Slow down the worker, fill the queue and cancel a job from the UI. Can the user still interact with the application, see the correct outcome and close it cleanly?
 
-The [Rust MVP plan](docs/scope.md#rust-mvp) defines what counts as done. The [paired trial](docs/design/evaluation.md#first-measurable-slice) tests feasibility. A frontier-quality claim also needs a comparison with a larger model. Measure avoided validation work separately from the checks each project still needs.
+Track [coverage and acceptance](docs/scope.md#counting-coverage) alongside the count. A queue reused by ten applications counts once. Measure the validation work those applications can safely reuse. Compare against a larger model before claiming frontier quality.
 
 ## Development
 
