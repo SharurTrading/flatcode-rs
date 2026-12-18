@@ -48,6 +48,6 @@ modules! {
         assumption: "Use stable unique IDs and host-owned selection and command data.",
         example: "Assemble a native desktop editor with content and inspector slots.",
         requires: &["ui.egui.command_palette@0.1.0", "ui.egui.document_tabs@0.1.0", "ui.egui.inspector_panel@0.1.0", "ui.egui.navigation_list@0.1.0", "ui.egui.navigation_rail@0.1.0", "ui.egui.navigation_sidebar@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0", "ui.egui.workbench_titlebar@0.1.0"],
-        aliases: &["desktop shell", "app workbench", "workspace architecture"],
+        aliases: &["desktop shell", "app workbench", "workspace architecture", "desktop dashboard layout"],
     }
 }

@@ -11,6 +11,7 @@ modules! {
             "concurrency limit",
             "parallelism",
             "semaphore",
+            "nonblocking permit",
             "concurrent tasks",
         ],
     }

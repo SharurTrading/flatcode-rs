@@ -32,6 +32,6 @@ modules! {
         assumption: "Positive capacity. The caller handles displaced entries.",
         example: "Keep the last 50 activity messages.",
         requires: &[],
-        aliases: &["ring buffer", "circular buffer", "rolling history"],
+        aliases: &["ring buffer", "circular buffer", "rolling history", "fixed size log", "latest entries"],
     }
 }

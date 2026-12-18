@@ -1401,3 +1401,48 @@ fn a_type_finds_its_definition_while_the_type_filter_finds_its_users() {
         0
     );
 }
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn nested_parts_compile_without_joining_the_callers_workspace() {
+    let client = tempfile::tempdir().unwrap();
+    let root = client.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(
+        root.join("Cargo.toml"),
+        r#"[package]
+name = "proof_desk"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+exclude = ["parts"]
+
+[dependencies]
+app_components = { path = "parts" }
+"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        "pub use app_components::serial_worker::SerialWorker as ProofPress;",
+    )
+    .unwrap();
+    let parts = root.join("parts");
+    let assembly = success(&flatcode(&[
+        "assemble",
+        "backend.serial_worker",
+        parts.to_str().unwrap(),
+    ]));
+    assert!(assembly.contains("[workspace]"));
+    assert!(assembly.contains("exclude"));
+    assert!(assembly.contains("use app_components::serial_worker::SerialWorker;"));
+    let check = Command::new(env!("CARGO"))
+        .current_dir(root)
+        .env("CARGO_TARGET_DIR", root.join("target"))
+        .args(["check", "--offline"])
+        .output()
+        .unwrap();
+    success(&check);
+    success(&flatcode(&["replay", parts.to_str().unwrap()]));
+}

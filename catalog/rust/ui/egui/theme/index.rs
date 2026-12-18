@@ -27,6 +27,6 @@ modules! {
         assumption: "Use egui proportional and monospace fonts and set the style in a UI scope or context.",
         example: "Style a native desktop workspace.",
         requires: &["ui.egui.workbench_palette@0.1.0"],
-        aliases: &["desktop typography", "spacing", "dark light theme"],
+        aliases: &["desktop typography", "spacing", "dark light theme", "dark desktop styling", "egui design system"],
     }
 }

@@ -69,3 +69,12 @@ data.top_k_by_group	group positive point entries by category and select top entr
 data.top_k_by_group	group positive point entries by category select top k ties preserving original entry order
 data.top_k_by_group	group positive-point entries by category and select top entrant IDs preserving tie order
 data.top_k_by_group	rank festival entrants by category points preserving stable ties and filtering zero scores
+backend.ring_buffer	keep a fixed number of latest log entries
+runtime.request_with_deadline	limit total time for sending and receiving asynchronously
+backend.concurrency_limit	nonblocking permit to cap simultaneous operations
+storage.snapshot_codec	save and load entire ordered dataset as bytes
+data.critical_path	calculate task completion times from dependency graph
+backend.serial_worker	persistent job queue worker
+backend.serial_worker	single background worker processes a FIFO job queue and supports cancellation
+storage.snapshot_file	persist a job ledger safely with recoverable records
+ui.egui.workbench	egui UI layout for a polished desktop dashboard

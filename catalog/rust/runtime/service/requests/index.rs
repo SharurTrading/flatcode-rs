@@ -84,6 +84,6 @@ modules! {
         assumption: "Tokio async executor; ready deadline wins. After admission timeout or cancellation leaves operation outcome uncertain.",
         example: "Bound a complete service call with one deadline.",
         requires: &["runtime.request_client@0.1.0", "runtime.request_reply@0.1.0", "runtime.mailbox_capacity@0.1.0"],
-        aliases: &["request deadline", "request timeout", "queue and response timeout", "deadline for command"],
+        aliases: &["request deadline", "request timeout", "queue and response timeout", "deadline for command", "total time limit", "sending and receiving timeout"],
     }
 }

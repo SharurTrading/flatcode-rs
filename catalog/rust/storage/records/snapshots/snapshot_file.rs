@@ -1,10 +1,11 @@
 //! Publication and strict loading of framed record snapshots.
 
+use crate::publish_bytes::publish_bytes;
 use crate::read_record_frame::read_record_frame;
 use crate::record_frame::record_frame;
 use crate::snapshot_codec::{RecordSnapshot, decode_snapshot, encode_snapshot};
-use std::fs::{File, OpenOptions};
-use std::io::{self, Write};
+use std::fs::File;
+use std::io;
 use std::num::NonZeroU32;
 use std::path::Path;
 
@@ -26,26 +27,9 @@ pub fn publish_snapshot(
     snapshot: &RecordSnapshot,
     max_payload: NonZeroU32,
 ) -> io::Result<()> {
-    if path == staging
-        || path.parent() != staging.parent()
-        || path.file_name().is_none()
-        || staging.file_name().is_none()
-    {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "snapshot staging must be a distinct sibling",
-        ));
-    }
     let payload = encode_snapshot(snapshot, max_payload)?;
     let frame = record_frame(&payload, max_payload)?;
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(staging)?;
-    file.write_all(&frame)?;
-    file.sync_all()?;
-    drop(file);
-    std::fs::rename(staging, path)
+    publish_bytes(path, staging, &frame)
 }
 
 /// Loads one complete, checksummed snapshot, rejecting extra data.
@@ -70,6 +54,8 @@ pub fn load_snapshot(path: &Path, max_payload: NonZeroU32) -> io::Result<RecordS
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
+    use std::fs::OpenOptions;
+    use std::io::Write;
 
     #[test]
     fn failed_publication_preserves_snapshot_and_successful_publication_replaces_it()

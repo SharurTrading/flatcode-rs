@@ -2,7 +2,11 @@
 
 > Find out whether local models can deliver readable, verified changes with less generated code.
 
-The [Rust pilot](../scope.md#rust-mvp) tests feasibility. No measurements exist yet. This comparison evaluates the engineering workflow. [Performance](performance.md) covers runtime budgets for the software it produces.
+The [Rust pilot](../scope.md#rust-mvp) tests feasibility. Hosted trials guide design. The local comparison below remains a separate experiment. [Performance](performance.md) covers runtime budgets for the software it produces.
+
+Count discovery, assembly, actual imports and accepted work separately. A model can find a worker and still handwrite the entire queue. Charge unsuccessful attempts and repairs to the condition that incurred them. Label source-token estimates separately from measured usage.
+
+For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
 ## First measurable slice
 

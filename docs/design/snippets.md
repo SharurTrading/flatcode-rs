@@ -37,6 +37,8 @@ A typed slot declares its required interface, types, contracts, architectural co
 
 Record completion mode on each operation, port, package variant and binding. Record blocking, cancellation, shutdown, thread mobility and executor requirements separately. A project or selected shape can fix a choice explicitly. Record its origin. Otherwise ask the architect or user at the boundary, even if only one compatible package exists. Internal scheduling stays with the implementer within those limits.
 
+Distinguish accepting work from completing it. For example, [serial worker](../../catalog/rust/backend/scheduling/dispatch/serial_worker.rs) submission returns a ticket synchronously. Dequeue ends the cancellation window. Processing happens on the worker thread and shutdown waits for it. The application owns durable identity, progress, results and restart policy.
+
 Publish only supported forms. For one capability with shared meaning, pin named variants within the same immutable package and list their contract differences. Give different capabilities separate IDs. A mismatch needs a separately validated bridge, a new variant or an open slot. Never insert a blocking wait or spawn implicitly.
 
 Rust adapters check trait signatures, lifetimes, `Send` when needed and runtime compatibility. Each variant needs its own checks, including applicable cancellation, blocking and failure paths, and its own required measurements. An equivalence claim defines observable results, errors and effects and needs paired checks or proof at that scope. Speed comparisons need comparable profiles and workloads.
@@ -97,7 +99,9 @@ Keep package-specific wording in the manifest. Keep shared synonyms and browsing
 
 ### How an agent searches
 
-1. **Find.** Resolve a known ID directly. Otherwise search names, aliases, purpose and examples. Start with local text search and structured filters. Add semantic ranking only if it improves [measured retrieval](evaluation.md#testing-catalog-search).
+The Rust MVP uses one catalog and one ranking implementation. The CLI is the default client. A long-lived client can keep the index open for a pinned revision. An MCP adapter can call that same API if a host needs it. A graph or learned ranker may suggest IDs. Resolve them against the catalog and apply the same filters before offering them.
+
+1. **Find.** Resolve a known ID or a uniquely declared type directly. Otherwise describe one mechanism per query and search names, aliases, purpose and examples. Add semantic ranking only if it improves [measured retrieval](evaluation.md#testing-catalog-search).
 2. **Filter.** Reject hard mismatches in types, contracts, dependencies, architecture or execution. Report unknown requirements and missing evidence separately. Never rank a near match as compatible.
 3. **Inspect.** Return a short, paged list with exact versions, reasons and gaps. Fetch contracts and evidence on demand. For a shape, expand required children, deduplicate shared dependencies, check their combined constraints and show optional parts separately.
 4. **Preview.** Show bindings, open slots and outstanding checks before the architect selects a plan. If nothing fits, identify the blocking constraint or missing capability. Do not silently relax it.

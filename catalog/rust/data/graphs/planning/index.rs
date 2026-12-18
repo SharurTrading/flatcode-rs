@@ -8,7 +8,7 @@ modules! {
         assumption: "Durations are nonnegative ticks. A missing duration or overflow rejects the calculation. Extra duration keys are ignored.",
         example: "critical_path(&requires, &duration_ticks)?",
         requires: &["data.dependency_layers@0.1.0"],
-        aliases: &["longest path in dag", "earliest completion", "project makespan"],
+        aliases: &["longest path in dag", "earliest completion", "project makespan", "task completion times", "dependency graph scheduling"],
     }
     "data.dependency_layers@0.1.0" => "dependency_layers.rs" {
         binding: stringify!(use app_components::dependency_layers::dependency_layers;),

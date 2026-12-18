@@ -1,4 +1,15 @@
 modules! {
+    "backend.serial_worker@0.1.0" => "serial_worker.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::serial_worker::SerialWorker;),
+        interface: "SerialWorker::start(waiting: NonZeroUsize, process: FnMut(T)) -> io::Result<Self>, try_submit(item) -> Result<Fence, WorkerRejection<T>>, cancel(ticket) -> Option<T>, shutdown(self) -> thread::Result<()>",
+        name: "Single background worker with a bounded FIFO job queue",
+        purpose: "Queue work in memory on one dedicated thread. Cancel waiting work by ticket and drain on shutdown.",
+        assumption: "Small in-memory queue. Tasks must return for shutdown to finish. Tickets are local to one worker. Caller owns persistence, results and task errors.",
+        example: "Submit an export and keep its ticket to withdraw it before processing starts.",
+        requires: &["backend.coalescing_queue@0.1.0", "backend.fence_counter@0.1.0"],
+        aliases: &["serial executor", "worker thread", "queued job cancellation", "cancellable background work"],
+    }
     "backend.fair_dispatch@0.1.0" => "fair_dispatch.rs" {
         binding: stringify!(use app_components::fair_dispatch::FairDispatch;),
         interface: "FairDispatch::new(backlog, per_key, parallelism), enqueue(key, value), dispatch(), complete(&key, fence), is_idle()",

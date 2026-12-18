@@ -30,17 +30,17 @@ Proof targets include {targets}
 
 Search and filter silently. Summarize once when the task is complete.
 
-Search by programming concept, function or type. Use plain Rust for simple operations.
-Start with a short request. An exact type finds its definition, --type finds interface mentions.
-Read assumptions with brief or source with preview.
-  flatcode search 'I need a fast search'
+Search by programming concept. Split a large request into mechanisms, one per --find.
   flatcode guide --find 'merge intervals' --find 'page boundaries'
-  flatcode search graphs
+Check each interface and its assumptions. Reuse the parts that fit. Use plain Rust for simple operations.
+
+Search for alternatives by concept or exact type. Use --type for interface mentions.
+  flatcode search 'I need a fast search'
   flatcode search --modules --type Range intervals
   flatcode find 'merge overlapping intervals'
   flatcode brief data.merge_ranges@0.1.0
 
-Before --with, check for one component covering your parts. Prefer it if its interface and assumptions fit.
+Read source with preview if needed. Before --with, check for a fitting composition.
   flatcode search --uses dependency_layers affected_consumers
   flatcode select data.rebuild_plan
 
@@ -54,7 +54,7 @@ Keep inputs, units, business rules and outputs in the caller. Test decisions, bo
 
 pub(super) const TASK_GUIDE: &str = "Search and filter silently. Summarize once when the task is complete.
 Local, unpublished. Check assumptions. Prefer a fitting composition. Use Rust for simple operations.
-Choose only what fits. flatcode assemble ID parts [--with ID]... prints imports. Add app_components as a path dependency.
+Choose only what fits. flatcode assemble ID parts [--with ID]... prints imports. Add app_components as a path dependency. For nested parts, add parts to the parent [workspace] exclude list.
 Keep parts unchanged for replay. Reuse module checks. Write business rules and make app edits in the caller. Test boundaries, ties, errors and integration. Run cargo test and cargo clippy.";
 
 pub(super) fn boundary(value: Boundary) -> &'static str {

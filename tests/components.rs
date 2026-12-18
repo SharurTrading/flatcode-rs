@@ -305,6 +305,8 @@ pub mod progress_ring;
 pub mod progress_track;
 #[path = "../catalog/rust/ui/egui/inspector/property_list.rs"]
 pub mod property_list;
+#[path = "../catalog/rust/storage/records/snapshots/publish_bytes.rs"]
+pub mod publish_bytes;
 #[path = "../catalog/rust/data/ranking/pages/ranked_page.rs"]
 pub mod ranked_page;
 #[path = "../catalog/rust/backend/control/limits/rate_limit.rs"]
@@ -391,6 +393,8 @@ pub mod select_field;
 pub mod sequence_inbox;
 #[path = "../catalog/rust/storage/sync/delivery/sequence_outbox.rs"]
 pub mod sequence_outbox;
+#[path = "../catalog/rust/backend/scheduling/dispatch/serial_worker.rs"]
+pub mod serial_worker;
 #[path = "../catalog/rust/runtime/service/requests/serve_request.rs"]
 pub mod serve_request;
 #[path = "../catalog/rust/ui/egui/overlays/shortcuts_dialog.rs"]

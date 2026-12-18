@@ -201,7 +201,13 @@ flatcode preview search.record_index
 
 A plain search lists up to three choices with a short description. Use `brief` for assumptions and `preview` for the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
 
-Use `flatcode guide` for the catalog map. For several needs at once, try `flatcode guide --find "merge intervals" --find "page boundaries"`. Describe one desired result per phrase. Each lookup returns a candidate interface and assumptions with filters scoped to that lookup. Nothing is assembled until you choose.
+Use `flatcode guide` for the map. For a whole task, ask for one mechanism per phrase. Each result gives a candidate interface and its assumptions. For example, a print studio might need a [serial worker](catalog/rust/backend/scheduling/dispatch/serial_worker.rs), [safe file replacement](catalog/rust/storage/records/snapshots/publish_bytes.rs) and an [egui theme](catalog/rust/ui/egui/theme/workbench_style.rs).
+
+```sh
+flatcode guide --find "single background worker" --find "atomic file write" --find "workbench style"
+```
+
+The worker handles admission, waiting-job cancellation and shutdown. The studio decides what a proof contains, how to report progress and what to recover after a restart. A worker ticket belongs to one running worker. Give each proof its own durable ID.
 
 ```sh
 flatcode search graphs
@@ -234,7 +240,7 @@ cargo run --locked -- assemble data.current_ranked_page ../orders --with backend
 cargo run --locked -- replay ../orders
 ```
 
-`verify` runs local checks in a temporary directory and names the behaviors tested. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Leave its files untouched so replay can check them. Assembly prints imports for your selections. The JSON field `import` gives the same line per module. Review egui controls in context.
+`verify` runs local checks in a temporary directory and names the behaviors tested. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. It has its own workspace. If you put it in `parts/` under a Cargo workspace, include `"parts"` in the parent’s `[workspace]` list of `exclude` paths. Leave the library untouched for replay. Assembly prints imports for your selections. The JSON field `import` gives the same line per module. Review egui controls in context.
 
 Replay checks the locked contract, source, tests and attached proof specification of every module. Assembly and replay accept `.flatcode/snippets.lock` files up to 512 MiB. Reassemble older module libraries that lack these fingerprints in a fresh directory.
 
