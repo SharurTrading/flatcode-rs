@@ -179,13 +179,14 @@ The second command starts the headless service. Type `help` for commands and `sh
 
 ### Find and combine modules
 
-Give an implementation agent the output of `flatcode guide` before its task. Each module’s `brief` includes the Rust import to use after assembly.
+Start the agent with the output of `flatcode guide`. Ask it to run `flatcode find` for each multi-step operation before coding. The first match includes its Rust import, call, assumptions and example. The agent checks whether those match the business rule.
 
 Use Rust directly for everyday operations such as splitting a list or counting pages with `div_ceil`. Search the [development catalog](catalog/rust/README.md) for the larger operation. For example, `data.current_ranked_page` resolves revisions, filters the current records, ranks them and returns a page and total. The caller decides which orders are visible and what makes an order urgent.
 
-Search one operation at a time. Read `brief` for the call and assumptions. Use `preview` for a single file’s source and tests, or `--json` on search for the folder, pinned dependencies and required checks. A result marked `unresolved` needs a decision.
+Use `search --modules` to compare more choices and `brief` to read one by ID. Use `preview` for a single file’s source and tests, or `--json` on search for the folder, pinned dependencies and required checks. A result marked `unresolved` needs a decision.
 
 ```sh
+cargo run --locked -- find "latest revision top scores per group"
 cargo run --locked -- catalog --folder ui/egui
 cargo run --locked -- search --modules --limit 3 "paginate latest records by score"
 cargo run --locked -- brief data.current_ranked_page

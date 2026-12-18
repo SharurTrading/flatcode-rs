@@ -5,25 +5,23 @@ use crate::application::transactions::{self, Build, ProjectTools};
 
 const GUIDE: &str = "Build with Flatcode
 
-Before coding a multi-step operation, search for it and read the best matching brief. Use ordinary Rust for simple operations.
+Before coding, run flatcode find once per multi-step operation. Describe the result and constraints in plain English. Use ordinary Rust for simple operations.
 
-Example for merging intervals
-  flatcode search --modules --limit 3 'merge overlapping intervals'
-  flatcode brief data.merge_ranges@0.1.0
-
-Search separately for each operation. Copy the exact ID and version from your results into the brief command. Check assumptions, ordering and failure behavior. Run flatcode preview with that same ID for source if needed.
-
-Use a matching component for the steps it covers. Copy its import from the brief. If nothing fits, identify the missing behavior and use Rust directly.
-
-If you need to install modules, assemble them together into a new directory and add the generated app_components library as a Cargo path dependency. For example
+Example
+  flatcode find 'merge overlapping intervals'
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
 
-Keep business decisions and names in the caller. Test a business case and a boundary that could expose incorrect bindings. Run cargo test and cargo clippy. Fix failures or report them. Local module tests cover only their own contracts.";
+Check the returned assumptions and example. To compare alternatives, use flatcode search --modules and copy a result ID into flatcode brief. For example, flatcode brief data.merge_ranges@0.1.0 shows one contract. Inspect source with flatcode preview if needed.
+
+If a module fits, copy its import and call it. Leave ordering, bounds and error handling it already covers to the module. Otherwise identify the gap and use Rust. Assemble missing modules together in a new directory and add app_components as a Cargo path dependency.
+
+Keep business rules and names in the caller. Test a business case and a boundary that exposes wrong bindings. Run cargo test and cargo clippy. Fix failures or report them. Local tests cover only the selected contracts.";
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
         "guide" if args.is_empty() => Ok(GUIDE.to_owned()),
         "guide" => Err("expected guide without arguments".into()),
+        "find" => super::discovery::find(args),
         "search" | "catalog" => super::discovery::search(action == "catalog", args),
         "fix" => match args {
             [file] => projects

@@ -23,6 +23,8 @@ pub mod coverage;
 pub mod current_ranked_page;
 #[path = "../catalog/rust/data/records/revisions/current_records.rs"]
 pub mod current_records;
+#[path = "../catalog/rust/data/records/revisions/current_top_by_group.rs"]
+pub mod current_top_by_group;
 #[path = "../catalog/rust/backend/time/events/debounce.rs"]
 pub mod debounce;
 #[path = "../catalog/rust/ui/egui/feedback/empty_state.rs"]
@@ -79,6 +81,8 @@ pub mod results_view;
 pub mod retry_budget;
 #[path = "../catalog/rust/backend/control/retries/retry_plan.rs"]
 pub mod retry_plan;
+#[path = "../catalog/rust/backend/control/retries/retry_times.rs"]
+pub mod retry_times;
 #[path = "../catalog/rust/backend/state/updates/revision_gate.rs"]
 pub mod revision_gate;
 #[path = "../catalog/rust/backend/buffering/queues/ring_buffer.rs"]
@@ -103,6 +107,8 @@ pub mod time_window;
 pub mod top_k;
 #[path = "../catalog/rust/data/ranking/selection/top_k_by_group.rs"]
 pub mod top_k_by_group;
+#[path = "../catalog/rust/backend/control/retries/unblocked_retries.rs"]
+pub mod unblocked_retries;
 
 // Resolve every advertised import against the same modules that run the contracts.
 extern crate self as app_components;

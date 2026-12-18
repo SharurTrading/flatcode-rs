@@ -53,4 +53,20 @@ modules! {
             "latest state per device",
         ],
     }
+    "data.current_top_by_group@0.1.0" => "current_top_by_group.rs" {
+        binding: stringify!(use app_components::current_top_by_group::current_top_by_group;),
+        interface: "current_top_by_group(items: &[T], k: usize, key, revision, keep, group, rank) -> BTreeMap<G, Vec<&T>>",
+        name: "Top current records per group",
+        purpose: "Resolve the latest revision per key, filter current records, then select the highest ranks per group.",
+        assumption: "Callbacks take &T. First wins revision ties. Groups ascend. Rank by score alone for ascending key ties. Zero k gives an empty map.",
+        example: "current_top_by_group(&rows, k, |r| r.id, |r| r.rev, |r| r.active, |r| r.group, |r| r.score)",
+        requires: &["data.current_records@0.1.0", "data.top_k_by_group@0.1.0"],
+        aliases: &[
+            "latest revision top scores per group",
+            "versioned leaderboard",
+            "rank latest records by category",
+            "grouped top k after deduplication",
+            "highest revision per id",
+        ],
+    }
 }

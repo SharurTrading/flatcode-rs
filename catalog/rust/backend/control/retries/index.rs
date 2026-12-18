@@ -49,4 +49,30 @@ modules! {
             "exponential delay budget",
         ],
     }
+    "backend.retry_times@0.1.0" => "retry_times.rs" {
+        binding: stringify!(use app_components::retry_times::retry_times;),
+        interface: "retry_times(start_ms: u64, initial_ms: u64, max_delay_ms: u64, max_retries: u32, budget_ms: u64) -> impl Iterator<Item = u64>",
+        name: "Absolute retry timestamps",
+        purpose: "Apply capped exponential backoff to a start time and stop at the retry count, elapsed budget or timestamp overflow.",
+        assumption: "Milliseconds. The budget is inclusive. Zero delays preserve repeated timestamps. The original attempt is excluded.",
+        example: "retry_times(100, 3, 5, 4, 13) yields 103, 108, 113.",
+        requires: &["backend.retry_plan@0.1.0"],
+        aliases: &["absolute retry times", "schedule retries from origin", "retry timestamps with overflow"],
+    }
+    "backend.unblocked_retries@0.1.0" => "unblocked_retries.rs" {
+        binding: stringify!(use app_components::unblocked_retries::unblocked_retries;),
+        interface: "unblocked_retries(start_ms: u64, initial_ms: u64, max_delay_ms: u64, max_retries: u32, budget_ms: u64, blocked: &[Range<u64>]) -> Result<impl Iterator<Item = u64>, InvalidRange>",
+        name: "Absolute retry schedule with blackout windows",
+        purpose: "Skip blocked retry timestamps during capped exponential backoff without shifting or replacing attempts.",
+        assumption: "Absolute half-open intervals in ms. Any reversed input fails. Budget inclusive. Zero delays repeat. Stop on overflow.",
+        example: "unblocked_retries(start, delay, cap, count, budget, &blocks)?.take(n) limits allowed retries.",
+        requires: &["backend.retry_times@0.1.0", "data.merge_ranges@0.1.0"],
+        aliases: &[
+            "retry schedule excluding blackout intervals",
+            "retries outside quiet hours",
+            "skip blocked time ranges",
+            "maintenance windows",
+            "retry timestamps with exclusions",
+        ],
+    }
 }

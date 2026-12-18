@@ -3,7 +3,7 @@ use crate::application::{
         Attribute, Catalog, Compatibility, Constraint, Item, Parameter, ParameterKind, Recipe,
         SearchRequest, SearchResult,
     },
-    transactions::Build,
+    transactions::{self, Build},
 };
 
 const USAGE: &str = "expected search [--modules] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
@@ -73,6 +73,36 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
         "requires":item.required_children.iter().map(|part|format!("{}#{}",part.child.pin,part.child.variant)).collect::<Vec<_>>(),
         "open_slots":item.open_slots.iter().map(|slot|&slot.address).collect::<Vec<_>>(),
     })
+}
+
+pub(super) fn find(words: &[String]) -> Result<String, String> {
+    let query = words.join(" ");
+    if query.trim().is_empty() || query.trim_start().starts_with("--") {
+        return Err("expected find QUERY, e.g. flatcode find 'merge overlapping intervals'".into());
+    }
+    let mut request = SearchRequest::new(&query);
+    request.modules_only = true;
+    request.limit = 3;
+    let catalog = Catalog::pilot().map_err(|error| error.to_string())?;
+    let report = catalog.search(&request);
+    let Some((first, alternatives)) = report.results.split_first() else {
+        return Ok("No matching module. Try a different description or use Rust directly.".into());
+    };
+    if route(first) != "module" {
+        return Ok(report.to_string());
+    }
+    let mut brief =
+        transactions::brief(&first.package.pin.to_string()).map_err(|error| error.to_string())?;
+    let pins = alternatives
+        .iter()
+        .filter(|item| route(item) == "module")
+        .map(|item| item.package.pin.to_string())
+        .collect::<Vec<_>>();
+    if !pins.is_empty() {
+        brief.push_str("\nOther matches for flatcode brief: ");
+        brief.push_str(&pins.join(", "));
+    }
+    Ok(brief)
 }
 
 pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {

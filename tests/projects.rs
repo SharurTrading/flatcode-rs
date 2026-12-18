@@ -656,6 +656,7 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
 fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
     let guide = success(&flatcode(&["guide"]));
     for step in [
+        "flatcode find 'merge overlapping intervals'",
         "flatcode search --modules",
         "flatcode brief data.merge_ranges@0.1.0",
         "flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0",
@@ -671,4 +672,40 @@ fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
     let brief = success(&flatcode(&["brief", "backend.retry_plan"]));
     assert!(brief.contains("use app_components::retry_plan::retry_plan;"));
     assert!(brief.contains("checked_add"));
+}
+
+#[test]
+fn find_returns_the_first_module_brief_and_preserves_exact_identities() {
+    for (query, pin) in [
+        ("merge overlapping intervals", "data.merge_ranges@0.1.0"),
+        ("searchable list pagination", "ui.egui.results_view@0.1.0"),
+        (
+            "latest revision top scores per group",
+            "data.current_top_by_group@0.1.0",
+        ),
+        (
+            "retry schedule excluding blackout intervals",
+            "backend.unblocked_retries@0.1.0",
+        ),
+    ] {
+        let answer = success(&flatcode(&["find", query]));
+        let brief = success(&flatcode(&["brief", pin]));
+        assert!(answer.starts_with(&brief), "{query}: {answer}");
+        assert_eq!(success(&flatcode(&["find", pin])), brief);
+        assert_eq!(
+            answer
+                .lines()
+                .filter(|line| line.starts_with("use "))
+                .count(),
+            1
+        );
+    }
+    let matches = success(&flatcode(&["find", "merge", "overlapping", "intervals"]));
+    assert!(matches.contains("Other matches"));
+    for query in ["backend.retry_plan@9", "job.runner", "xxnomatchxx"] {
+        assert!(success(&flatcode(&["find", query])).starts_with("No matching module"));
+    }
+    for args in [&["find"][..], &["find", " "], &["find", "--json"]] {
+        assert!(!flatcode(args).status.success());
+    }
 }
