@@ -47,7 +47,7 @@ The aim is wider than generating new applications. Flatcode is intended to be th
 
 ## Rust MVP goal
 
-Start with one verified insertion. Then have a small local model fill a business rule in one single-process async Rust application. Can a new reader understand and change the rule without having to understand the queue implementation? Compare the result with the same model working unaided in the [paired trial](docs/design/evaluation.md#first-measurable-slice).
+Start with one verified insertion. Then have a small local model change a scheduling rule in a single-process async Rust job runner. Can a new reader find the rule and its tests without learning the queue implementation? Compare the same model with and without the scaffold in a [paired trial](docs/design/evaluation.md#first-measurable-slice).
 
 There are **zero published packages**. Application coverage is unmeasured. Track independently accepted capabilities, new business logic, tokens and verified changes. The [post-M1 review](https://github.com/SharurTrading/flatcode-rs/issues/4) owns the [Rust milestone](https://github.com/SharurTrading/flatcode-rs/milestone/2). The original estimate of 250 packages has no measured basis as a release threshold.
 
@@ -242,9 +242,9 @@ proptest! {
 }
 ```
 
-The snippet proves the arithmetic relation; the job list supplies the names and the meaning of the quotient as a count of full pages. A higher-level snippet such as a paginated job list composes generic mechanisms like this; it does not replace them.
+The proof obligation concerns arithmetic. The name describes **full pages**. Thirteen jobs at six per page fill two pages, but displaying every job takes three. A verified floor division would still be the wrong choice for that second request.
 
-The precondition `page_size > 0` is not proved by the snippet; it becomes a composition obligation at the call site. If the caller cannot establish it, the completion claim is blocked. Requirements about application behaviour, such as "no job runs before its scheduled time", are separate obligations, established by composition evidence rather than inherited from this snippet's proof. Generic internal checks can remain referenced in the registry; the project receives the checks its concrete binding needs.
+The caller must establish `page_size > 0`. The scheduler needs separate evidence that no job starts early. Neither obligation follows from the arithmetic alone.
 
 ## A high-level example
 
@@ -287,17 +287,16 @@ The first demo stays in one process. Its components are ownership boundaries ins
 
 ### First pattern set
 
-The first registry entries should be small, exercise every validation mechanism and compose into the job runner above. This is the proposed starting set:
+The [proposed Rust pilot](https://github.com/SharurTrading/flatcode-rs/issues/4) starts with the smallest part of the job runner that exercises each capability.
 
-| First pattern | What it exercises |
+| Candidate | What to check |
 | --- | --- |
-| `numeric.floor_div` | Formal proof and property validation |
-| `collections.binary_search` | A precondition-bearing algorithm and concrete instantiation validation |
-| `concurrency.bounded_channel` | Loom or Shuttle, Miri and property tests |
-| `state.job_lifecycle` | A job state machine with transition invariants |
-| `desktop.async.dedicated_runtime` | High-level composition and UI/backend isolation tests |
+| `numeric.floor_div` | Proof and property checks for both quotient bounds, plus a positive divisor at the caller |
+| `state.job_lifecycle` | Allowed transitions and safe rejection of invalid changes |
+| `concurrency.bounded_channel` | Ordering, capacity, cancellation and close under competing schedules |
+| Supervised worker | No early execution, visible failures and clean shutdown under pressure |
 
-These are candidates for the full desktop example. The [proposed Rust pilot](https://github.com/SharurTrading/flatcode-rs/issues/4) starts with floor division, state transitions, bounded messaging and a supervised worker. Add a pattern only when an acceptance case needs it. See [architecture shapes](docs/design/architecture-model.md#architecture-shapes), [how to brief the architect](docs/design/development-lifecycle.md#how-to-brief-the-architect) and [validation depth](docs/design/snippets.md#how-much-validation-is-enough).
+Add search or the desktop runtime when an acceptance case needs it. See [architecture shapes](docs/design/architecture-model.md#architecture-shapes), [how to brief the architect](docs/design/development-lifecycle.md#how-to-brief-the-architect) and [validation depth](docs/design/snippets.md#how-much-validation-is-enough).
 
 ## The skeleton is the first milestone
 
@@ -372,7 +371,7 @@ Architecture constraints are executable rules, not documentation. Examples inclu
 
 The engine checks a proposed change before applying it and rejects a prohibited dependency, ownership violation or incompatible interface. A deliberate architectural change needs the appropriate human or architect approval and becomes the subject of its own transaction.
 
-Some constraints are structural and can be checked from the graph. Others, such as "no job runs before its scheduled time", are behavioral and require proofs, tests or runtime validation. Performance requirements are enforced through measured benchmarks at a declared workload and environment. The engine records which kind of enforcement a constraint has; it never presents a graph check as a proof of behavior. The enforcement model is in [the architecture design](docs/design/architecture-model.md).
+Some constraints are structural and can be checked from the graph. Others, such as "no job runs before its scheduled time", are behavioral and require proofs, tests or runtime validation. Timing budgets require measurement under a declared workload and environment. Analytical bounds require evidence under their cost model. The engine records which kind of enforcement a constraint has; it never presents a graph check as a proof of behavior. The enforcement model is in [the architecture design](docs/design/architecture-model.md).
 
 ## Source and architecture stay in sync
 

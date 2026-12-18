@@ -41,7 +41,9 @@ The harness API supplies the business request, existing names, constraints, idio
 3. Preview the bound interface, docs, tests and open decisions together. Check for collisions, misleading units and conflicting meanings. Use a semantic rename for existing symbols and revalidate dependents.
 4. Hand off only the remaining business rule with its contract. Have a reader explain the outcome and locate the rule and its failure test without consulting the template.
 
-For example, a warehouse packs **full** cartons. Bind `floor_div(dividend, divisor)` to `full_cartons_for_stock(units_in_stock, units_per_carton)`. Thirteen units at six per carton fill two cartons with one unit left over. The caller must reject a zero capacity. If the request asks how many cartons are needed to ship **all** units, the answer is three. Reject that binding even if the names look right.
+For a job list, bind `floor_div(dividend, divisor)` to `full_pages_for_items(item_count, page_size)`. Reject a zero page size at the caller. Ask whether the user wants full pages or every page needed to display the jobs. With 13 jobs and six per page the answers are two and three. The second case needs a different contract.
+
+For the scheduler, expose `JobScheduler`, `RunJob` and `scheduled_at`. Keep capacity and cancellation in the queue contract. Give the implementation agent just the eligibility rule. Check that a reader can find where the system decides a job is due.
 
 ## The skeleton is a milestone
 

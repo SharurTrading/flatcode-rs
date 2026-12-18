@@ -105,7 +105,7 @@ The engine filters candidates. A specialist can explain trade-offs. The architec
 
 M1 needs one worked example and zero published shapes. [The Rust pilot](https://github.com/SharurTrading/flatcode-rs/issues/4) owns library selection.
 
-For example, a supervisor starts a dispatch worker behind a bounded queue. The architect names the payload `DispatchShipment` and leaves carrier selection to a business rule. Reject an unbounded sender at that port. A compatible sender still needs a test for a full queue during shutdown. Changing the child or binding creates a new instance and updates each affected parent pin. Recheck the interactions and dependent claims.
+For example, `JobScheduler` sends `RunJob` to a supervised worker over a bounded queue. Leave eligibility to a business rule. Reject an unbounded sender at that port. With a compatible sender, test for early execution and a full queue during shutdown. Changing the child or binding creates a new instance and updates each affected parent pin. Recheck the interactions and dependent claims.
 
 ## Architecture is an enforced contract
 

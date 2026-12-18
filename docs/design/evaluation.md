@@ -91,7 +91,7 @@ The central comparison holds the model, task, repository snapshot and available 
 
 ## First measurable slice
 
-After M1, start with one [warehouse binding](development-lifecycle.md#how-to-brief-the-architect), then a held-out change to an async dispatch worker. Freeze the tasks, allowed tools, budgets and independent tests first. Include a wrong rounding rule, a zero capacity and a changed binding that must invalidate evidence.
+After M1, start with the [job list binding](development-lifecycle.md#how-to-brief-the-architect), then a held-out scheduling change in the async job runner. Freeze the tasks, allowed tools, budgets and independent tests first. Include a wrong rounding rule, a zero page size and a changed binding that must invalidate evidence. Use a controlled clock to check just before, at and after the scheduled instant.
 
 Run two available local coding models with and without the scaffold, three paired trials per task and model. Pin model builds, quantization, prompts, hardware, sampling settings and seeds. Use fresh workspaces and alternate run order. Give both arms the same business facts, starting API, independent acceptance and repair budget. In the assisted arm supply the scaffold, proposed binding, protected checks and open slot through the harness API. Label any manual rehearsal separately. It cannot establish engine performance.
 
