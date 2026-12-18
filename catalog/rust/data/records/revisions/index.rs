@@ -1,0 +1,53 @@
+modules! {
+    "data.current_ranked_page@0.1.0" => "current_ranked_page.rs" {
+        interface: "current_ranked_page(items: &[T], key, revision, keep, rank, page_index: usize, page_size: NonZeroUsize) -> RankedPage { rows: Vec<&T>, total: usize }",
+        name: "Rank and page latest records",
+        purpose: "Select the latest revision per key, filter, rank descending and paginate with a matched total.",
+        assumption: "Callbacks take &T. First wins highest revision ties. Equal ranks use ascending key. Zero-based, empty past end.",
+        example: "current_ranked_page(&rows, |r| r.id, |r| r.rev, |r| r.active, |r| r.score, index, size)",
+        requires: &["data.current_records@0.1.0", "data.ranked_page@0.1.0"],
+        aliases: &[
+            "leaderboard",
+            "latest per id",
+            "versioned records",
+            "score ranking",
+            "top results",
+            "pagination",
+            "deduplicate sort paginate",
+            "current revisions",
+            "highest score",
+        ],
+    }
+    "data.current_records@0.1.0" => "current_records.rs" {
+        interface: "current_records(items: &[T], key, revision, keep) -> Vec<&T>",
+        name: "Filter latest records",
+        purpose: "Select the highest revision per key before applying a caller predicate.",
+        assumption: "Each callback takes &T. First wins revision ties. Output is in ascending key order.",
+        example: "Hide deleted records without restoring an older version.",
+        requires: &["data.latest_by_key@0.1.0"],
+        aliases: &[
+            "deduplicate",
+            "current state",
+            "latest visible",
+            "tombstone",
+            "active revisions",
+        ],
+    }
+    "data.latest_by_key@0.1.0" => "latest_by_key.rs" {
+        interface: "latest_by_key(items, key, revision) -> ordered map from key to record reference",
+        name: "Latest record per key",
+        purpose: "Select the highest revision of each key. Keep the first record on ties, sorted by key.",
+        assumption: "Keys and revisions must have consistent order. Apply any status filter after resolving versions.",
+        example: "Build a current inventory from out-of-order stock updates.",
+        requires: &[],
+        aliases: &[
+            "latest per group",
+            "newest by id",
+            "deduplicate by key",
+            "greatest revision",
+            "last version",
+            "most recent events",
+            "latest state per device",
+        ],
+    }
+}

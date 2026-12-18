@@ -86,10 +86,10 @@ impl Build {
     /// # Errors
     /// Rejects unsupported, missing or ambiguous components and unknown obligations.
     pub(crate) fn composition(&self) -> Result<Resolution, SelectionError> {
-        let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
         if let Self::Library(library) = self {
-            return library.resolve(&catalog);
+            return Ok(library.composition());
         }
+        let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
         let report = catalog.search(&SearchRequest::new(self.pin()));
         let [result] = report.results.as_slice() else {
             return Err(SelectionError("missing or ambiguous root"));

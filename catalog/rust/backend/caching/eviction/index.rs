@@ -1,0 +1,25 @@
+modules! {
+    "backend.expiring_cache@0.1.0" => "expiring_cache.rs" {
+        interface: "ExpiringCache::new(capacity), insert(key, value, ttl_ms, now_ms), get(key, now_ms), prune(now_ms)",
+        name: "Bounded cache with per-entry expiry",
+        purpose: "Expire stale records and evict the oldest live insertion when full.",
+        assumption: "Positive capacity and lifetimes. Use one nondecreasing millisecond clock. Reads do not reorder live entries.",
+        example: "Retain recent responses until their individual deadlines.",
+        requires: &[],
+        aliases: &[
+            "ttl cache",
+            "expiring cache",
+            "time to live",
+            "fifo eviction",
+        ],
+    }
+    "backend.lru_cache@0.1.0" => "lru_cache.rs" {
+        interface: "LruCache::new(capacity), get(key), insert(key, value), remove(key)",
+        name: "Least recently used cache",
+        purpose: "Promote accessed entries and evict the least recently used when capacity is reached.",
+        assumption: "Positive capacity. Linear lookup suits small local caches.",
+        example: "Keep recently opened documents in memory.",
+        requires: &[],
+        aliases: &["lru cache", "least recently used", "cache eviction"],
+    }
+}

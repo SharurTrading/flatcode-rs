@@ -1,0 +1,29 @@
+modules! {
+    "data.group_by_key@0.1.0" => "group_by_key.rs" {
+        interface: "group_by_key(items, key)",
+        name: "Group by key",
+        purpose: "Collect records under a key while preserving input order within each group.",
+        assumption: "The caller supplies the grouping key.",
+        example: "Group orders by customer.",
+        requires: &[],
+        aliases: &["group by", "bucket records", "index by key"],
+    }
+    "data.run_lengths@0.1.0" => "run_lengths.rs" {
+        interface: "run_lengths(items)",
+        name: "Adjacent run lengths",
+        purpose: "Iterate over consecutive equal values and their counts.",
+        assumption: "Adjacent equality defines each run. The iterator borrows the first element of each run.",
+        example: "Count consecutive repeated values in a sensor feed.",
+        requires: &[],
+        aliases: &["run length encoding", "streaks", "consecutive duplicates"],
+    }
+    "data.stable_unique@0.1.0" => "stable_unique.rs" {
+        interface: "stable_unique(items)",
+        name: "Remove duplicates in order",
+        purpose: "Keep the first occurrence of each distinct value and preserve input order.",
+        assumption: "Equality must consistently identify duplicates.",
+        example: "Remove repeated job IDs without changing their order.",
+        requires: &[],
+        aliases: &["dedup", "deduplicate", "stable unique", "distinct values"],
+    }
+}

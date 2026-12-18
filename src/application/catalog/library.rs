@@ -1,7 +1,8 @@
 use std::{collections::BTreeMap, sync::LazyLock};
 
 use super::{
-    Attribute, Availability, Completion, Constraint, Package, PackageKind, PackagePin, Variant,
+    Attribute, Availability, Child, Completion, Constraint, Package, PackageKind, PackagePin,
+    Requirement, Slot, SlotKind, Variant,
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -12,6 +13,7 @@ pub(crate) struct Item {
     pub interface: &'static str,
     pub assumption: &'static str,
     pub example: &'static str,
+    requires: &'static [&'static str],
     aliases: &'static [&'static str],
 }
 
@@ -21,13 +23,27 @@ impl Item {
     }
 
     pub fn lookup(query: &str) -> Option<&'static Self> {
-        static INDEX: LazyLock<BTreeMap<&str, &Item>> = LazyLock::new(|| {
-            ITEMS
-                .iter()
-                .flat_map(|item| [(item.pin, item), (item.id(), item)])
-                .collect()
-        });
-        INDEX.get(query).copied()
+        index().get(query).map(|(_, item)| *item)
+    }
+
+    pub(crate) fn folder(pin: &str) -> Option<&'static str> {
+        index().get(pin).map(|(folder, _)| *folder)
+    }
+
+    fn child(&self, pin: &str) -> Child {
+        let (id, version) = pin.split_once('@').unwrap_or((pin, ""));
+        Child {
+            slot: Slot {
+                address: format!("{}.{id}", self.id()),
+                kind: SlotKind::Architecture,
+                requirements: vec![
+                    Requirement::new(self.pin, Constraint::attribute(Attribute::Language, "Rust")),
+                    Requirement::new(self.pin, Constraint::Completion(Completion::Synchronous)),
+                ],
+            },
+            pin: PackagePin::new(id, version),
+            variant: "default".into(),
+        }
     }
 
     pub fn package(&self) -> Package {
@@ -58,7 +74,7 @@ impl Item {
                 name: "default".into(),
                 availability: Availability::LocalFixture,
                 facts,
-                required_children: Vec::new(),
+                required_children: self.requires.iter().map(|pin| self.child(pin)).collect(),
                 optional_parts: Vec::new(),
                 open_slots: Vec::new(),
                 required_checks: vec![format!("{}.contract", self.pin)],
@@ -67,522 +83,37 @@ impl Item {
     }
 }
 
-pub(crate) static ITEMS: &[Item] = &[
-    Item {
-        pin: "data.page_count@0.1.0",
-        interface: "page_count(item_count, page_size)",
-        name: "Total pages including partial",
-        purpose: "Count pages needed to show every item, including a final partial page.",
-        assumption: "Use a positive page size. For complete groups only use numeric.floor_div.",
-        example: "13 items at 6 per page need 3 pages.",
-        aliases: &[
-            "all pages",
-            "include partial page",
-            "ceil division",
-            "pagination",
-            "round up",
-        ],
-    },
-    Item {
-        pin: "data.page_range@0.1.0",
-        interface: "page_range(item_count, page_index, page_size)",
-        name: "Page boundaries",
-        purpose: "Select one zero-based page of a slice and clip its last index.",
-        assumption: "Positive page size. Pages beyond the input are empty.",
-        example: "Show the last three rows of a 23-row table at 10 rows per page.",
-        aliases: &[
-            "slice pagination",
-            "page offset and limit",
-            "page of results",
-        ],
-    },
-    Item {
-        pin: "data.lower_bound@0.1.0",
-        interface: "lower_bound(items, needle)",
-        name: "Sorted insertion point",
-        purpose: "Find the first position whose value is at least the target.",
-        assumption: "Input must already be sorted in ascending order.",
-        example: "Locate the first price at or above a threshold.",
-        aliases: &[
-            "binary search",
-            "lower bound",
-            "first match",
-            "sorted slice",
-        ],
-    },
-    Item {
-        pin: "data.equal_range@0.1.0",
-        interface: "equal_range(items, needle)",
-        name: "All equal values",
-        purpose: "Find the range occupied by one key, including duplicates.",
-        assumption: "Input must already be sorted in ascending order.",
-        example: "Fetch every event with the same timestamp.",
-        aliases: &[
-            "binary search duplicates",
-            "equal range",
-            "all matches",
-            "sorted slice",
-        ],
-    },
-    Item {
-        pin: "data.prefix_range@0.1.0",
-        interface: "prefix_range(items, prefix)",
-        name: "Sorted prefix lookup",
-        purpose: "Find the contiguous range of strings that begin with a prefix.",
-        assumption: "Sorted strings in the same case-sensitive order as the lookup.",
-        example: "Find names starting with the typed letters.",
-        aliases: &[
-            "autocomplete",
-            "prefix search",
-            "starts with",
-            "typeahead",
-            "sorted text",
-        ],
-    },
-    Item {
-        pin: "data.stable_unique@0.1.0",
-        interface: "stable_unique(items)",
-        name: "Remove duplicates in order",
-        purpose: "Keep the first occurrence of each distinct value and preserve input order.",
-        assumption: "Equality must consistently identify duplicates.",
-        example: "Remove repeated job IDs without changing their order.",
-        aliases: &["dedup", "deduplicate", "stable unique", "distinct values"],
-    },
-    Item {
-        pin: "data.group_by_key@0.1.0",
-        interface: "group_by_key(items, key)",
-        name: "Group by key",
-        purpose: "Collect records under a key while preserving input order within each group.",
-        assumption: "The caller supplies the grouping key.",
-        example: "Group orders by customer.",
-        aliases: &["group by", "bucket records", "index by key"],
-    },
-    Item {
-        pin: "data.top_k@0.1.0",
-        interface: "top_k(items, k, rank)",
-        name: "Highest ranked items",
-        purpose: "Select up to k highest ranked values with deterministic ties.",
-        assumption: "Use a consistent ordering. Equal ranks keep their input order.",
-        example: "Return the top five search suggestions.",
-        aliases: &["top k", "largest values", "rank results", "leaderboard"],
-    },
-    Item {
-        pin: "backend.backoff@0.1.0",
-        interface: "Backoff::new(initial_ms, max_ms), delay_ms(retry_index)",
-        name: "Capped exponential backoff",
-        purpose: "Calculate a doubling retry delay in milliseconds up to a configured maximum.",
-        assumption: "Zero-based retry index. The caller schedules the wait.",
-        example: "Delay a reconnect after a failed attempt.",
-        aliases: &["retry delay", "exponential backoff", "reconnect"],
-    },
-    Item {
-        pin: "backend.retry_budget@0.1.0",
-        interface: "RetryBudget::new(max_retries, max_elapsed_ms, started_at_ms), reserve_retry(now_ms, delay_ms)",
-        name: "Retry budget",
-        purpose: "Reserve retries within both an attempt limit and an inclusive elapsed time limit.",
-        assumption: "Use one clock in milliseconds. Only reservations count.",
-        example: "Stop retrying before a request deadline.",
-        aliases: &["retry policy", "limit attempts", "retry deadline"],
-    },
-    Item {
-        pin: "backend.rate_limit@0.1.0",
-        interface: "FixedWindowRateLimiter::new(max_requests, window_ms, now_ms), try_acquire(now_ms)",
-        name: "Fixed window rate limiter",
-        purpose: "Admit requests up to the configured quota in each anchored time window.",
-        assumption: "Use a monotonic clock in milliseconds. State belongs to one limiter.",
-        example: "Throttle submissions to a per-minute quota.",
-        aliases: &[
-            "rate limiting",
-            "requests per second",
-            "throttle",
-            "fixed window",
-        ],
-    },
-    Item {
-        pin: "backend.debounce@0.1.0",
-        interface: "Debouncer::new(quiet_ms), trigger(now_ms), poll(now_ms), cancel()",
-        name: "Trailing debounce",
-        purpose: "Coalesce events and report readiness after a quiet interval.",
-        assumption: "The caller supplies time in milliseconds and polls for readiness.",
-        example: "Wait until a user stops typing to search.",
-        aliases: &[
-            "debounce input",
-            "quiet period",
-            "coalesce events",
-            "delay input",
-        ],
-    },
-    Item {
-        pin: "backend.expiry@0.1.0",
-        interface: "Expiry::new(created_at_ms, ttl_ms), is_expired(now_ms), remaining_ms(now_ms)",
-        name: "Expiry deadline",
-        purpose: "Check a time to live and remaining milliseconds against a checked deadline.",
-        assumption: "Creation time and clock readings share one timeline.",
-        example: "Expire a cached search result after its TTL.",
-        aliases: &["ttl", "time to live", "cache expiration", "expiry"],
-    },
-    Item {
-        pin: "backend.revision_gate@0.1.0",
-        interface: "RevisionGate::new(revision, snapshot), apply(revision, snapshot)",
-        name: "Snapshot revision gate",
-        purpose: "Accept a newer snapshot and reject old or repeated revisions.",
-        assumption: "Revisions must identify the same stream.",
-        example: "Keep late replies from reverting the displayed job state.",
-        aliases: &[
-            "ignore stale updates",
-            "optimistic version",
-            "out of order snapshots",
-        ],
-    },
-    Item {
-        pin: "backend.progress@0.1.0",
-        interface: "Progress::new(total), advance_to(completed)",
-        name: "Monotonic progress",
-        purpose: "Advance completed units toward a fixed total without regression or overshoot.",
-        assumption: "One owner supplies absolute counts, not increments.",
-        example: "Reject a progress report that moves a job backwards.",
-        aliases: &["progress counter", "completed units", "reject regressions"],
-    },
-    Item {
-        pin: "backend.idempotency@0.1.0",
-        interface: "IdempotencyKeys::new(capacity, max_key_bytes), claim(key), forget(key)",
-        name: "Bounded idempotency keys",
-        purpose: "Detect repeated requests with a capacity and a maximum key length.",
-        assumption: "Process-local memory only. Forgetting a key permits reuse.",
-        example: "Ignore a duplicate submission while its key is retained.",
-        aliases: &[
-            "deduplicate requests",
-            "duplicate submission",
-            "idempotency key",
-        ],
-    },
-    Item {
-        pin: "data.merge_sorted@0.1.0",
-        interface: "merge_sorted(left, right)",
-        name: "Merge sorted slices",
-        purpose: "Merge two ascending inputs, keeping duplicates and preferring the left on ties.",
-        assumption: "Both inputs must be sorted. The result borrows the originals.",
-        example: "Combine two chronological event lists.",
-        aliases: &["merge sorted", "merge two lists", "stable merge"],
-    },
-    Item {
-        pin: "data.intersect_sorted@0.1.0",
-        interface: "intersect_sorted(left, right)",
-        name: "Sorted multiset intersection",
-        purpose: "Return common values from the left input, matching each occurrence once.",
-        assumption: "Both inputs must be sorted. The result borrows the left input.",
-        example: "Find common timestamps across two sensor feeds.",
-        aliases: &["intersection", "common elements", "overlap of sorted lists"],
-    },
-    Item {
-        pin: "data.partition_by@0.1.0",
-        interface: "partition_by(items, predicate)",
-        name: "Stable partition",
-        purpose: "Separate matching and remaining records while preserving order on each side.",
-        assumption: "The predicate is called once per element in order. Both groups borrow the input.",
-        example: "Split invoices into paid and unpaid.",
-        aliases: &["split by predicate", "partition", "two groups"],
-    },
-    Item {
-        pin: "data.run_lengths@0.1.0",
-        interface: "run_lengths(items)",
-        name: "Adjacent run lengths",
-        purpose: "Iterate over consecutive equal values and their counts.",
-        assumption: "Adjacent equality defines each run. The iterator borrows the first element of each run.",
-        example: "Count consecutive repeated values in a sensor feed.",
-        aliases: &["run length encoding", "streaks", "consecutive duplicates"],
-    },
-    Item {
-        pin: "data.chunk_ranges@0.1.0",
-        interface: "chunk_ranges(item_count, chunk_size)",
-        name: "Nonoverlapping batches",
-        purpose: "Iterate over disjoint ranges including a short final batch.",
-        assumption: "Positive chunk size. Use the actual slice length for indexing.",
-        example: "Process rows in batches of 500.",
-        aliases: &["chunks", "batch ranges", "split into batches"],
-    },
-    Item {
-        pin: "data.rolling_sums@0.1.0",
-        interface: "rolling_sums(items, window_size)",
-        name: "Rolling sums",
-        purpose: "Yield the start index and capped unsigned total of each full overlapping window.",
-        assumption: "Positive width and consistent unsigned conversion. Totals saturate independently at the 64-bit maximum.",
-        example: "Compare moving totals of requests over adjacent intervals.",
-        aliases: &[
-            "moving sum",
-            "window totals",
-            "rolling totals",
-            "sliding window sum",
-        ],
-    },
-    Item {
-        pin: "data.sliding_ranges@0.1.0",
-        interface: "sliding_ranges(item_count, window_size)",
-        name: "Sliding window ranges",
-        purpose: "Iterate lazily over all complete overlapping windows with a stride of one.",
-        assumption: "Positive window size. Use the actual slice length for indexing.",
-        example: "Inspect rolling windows of recent readings.",
-        aliases: &["sliding windows", "overlapping ranges", "rolling windows"],
-    },
-    Item {
-        pin: "backend.time_window@0.1.0",
-        interface: "within_window(start_ms, now_ms, duration_ms)",
-        name: "Inclusive time window",
-        purpose: "Check elapsed time against an inclusive duration without timestamp overflow.",
-        assumption: "All inputs use milliseconds on the same clock. Zero duration includes only the start.",
-        example: "Check whether an event falls within a reporting interval.",
-        aliases: &[
-            "time window",
-            "elapsed time",
-            "timestamp interval",
-            "inclusive deadline",
-        ],
-    },
-    Item {
-        pin: "backend.bounded_queue@0.1.0",
-        interface: "BoundedQueue::new(capacity), try_push(item), pop()",
-        name: "Bounded FIFO queue",
-        purpose: "Preserve insertion order and return rejected items when full.",
-        assumption: "Positive capacity. The caller owns synchronization and retries.",
-        example: "Keep a batch of pending requests without silently discarding any.",
-        aliases: &["bounded queue", "fifo", "backpressure"],
-    },
-    Item {
-        pin: "backend.ring_buffer@0.1.0",
-        interface: "RingBuffer::new(capacity), push(item), pop(), iter()",
-        name: "Recent history ring buffer",
-        purpose: "Keep the most recent entries in order and return the oldest on eviction.",
-        assumption: "Positive capacity. The caller handles displaced entries.",
-        example: "Keep the last 50 activity messages.",
-        aliases: &["ring buffer", "circular buffer", "rolling history"],
-    },
-    Item {
-        pin: "backend.lru_cache@0.1.0",
-        interface: "LruCache::new(capacity), get(key), insert(key, value), remove(key)",
-        name: "Least recently used cache",
-        purpose: "Promote accessed entries and evict the least recently used when capacity is reached.",
-        assumption: "Positive capacity. Linear lookup suits small local caches.",
-        example: "Keep recently opened documents in memory.",
-        aliases: &["lru cache", "least recently used", "cache eviction"],
-    },
-    Item {
-        pin: "backend.concurrency_limit@0.1.0",
-        interface: "ConcurrencyLimit::new(limit), try_acquire(), active()",
-        name: "Concurrent work permits",
-        purpose: "Try to reserve capacity without waiting and return it when the permit drops.",
-        assumption: "Share one limiter and hold a permit for the duration of the work.",
-        example: "Limit parallel file imports.",
-        aliases: &[
-            "concurrency limit",
-            "parallelism",
-            "semaphore",
-            "concurrent tasks",
-        ],
-    },
-    Item {
-        pin: "backend.circuit_breaker@0.1.0",
-        interface: "CircuitBreaker::new(failure_threshold, cooldown_ms), call(now_ms, operation)",
-        name: "Circuit breaker",
-        purpose: "Suspend calls after consecutive failures and permit a recovery probe after cooldown.",
-        assumption: "Serial synchronous calls with a monotonic millisecond clock.",
-        example: "Pause requests to an unavailable service.",
-        aliases: &[
-            "circuit breaker",
-            "cooldown",
-            "half open",
-            "failure threshold",
-        ],
-    },
-    Item {
-        pin: "backend.throttle@0.1.0",
-        interface: "Throttle::new(interval_ms), try_acquire(now_ms)",
-        name: "Leading edge throttle",
-        purpose: "Allow an immediate event then enforce a minimum delay between accepted events.",
-        assumption: "Use a monotonic clock and a positive millisecond interval.",
-        example: "Limit how often input events trigger a refresh.",
-        aliases: &[
-            "throttle events",
-            "minimum interval",
-            "leading edge",
-            "limit refresh frequency",
-        ],
-    },
-    Item {
-        pin: "data.latest_by_key@0.1.0",
-        interface: "latest_by_key(items, key, revision) -> ordered map from key to record reference",
-        name: "Latest record per key",
-        purpose: "Select the highest revision of each key. Keep the first record on ties, sorted by key.",
-        assumption: "Keys and revisions must have consistent order. Apply any status filter after resolving versions.",
-        example: "Build a current inventory from out-of-order stock updates.",
-        aliases: &[
-            "latest per group",
-            "newest by id",
-            "deduplicate by key",
-            "greatest revision",
-            "last version",
-            "most recent events",
-            "latest state per device",
-        ],
-    },
-    Item {
-        pin: "data.top_k_by_group@0.1.0",
-        interface: "top_k_by_group(items, k, group, rank) -> ordered map of reference lists",
-        name: "Top K per group",
-        purpose: "Keep the highest ranked records in each group, resolving ties in input order.",
-        assumption: "Ordered groups and ranks. A zero limit yields an empty map.",
-        example: "Show three leading entries for each category.",
-        aliases: &[
-            "rank by group",
-            "grouped leaderboard",
-            "top k per key",
-            "best in each category",
-        ],
-    },
-    Item {
-        pin: "data.merge_ranges@0.1.0",
-        interface: "merge_ranges(ranges) -> combined ranges or InvalidRange",
-        name: "Merge overlapping intervals",
-        purpose: "Combine overlapping or touching half-open ranges into sorted disjoint blocks.",
-        assumption: "Unsigned 64-bit endpoints. Ignore empty ranges and reject reversed endpoints.",
-        example: "Consolidate periods of machine activity before computing utilisation.",
-        aliases: &[
-            "merge intervals",
-            "interval union",
-            "range merge",
-            "coalesce ranges",
-            "overlapping time intervals",
-            "union of intervals",
-            "combine adjacent ranges",
-        ],
-    },
-    Item {
-        pin: "data.frequency_rank@0.1.0",
-        interface: "frequency_rank(items) -> list of (reference, count)",
-        name: "Frequency ranking",
-        purpose: "Rank distinct values by occurrence count, breaking ties by first appearance.",
-        assumption: "Consistent ordering defines equivalence. The result borrows the first instance of each value.",
-        example: "Find the most common search queries.",
-        aliases: &[
-            "most frequent values",
-            "count occurrences",
-            "frequency table",
-            "histogram",
-            "mode",
-        ],
-    },
-    Item {
-        pin: "data.peak_window@0.1.0",
-        interface: "peak_window(items, width) -> optional (start, total)",
-        name: "Peak moving total",
-        purpose: "Find the earliest full sliding window with the largest saturated unsigned sum.",
-        assumption: "Positive width. Unsigned samples and 64-bit capped totals. Short inputs have no result.",
-        example: "Identify the busiest stretch of traffic.",
-        aliases: &[
-            "maximum rolling sum",
-            "largest moving sum",
-            "peak readings",
-            "maximum window sum",
-        ],
-    },
-    Item {
-        pin: "backend.retry_plan@0.1.0",
-        interface: "retry_plan(initial_ms, max_delay_ms, max_retries, budget_ms) -> iterator of offsets",
-        name: "Bounded retry schedule",
-        purpose: "Plan cumulative retry offsets within a time budget, with capped doubling delays.",
-        assumption: "Milliseconds. Offsets include the budget boundary. The caller executes the attempts.",
-        example: "Plan reconnect times for a limited retry period.",
-        aliases: &[
-            "retry plan",
-            "backoff schedule",
-            "retry offsets",
-            "exponential delay budget",
-        ],
-    },
-    Item {
-        pin: "backend.expiring_cache@0.1.0",
-        interface: "ExpiringCache::new(capacity), insert(key, value, ttl_ms, now_ms), get(key, now_ms), prune(now_ms)",
-        name: "Bounded cache with per-entry expiry",
-        purpose: "Expire stale records and evict the oldest live insertion when full.",
-        assumption: "Positive capacity and lifetimes. Use one nondecreasing millisecond clock. Reads do not reorder live entries.",
-        example: "Retain recent responses until their individual deadlines.",
-        aliases: &[
-            "ttl cache",
-            "expiring cache",
-            "time to live",
-            "fifo eviction",
-        ],
-    },
-    Item {
-        pin: "backend.batch_buffer@0.1.0",
-        interface: "BatchBuffer::new(max_items, max_age_ms), push(item, now_ms), poll(now_ms)",
-        name: "Batch by size or time",
-        purpose: "Flush ordered items on reaching the item limit or the oldest item age.",
-        assumption: "Positive bounds and a monotonic millisecond clock. Poll during quiet periods. A triggering push joins the batch.",
-        example: "Flush buffered telemetry even when incoming events slow down.",
-        aliases: &[
-            "batch events",
-            "size or age",
-            "timed flush",
-            "batch timeout",
-        ],
-    },
-    Item {
-        pin: "backend.keyed_throttle@0.1.0",
-        interface: "KeyedThrottle::new(capacity, interval_ms), try_acquire(key, now_ms), prune(now_ms)",
-        name: "Per-key throttle",
-        purpose: "Limit each key independently and report retry delays without evicting active keys.",
-        assumption: "Positive capacity and interval. Use one nondecreasing millisecond clock for all keys.",
-        example: "Limit notification frequency separately for each recipient.",
-        aliases: &[
-            "throttle by key",
-            "per user rate limit",
-            "per key cooldown",
-            "per client throttle",
-        ],
-    },
-    Item {
-        pin: "ui.egui.search_field@0.1.0",
-        interface: "search_field(ui, id, label, query)",
-        name: "Search field",
-        purpose: "Edit a search query and clear it from a native egui field.",
-        assumption: "The caller owns the query and performs filtering.",
-        example: "Filter the job list as text changes.",
-        aliases: &["search box", "clear search", "filter input", "text field"],
-    },
-    Item {
-        pin: "ui.egui.empty_state@0.1.0",
-        interface: "empty_state(ui, heading, detail, action_label)",
-        name: "Empty state",
-        purpose: "Show an empty list message and a next action.",
-        assumption: "The caller decides when a list is empty and handles the action.",
-        example: "Invite the user to add their first job.",
-        aliases: &["no results", "blank slate", "empty list"],
-    },
-    Item {
-        pin: "ui.egui.status_badge@0.1.0",
-        interface: "status_badge(ui, label, tone)",
-        name: "Status badge",
-        purpose: "Pair a short status label with a visual cue.",
-        assumption: "Use text that conveys the state without relying on colour.",
-        example: "Distinguish queued, running and failed jobs.",
-        aliases: &["status pill", "state label", "status indicator"],
-    },
-    Item {
-        pin: "ui.egui.progress_track@0.1.0",
-        interface: "progress_track(ui, label, percent)",
-        name: "Progress track",
-        purpose: "Display progress in a compact egui control.",
-        assumption: "The caller supplies progress. Rendering does not update job state.",
-        example: "Show progress beside each row in a queue.",
-        aliases: &["progress bar", "percentage complete", "job progress"],
-    },
-    Item {
-        pin: "ui.egui.filter_tabs@0.1.0",
-        interface: "filter_tabs(ui, labels, selected)",
-        name: "Filter tabs",
-        purpose: "Switch between labelled filters while keeping selection in caller state.",
-        assumption: "Provide a stable set of choices and handle filtering outside the widget.",
-        example: "Switch between active and completed jobs.",
-        aliases: &["segmented control", "tab bar", "filter buttons"],
-    },
-];
+// Read only the descriptors. The project adapter embeds the corresponding sources.
+macro_rules! modules {
+    ($($pin:literal => $file:literal { $($fields:tt)* })*) => {
+        &[$(Item { pin: $pin, $($fields)* }),*]
+    };
+}
+
+macro_rules! folders {
+    ($($folder:literal,)*) => {
+        &[$(($folder, include!(concat!($folder, "/index.rs")))),*]
+    };
+}
+
+const FOLDERS: &[(&str, &[Item])] = include!("../../../catalog/rust/index.rs");
+
+pub(super) fn items() -> impl Iterator<Item = &'static Item> {
+    FOLDERS.iter().flat_map(|(_, items)| *items)
+}
+
+type ModuleIndex = BTreeMap<&'static str, (&'static str, &'static Item)>;
+
+fn index() -> &'static ModuleIndex {
+    static INDEX: LazyLock<ModuleIndex> = LazyLock::new(|| {
+        FOLDERS
+            .iter()
+            .flat_map(|&(folder, items)| {
+                items
+                    .iter()
+                    .flat_map(move |item| [(item.pin, (folder, item)), (item.id(), (folder, item))])
+            })
+            .collect()
+    });
+    &INDEX
+}

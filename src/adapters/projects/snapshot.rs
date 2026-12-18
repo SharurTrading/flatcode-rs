@@ -100,13 +100,9 @@ impl ProjectTools for LocalProjects {
     }
 
     fn preview_component(&self, library: &Library) -> io::Result<String> {
-        let mut pins = library.pins();
-        let Some(pin) = pins.next() else {
-            return Err(invalid("empty selection"));
-        };
-        if pins.next().is_some() {
-            return Err(invalid("preview one component at a time"));
-        }
+        let pin = library
+            .preview_pin()
+            .ok_or_else(|| invalid("preview one component at a time"))?;
         super::library::source(pin).map(str::to_owned)
     }
 

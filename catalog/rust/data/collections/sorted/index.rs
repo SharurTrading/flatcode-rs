@@ -1,0 +1,20 @@
+modules! {
+    "data.merge_sorted@0.1.0" => "merge_sorted.rs" {
+        interface: "merge_sorted(left, right)",
+        name: "Merge sorted slices",
+        purpose: "Merge two ascending inputs, keeping duplicates and preferring the left on ties.",
+        assumption: "Both inputs must be sorted. The result borrows the originals.",
+        example: "Combine two chronological event lists.",
+        requires: &[],
+        aliases: &["merge sorted", "merge two lists", "stable merge"],
+    }
+    "data.intersect_sorted@0.1.0" => "intersect_sorted.rs" {
+        interface: "intersect_sorted(left, right)",
+        name: "Sorted multiset intersection",
+        purpose: "Return common values from the left input, matching each occurrence once.",
+        assumption: "Both inputs must be sorted. The result borrows the left input.",
+        example: "Find common timestamps across two sensor feeds.",
+        requires: &[],
+        aliases: &["intersection", "common elements", "overlap of sorted lists"],
+    }
+}

@@ -1,0 +1,20 @@
+modules! {
+    "data.chunk_ranges@0.1.0" => "chunk_ranges.rs" {
+        interface: "chunk_ranges(item_count, chunk_size)",
+        name: "Nonoverlapping batches",
+        purpose: "Iterate over disjoint ranges including a short final batch.",
+        assumption: "Positive chunk size. Use the actual slice length for indexing.",
+        example: "Process rows in batches of 500.",
+        requires: &[],
+        aliases: &["chunks", "batch ranges", "split into batches"],
+    }
+    "data.sliding_ranges@0.1.0" => "sliding_ranges.rs" {
+        interface: "sliding_ranges(item_count, window_size)",
+        name: "Sliding window ranges",
+        purpose: "Iterate lazily over all complete overlapping windows with a stride of one.",
+        assumption: "Positive window size. Use the actual slice length for indexing.",
+        example: "Inspect rolling windows of recent readings.",
+        requires: &[],
+        aliases: &["sliding windows", "overlapping ranges", "rolling windows"],
+    }
+}

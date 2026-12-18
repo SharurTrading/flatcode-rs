@@ -1,8 +1,9 @@
 //! Exercise the real catalog, renderer, native tools and project boundary.
 
 use std::{
+    collections::BTreeSet,
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output},
 };
 
@@ -189,6 +190,19 @@ fn equivalent_spellings_produce_identical_rust_and_keep_custom_names() {
     }
 }
 
+fn catalog_sources(folder: &Path) -> BTreeSet<PathBuf> {
+    let mut sources = BTreeSet::new();
+    for entry in fs::read_dir(folder).expect("catalog directory") {
+        let path = entry.expect("catalog entry").path();
+        if path.is_dir() {
+            sources.extend(catalog_sources(&path));
+        } else if path.extension().is_some_and(|ext| ext == "rs") && !path.ends_with("index.rs") {
+            sources.insert(path);
+        }
+    }
+    sources
+}
+
 #[test]
 fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
     let browse = |args: &[&str]| -> serde_json::Value {
@@ -200,17 +214,39 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
         .iter()
         .filter(|entry| entry["use"] == "module")
         .collect();
-    assert_eq!(modules.len(), 44);
+    let root = Path::new("catalog/rust");
+    let mut sources = catalog_sources(root);
+    let test_crate = include_str!("components.rs");
     for module in modules {
         assert!(module["interfaces"][0].is_string());
         assert!(module["assumptions"][0].is_string());
         let pin = module["pin"].as_str().expect("pin");
         let preview = success(&flatcode(&["preview", pin]));
+        let folder = module["folder"].as_str().expect("folder");
+        let name = pin
+            .split_once('@')
+            .expect("version")
+            .0
+            .rsplit('.')
+            .next()
+            .expect("name");
+        let source = root.join(folder).join(format!("{name}.rs"));
+        assert!(sources.remove(&source), "{pin}");
+        assert!(
+            test_crate.contains(&format!(r#""../{}""#, source.display())),
+            "{pin}"
+        );
+        assert_eq!(
+            preview,
+            fs::read_to_string(source).expect("source"),
+            "{pin}"
+        );
         assert!(preview.contains("fn contract()"), "{pin}");
         let brief = success(&flatcode(&["brief", pin]));
         assert!(brief.contains(pin));
         assert!(brief.contains("unpublished"));
     }
+    assert!(sources.is_empty(), "unindexed sources: {sources:?}");
     let page = browse(&["catalog", "--limit", "2", "--offset", "3", "--json"]);
     assert_eq!(page["results"], serde_json::json!(&rows[3..5]));
     assert_eq!(page["total"], catalog["total"]);
@@ -238,13 +274,13 @@ fn mixed_library_installs_only_the_requested_modules_and_their_evidence() {
     let path = directory.path().join("sorting");
     let out = path.to_str().expect("UTF-8");
     for other in [
-        "data.page_count@0.1.0",
+        "data.merge_ranges@0.1.0",
         "backend.backoff@9",
         "job.runner",
         "../untrusted",
     ] {
         assert!(
-            !flatcode(&["assemble", "data.page_count", out, "--with", other])
+            !flatcode(&["assemble", "data.merge_ranges", out, "--with", other])
                 .status
                 .success()
         );
@@ -252,7 +288,7 @@ fn mixed_library_installs_only_the_requested_modules_and_their_evidence() {
     }
     success(&flatcode(&[
         "assemble",
-        "data.page_count",
+        "data.merge_ranges",
         out,
         "--with",
         "backend.backoff",
@@ -262,7 +298,7 @@ fn mixed_library_installs_only_the_requested_modules_and_their_evidence() {
     let evidence =
         fs::read_to_string(path.join(".flatcode/evidence/local.txt")).expect("read report");
     for (pin, module) in [
-        ("data.page_count", "page_count"),
+        ("data.merge_ranges", "merge_ranges"),
         ("backend.backoff", "backoff"),
         ("data.page_range", "page_range"),
     ] {
@@ -288,10 +324,7 @@ fn mixed_library_installs_only_the_requested_modules_and_their_evidence() {
 fn plain_language_and_api_names_lead_to_the_relevant_contract() {
     for (query, expected) in [
         ("full pages", "numeric.floor_div"),
-        (
-            "all pages including the last partial page",
-            "data.page_count",
-        ),
+        ("slice pagination", "data.page_range"),
         ("command sender", "job.command_sender"),
         ("retry with backoff", "backend.backoff"),
         ("find prefix in sorted list", "data.prefix_range"),
@@ -457,7 +490,10 @@ fn module_search_filters_before_paging_and_exposes_the_contract() {
     };
     let all = browse(&["catalog", "--modules", "--json"]);
     let modules = all["results"].as_array().expect("modules");
-    assert_eq!(modules.len(), 44);
+    assert_eq!(
+        modules.len(),
+        catalog_sources(Path::new("catalog/rust")).len()
+    );
     assert!(modules.iter().all(|entry| entry["use"] == "module"));
     let page = browse(&[
         "catalog",
@@ -485,6 +521,9 @@ fn module_search_filters_before_paging_and_exposes_the_contract() {
     assert!(combined.contains("data.latest_by_key@"));
     for (query, pin) in [
         ("merge overlapping intervals", "data.merge_ranges"),
+        ("busy calendars free gaps", "data.common_availability"),
+        ("paginate latest records score", "data.current_ranked_page"),
+        ("searchable list pagination", "ui.egui.results_view"),
         ("latest record per key", "data.latest_by_key"),
         ("top k per group", "data.top_k_by_group"),
         ("most frequent values", "data.frequency_rank"),
@@ -507,9 +546,9 @@ fn fix_proposes_only_checked_insertions_and_leaves_the_original_untouched() {
     let parent = tempfile::tempdir().expect("scratch");
     let path = parent.path().join("billing.rs");
     let file = path.to_str().expect("UTF-8");
-    let source = "// Café\nuse app_components::page_count::page_count;\n\npub fn invoices(n: u64, width: std::num::NonZeroU64) -> u64 {\n    page_count(n, width)\n}\n\npub fn count() -> usize {\n    2\n}\n";
+    let source = "// Café\nuse app_components::page_range::page_range;\n\npub fn invoices(n: usize, width: std::num::NonZeroUsize) -> std::ops::Range<usize> {\n    page_range(n, 0, width)\n}\n\npub fn count() -> usize {\n    2\n}\n";
     fs::write(&path, source).expect("write source");
-    let propose = || flatcode(&["fix", file, "--with", "data.page_count"]);
+    let propose = || flatcode(&["fix", file, "--with", "data.page_range"]);
     let suggestion = success(&propose());
     assert_eq!(suggestion, source.replace("pub fn", "#[must_use]\npub fn"));
     assert_eq!(fs::read_to_string(&path).expect("original"), source);
@@ -527,4 +566,76 @@ fn fix_proposes_only_checked_insertions_and_leaves_the_original_untouched() {
             .status
             .success()
     );
+}
+
+#[test]
+fn folder_search_filters_subtrees_before_paging_and_reports_inherited_checks() {
+    let browse = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).expect("catalog JSON")
+    };
+    let ui = browse(&["catalog", "--folder", "ui/egui", "--limit", "1", "--json"]);
+    assert_eq!(ui["total"], 8);
+    assert_eq!(ui["results"].as_array().expect("page").len(), 1);
+    assert_eq!(
+        browse(&["catalog", "--folder", "ui/eg", "--json"])["total"],
+        0
+    );
+    assert!(!flatcode(&["catalog", "--folder", "../ui"]).status.success());
+    let results = browse(&["search", "--folder", "ui", "--json", "searchable list"]);
+    let view = &results["results"][0];
+    assert_eq!(view["folder"], "ui/egui/results");
+    assert_eq!(view["pin"], "ui.egui.results_view@0.1.0");
+    assert_eq!(view["requires"].as_array().expect("dependencies").len(), 6);
+    let checks = view["required_checks"].as_array().expect("obligations");
+    assert_eq!(checks.len(), 7);
+    assert!(checks.contains(&serde_json::json!("data.page_range@0.1.0.contract")));
+    let excluded = browse(&["search", "--folder", "ui", "--json", "data.page_range"]);
+    assert_eq!(excluded["total"], 0);
+}
+
+#[test]
+fn shared_dependencies_run_once_and_replay_checks_their_source() {
+    let parent = tempfile::tempdir().expect("scratch");
+    let path = parent.path().join("calendar");
+    let out = path.to_str().expect("UTF-8");
+    let primary = "data.common_availability";
+    let brief = success(&flatcode(&["brief", primary]));
+    assert!(brief.contains("data.coverage@0.1.0"));
+    success(&flatcode(&[
+        "assemble",
+        primary,
+        out,
+        "--with",
+        "data.available_slots",
+        "--with",
+        "data.merge_ranges",
+    ]));
+    let lock: serde_json::Value =
+        serde_json::from_slice(&fs::read(path.join(".flatcode/snippets.lock")).expect("snapshot"))
+            .expect("lock JSON");
+    assert_eq!(
+        lock["parameters"],
+        serde_json::json!([
+            "--with",
+            "data.available_slots@0.1.0",
+            "--with",
+            "data.merge_ranges@0.1.0"
+        ])
+    );
+    assert_eq!(lock["composition"].as_array().expect("selection").len(), 5);
+    assert_eq!(lock["checks"].as_array().expect("checks").len(), 5);
+    let evidence = fs::read_to_string(path.join(".flatcode/evidence/local.txt")).expect("report");
+    for name in [
+        "common_availability",
+        "available_slots",
+        "availability",
+        "coverage",
+        "merge_ranges",
+    ] {
+        let check = format!("Passed data.{name}@0.1.0.contract via {name}::tests::contract");
+        assert_eq!(evidence.matches(&check).count(), 1, "{name}");
+    }
+    success(&flatcode(&["replay", out]));
+    fs::write(path.join("src/coverage.rs"), "stale").expect("simulate changed dependency");
+    assert!(!flatcode(&["replay", out]).status.success());
 }

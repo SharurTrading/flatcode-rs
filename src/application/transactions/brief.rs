@@ -9,13 +9,22 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
     let guidance = match build {
         Build::Library(ref library) => {
             let item = library.primary;
+            let inherited = library.pins().skip(1).collect::<Vec<_>>();
+            let includes = if inherited.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "\nIncludes source and local tests: {}",
+                    inherited.join(", ")
+                )
+            };
             return Ok(format!(
-                "{} · {} (local, unpublished)\n{} {}\nInterface: {}\nExample: {}\nUse flatcode preview {0} for source or flatcode verify {0} for local checks.",
+                "{} · {} (local, unpublished)\n{} {}\nInterface: {}\nExample: {}{includes}",
                 item.pin, item.name, item.purpose, item.assumption, item.interface, item.example
             ));
         }
         Build::Pages(_) => {
-            "Count complete groups only. For all pages including the last partial page, choose data.page_count. The caller must reject zero.\nDefault job list: full_pages_for_items item_count page_size pages. Omit all four names to use this API.\nReturn just four space-separated names from the requested API in this order:\nFUNCTION_NAME COUNT_PARAMETER SIZE_PARAMETER RESULT_NAME\nExample for pallets: full_pallets carton_count cartons_per_pallet pallets\nUse identifiers only. Never put the package ID, types, code or example numbers in these fields."
+            "Count complete groups only. Use ceiling division to include a partial page. The caller must reject zero.\nDefault job list: full_pages_for_items item_count page_size pages. Omit all four names to use this API.\nReturn just four space-separated names from the requested API in this order:\nFUNCTION_NAME COUNT_PARAMETER SIZE_PARAMETER RESULT_NAME\nExample for pallets: full_pallets carton_count cartons_per_pallet pallets\nUse identifiers only. Never put the package ID, types, code or example numbers in these fields."
         }
         Build::Application(ref app) => {
             let mut lines = vec![build.pin().to_owned(), app.recipe.guidance.to_owned()];

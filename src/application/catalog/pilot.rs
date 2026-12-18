@@ -636,7 +636,7 @@ pub(super) fn packages() -> Vec<Package> {
         actions(),
         desktop(),
     ];
-    entries.extend(super::library::ITEMS.iter().map(super::Item::package));
+    entries.extend(super::library::items().map(super::Item::package));
     entries
 }
 

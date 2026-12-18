@@ -1,0 +1,30 @@
+modules! {
+    "ui.egui.page_controls@0.1.0" => "page_controls.rs" {
+        interface: "page_controls(ui, item_count, page_size: NonZeroUsize, &mut page_index) -> PageControlsResponse",
+        name: "Page navigation",
+        purpose: "Show a result count and previous and next controls with a clipped row range.",
+        assumption: "The caller owns the zero-based index. Stale indices are clamped.",
+        example: "Render rows from the returned range.",
+        requires: &["data.page_range@0.1.0"],
+        aliases: &["pagination buttons", "pager", "previous next"],
+    }
+    "ui.egui.results_view@0.1.0" => "results_view.rs" {
+        interface: "results_view(ui, id, items, labels, &mut state, matches, render_item)",
+        name: "Searchable results view",
+        purpose: "Combine search, filter tabs, pagination and an empty state with caller-defined matching and row rendering.",
+        assumption: "Use a stable unique ID and keep ResultsState across frames.",
+        example: "Browse a filtered list of projects.",
+        requires: &[
+            "ui.egui.filter_bar@0.1.0",
+            "ui.egui.page_controls@0.1.0",
+            "ui.egui.empty_state@0.1.0",
+        ],
+        aliases: &[
+            "paginated list",
+            "search results",
+            "filterable table",
+            "searchable list",
+            "egui search pagination",
+        ],
+    }
+}

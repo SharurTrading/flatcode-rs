@@ -8,8 +8,8 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
-    flatcode catalog [--modules] [--json] [--limit N] [--offset N]
-    flatcode search [--modules] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
+    flatcode catalog [--modules] [--folder PATH] [--json] [--limit N] [--offset N]
+    flatcode search [--modules] [--folder PATH] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
     flatcode brief PACKAGE
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]

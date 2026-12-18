@@ -179,25 +179,24 @@ The second command starts the headless service. Type `help` for commands and `sh
 
 ### Find and combine modules
 
-Start with the business rule. Ask the catalog for the reusable part. For example, `backend.time_window` checks an inclusive interval without timestamp overflow. The agent decides which events qualify, chooses the duration and names the operation in the caller’s language.
+Use Rust directly for everyday operations such as splitting a list or counting pages with `div_ceil`. Search the [development catalog](catalog/rust/README.md) for the larger operation. For example, `data.current_ranked_page` resolves revisions, filters the current records, ranks them and returns a page and total. The caller decides which orders are visible and what makes an order urgent.
 
-Search for one operation at a time. Use `--modules` to restrict results to standalone parts. Read `brief` before requesting full source. Use `--json` for pinned versions, interfaces, assumptions and compatibility. A result marked `module` can stand alone. A result marked `unresolved` needs a decision before use.
+Search one operation at a time. Read `brief` for the call and assumptions. Use `preview` for a single file’s source and tests, or `--json` on search for the folder, pinned dependencies and required checks. A result marked `unresolved` needs a decision.
 
 ```sh
-cargo run --locked -- search --modules --limit 3 "inclusive time window"
-cargo run --locked -- preview backend.time_window
-cargo run --locked -- verify backend.time_window
-cargo run --locked -- search --modules "wait until a user stops typing"
-cargo run --locked -- brief backend.debounce
-cargo run --locked -- assemble data.page_count ../paging --with data.page_range --with backend.debounce
-cargo run --locked -- replay ../paging
+cargo run --locked -- catalog --folder ui/egui
+cargo run --locked -- search --modules --limit 3 "paginate latest records by score"
+cargo run --locked -- brief data.current_ranked_page
+cargo run --locked -- verify data.current_ranked_page
+cargo run --locked -- assemble data.current_ranked_page ../orders --with backend.debounce
+cargo run --locked -- replay ../orders
 ```
 
-`preview` prints the source and tests. `verify` runs local checks in a temporary directory. Neither installs an application. Use `assemble` when you want a library of several parts.
+`verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Keep business names, decisions and acceptance tests in your application. Review egui controls in context.
 
-Each selected module arrives as a readable [Rust file](examples/catalog) with its contract tests. Assembly checks the library. You still need to test how the parts interact in your application and review egui controls in context.
+These local checks are Rust tests. A formal proof such as a Verus result needs a matching specification, implementation and verifier run. A performance claim needs a benchmark with a stated workload and environment. Score the caller’s behavior separately from inherited evidence.
 
-For agent-written Rust, `flatcode fix billing.rs --with data.page_count` prints a proposed revision. It checks one module in an isolated temporary crate with the selected `app_components` imports. Omit `--with` for standard-library code. Only machine-applicable Clippy insertions of `#[must_use]` are supported. The command leaves the input untouched. Review the output and run the consuming project’s tests and lints before accepting it.
+For agent-written Rust, `flatcode fix billing.rs --with data.page_range` prints a proposed revision. It checks one module in an isolated temporary crate with the selected `app_components` imports. Omit `--with` for standard-library code. Only machine-applicable Clippy insertions of `#[must_use]` are supported. The command leaves the input untouched. Review the output and run the consuming project’s tests and lints before accepting it.
 
 ### Try the job example
 

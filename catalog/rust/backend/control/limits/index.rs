@@ -1,0 +1,58 @@
+modules! {
+    "backend.concurrency_limit@0.1.0" => "concurrency_limit.rs" {
+        interface: "ConcurrencyLimit::new(limit), try_acquire(), active()",
+        name: "Concurrent work permits",
+        purpose: "Try to reserve capacity without waiting and return it when the permit drops.",
+        assumption: "Share one limiter and hold a permit for the duration of the work.",
+        example: "Limit parallel file imports.",
+        requires: &[],
+        aliases: &[
+            "concurrency limit",
+            "parallelism",
+            "semaphore",
+            "concurrent tasks",
+        ],
+    }
+    "backend.keyed_throttle@0.1.0" => "keyed_throttle.rs" {
+        interface: "KeyedThrottle::new(capacity, interval_ms), try_acquire(key, now_ms), prune(now_ms)",
+        name: "Per-key throttle",
+        purpose: "Limit each key independently and report retry delays without evicting active keys.",
+        assumption: "Positive capacity and interval. Use one nondecreasing millisecond clock for all keys.",
+        example: "Limit notification frequency separately for each recipient.",
+        requires: &[],
+        aliases: &[
+            "throttle by key",
+            "per user rate limit",
+            "per key cooldown",
+            "per client throttle",
+        ],
+    }
+    "backend.rate_limit@0.1.0" => "rate_limit.rs" {
+        interface: "FixedWindowRateLimiter::new(max_requests, window_ms, now_ms), try_acquire(now_ms)",
+        name: "Fixed window rate limiter",
+        purpose: "Admit requests up to the configured quota in each anchored time window.",
+        assumption: "Use a monotonic clock in milliseconds. State belongs to one limiter.",
+        example: "Throttle submissions to a per-minute quota.",
+        requires: &[],
+        aliases: &[
+            "rate limiting",
+            "requests per second",
+            "throttle",
+            "fixed window",
+        ],
+    }
+    "backend.throttle@0.1.0" => "throttle.rs" {
+        interface: "Throttle::new(interval_ms), try_acquire(now_ms)",
+        name: "Leading edge throttle",
+        purpose: "Allow an immediate event then enforce a minimum delay between accepted events.",
+        assumption: "Use a monotonic clock and a positive millisecond interval.",
+        example: "Limit how often input events trigger a refresh.",
+        requires: &[],
+        aliases: &[
+            "throttle events",
+            "minimum interval",
+            "leading edge",
+            "limit refresh frequency",
+        ],
+    }
+}

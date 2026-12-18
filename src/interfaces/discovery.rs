@@ -1,18 +1,22 @@
 use crate::application::{
     catalog::{
-        Attribute, Catalog, Compatibility, Constraint, Parameter, ParameterKind, Recipe,
+        Attribute, Catalog, Compatibility, Constraint, Item, Parameter, ParameterKind, Recipe,
         SearchRequest, SearchResult,
     },
     transactions::Build,
 };
 
-const USAGE: &str = "expected search [--modules] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
+const USAGE: &str = "expected search [--modules] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
 
 fn route(item: &SearchResult<'_>) -> &'static str {
     if item.compatibility != Compatibility::Compatible {
         return "unresolved";
     }
-    match Build::select(&item.package.pin.to_string(), &[]) {
+    let pin = item.package.pin.to_string();
+    if Item::lookup(&pin).is_some() {
+        return "module";
+    }
+    match Build::select(&pin, &[]) {
         Ok(Build::Library(_)) => "module",
         Ok(Build::Application(_)) => "application",
         Ok(Build::Pages(_)) => "binding",
@@ -50,7 +54,12 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
     };
     serde_json::json!({
         "pin":item.package.pin.to_string(),
+        "folder":Item::folder(&item.package.pin.to_string()),
         "variant":item.variant.name,
+        "required_checks":item.variant.required_checks.iter().chain(
+            item.required_children.iter().filter_map(|child| child.variant)
+                .flat_map(|variant| &variant.required_checks)
+        ).collect::<std::collections::BTreeSet<_>>(),
         "name":item.package.name,
         "purpose":item.package.purpose,
         "interfaces":values(Attribute::Interface),
@@ -72,6 +81,7 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
     let mut offset = 0;
     let mut slot = None;
     let mut modules_only = false;
+    let mut folder = None;
     let mut details = false;
     let mut structured = false;
     while let [flag, rest @ ..] = words {
@@ -83,12 +93,19 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
             "--modules" => modules_only = true,
             "--json" if !details => structured = true,
             "--details" if !structured => details = true,
-            "--limit" | "--offset" | "--slot" => {
+            "--limit" | "--offset" | "--slot" | "--folder" => {
                 let [value, rest @ ..] = words else {
                     return Err(USAGE.into());
                 };
                 words = rest;
                 match flag.as_str() {
+                    "--folder" if folder.is_none() => {
+                        if value.split('/').any(|part| matches!(part, "" | "." | "..")) {
+                            return Err("expected a catalog folder such as ui/egui".into());
+                        }
+                        folder = Some(value.clone());
+                        modules_only = true;
+                    }
                     "--slot" if slot.is_none() => slot = Some(value),
                     "--limit" => {
                         limit = value
@@ -112,6 +129,7 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
         Some(target) => SearchRequest::for_slot(&query, target).map_err(|e| e.to_string())?,
         None => SearchRequest::new(&query),
     };
+    request.folder = folder;
     request.modules_only = modules_only;
     request.limit = limit;
     request.offset = offset;

@@ -2,7 +2,7 @@
 
 > Give each Rust package one home and let the catalog offer many ways to find it.
 
-No packages are published yet. Begin with [one job list binding](../../docs/scope.md#first-working-change). Add directories when a real package needs them.
+No packages are published yet. Browse the [working catalog](../../catalog/rust/README.md) for local Rust modules and their tests.
 
 ## Where a package lives
 
