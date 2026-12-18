@@ -187,6 +187,17 @@ pub trait ProjectTools {
         modules: Option<&Library>,
     ) -> Result<String, <Self::Stage as ProjectStore>::Failure>;
 
+    /// Run a separate, locally supported proof against a pinned module.
+    /// Optionally require a matching assembled project.
+    ///
+    /// # Errors
+    /// Returns an error for a stale project, missing specification or unsuccessful verifier.
+    fn prove_component(
+        &self,
+        library: &Library,
+        directory: Option<&str>,
+    ) -> Result<String, <Self::Stage as ProjectStore>::Failure>;
+
     /// Read one embedded implementation, including its checks, without running it.
     ///
     /// # Errors

@@ -5,6 +5,8 @@ use crate::{
     application::{Pages, transactions::Build},
 };
 
+pub(super) const TOKIO_DEPENDENCY: &str =
+    r#"tokio = { version = "=1.54.2", features = ["macros", "rt", "sync", "time"] }"#;
 pub(super) const UI_DEPENDENCY: &str = r#"eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }"#;
 pub(super) const TOOLCHAIN: &str = include_str!("../../../rust-toolchain.toml");
 pub(super) const DEPENDENCIES: &str = include_str!("../../../Cargo.lock");

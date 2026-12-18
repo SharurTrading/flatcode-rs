@@ -5,6 +5,7 @@ mod files;
 mod fixes;
 mod jobs;
 mod library;
+mod proofs;
 mod snapshot;
 mod toolchain;
 

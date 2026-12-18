@@ -1,0 +1,1 @@
+result == (start_ms <= now_ms && now_ms as int <= start_ms as int + duration_ms as int),

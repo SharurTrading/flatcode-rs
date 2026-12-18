@@ -18,6 +18,7 @@ use crate::{
     },
 };
 
+const MAX_LOCK_BYTES: u64 = 65_536;
 const LOCK: &str = ".flatcode/snippets.lock";
 const REPORT: &str = ".flatcode/evidence/local.txt";
 
@@ -99,6 +100,21 @@ impl ProjectTools for LocalProjects {
         super::fixes::suggest(path, modules)
     }
 
+    fn prove_component(&self, library: &Library, directory: Option<&str>) -> io::Result<String> {
+        let pin = library
+            .preview_pin()
+            .ok_or_else(|| invalid("prove one module at a time"))?;
+        if let Some(path) = directory {
+            let Build::Library(selected) = self.load(path)? else {
+                return Err(invalid("expected an assembled module library"));
+            };
+            if !selected.pins().any(|selected| selected == pin) {
+                return Err(invalid("module is absent from the assembled project"));
+            }
+        }
+        super::proofs::prove(pin, directory.map(Path::new))
+    }
+
     fn preview_component(&self, library: &Library) -> io::Result<String> {
         let pin = library
             .preview_pin()
@@ -126,7 +142,7 @@ impl ProjectTools for LocalProjects {
         }
         let lock = root.join(LOCK);
         let meta = lock.metadata()?;
-        if !meta.is_file() || meta.len() > 65_536 {
+        if !meta.is_file() || meta.len() > MAX_LOCK_BYTES {
             return Err(invalid("invalid project lock"));
         }
         let snapshot: Snapshot = serde_json::from_slice(&fs::read(lock)?)?;
@@ -234,7 +250,13 @@ impl ProjectStore for StagedProject {
             pending_review: self.resolution.pending_review.clone(),
             files: inventory(root)?,
         };
-        fs::write(root.join(LOCK), serde_json::to_vec_pretty(&snapshot)?)?;
+        let lock = serde_json::to_vec_pretty(&snapshot)?;
+        if u64::try_from(lock.len()).map_err(io::Error::other)? > MAX_LOCK_BYTES {
+            return Err(invalid(
+                "selection exceeds replay lock capacity, select fewer roots",
+            ));
+        }
+        fs::write(root.join(LOCK), lock)?;
         self.validated = Some(inventory(root)?);
         Ok(())
     }

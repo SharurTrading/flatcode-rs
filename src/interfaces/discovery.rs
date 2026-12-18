@@ -1,12 +1,12 @@
 use crate::application::{
     catalog::{
-        Attribute, Catalog, Compatibility, Constraint, Item, Parameter, ParameterKind, Recipe,
-        SearchRequest, SearchResult,
+        Attribute, Catalog, Compatibility, Completion, Constraint, Item, Parameter, ParameterKind,
+        Recipe, SearchReport, SearchRequest, SearchResult,
     },
     transactions::{self, Build},
 };
 
-const USAGE: &str = "expected search [--modules] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
+const USAGE: &str = "expected search [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] QUERY";
 
 fn route(item: &SearchResult<'_>) -> &'static str {
     if item.compatibility != Compatibility::Compatible {
@@ -56,6 +56,15 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
         "pin":item.package.pin.to_string(),
         "folder":Item::folder(&item.package.pin.to_string()),
         "variant":item.variant.name,
+        "proof_available":item.proof_available(),
+        "kind":format!("{:?}",item.package.kind),
+        "completion":item.variant.facts.iter().find_map(|fact| match fact {
+            Constraint::Completion(Completion::Synchronous) => Some("sync"),
+            Constraint::Completion(Completion::Asynchronous) => Some("async"),
+            _ => None,
+        }),
+        "executors":values(Attribute::Executor),
+        "dependencies":values(Attribute::Dependency),
         "required_checks":item.variant.required_checks.iter().chain(
             item.required_children.iter().filter_map(|child| child.variant)
                 .flat_map(|variant| &variant.required_checks)
@@ -75,16 +84,7 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
     })
 }
 
-pub(super) fn find(words: &[String]) -> Result<String, String> {
-    let query = words.join(" ");
-    if query.trim().is_empty() || query.trim_start().starts_with("--") {
-        return Err("expected find QUERY, e.g. flatcode find 'merge overlapping intervals'".into());
-    }
-    let mut request = SearchRequest::new(&query);
-    request.modules_only = true;
-    request.limit = 3;
-    let catalog = Catalog::pilot().map_err(|error| error.to_string())?;
-    let report = catalog.search(&request);
+fn find(report: &SearchReport<'_>) -> Result<String, String> {
     let Some((first, alternatives)) = report.results.split_first() else {
         return Ok("No matching module. Try a different description or use Rust directly.".into());
     };
@@ -96,7 +96,7 @@ pub(super) fn find(words: &[String]) -> Result<String, String> {
     let pins = alternatives
         .iter()
         .filter(|item| route(item) == "module")
-        .map(|item| item.package.pin.to_string())
+        .map(|item| format!("{} ({})", item.package.pin, item.package.name))
         .collect::<Vec<_>>();
     if !pins.is_empty() {
         brief.push_str("\nOther matches for flatcode brief: ");
@@ -105,12 +105,16 @@ pub(super) fn find(words: &[String]) -> Result<String, String> {
     Ok(brief)
 }
 
-pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
+pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
+    let browse = action == "catalog";
+    let best = action == "find";
     let mut words = args;
     let mut limit = if browse { usize::MAX } else { 12 };
     let mut offset = 0;
     let mut slot = None;
-    let mut modules_only = false;
+    let mut modules_only = best;
+    let mut architectures = false;
+    let mut completion = None;
     let mut folder = None;
     let mut details = false;
     let mut structured = false;
@@ -121,9 +125,10 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
         words = rest;
         match flag.as_str() {
             "--modules" => modules_only = true,
-            "--json" if !details => structured = true,
-            "--details" if !structured => details = true,
-            "--limit" | "--offset" | "--slot" | "--folder" => {
+            "--architectures" => architectures = true,
+            "--json" if !details && !best => structured = true,
+            "--details" if !structured && !best => details = true,
+            "--limit" | "--offset" | "--slot" | "--folder" | "--completion" => {
                 let [value, rest @ ..] = words else {
                     return Err(USAGE.into());
                 };
@@ -136,6 +141,14 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
                         folder = Some(value.clone());
                         modules_only = true;
                     }
+                    "--completion" if completion.is_none() => {
+                        completion = Some(match value.as_str() {
+                            "sync" => Completion::Synchronous,
+                            "async" => Completion::Asynchronous,
+                            _ => return Err("expected --completion sync or async".into()),
+                        });
+                    }
+                    _ if best => return Err(USAGE.into()),
                     "--slot" if slot.is_none() => slot = Some(value),
                     "--limit" => {
                         limit = value
@@ -161,28 +174,43 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
     };
     request.folder = folder;
     request.modules_only = modules_only;
-    request.limit = limit;
+    request.completion = completion;
+    request.architectures_only = architectures;
+    request.limit = if best { 3 } else { limit };
     request.offset = offset;
     let catalog = Catalog::pilot().map_err(|e| e.to_string())?;
     let report = catalog.search(&request);
+    if best {
+        return find(&report);
+    }
+    Ok(render(&report, &request, structured, details))
+}
+
+fn render(
+    report: &SearchReport<'_>,
+    request: &SearchRequest,
+    structured: bool,
+    details: bool,
+) -> String {
+    let offset = request.offset;
     if structured {
-        return Ok(serde_json::json!({
+        return serde_json::json!({
             "total":report.total_matches,
             "offset":offset,
             "conflicts":report.conflicts.iter().map(ToString::to_string).collect::<Vec<_>>(),
             "results":report.results.iter().map(json).collect::<Vec<_>>()
         })
-        .to_string());
+        .to_string();
     }
     if details || request.target().is_some() || report.results.is_empty() {
-        return Ok(report.to_string());
+        return report.to_string();
     }
     let mut rows = vec![format!(
         "{} matches · local, unpublished",
         report.total_matches
     )];
     for item in &report.results {
-        if modules_only {
+        if request.modules_only {
             rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
             continue;
         }
@@ -199,5 +227,5 @@ pub(super) fn search(browse: bool, args: &[String]) -> Result<String, String> {
     if next < report.total_matches {
         rows.push(format!("More results with --offset {next}"));
     }
-    Ok(rows.join("\n"))
+    rows.join("\n")
 }

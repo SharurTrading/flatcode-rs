@@ -18,8 +18,14 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
                     inherited.join(", ")
                 )
             };
+            let proof = item.proof.map_or_else(String::new, |claim| {
+                format!(
+                    "\nOptional proof of {claim} — run flatcode prove {}",
+                    item.pin
+                )
+            });
             return Ok(format!(
-                "{} · {} (local, unpublished)\n{} {}\n{}\nInterface: {}\nExample: {}{includes}",
+                "{} · {} (local, unpublished)\n{} {}\n{}\nInterface: {}\nExample: {}{includes}{proof}",
                 item.pin,
                 item.name,
                 item.purpose,

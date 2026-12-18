@@ -8,6 +8,10 @@ use super::{
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Item {
     pub pin: &'static str,
+    pub completion: Completion,
+    pub proof: Option<&'static str>,
+    architecture: bool,
+    async_inputs: &'static [&'static str],
     pub name: &'static str,
     pub purpose: &'static str,
     pub binding: &'static str,
@@ -39,7 +43,14 @@ impl Item {
                 kind: SlotKind::Architecture,
                 requirements: vec![
                     Requirement::new(self.pin, Constraint::attribute(Attribute::Language, "Rust")),
-                    Requirement::new(self.pin, Constraint::Completion(Completion::Synchronous)),
+                    Requirement::new(
+                        self.pin,
+                        Constraint::Completion(if self.async_inputs.contains(&pin) {
+                            Completion::Asynchronous
+                        } else {
+                            Completion::Synchronous
+                        }),
+                    ),
                 ],
             },
             pin: PackagePin::new(id, version),
@@ -55,14 +66,22 @@ impl Item {
             Constraint::attribute(Attribute::Interface, self.interface),
             Constraint::attribute(Attribute::Assumption, self.assumption),
             Constraint::attribute(Attribute::Contract, self.purpose),
-            Constraint::Completion(Completion::Synchronous),
+            Constraint::Completion(self.completion),
         ];
+        if id.starts_with("runtime.") {
+            facts.push(Constraint::attribute(Attribute::Dependency, "tokio"));
+            if self.completion == Completion::Asynchronous {
+                facts.push(Constraint::attribute(Attribute::Executor, "tokio"));
+            }
+        }
         if id.starts_with("ui.egui.") {
             facts.push(Constraint::attribute(Attribute::Framework, "egui"));
         }
         Package {
             pin: PackagePin::new(id, version),
-            kind: if id.starts_with("data.") {
+            kind: if self.architecture {
+                PackageKind::Shape
+            } else if id.starts_with("data.") {
                 PackageKind::Function
             } else {
                 PackageKind::Component
@@ -86,9 +105,25 @@ impl Item {
 
 // Read only the descriptors. The project adapter embeds the corresponding sources.
 macro_rules! modules {
-    ($($pin:literal => $file:literal { $($fields:tt)* })*) => {
-        &[$(Item { pin: $pin, $($fields)* }),*]
+    ($($pin:literal => $file:literal {
+        $(proof: ($file_name:literal, $claim:literal),)?
+        $(architecture: $shape:literal,)?
+        $(completion: $mode:ident,)?
+        $(async_inputs: $inputs:expr,)?
+        binding: $binding:expr, $($fields:tt)*
+    })*) => {
+        &[$(Item {
+            pin: $pin,
+            proof: modules!(@default None $(, Some($claim))?),
+            architecture: modules!(@default false $(, $shape)?),
+            completion: modules!(@default Completion::Synchronous $(, Completion::$mode)?),
+            async_inputs: modules!(@default &[] $(, $inputs)?),
+            binding: $binding,
+            $($fields)*
+        }),*]
     };
+    (@default $fallback:expr) => { $fallback };
+    (@default $fallback:expr, $value:expr) => { $value };
 }
 
 macro_rules! folders {
@@ -117,4 +152,35 @@ fn index() -> &'static ModuleIndex {
             .collect()
     });
     &INDEX
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::application::catalog::{Catalog, Compatibility, SearchRequest};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn every_module_resolves_with_declared_completion_and_unique_source() {
+        let catalog = Catalog::pilot().expect("valid catalog");
+        let mut names = BTreeSet::new();
+        for item in items() {
+            let name = item.id().rsplit('.').next().expect("module stem");
+            assert!(names.insert(name), "duplicate module stem {name}");
+            for input in item.async_inputs {
+                assert!(item.requires.contains(input), "{} omits {input}", item.pin);
+            }
+            assert!(
+                !item.architecture || !item.requires.is_empty(),
+                "{}",
+                item.pin
+            );
+            let report = catalog.search(&SearchRequest::new(item.pin));
+            let [result] = report.results.as_slice() else {
+                panic!("expected exactly one module for {}", item.pin)
+            };
+            assert_eq!(result.compatibility, Compatibility::Compatible, "{report}");
+            assert!(result.open_slots.is_empty(), "{}", item.pin);
+        }
+    }
 }

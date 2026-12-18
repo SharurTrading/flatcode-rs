@@ -1,0 +1,48 @@
+modules! {
+    "storage.event_history@0.1.0" => "event_history.rs" {
+        binding: stringify!(use app_components::event_history::EventHistory;),
+        interface: "EventHistory<T>::new(capacity: NonZeroUsize); append(event: T) -> Result<u64,T>; after(cursor, limit) -> Result<Vec<&HistoryEvent<T>>,HistoryError>; latest()",
+        name: "Bounded event replay history",
+        purpose: "Retain recent sequenced events and reject expired or future replay cursors.",
+        assumption: "In-memory retention; events beyond capacity are evicted. Caller handles recovery from an expired cursor.",
+        example: "Replay recently emitted events to a reconnecting subscriber.",
+        requires: &[],
+        aliases: &[
+            "event replay buffer",
+            "retained event log",
+            "subscription history",
+            "event cursor",
+        ],
+    }
+    "storage.filtered_event_page@0.1.0" => "filtered_event_page.rs" {
+        binding: stringify!(use app_components::filtered_event_page::filtered_event_page;),
+        interface: "filtered_event_page(history: &EventHistory<T>, cursor: u64, scan_limit: NonZeroUsize, include) -> Result<FilteredEventPage<T>,HistoryError>",
+        name: "Filtered replay with scanned cursor",
+        purpose: "Filter a bounded history scan while advancing the cursor through inspected events, including unmatched ones.",
+        assumption: "Predicate sees events in order; scan limit bounds examined events. Expired cursor recovery is external.",
+        example: "Pull only relevant events while marking skipped events inspected.",
+        requires: &["storage.event_history@0.1.0"],
+        aliases: &[
+            "filtered subscription",
+            "event scan cursor",
+            "filter replay",
+            "event polling",
+        ],
+    }
+    "storage.stream_events@0.1.0" => "stream_events.rs" {
+        binding: stringify!(use app_components::stream_events::StreamEvents;),
+        interface: "StreamEvents<K,T>::default(); append(stream, expected, events) -> Result<u64,(StreamAppendError,Vec<T>)>; revision(stream); after(cursor,limit); stream_after(stream,revision)",
+        name: "Optimistic multi-stream event history",
+        purpose: "Append nonempty batches with a per-stream expected revision and assign global replay positions.",
+        assumption: "In-memory event history; global future cursors are empty and stream queries scan stored events.",
+        example: "Append events to separate aggregate streams and replay in global order.",
+        requires: &[],
+        aliases: &[
+            "event sourcing",
+            "aggregate stream",
+            "event store",
+            "stream revision",
+            "global event sequence",
+        ],
+    }
+}

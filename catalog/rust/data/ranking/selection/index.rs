@@ -38,6 +38,9 @@ modules! {
             "grouped leaderboard",
             "top k per key",
             "best in each category",
+            "stable ties preserve input order",
+            "select winners by category",
+            "keep repeated entries",
         ],
     }
 }

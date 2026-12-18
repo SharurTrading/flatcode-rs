@@ -1,0 +1,42 @@
+modules! {
+    "backend.attempt_budget@0.1.0" => "attempt_budget.rs" {
+        binding: stringify!(use app_components::attempt_budget::AttemptBudget;),
+        interface: "AttemptBudget::new(maximum: NonZeroU64), begin(), exhausted(), used()",
+        name: "Bounded delivery attempt counter",
+        purpose: "Consume monotonically numbered dispatch attempts, including initial delivery, without wrapping or exceeding the configured maximum.",
+        assumption: "Single message attempt budget; positive count bound; timing selected separately.",
+        example: "Allow a message no more than three admitted dispatch attempts.",
+        requires: &[],
+        aliases: &["maximum delivery attempts", "attempt counter", "delivery retry cap", "attempt budget"],
+    }
+    "backend.dead_letter_queue@0.1.0" => "dead_letter_queue.rs" {
+        binding: stringify!(use app_components::dead_letter_queue::DeadLetterQueue;),
+        interface: "DeadLetterQueue::new(capacity), retain(letter), entries(), redrive(admit), pop()",
+        name: "Bounded dead-letter retention and redrive",
+        purpose: "Keep failed messages without silent eviction; restore the oldest letter when redrive admission rejects it.",
+        assumption: "Single in-memory queue and positive cap. Callback must not panic and returns unchanged letter if rejected.",
+        example: "Retain permanently failed deliveries for explicit reprocessing.",
+        requires: &[],
+        aliases: &["dead letter queue", "redrive failed message", "retain delivery failure", "dead letter retry"],
+    }
+    "backend.leased_delivery_queue@0.1.0" => "leased_delivery_queue.rs" {
+        binding: stringify!(use app_components::leased_delivery_queue::LeasedDeliveryQueue;),
+        interface: "LeasedDeliveryQueue::new(capacity, maximum_attempts), enqueue(due, value), claim(now, ttl), acknowledge(id, fence, now), retry(id, fence, now, next_due), take_exhausted(now)",
+        name: "Leased bounded delivery retry queue",
+        purpose: "Dispatch eligible retained messages, re-claim expired leases, reject stale acknowledgements and expose exhausted messages explicitly.",
+        assumption: "Single owner, common nondecreasing clock, positive capacity and attempt cap. At-least-once semantics require recipient idempotency and external persistence for durability.",
+        example: "Retry local queued events with processing leases and transfer exhausted payloads to dead-letter retention.",
+        requires: &["backend.attempt_budget@0.1.0", "backend.fence_counter@0.1.0", "backend.lease_table@0.1.0"],
+        aliases: &["leased outbox dispatch", "message redelivery", "lease based retries", "stale acknowledgement", "at least once dispatcher"],
+    }
+    "backend.ordered_emission@0.1.0" => "ordered_emission.rs" {
+        binding: stringify!(use app_components::ordered_emission::OrderedEmission;),
+        interface: "OrderedEmission::new(limit), reserve(), complete(ticket, value), cancel(ticket), pop()",
+        name: "Bounded result reordering with explicit skipped positions",
+        purpose: "Buffer out-of-order completions and emit only the earliest reserved result or explicit cancellation, rejecting duplicate and stale results.",
+        assumption: "Positive bound includes pending and ready unconsumed slots. Single owner; cancellation is a visible ordered outcome.",
+        example: "Run work concurrently but publish responses in request order.",
+        requires: &["backend.fence_counter@0.1.0"],
+        aliases: &["ordered completion buffer", "reorder results", "emit in issue order", "skip cancelled ticket"],
+    }
+}

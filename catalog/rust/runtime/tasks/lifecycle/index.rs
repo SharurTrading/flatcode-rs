@@ -1,0 +1,48 @@
+modules! {
+    "runtime.shutdown_signal@0.1.0" => "shutdown_signal.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::shutdown_signal::shutdown_signal;),
+        interface: "shutdown_signal() -> (ShutdownTrigger, ShutdownListener); trigger.drain(), trigger.abort(), listener.wait_for_shutdown().await, listener.wait_for_abort().await",
+        name: "Monotonic shutdown signal",
+        purpose: "Broadcast drain and abort requests with escalation that cannot revert and explicit abort when controllers disconnect.",
+        assumption: "Tokio sync and async executor. Keep a trigger alive until draining finishes.",
+        example: "Tell a worker service to close admission and later escalate to abort if needed.",
+        requires: &[],
+        aliases: &["graceful shutdown", "cancellation signal", "shutdown broadcast", "shutdown escalation"],
+    }
+    "runtime.owned_task@0.1.0" => "owned_task.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::owned_task::OwnedTask;),
+        interface: "OwnedTask::spawn(future), join().await, abort(), abort_and_join().await",
+        name: "Abort-on-drop owned task",
+        purpose: "Retain a spawned task until it is explicitly joined or cancelled by its owner; joining can be retried after cancelling the wait.",
+        assumption: "Active Tokio runtime required for spawning. Drop requests cancellation; abort_and_join observes final outcome.",
+        example: "Own an interactive background task and stop it when its UI closes.",
+        requires: &[],
+        aliases: &["abort on drop", "owned task handle", "cancel task", "join task lifecycle"],
+    }
+    "runtime.task_grace_period@0.1.0" => "task_grace_period.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0"],
+        binding: stringify!(use app_components::task_grace_period::task_grace_period;),
+        interface: "task_grace_period(&mut task, deadline_future).await -> GraceOutcome<T>",
+        name: "Deadline-bounded task shutdown",
+        purpose: "Wait for an owned task to finish until grace expires, then request cancellation and join its actual outcome.",
+        assumption: "Tokio async executor. Signal graceful shutdown before waiting; abort does not preempt noncooperative work.",
+        example: "Allow a background worker to finish before requesting forced cancellation.",
+        requires: &["runtime.owned_task@0.1.0"],
+        aliases: &["shutdown timeout", "abort after grace period", "wait before abort", "join after cancellation"],
+    }
+    "runtime.task_supervisor@0.1.0" => "task_supervisor.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        binding: stringify!(use app_components::task_supervisor::task_supervisor;),
+        interface: "task_supervisor(shutdown, factory, delays).await -> SupervisorExit<T, E>",
+        name: "Bounded task restart supervisor",
+        purpose: "Restart a task returning an error with a caller-supplied schedule; expose terminal joins and support drain and abort.",
+        assumption: "Active Tokio runtime, finite delay schedule, repeatable cancellation-safe work. Panics and external cancellations terminate supervision.",
+        example: "Restart a failed connection refresh after a bounded delay schedule.",
+        requires: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        aliases: &["restart failed task", "task supervisor", "worker restart", "bounded restart schedule"],
+    }
+}

@@ -1,0 +1,9 @@
+result.start <= result.end,
+result.end <= item_count,
+result.end - result.start <= page_size.get() as int,
+result.start == if (page_index as int * page_size.get() as int) < item_count as int {
+    page_index as int * page_size.get() as int
+} else { item_count as int },
+result.end == if (result.start as int + page_size.get() as int) < item_count as int {
+    result.start as int + page_size.get() as int
+} else { item_count as int },

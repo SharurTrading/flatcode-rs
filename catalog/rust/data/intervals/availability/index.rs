@@ -35,6 +35,8 @@ modules! {
         aliases: &[
             "calendar intersection",
             "shared availability",
+            "free gaps across calendars",
+            "shared free interval",
             "busy intervals",
             "overlapping schedules",
             "mutual availability",

@@ -1,0 +1,32 @@
+modules! {
+    "backend.fence_counter@0.1.0" => "fence_counter.rs" {
+        binding: stringify!(use app_components::fence_counter::FenceCounter;),
+        interface: "FenceCounter::after(last: u64), issue() -> Option<Fence>; Fence::get()",
+        name: "Monotonic fencing generation source",
+        purpose: "Issue unique strictly increasing nonzero generations, with explicit permanent exhaustion instead of wrapping.",
+        assumption: "One authoritative source; persist last generation before external acknowledgement if identity must survive restart.",
+        example: "Assign a new attempt ID whenever a worker claims ownership.",
+        requires: &[],
+        aliases: &["fencing tokens", "monotonic ticket generation", "ownership generation", "attempt sequence"],
+    }
+    "backend.lease_table@0.1.0" => "lease_table.rs" {
+        binding: stringify!(use app_components::lease_table::LeaseTable;),
+        interface: "LeaseTable::new(capacity, last_generation), acquire(key, now, ttl), active(&key, now), renew(&key, fence, now, ttl), release(&key, fence, now), sweep(now)",
+        name: "Bounded expiring keyed leases",
+        purpose: "Admit exclusive leases with increasing fences, extend or release only matching live ownership and reclaim expired entries.",
+        assumption: "Single owner and common nondecreasing caller clock. Expiry exclusive. Persistence and distributed coordination outside this component.",
+        example: "Reserve a resource while its worker is active, then allow takeover after expiry.",
+        requires: &["backend.fence_counter@0.1.0"],
+        aliases: &["expiring leases", "lease renew release", "fenced ownership", "stale lease rejection"],
+    }
+    "backend.fenced_value@0.1.0" => "fenced_value.rs" {
+        binding: stringify!(use app_components::fenced_value::FencedValue;),
+        interface: "FencedValue::new(FencedStamp, value), write(stamp, value), current()",
+        name: "Fenced value with revision ordering",
+        purpose: "Reject writes from old lease generations or obsolete same-generation revisions while preserving rejected payload.",
+        assumption: "One trusted fencing source and monotonic revision per lease. In-memory single owner.",
+        example: "Reject a late worker result after a replacement worker acquired ownership.",
+        requires: &["backend.fence_counter@0.1.0"],
+        aliases: &["fenced write", "stale owner rejection", "lease generation revision", "prevent stale writes"],
+    }
+}

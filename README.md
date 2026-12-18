@@ -177,6 +177,18 @@ cargo run --locked --example job_runner -- --service 1
 
 The second command starts the headless service. Type `help` for commands and `shutdown` to finish. Both clients use the same in-memory runner. Each process owns its own session.
 
+### Explore the catalog
+
+Run `cargo run --locked --example workbench` to browse the catalog in a desktop built from its own egui components. Start with a worker service, a background pipeline, a local record store or the desktop workbench. Inspect the assumptions and copy the assembly command.
+
+```sh
+cargo run --locked -- catalog --modules --architectures
+cargo run --locked -- find --completion async "cancel superseded background work"
+cargo run --locked -- assemble runtime.worker_service ../service --with storage.local_store
+```
+
+The first command lists reusable architectures. `--completion` describes how a call returns its result. A synchronous operation can still block. Keep file I/O off the UI thread. The [offline service test](tests/scenarios/offline.rs) connects workers to the store and checks shutdown and recovery.
+
 ### Find and combine modules
 
 Start the agent with the output of `flatcode guide`. Ask it to run `flatcode find` for each multi-step operation before coding. The first match includes its Rust import, call, assumptions and example. The agent checks whether those match the business rule.
@@ -197,9 +209,24 @@ cargo run --locked -- replay ../orders
 
 `verify` runs local checks in a temporary directory. Assembly includes each required module and its tests once. Use the resulting `app_components` library as a Cargo path dependency. Keep business names, decisions and acceptance tests in your application. Review egui controls in context.
 
-These local checks are Rust tests. A formal proof such as a Verus result needs a matching specification, implementation and verifier run. A performance claim needs a benchmark with a stated workload and environment. Score the caller’s behavior separately from inherited evidence.
+For a repeatable search measurement, build with `cargo build --locked --release` and run `python3 tools/benchmark_search.py target/release/flatcode`. It reports how often the expected module appeared first or in the top three on saved queries, plus CLI latency including startup.
 
 For agent-written Rust, `flatcode fix billing.rs --with data.page_range` prints a proposed revision. It checks one module in an isolated temporary crate with the selected `app_components` imports. Omit `--with` for standard-library code. Only machine-applicable Clippy insertions of `#[must_use]` are supported. The command leaves the input untouched. Review the output and run the consuming project’s tests and lints before accepting it.
+
+### Check a formal guarantee
+
+`verify` runs the module’s Rust tests. For three modules, `prove` also lets you check a mathematical statement about the Rust function. It requires a trusted local [Verus release 0.2026.12.13.c2ee748](https://github.com/verus-lang/verus/releases/tag/release%2F0.2026.12.13.c2ee748) on `PATH` and Rust 1.100.1.
+
+```sh
+cargo build --locked
+target/debug/flatcode prove data.page_range
+target/debug/flatcode prove data.page_range ../orders
+python3 tools/check_proofs.py target/debug/flatcode
+```
+
+The second proof command checks the copy in the orders project assembled above. Flatcode matches the locked files against the embedded source and verification unit before running Verus. The JSON result includes the postconditions, source hashes, verifier version and target. A missing tool, stale input or incomplete check fails the command.
+
+The script checks clipped page bounds, inclusive time windows and the next periodic deadline, including overflow. It then introduces one bug in each temporary copy and requires Verus to reject it. These proofs cover individual functions under Verus’s library specifications. The application still needs tests for decisions such as which orders belong on the page. Local results do not certify registry packages.
 
 ### Try the job example
 

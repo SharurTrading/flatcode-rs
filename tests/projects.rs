@@ -586,7 +586,10 @@ fn folder_search_filters_subtrees_before_paging_and_reports_inherited_checks() {
         serde_json::from_str(&success(&flatcode(args))).expect("catalog JSON")
     };
     let ui = browse(&["catalog", "--folder", "ui/egui", "--limit", "1", "--json"]);
-    assert_eq!(ui["total"], 8);
+    assert_eq!(
+        ui["total"],
+        catalog_sources(Path::new("catalog/rust/ui/egui")).len()
+    );
     assert_eq!(ui["results"].as_array().expect("page").len(), 1);
     assert_eq!(
         browse(&["catalog", "--folder", "ui/eg", "--json"])["total"],
@@ -707,5 +710,142 @@ fn find_returns_the_first_module_brief_and_preserves_exact_identities() {
     }
     for args in [&["find"][..], &["find", " "], &["find", "--json"]] {
         assert!(!flatcode(args).status.success());
+    }
+}
+
+#[test]
+fn discover_architectures_by_folder_and_completion_before_paging() {
+    let response = success(&flatcode(&[
+        "catalog",
+        "--modules",
+        "--architectures",
+        "--completion",
+        "async",
+        "--folder",
+        "runtime",
+        "--limit",
+        "1",
+        "--json",
+    ]));
+    let report: serde_json::Value = serde_json::from_str(&response).expect("architecture report");
+    assert!(report["total"].as_u64().expect("count") >= 2);
+    let results = report["results"].as_array().expect("page");
+    assert_eq!(results.len(), 1);
+    let item = &results[0];
+    assert_eq!(item["kind"], "Shape");
+    assert_eq!(item["completion"], "async");
+    assert_eq!(item["executors"], serde_json::json!(["tokio"]));
+    assert!(item["requires"].as_array().expect("pinned children").len() >= 2);
+
+    for (mode, query, pin) in [
+        (
+            "async",
+            "bounded supervised request worker",
+            "runtime.worker_service",
+        ),
+        ("sync", "local record store", "storage.local_store"),
+        ("sync", "desktop shell", "ui.egui.workbench"),
+    ] {
+        let found = success(&flatcode(&[
+            "find",
+            "--architectures",
+            "--completion",
+            mode,
+            query,
+        ]));
+        assert!(found.starts_with(pin), "{found}");
+    }
+    let excluded = success(&flatcode(&[
+        "find",
+        "--completion",
+        "sync",
+        "runtime.worker_service",
+    ]));
+    assert!(excluded.starts_with("No matching module"));
+    for args in [
+        &["search", "--completion", "unknown", "worker"][..],
+        &["catalog", "--completion", "async", "--completion", "sync"],
+        &["find", "--folder", "../data", "ranking"],
+        &["find", "--completion", "async"],
+    ] {
+        assert!(!flatcode(args).status.success(), "{args:?}");
+    }
+}
+
+#[test]
+fn mixed_service_and_store_install_only_the_selected_runtime_and_verified_children() {
+    let directory = tempfile::tempdir().expect("temporary worktree");
+    let library = directory.path().join("library");
+    let out = library.to_str().expect("UTF-8");
+    success(&flatcode(&[
+        "assemble",
+        "runtime.worker_service",
+        out,
+        "--with",
+        "storage.local_store",
+    ]));
+    let manifest = fs::read_to_string(library.join("Cargo.toml")).expect("manifest");
+    assert_eq!(manifest.matches("tokio = ").count(), 1);
+    assert!(!manifest.contains("eframe"));
+    assert!(!library.join("src/latest_pipeline.rs").exists());
+    let report = fs::read_to_string(library.join(".flatcode/evidence/local.txt")).expect("report");
+    for module in [
+        "worker_service",
+        "request_client",
+        "mailbox_capacity",
+        "local_store",
+        "journal_file",
+        "mutation",
+    ] {
+        assert!(library.join(format!("src/{module}.rs")).is_file());
+        assert!(
+            report.contains(&format!("via {module}::tests::contract")),
+            "{module}"
+        );
+    }
+    success(&flatcode(&["replay", out]));
+}
+
+#[test]
+fn optional_proof_requires_the_pinned_implementation_and_specification() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("parts");
+    let root = path.to_str().unwrap();
+    let pin = "data.page_range@0.1.0";
+    success(&flatcode(&["assemble", pin, root]));
+    let proof = path.join(".flatcode/proofs/page_range.verus");
+    let production = fs::read_to_string(path.join("src/page_range.rs")).unwrap();
+    let unit = fs::read_to_string(&proof).unwrap();
+    assert!(unit.contains("#[verus_spec(result => ensures"));
+    assert!(
+        unit.ends_with(
+            production
+                .split_once("#[must_use]")
+                .unwrap()
+                .1
+                .split_once("\n#[cfg(test)]")
+                .unwrap()
+                .0
+        )
+    );
+    assert!(!unit.contains("mod tests"));
+    let brief = success(&flatcode(&["brief", pin]));
+    assert!(brief.contains("flatcode prove data.page_range@0.1.0"));
+    for (args, message) in [
+        (vec!["prove", "backend.time_window", root], "absent"),
+        (
+            vec!["prove", "data.top_k_by_group"],
+            "no formal specification",
+        ),
+    ] {
+        let output = flatcode(&args);
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(message));
+    }
+    fs::write(&proof, unit.replace("result.start <= result.end", "true")).unwrap();
+    for args in [vec!["prove", pin, root], vec!["replay", root]] {
+        let output = flatcode(&args);
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("stale"));
     }
 }

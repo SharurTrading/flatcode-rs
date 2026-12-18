@@ -1,7 +1,8 @@
 use std::{collections::BTreeMap, fmt};
 
 use super::{
-    Availability, Catalog, Child, Constraint, Package, PackagePin, Requirement, Slot, Variant,
+    Availability, Catalog, Child, Completion, Constraint, Package, PackageKind, PackagePin,
+    Requirement, Slot, Variant,
 };
 
 /// Text lookup and the constraints of the selected target, if any.
@@ -17,6 +18,10 @@ pub struct SearchRequest {
     pub folder: Option<String>,
     /// Restrict results to modules before ranking and paging.
     pub modules_only: bool,
+    /// Limit results to architecture roots before ranking.
+    pub architectures_only: bool,
+    /// Require the selected variant to advertise this completion mode.
+    pub completion: Option<Completion>,
     /// Offset within deterministically ranked results.
     pub offset: usize,
     /// Maximum result count, including rejected near matches.
@@ -33,6 +38,8 @@ impl SearchRequest {
             requirements: Vec::new(),
             folder: None,
             modules_only: false,
+            architectures_only: false,
+            completion: None,
             offset: 0,
             limit: 12,
         }
@@ -311,8 +318,13 @@ impl Catalog {
         let exact_identity = query.contains('@')
             || (query.contains('.') && !query.contains(char::is_whitespace))
             || self.packages.keys().any(|pin| pin.id == query);
+        let normalized = super::index::normalize(query);
+        let terms = super::index::query_words(&normalized);
         let mut results = Vec::new();
         for (pin, package) in &self.packages {
+            if request.architectures_only && package.kind != PackageKind::Shape {
+                continue;
+            }
             if request.modules_only || request.folder.is_some() {
                 let Some(folder) = super::Item::folder(&pin.to_string()) else {
                     continue;
@@ -337,12 +349,18 @@ impl Catalog {
             } else {
                 self.terms
                     .get(pin)
-                    .map_or(0, |terms| terms.relevance(query))
+                    .map_or(0, |index| index.relevance(&normalized, &terms))
             };
             if relevance == 0 {
                 continue;
             }
             for variant in &package.variants {
+                if request
+                    .completion
+                    .is_some_and(|mode| !variant.facts.contains(&Constraint::Completion(mode)))
+                {
+                    continue;
+                }
                 results.push(self.preview(package, variant, relevance, request));
             }
         }
@@ -548,5 +566,13 @@ impl<'a> Composition<'a> {
             self.expand(variant);
             self.path.pop();
         }
+    }
+}
+
+impl SearchResult<'_> {
+    /// The optional formal check offered by this local module, independent of its run status.
+    #[must_use]
+    pub fn proof_available(&self) -> Option<&'static str> {
+        super::Item::lookup(&self.package.pin.to_string()).and_then(|item| item.proof)
     }
 }

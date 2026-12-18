@@ -176,6 +176,7 @@ fn changed_child_and_ancestors_reindex_and_clean_rebuild_matches_incremental() {
         .find(|package| package.pin.id == "job.command_queue")
         .expect("queue metadata");
     queue.aliases.push("serialized mailbox".into());
+    queue.aliases.push("queuealiasprobe".into());
     let report = catalog.refresh(&packages).expect("valid changed metadata");
     assert_eq!(
         report
@@ -186,6 +187,8 @@ fn changed_child_and_ancestors_reindex_and_clean_rebuild_matches_incremental() {
         BTreeSet::from(["job.command_queue", "job.runner", "job.service", "job.egui"])
     );
     assert!(report.removed.is_empty());
+    let probe = SearchRequest::new("queuealiasprobe");
+    assert_eq!(catalog.search(&probe).total_matches, 4);
     let rebuilt = Catalog::new(&packages).expect("clean rebuild");
     for query in [
         "serialized mailbox",
@@ -217,11 +220,16 @@ fn changed_child_and_ancestors_reindex_and_clean_rebuild_matches_incremental() {
         catalog.search(&SearchRequest::new("job.egui")).results[0].compatibility,
         Compatibility::Unsupported
     );
-    assert_eq!(
+    // Other packages also advertise mailboxes. Only the injected term must vanish.
+    assert_eq!(catalog.search(&probe).results, []);
+    let shared = SearchRequest::new("serialized mailbox");
+    assert_eq!(catalog.search(&shared), rebuilt.search(&shared));
+    assert!(
         catalog
-            .search(&SearchRequest::new("serialized mailbox"))
-            .results,
-        []
+            .search(&shared)
+            .results
+            .iter()
+            .all(|r| !r.package.pin.id.starts_with("job."))
     );
 }
 

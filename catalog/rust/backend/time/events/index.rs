@@ -25,6 +25,7 @@ modules! {
         aliases: &["ttl", "time to live", "cache expiration", "expiry"],
     }
     "backend.time_window@0.1.0" => "time_window.rs" {
+        proof: ("time_window.verus", "inclusive membership without timestamp wraparound"),
         binding: stringify!(use app_components::time_window::within_window;),
         interface: "within_window(start_ms, now_ms, duration_ms)",
         name: "Inclusive time window",

@@ -64,6 +64,8 @@ modules! {
         aliases: &[
             "latest revision top scores per group",
             "versioned leaderboard",
+            "newest snapshot per group",
+            "team ranking after revisions",
             "rank latest records by category",
             "grouped top k after deduplication",
             "highest revision per id",

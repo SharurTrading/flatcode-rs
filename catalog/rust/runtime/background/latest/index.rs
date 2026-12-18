@@ -1,0 +1,46 @@
+modules! {
+    "runtime.revision_mailbox@0.1.0" => "revision_mailbox.rs" {
+        binding: stringify!(use app_components::revision_mailbox::revision_mailbox;),
+        interface: "revision_mailbox() -> (RevisionPublisher<T>, RevisionReceiver<T>); publisher.submit(input), publisher.current()",
+        name: "Revisioned latest-input mailbox",
+        purpose: "Coalesce pending submissions into one immutable, monotonically numbered snapshot; return rejected inputs without wrapping revisions.",
+        assumption: "Tokio sync feature. One producer. Admission at receiver-count check; disconnected consumers may never see an admitted value.",
+        example: "Submit a search query and keep its returned revision to identify current results.",
+        requires: &[],
+        aliases: &["latest input", "watch mailbox", "coalesce input updates", "revisioned query", "latest wins mailbox"],
+    }
+    "runtime.revision_status@0.1.0" => "revision_status.rs" {
+        binding: stringify!(use app_components::revision_status::RevisionStatus;),
+        interface: "RevisionStatus<T>::current(expected: Option<u64>) -> CurrentStatus<'_, T>",
+        name: "Current-revision background status",
+        purpose: "Project background states against a caller's submission revision and suppress obsolete results and cancellations.",
+        assumption: "Use revision numbers from the same mailbox. A stale state is pending for a newer revision.",
+        example: "Render only search results with the current submitted query revision.",
+        requires: &["runtime.revision_mailbox@0.1.0"],
+        aliases: &["stale result suppression", "revision match", "background loading error state", "ignore stale search results"],
+    }
+    "runtime.latest_pipeline@0.1.0" => "latest_pipeline.rs" {
+        architecture: true,
+        completion: Asynchronous,
+        async_inputs: &["runtime.shutdown_signal@0.1.0"],
+        binding: stringify!(use app_components::latest_pipeline::latest_pipeline;),
+        interface: "latest_pipeline(input: RevisionReceiver<T>, output: watch::Sender<RevisionStatus<R>>, shutdown, process).await -> PipelineExit",
+        name: "Background pipeline for the latest request",
+        purpose: "Cancel superseded work and tag results by revision so the UI can ignore stale updates.",
+        assumption: "Tokio async executor. Use cancellation-safe futures and gate presentation with RevisionStatus::current. Drain and abort both interrupt disposable work.",
+        example: "Create revision_mailbox, watch::channel(RevisionStatus::Idle) and shutdown_signal; submit UI queries and render only current output.",
+        requires: &["runtime.revision_mailbox@0.1.0", "runtime.revision_status@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        aliases: &["latest wins worker", "background search pipeline", "cancel stale query", "async UI search", "cancellable background processing"],
+    }
+    "runtime.debounce_latest@0.1.0" => "debounce_latest.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::debounce_latest::debounce_latest;),
+        interface: "debounce_latest(&mut input: RevisionReceiver<T>, quiet_period_factory).await -> Option<Arc<Revision<T>>>",
+        name: "Trailing asynchronous debounce",
+        purpose: "Restart a caller-defined quiet-period timer whenever new revision input arrives; deliver the latest input after inactivity or source closure.",
+        assumption: "Tokio async executor. The receiver retains one latest value; cancelling the wait consumes revisions already observed.",
+        example: "Wait for a quiet interval before running an expensive search.",
+        requires: &["runtime.revision_mailbox@0.1.0"],
+        aliases: &["async debounce", "debounced search", "coalesce rapid inputs", "wait for quiet period"],
+    }
+}

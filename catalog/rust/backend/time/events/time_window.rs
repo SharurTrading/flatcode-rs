@@ -7,9 +7,7 @@
 /// For example, a window starting at 90 with duration 10 includes 100 but not 101.
 #[must_use]
 pub fn within_window(start_ms: u64, now_ms: u64, duration_ms: u64) -> bool {
-    now_ms
-        .checked_sub(start_ms)
-        .is_some_and(|elapsed| elapsed <= duration_ms)
+    start_ms <= now_ms && now_ms <= start_ms.saturating_add(duration_ms)
 }
 
 #[cfg(test)]

@@ -1,0 +1,71 @@
+backend.retry_times	compute bounded absolute retry timestamps with capped exponential backoff, retry limits, elapsed budget, and overflow handling
+backend.retry_times	generate bounded retry timestamps with exponential waits, caps, elapsed budget and timestamp overflow protection
+backend.retry_times	retry schedule initial wait cap doubling budget absolute timestamp output retries
+backend.retry_times	retry schedule timestamps, capped exponential backoff, elapsed budget and overflow limits
+backend.retry_times	retry timestamps, exponential backoff, cap and elapsed budget
+backend.retry_times	schedule bounded exponential retry timestamps with elapsed budget and overflow checks
+backend.retry_times	schedule exponential retry timestamps capped by elapsed budget and overflow
+backend.unblocked_retries	exclude absolute timestamps that fall inside arbitrary quiet ranges and validate ranges
+backend.unblocked_retries	schedule capped exponential backoff retries with absolute quiet windows and elapsed budget
+backend.unblocked_retries	schedule capped exponential retries with quiet windows
+backend.unblocked_retries	schedule capped exponential retries with quiet windows and budget
+backend.unblocked_retries	schedule capped exponential retry gaps while skipping quiet windows and respecting attempts and elapsed budget
+backend.unblocked_retries	schedule capped exponential retry times excluding quiet windows within budget
+backend.unblocked_retries	schedule capped exponential retry timestamps excluding arbitrary quiet windows under attempt and elapsed budgets
+backend.unblocked_retries	schedule capped exponential retry timestamps excluding quiet ranges within budget
+backend.unblocked_retries	schedule capped exponential retry timestamps skipping quiet intervals and limiting attempts
+backend.unblocked_retries	schedule capped exponential retry timestamps within elapsed budget
+backend.unblocked_retries	schedule exponential retries with capped gaps and skip quiet windows
+backend.unblocked_retries	schedule exponential retry timestamps while skipping quiet windows and respecting attempt and elapsed budgets
+backend.unblocked_retries	schedule exponential retry timestamps with budget and quiet windows
+backend.unblocked_retries	schedule retry timestamps with exponential capped delays and quiet windows
+backend.unblocked_retries	schedule retry timestamps with exponential capped gaps and quiet windows
+data.common_availability	combine overlapping intervals and find free gaps in a bounded time shift
+data.common_availability	interval gaps
+data.common_availability	interval merge free gaps
+data.common_availability	merge arbitrary half-open busy intervals within a shift, then return earliest two maximal free ranges at least a required duration
+data.common_availability	merge busy intervals and compute free gaps in a bounded range
+data.common_availability	merge busy intervals free gaps
+data.common_availability	merge intervals and generate free gaps
+data.common_availability	merge intervals half open ranges free gaps
+data.common_availability	return earliest two maximal qualifying free time gaps across multiple unordered busy calendars clipped to a shift
+data.current_ranked_page	deduplicate highest revision ranking pagination
+data.current_ranked_page	deduplicate latest revision ranking pagination
+data.current_ranked_page	deduplicate records by key keeping highest revision
+data.current_ranked_page	latest revision rank pagination
+data.current_ranked_page	rank pagination latest revision
+data.current_ranked_page	rank records by score, sort ids, and return a paginated slice without overflowing offset arithmetic
+data.current_ranked_page	select highest revision per id with first occurrence tie, filter visible minimum score, rank descending score then ascending id, paginate
+data.current_ranked_page	select latest revision per id with first tie, filter visible minimum score, rank descending score and ascending id, paginate safely
+data.current_ranked_page	select newest records and paginate ranking
+data.current_top_by_group	deduplicate person snapshots by highest revision with earliest tie and rank qualified people per team
+data.current_top_by_group	group qualified people by team and rank by score then person ID with limit
+data.current_top_by_group	group rows by person and select latest revision then rank within teams
+data.current_top_by_group	select latest active person snapshots and group qualified people by team score with a per-team limit
+data.current_top_by_group	select latest active person snapshots and shortlist highest scores per team
+data.current_top_by_group	select latest revision per person and rank grouped scores
+data.current_top_by_group	select latest revision per person then rank qualified people grouped by team
+data.current_top_by_group	select latest revision per person, qualify by score and active status, rank within team and limit
+data.current_top_by_group	select latest snapshot for each person then group ranked qualified records by team
+data.current_top_by_group	select latest snapshot per person and rank people within teams
+data.current_top_by_group	select latest snapshot per person and rank qualified people by team score
+data.current_top_by_group	select latest snapshot per person then group rank and limit qualified people
+data.current_top_by_group	select latest snapshot per person then group ranked scores by team with bounded results
+data.current_top_by_group	select newest snapshot per person with stable first-row tie handling
+data.current_top_by_group	shortlist latest active person snapshots by team ordered by score with limit
+data.latest_by_key	device revision latest event registry sort active
+data.latest_by_key	latest revision event tie earliest stable order
+data.latest_by_key	latest revision events
+data.latest_by_key	latest revision events map
+data.latest_by_key	latest revision events ordering
+data.merge_ranges	interval merge coalesce ranges
+data.merge_ranges	interval merge ranges
+data.merge_ranges	merge sorted ranges interval coalescing
+data.merge_ranges	range interval merge reservation coalesce
+data.top_k_by_group	group by category and select top entrants by score with stable ties
+data.top_k_by_group	group entries by category rank descending points stable ties cutoff winners
+data.top_k_by_group	group entries by category, rank by points, stable ties, select winners
+data.top_k_by_group	group positive point entries by category and select top entrant IDs preserving input order for ties
+data.top_k_by_group	group positive point entries by category select top k ties preserving original entry order
+data.top_k_by_group	group positive-point entries by category and select top entrant IDs preserving tie order
+data.top_k_by_group	rank festival entrants by category points preserving stable ties and filtering zero scores

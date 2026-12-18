@@ -1,0 +1,89 @@
+modules! {
+    "runtime.mailbox_capacity@0.1.0" => "mailbox_capacity.rs" {
+        binding: stringify!(use app_components::mailbox_capacity::MailboxCapacity;),
+        interface: "MailboxCapacity::new(capacity: usize) -> Result<MailboxCapacity, InvalidCapacity>",
+        name: "Bounded Tokio mailbox capacity",
+        purpose: "Reject channel capacities outside Tokio's supported positive range.",
+        assumption: "Tokio sync feature; capacity counts buffered elements.",
+        example: "Validate configuration before creating a request queue.",
+        requires: &[],
+        aliases: &["validate queue capacity", "channel capacity limit", "positive bounded mailbox"],
+    }
+    "runtime.request_reply@0.1.0" => "request_reply.rs" {
+        binding: stringify!(use app_components::request_reply::request_reply;),
+        interface: "request_reply(input) -> (Request<T, R>, oneshot::Receiver<R>)",
+        name: "Correlated request and reply envelope",
+        purpose: "Bind one owned request to its unique reply route; recover unprocessed input or detect abandonment.",
+        assumption: "Tokio sync feature. The worker owns the request; the caller owns the response receiver.",
+        example: "Send the envelope to a worker and await the returned response receiver.",
+        requires: &[],
+        aliases: &["oneshot reply", "request envelope", "correlated response channel"],
+    }
+    "runtime.request_client@0.1.0" => "request_client.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::request_client::request_channel;),
+        interface: "request_channel(capacity) -> (RequestClient<T, R>, mpsc::Receiver<Request<T, R>>); client.try_submit(input), client.submit(input).await, client.reserve().await",
+        name: "Bounded asynchronous request client",
+        purpose: "Admit requests with queue backpressure and return a correlated response receiver; rejected input is recoverable.",
+        assumption: "Tokio sync feature and async executor for waiting. Cancelling submit before admission drops the input. Submission success means queued, not executed.",
+        example: "try_submit a command from a UI and await its reply outside the UI thread.",
+        requires: &["runtime.mailbox_capacity@0.1.0", "runtime.request_reply@0.1.0"],
+        aliases: &["bounded request reply", "async command client", "mailbox backpressure", "queue requests", "request admission"],
+    }
+    "runtime.serve_request@0.1.0" => "serve_request.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::serve_request::serve_request;),
+        interface: "serve_request(request, operation).await -> Delivery",
+        name: "Finish accepted request and report reply delivery",
+        purpose: "Run an admitted operation to completion, even if the reply recipient leaves; distinguish delivered from abandoned responses.",
+        assumption: "Tokio async executor. Dropping the service future cancels the operation; caller departure alone does not cancel it.",
+        example: "Process an admitted write operation even when its caller stops waiting.",
+        requires: &["runtime.request_reply@0.1.0"],
+        aliases: &["request handler", "send response", "finish accepted request", "abandoned response"],
+    }
+    "runtime.cancel_abandoned@0.1.0" => "cancel_abandoned.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.serve_request@0.1.0"],
+        binding: stringify!(use app_components::cancel_abandoned::cancel_abandoned;),
+        interface: "cancel_abandoned(request, operation).await -> Delivery",
+        name: "Cancel abandoned request work",
+        purpose: "Skip previously abandoned requests and cancel disposable in-flight work when its reply route closes.",
+        assumption: "Tokio async executor; operation must tolerate cancellation and effects already made remain. Abandonment wins a simultaneous race.",
+        example: "Stop calculating a preview when its caller drops the response receiver.",
+        requires: &["runtime.request_reply@0.1.0", "runtime.serve_request@0.1.0"],
+        aliases: &["cancel on caller disconnect", "cancel abandoned request", "request cancellation"],
+    }
+    "runtime.receive_batch@0.1.0" => "receive_batch.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::receive_batch::receive_batch;),
+        interface: "receive_batch(&mut receiver, limit: NonZeroUsize, deadline_future).await -> Batch<T>",
+        name: "Bounded deadline-based batch receive",
+        purpose: "Preserve message order while collecting until a count limit, deadline signal or closed and drained input.",
+        assumption: "Tokio async executor. Deadline supplied by caller; dropping a partially accumulated future discards its entries.",
+        example: "Collect up to 100 queued events or until a 50 ms timer expires.",
+        requires: &[],
+        aliases: &["batch async queue", "time or size batch", "deadline batching", "collect queued messages"],
+    }
+    "runtime.bounded_fanout@0.1.0" => "bounded_fanout.rs" {
+        binding: stringify!(use app_components::bounded_fanout::BoundedFanout;),
+        interface: "BoundedFanout::new(capacity), subscribe() -> mpsc::Receiver<Arc<T>>, publish(&Arc<T>) -> FanoutReport",
+        name: "Bounded nonblocking event fanout",
+        purpose: "Deliver immutable event snapshots into independent bounded queues with explicit full and disconnected subscriber counts.",
+        assumption: "Tokio sync feature. Slow subscribers miss new events while keeping queued ones; new subscriptions have no replay.",
+        example: "Fan out status notifications to independently paced subscribers.",
+        requires: &["runtime.mailbox_capacity@0.1.0"],
+        aliases: &["event bus", "bounded publish subscribe", "broadcast with backpressure", "slow subscriber handling"],
+    }
+    "runtime.request_with_deadline@0.1.0" => "request_with_deadline.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.request_client@0.1.0"],
+        binding: stringify!(use app_components::request_with_deadline::request_with_deadline;),
+        interface: "request_with_deadline(&client, input, deadline_future).await -> Result<R, CallError<T>>",
+        name: "One deadline for request admission and reply",
+        purpose: "Use one deadline for waiting on bounded admission and the response; distinguish pre-admission from post-admission timeout.",
+        assumption: "Tokio async executor; ready deadline wins. After admission timeout or cancellation leaves operation outcome uncertain.",
+        example: "Bound a complete service call with one deadline.",
+        requires: &["runtime.request_client@0.1.0", "runtime.request_reply@0.1.0", "runtime.mailbox_capacity@0.1.0"],
+        aliases: &["request deadline", "request timeout", "queue and response timeout", "deadline for command"],
+    }
+}

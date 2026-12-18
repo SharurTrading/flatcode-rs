@@ -1,0 +1,6 @@
+now < origin ==> result == Some(origin),
+now >= origin ==> (match result {
+  Some(tick) => now < tick && tick as int <= now as int + period.get() as int
+    && tick as int == now as int + period.get() as int - ((now as int - origin as int) % (period.get() as int)),
+  None => now as int + period.get() as int - ((now as int - origin as int) % (period.get() as int)) > u64::MAX as int,
+}),

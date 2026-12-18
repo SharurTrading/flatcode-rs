@@ -2,7 +2,10 @@
 
 use std::{fs, io, path::Path};
 
-use super::{files::UI_DEPENDENCY, snapshot::invalid};
+use super::{
+    files::{TOKIO_DEPENDENCY, UI_DEPENDENCY},
+    snapshot::invalid,
+};
 use crate::application::transactions::{Application, Value};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -148,7 +151,7 @@ name = "{backend}"
 path = "src/job_runner/main.rs"
 {desktop}
 [dependencies]
-tokio = {{ version = "=1.54.2", features = ["macros", "rt", "sync", "time"] }}
+{TOKIO_DEPENDENCY}
 {ui}
 "#
     )

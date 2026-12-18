@@ -1,0 +1,64 @@
+modules! {
+    "storage.inspect_journal@0.1.0" => "inspect_journal.rs" {
+        binding: stringify!(use app_components::inspect_journal::inspect_journal;),
+        interface: "inspect_journal(reader: &mut (impl Read + Seek), max_payload: NonZeroU32) -> Result<JournalPrefix, JournalDamage>",
+        name: "Inspect confirmed journal prefix",
+        purpose: "Find the end offset of the last accepted frame and report any failure without truncating the journal.",
+        assumption: "Reader starts at a frame boundary and underlying bytes remain stable. Caller decides repair policy.",
+        example: "Inspect a damaged journal before an explicit repair.",
+        requires: &["storage.read_record_frame@0.1.0"],
+        aliases: &[
+            "recoverable prefix",
+            "journal inspection",
+            "corrupt log report",
+            "valid prefix",
+            "torn tail detection",
+        ],
+    }
+    "storage.read_record_frame@0.1.0" => "read_record_frame.rs" {
+        binding: stringify!(use app_components::read_record_frame::read_record_frame;),
+        interface: "read_record_frame(reader: &mut impl Read, max_payload: NonZeroU32) -> io::Result<Option<Vec<u8>>>",
+        name: "Strict framed record decoding",
+        purpose: "Read exactly one bounded record and verify magic and checksum; distinguish clean end from a partial record.",
+        assumption: "Reader begins at a frame boundary. CRC is non-cryptographic. No resynchronization.",
+        example: "Replay frames until clean EOF; reject a torn tail.",
+        requires: &["storage.record_checksum@0.1.0"],
+        aliases: &[
+            "read binary frames",
+            "torn write",
+            "record decoder",
+            "framed replay",
+            "checksum validation",
+        ],
+    }
+    "storage.record_checksum@0.1.0" => "record_checksum.rs" {
+        binding: stringify!(use app_components::record_checksum::record_checksum;),
+        interface: "record_checksum(bytes: &[u8]) -> u32",
+        name: "Record CRC-32 checksum",
+        purpose: "Compute the IEEE CRC-32 checksum to detect accidental record corruption.",
+        assumption: "Checksum is not authentication; collisions are possible.",
+        example: "Compare checksums when writing and reading a binary record.",
+        requires: &[],
+        aliases: &[
+            "crc32",
+            "checksum",
+            "record corruption",
+            "integrity checksum",
+        ],
+    }
+    "storage.record_frame@0.1.0" => "record_frame.rs" {
+        binding: stringify!(use app_components::record_frame::record_frame;),
+        interface: "record_frame(payload: &[u8], max_payload: NonZeroU32) -> io::Result<Vec<u8>>",
+        name: "Bounded binary record framing",
+        purpose: "Encode a payload with versioned magic, length and CRC-32.",
+        assumption: "Limit applies to payload bytes. Checksum detects accidental corruption.",
+        example: "Wrap a serialized transaction before append.",
+        requires: &["storage.record_checksum@0.1.0"],
+        aliases: &[
+            "record envelope",
+            "length prefix",
+            "framed log",
+            "binary framing",
+        ],
+    }
+}

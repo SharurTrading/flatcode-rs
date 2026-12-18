@@ -50,8 +50,7 @@ pub struct ReindexReport {
 #[derive(Debug)]
 pub(super) struct SearchTerms {
     primary: Vec<String>,
-    descriptions: Vec<String>,
-    children: BTreeSet<String>,
+    weights: BTreeMap<String, usize>,
 }
 
 impl Catalog {
@@ -191,11 +190,15 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
             }
         }
     }
-    SearchTerms {
-        primary,
-        descriptions,
-        children,
+    // Count each term once at its strongest source, even across shared dependencies.
+    let mut weights = BTreeMap::new();
+    weights.extend(children.into_iter().map(|word| (word, 2)));
+    for (fields, weight) in [(&descriptions, 8), (&primary, 16)] {
+        for field in fields {
+            weights.extend(words(field).map(|word| (word.to_owned(), weight)));
+        }
     }
+    SearchTerms { primary, weights }
 }
 
 pub(super) fn normalize(text: &str) -> String {
@@ -226,37 +229,25 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+pub(super) fn query_words(query: &str) -> BTreeSet<&str> {
+    words(query).collect()
+}
+
 impl SearchTerms {
-    pub(super) fn relevance(&self, query: &str) -> usize {
-        let query = normalize(query);
-        let mut score: usize = 0;
-        if self.primary.contains(&query) {
-            score = score.saturating_add(100);
-        } else if query.split_whitespace().count() > 1
-            && self.primary.iter().any(|field| field.contains(&query))
-        {
-            score = score.saturating_add(32);
+    pub(super) fn relevance(&self, query: &str, terms: &BTreeSet<&str>) -> usize {
+        if terms.is_empty() || query.is_empty() {
+            return 0;
         }
-        for term in words(&query).collect::<BTreeSet<_>>() {
-            let weight = if self
-                .primary
-                .iter()
-                .any(|field| words(field).any(|word| word == term))
-            {
-                16
-            } else if self
-                .descriptions
-                .iter()
-                .any(|field| words(field).any(|word| word == term))
-            {
-                8
-            } else if self.children.contains(term) {
-                2
-            } else {
-                0
-            };
-            score = score.saturating_add(weight);
-        }
-        score
+        let phrase: usize = if self.primary.iter().any(|field| field == query) {
+            100
+        } else if query.contains(' ') && self.primary.iter().any(|field| field.contains(query)) {
+            32
+        } else {
+            0
+        };
+        terms
+            .iter()
+            .filter_map(|term| self.weights.get(*term))
+            .fold(phrase, |score, weight| score.saturating_add(*weight))
     }
 }

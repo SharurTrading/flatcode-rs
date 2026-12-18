@@ -2,9 +2,27 @@ use super::snapshot::invalid;
 use crate::application::transactions::Library;
 use std::{fs, io, path::Path};
 
+#[derive(Clone, Copy)]
+struct Source {
+    implementation: &'static str,
+    specification: Option<&'static str>,
+}
+
+macro_rules! specification {
+    (proof: ($file:literal, $claim:literal), $($rest:tt)*) => {
+        Some(include_str!($file))
+    };
+    ($($rest:tt)*) => {
+        None
+    };
+}
+
 macro_rules! modules {
     ($($pin:literal => $file:literal { $($fields:tt)* })*) => {
-        &[$(($pin, include_str!($file))),*]
+        &[$(($pin, Source {
+            implementation: include_str!($file),
+            specification: specification!($($fields)*),
+        })),*]
     };
 }
 
@@ -14,9 +32,9 @@ macro_rules! folders {
     };
 }
 
-pub(super) fn source(pin: &str) -> io::Result<&'static str> {
-    const SOURCES: &[&[(&str, &str)]] = include!("../../../catalog/rust/index.rs");
-    static INDEX: std::sync::LazyLock<std::collections::BTreeMap<&str, &str>> =
+fn embedded(pin: &str) -> io::Result<Source> {
+    const SOURCES: &[&[(&str, Source)]] = include!("../../../catalog/rust/index.rs");
+    static INDEX: std::sync::LazyLock<std::collections::BTreeMap<&str, Source>> =
         std::sync::LazyLock::new(|| {
             SOURCES
                 .iter()
@@ -29,7 +47,15 @@ pub(super) fn source(pin: &str) -> io::Result<&'static str> {
         .ok_or_else(|| invalid(format!("no local source for {pin}")))
 }
 
-fn module(pin: &str) -> io::Result<&str> {
+pub(super) fn source(pin: &str) -> io::Result<&'static str> {
+    Ok(embedded(pin)?.implementation)
+}
+
+pub(super) fn specification(pin: &str) -> io::Result<Option<&'static str>> {
+    Ok(embedded(pin)?.specification)
+}
+
+pub(super) fn module(pin: &str) -> io::Result<&str> {
     let (id, _) = pin
         .split_once('@')
         .ok_or_else(|| invalid("missing version"))?;
@@ -40,7 +66,7 @@ fn module(pin: &str) -> io::Result<&str> {
 
 pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
     let mut modules = Vec::new();
-    let mut ui = false;
+    let mut dependencies = std::collections::BTreeSet::new();
     for pin in library.pins() {
         let name = module(pin)?;
         let implementation = source(pin)?;
@@ -48,8 +74,21 @@ pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
             return Err(invalid("duplicate output module"));
         }
         fs::write(src.join(format!("{name}.rs")), implementation)?;
+        if let Some(specification) = specification(pin)? {
+            let directory = src.with_file_name(".flatcode").join("proofs");
+            fs::create_dir_all(&directory)?;
+            fs::write(
+                directory.join(format!("{name}.verus")),
+                super::proofs::unit(implementation, specification)?,
+            )?;
+        }
         modules.push(name);
-        ui |= pin.starts_with("ui.egui.");
+        if pin.starts_with("ui.egui.") {
+            dependencies.insert(super::files::UI_DEPENDENCY);
+        }
+        if pin.starts_with("runtime.") {
+            dependencies.insert(super::files::TOKIO_DEPENDENCY);
+        }
     }
     modules.sort_unstable();
     let declarations = modules
@@ -61,7 +100,7 @@ pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
         src.join("lib.rs"),
         format!("//! Application components.\n\n{declarations}\n"),
     )?;
-    let deps = if ui { super::files::UI_DEPENDENCY } else { "" };
+    let deps = dependencies.into_iter().collect::<Vec<_>>().join("\n");
     Ok(format!(
         r#"[package]
 name = "app_components"

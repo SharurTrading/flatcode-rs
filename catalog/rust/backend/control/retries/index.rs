@@ -64,7 +64,7 @@ modules! {
         interface: "unblocked_retries(start_ms: u64, initial_ms: u64, max_delay_ms: u64, max_retries: u32, budget_ms: u64, blocked: &[Range<u64>]) -> Result<impl Iterator<Item = u64>, InvalidRange>",
         name: "Absolute retry schedule with blackout windows",
         purpose: "Skip blocked retry timestamps during capped exponential backoff without shifting or replacing attempts.",
-        assumption: "Absolute half-open intervals in ms. Any reversed input fails. Budget inclusive. Zero delays repeat. Stop on overflow.",
+        assumption: "Absolute half-open intervals in ms. Any reversed input fails. Budget inclusive. Zero delays repeat, or stop immediately if blocked. Stop on overflow.",
         example: "unblocked_retries(start, delay, cap, count, budget, &blocks)?.take(n) limits allowed retries.",
         requires: &["backend.retry_times@0.1.0", "data.merge_ranges@0.1.0"],
         aliases: &[
