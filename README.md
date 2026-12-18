@@ -251,6 +251,8 @@ A Rust alias leaves the checked source unchanged. For a custom implementation, e
 
 For a repeatable search measurement, build with `cargo build --locked --release` and run `python3 tools/benchmark_search.py target/release/flatcode`. It reports how often the expected module appeared first or in the top three on saved queries, plus CLI latency including startup.
 
+An optional [Graphify experiment](tools/graphify_search.py) finds the module that defines a public Rust type. Run `graphify update .` in a scratch copy of `catalog/rust` with [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.131. From the repo, try `python3 tools/graphify_search.py target/release/flatcode /path/to/graphify-out/graph.json ActionEmphasis`. The tool checks the declaration against `preview`. Plain phrases and ambiguous names use regular search.
+
 For agent-written Rust, `flatcode fix billing.rs --with data.page_range` prints a proposed revision. It checks one module in an isolated temporary crate with the selected `app_components` imports. Omit `--with` for standard-library code. Only machine-applicable Clippy insertions of `#[must_use]` are supported. The command leaves the input untouched. Review the output and run the consuming project’s tests and lints before accepting it.
 
 ### Check a formal guarantee
