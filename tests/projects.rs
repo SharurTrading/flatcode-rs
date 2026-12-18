@@ -670,6 +670,8 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
 fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
     let guide = success(&flatcode(&["guide"]));
     for step in [
+        "Search and filter silently. Summarize once when the task is complete.",
+        "Search by programming concept",
         "flatcode find 'merge overlapping intervals'",
         "flatcode search --modules",
         "flatcode brief data.merge_ranges@0.1.0",

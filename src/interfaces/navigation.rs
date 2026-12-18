@@ -28,7 +28,9 @@ pub(super) fn guide() -> String {
 
 Proof targets include {targets}
 
-Use plain Rust for simple operations. Run flatcode find with the full task. Match each distinct operation, including calculations inside callbacks. Related suggestions are optional. Check units and assumptions. Prefer matching proof targets.
+Search and filter silently. Summarize once when the task is complete.
+
+Use plain Rust for simple operations. Search by programming concept with flatcode find, browse a folder with flatcode explore or look up a known ID directly. Check assumptions and prefer a matching composition. Related suggestions are optional.
 
   flatcode find 'merge overlapping intervals'
   flatcode explore backend/scheduling
