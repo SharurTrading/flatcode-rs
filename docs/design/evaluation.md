@@ -44,6 +44,16 @@ Expand only if **each model** completes at least one assisted run on each task, 
 
 Track follow-ups as issues linked to the [pilot](https://github.com/SharurTrading/flatcode-rs/issues/4). Make one change to the design and repeat the affected comparison on fresh cases.
 
+## Testing catalog search
+
+Keep a small set of real requests with independently judged acceptable answers. Include an exact ID, unfamiliar wording, an ambiguous search, an incompatible near match, a missing capability and a service description requiring several components. Hold out some requests and newer package versions from training.
+
+Compare the same tasks against text and filters, a generic model using the API and, later, a small local specialist. Measure how often a usable result appears in the first three, coverage of required components, invalid suggestions, correct clarifications and accurate reports of missing parts. Record tool calls, tokens and median and p95 latency on the target machine. Check the assembled result too. A plausible list can still contain incompatible parts.
+
+### Use Flatcode on itself
+
+Once the engine supports a real change, try extending its catalog in two isolated worktrees from the same commit. Give the same model and budget to each, one with Flatcode and one without. Keep tests, catalog revision and scoring fixed. Review both changes independently before adopting either, then revalidate any selected changes together. Keep the job runner as an external comparison. Score improvements on fresh tasks separately from the 24 pilot runs.
+
 ## What the pilot cannot establish
 
 A claim of frontier quality needs a larger conventional model under the same acceptance conditions. Broader claims need unseen registry revisions and held-out composition, maintenance, upgrade, refactoring and bug-fix tasks. Report noise, task selection, leakage risks and environment differences.

@@ -1,8 +1,8 @@
 # Specialist
 
-> An optional research agent that turns intent into engine queries and returns verifiable engineering briefs.
+> A small local model helps an agent turn a plain-language request into a compatible set of parts.
 
-Use direct typed calls for the [Rust MVP](../scope.md#rust-mvp). Consider this optional client only if the trial shows that finding and comparing parts costs substantial time or leads to wrong choices. Test a generic model first.
+The [Rust pilot](../scope.md#rust-mvp) starts with the typed API and a known package ID. As the catalog grows, test direct [search](snippets.md#discovery-and-compatibility) first. Later, teach the specialist how to query Flatcode, compare results and ask a useful question. Retrieve package facts from the pinned catalog on every request. Adding a package should require an index update without retraining.
 
 ## At a glance
 
@@ -55,15 +55,25 @@ The specialist must not present a result from unrelated hardware as evidence for
 
 ## Structured brief
 
-Keep the brief short. Return the request ID, pinned registry revision, compatible candidates, rejected alternatives and the reason for each decision. Link guarantees and measurements to real evidence. Identify unverified assumptions, open slots and the next question for the architect.
+> “I need an egui app that imports files in the background, shows progress and lets me cancel. Which architecture should I use?”
 
-For example, an unbounded sender cannot satisfy the scheduler's bounded port. Show the incompatible limit and point to the port contract. If no compatible package exists, report the missing capability. The engine validates references against the current records. Regenerate the brief when those inputs change.
+First establish whether the jobs must survive an app restart. For short-lived work in one process, an illustrative answer would look like this.
+
+| Decision | Recommendation |
+| --- | --- |
+| Shape | An egui shell with supervised background jobs. Keep file I/O off the UI thread. |
+| Required parts | Bounded job submission, a worker supervisor, job state owner, progress snapshots, cancellation and shutdown. |
+| Optional parts | A worker pool for concurrent imports. Add it only when needed. |
+| Business slot | How to parse each record and report a rejected import. |
+| Alternative | If work must survive restarts, look for durable job storage and recovery. Flag the gap if the catalog lacks either. |
+
+A real answer must resolve the shape and every proposed package to a version and evidence reference. Show wiring, assumptions, incompatible choices and unanswered questions. Mark missing capabilities explicitly. Let the caller expand any part for detail. The architect or an authorized human decides whether to use it.
 
 ## Fine-tuning and routing
 
-Use direct calls for exact operations. Route ambiguous comparisons to a specialist only if it improves decisions or saves time on held-out tasks. Ask a human about product choices. Escalate unsupported engineering problems to a stronger model or a human.
+Use exact calls for known items. Try a generic model on ambiguous requests first. If the [search comparison](evaluation.md#testing-catalog-search) exposes a recurring problem after the API stabilizes, try fine-tuning. Choose the smallest local model and quantization that meet the agreed quality and latency targets on the intended hardware.
 
-Training is outside the pilot. Consider it only after the API stabilizes and a measured problem remains. Use permitted examples of query planning, rejected candidates, diagnostic steps and escalation. Retrieve current registry facts at runtime. Evaluate intent and evidence quality separately from output format.
+Use permitted, redacted examples of requests, clarifying questions, typed queries, tool responses, rejected candidates and independently reviewed selections. Include cases where nothing fits. Record provenance and permissions under Q3 below. Keep evaluation tasks separate. The model suggests a plan. The engine rechecks IDs, compatibility and evidence against current inputs.
 
 ## M1 decisions
 

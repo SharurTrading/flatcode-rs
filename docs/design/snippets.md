@@ -78,25 +78,29 @@ A package may omit performance claims and benchmarks. A project can still requir
 
 ## Discovery and compatibility
 
-A registry is only useful if an agent can find the right snippet without knowing its exact name. The engine filters incompatible candidates before presenting anything to the model, so the model chooses among a handful of relevant options instead of searching a registry.
+Keep one catalog for functions, components and architecture shapes. A [folder](../../registry/rust/README.md#where-a-package-lives) tells a contributor where to work. The catalog tells an agent what can solve a problem.
 
-| Discovery mechanism | Example |
+### What to index
+
+Build a disposable local index from versioned package manifests, contracts, composition records and evidence at a pinned registry revision. Reindex changed packages and affected parents. Check a clean rebuild against the same queries. Keep the package ID independent of its path and reject duplicate identities for the same release.
+
+| Agent question | Information to retrieve |
 | --- | --- |
-| Semantic intent | "Fast search" |
-| Capability | "Sorted collection lookup" |
-| Type compatibility | A lookup over scheduled jobs |
-| Contract compatibility | Must not allocate |
-| Performance requirement | Logarithmic complexity |
-| Measured performance | Dispatch latency within the requested budget |
-| Architectural compatibility | Worker has no direct write access to job state |
-| Dependency compatibility | No new runtime dependency |
-| Verification requirement | Formally proven correctness |
-| Runner capability | Isolated processes or per-test timeout |
-| Resource constraint | Bounded memory |
+| What is this for? | Stable ID, version, kind, purpose, capability, aliases, examples and common misuses |
+| Will it fit? | Language, framework, input and output types, ports, owner, execution mode, dependencies, resource limits and assumptions |
+| What else do I need? | Required children, compatible alternatives, optional features, typed slots and wiring constraints |
+| Can I rely on it? | Guarantees, required checks, runner capabilities and current evidence with its scope, workload and environment |
 
-The hierarchy of capabilities is a navigation aid, and semantic ranking can order ambiguous candidates. Exact filter checks are authoritative: a candidate that violates a hard constraint is excluded, whatever its semantic similarity. Where performance matters, the engine can measure eligible candidates under the requested profile and return results with their environment provenance rather than a model's estimate of speed.
+Keep package-specific wording in the manifest. Keep shared synonyms and browsing categories in a separately versioned catalog vocabulary keyed by stable IDs. This lets “large lists” find `virtual_rows` without moving the package or rewriting a published version. Derive compatibility and evidence from their authoritative records. Tags help discovery. Only verified evidence supports a guarantee.
 
-A usable candidate set includes each snippet's stable ID, version, parameters, requirements and evidence, and says why candidates were included or excluded. When nothing matches, the engine reports a missing capability or creates a verification or architecture slot; it does not silently choose a near match. The [specialist](specialist.md) investigates trade-offs among the remaining candidates.
+### How an agent searches
+
+1. **Find.** Resolve a known ID directly. Otherwise search names, aliases, purpose and examples. Start with local text search and structured filters. Add semantic ranking only if it improves [measured retrieval](evaluation.md#testing-catalog-search).
+2. **Filter.** Reject hard mismatches in types, contracts, dependencies, architecture or execution. Report unknown requirements and missing evidence separately. Never rank a near match as compatible.
+3. **Inspect.** Return a short, paged list with exact versions, reasons and gaps. Fetch contracts and evidence on demand. For a shape, expand required children, deduplicate shared dependencies, check their combined constraints and show optional parts separately.
+4. **Preview.** Show bindings, open slots and outstanding checks before the architect selects a plan. If nothing fits, identify the blocking constraint or missing capability. Do not silently relax it.
+
+For “fast search”, first distinguish sorted values from free text. Ask about collection size, update rate, memory and latency when they affect the choice. “Fast” belongs in a query. Only [comparable measurements](performance.md#discovery-and-selection) justify a speed ranking.
 
 ## Versions and upgrades
 
@@ -150,7 +154,7 @@ The manifest declares metadata, parameters, contracts and optional performance d
 
 ## Registry growth
 
-The registry accumulates engineering knowledge. An agent can propose a package offline. Independent review checks its scope and idioms. The deterministic engine executes its required checks. Reference measurements are informational unless the environment and profile match what the project is evaluating.
+Start with recurring needs in Flatcode itself, such as manifest parsing, dependency traversal and catalog lookup. Check for an existing capability before authoring a new one. Independent agents can draft simple packages in parallel. Reserve stronger reasoning for architecture and ambiguous contracts. Group related packages for [batch review](../../registry/batches/README.md), preserving independent review and evidence for each one. The deterministic engine executes its required checks. Reference measurements are informational unless the environment and profile match what the project is evaluating.
 
 Automated discovery of repeated implementations across repositories can propose new patterns. A proposal is not a publication: it still needs contracts, parameters, validation, benchmarks where claimed, qualification and independent acceptance. Deprecated snippets stay available for pinned instances, with their deprecation recorded.
 

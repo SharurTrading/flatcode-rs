@@ -73,6 +73,12 @@ A [snippet](docs/design/snippets.md) is a versioned package. It can supply a fun
 
 The implementation, docs, checks and benchmarks share one set of bindings. A new algorithm gets a new version. Each project can [trust matching registry evidence or rerun protected checks](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse). It still tests its own bindings, interactions and business requirements. When a binding changes, the engine identifies which results need fresh evidence.
 
+### Finding the right parts
+
+An agent should be able to ask, “How do I import files in the background without freezing my egui app?” The [catalog](docs/design/snippets.md#discovery-and-compatibility) can return a suitable architecture, the components it needs and the business rules still to write. A future [small local model](docs/design/specialist.md#structured-brief) can translate the request into searches and explain the trade-offs.
+
+Rust implementations and tests live in ordinary `.rs` files. Each package has [one home](registry/rust/README.md#where-a-package-lives), even when people find it under several names.
+
 ## Snippets compose recursively
 
 An [architecture shape](docs/design/architecture-model.md#architecture-shapes) describes how smaller parts fit together. Each of those parts can be built from other snippets. A slot specifies exactly what would fill the gap.

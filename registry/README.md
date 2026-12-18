@@ -21,7 +21,7 @@ Start with the [package design](../docs/design/snippets.md) and its [validation 
 
 | Language | Holds |
 | --- | --- |
-| [rust](rust/README.md) | Rust snippet packages |
+| [rust](rust/README.md#where-a-package-lives) | Rust package layout, stable IDs and [catalog search](../docs/design/snippets.md#discovery-and-compatibility) |
 
 No snippets are published yet. A new target language adds a sibling of `rust/`, paired with its language and verifier adapters under `src/adapters/`.
 
