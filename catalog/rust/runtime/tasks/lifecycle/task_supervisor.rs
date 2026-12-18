@@ -27,7 +27,8 @@ pub enum SupervisorExit<T, E> {
 ///
 /// Successful termination, a panic or external task cancellation is terminal.
 /// Drain finishes an already active task but prevents retries. Abort cancels
-/// and joins an active task. The factory must construct repeatable,
+/// and joins an active task. A panic racing with abort remains a join failure.
+/// The factory must construct repeatable,
 /// cancellation-safe work; dropping the supervisor requests task cancellation.
 ///
 /// # Panics
@@ -53,8 +54,11 @@ where
         let result = tokio::select! {
             biased;
             () = shutdown.wait_for_abort() => {
-                task.abort_and_join().await;
-                return SupervisorExit::Shutdown(ShutdownMode::Abort);
+                return match task.abort_and_join().await {
+                    Some(Err(error)) if !error.is_cancelled() => SupervisorExit::JoinFailed(error),
+                    Some(_) => SupervisorExit::Shutdown(ShutdownMode::Abort),
+                    None => SupervisorExit::MissingTask,
+                };
             }
             result = task.join() => result,
         };
@@ -131,5 +135,20 @@ mod tests {
             result,
             SupervisorExit::Shutdown(ShutdownMode::Drain)
         ));
+
+        let (trigger, shutdown) = shutdown_signal();
+        let result: SupervisorExit<(), ()> = task_supervisor(
+            shutdown,
+            || {
+                let trigger = trigger.clone();
+                async move {
+                    trigger.abort();
+                    panic!("supervised task failed during shutdown");
+                }
+            },
+            [ready(())],
+        )
+        .await;
+        assert!(matches!(result, SupervisorExit::JoinFailed(error) if error.is_panic()));
     }
 }
