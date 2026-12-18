@@ -30,7 +30,8 @@ pub struct RevisionPublisher<T> {
 }
 
 impl<T> RevisionPublisher<T> {
-    /// Submits a new input without waiting, superseding any previous input.
+    /// Supersedes the previous input once all receiver read guards are released.
+    /// Drop any outstanding watch borrow before submitting on the same thread.
     ///
     /// # Errors
     /// Returns the original input if no listener remains or revisions run out.
@@ -56,6 +57,7 @@ impl<T> RevisionPublisher<T> {
 }
 
 /// A listener retaining the newest submitted input.
+/// Clone the snapshot and drop the read guard before sending or awaiting.
 pub type RevisionReceiver<T> = watch::Receiver<Option<Arc<Revision<T>>>>;
 
 /// Creates an initially empty latest-input channel with a sole producer.

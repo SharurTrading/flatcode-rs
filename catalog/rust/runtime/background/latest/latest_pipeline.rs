@@ -28,7 +28,10 @@ pub enum PipelineExit {
 /// delivery and submission can race. New input beats a simultaneously ready
 /// operation result. Work must tolerate future cancellation. Both drain and
 /// abort interrupt this disposable background operation. One process future
-/// may exist at any time; no detached tasks are spawned.
+/// may exist at any time. No detached tasks are spawned.
+///
+/// Watch borrows block writers. Release input and output read guards before
+/// sending, awaiting or polling the pipeline on the same thread.
 pub async fn latest_pipeline<T, R, F>(
     mut input: RevisionReceiver<T>,
     output: watch::Sender<RevisionStatus<R>>,

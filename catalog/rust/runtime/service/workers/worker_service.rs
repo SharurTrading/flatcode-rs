@@ -9,7 +9,7 @@ use tokio::{
 
 use crate::{
     request_reply::Request,
-    serve_request::serve_request,
+    serve_request::{Delivery, serve_request},
     shutdown_signal::{ShutdownListener, ShutdownMode},
 };
 
@@ -69,8 +69,7 @@ where
             } => {
                 if mode == ShutdownMode::Abort {
                     drop(requests);
-                    group.shutdown().await;
-                    return Ok(ServiceExit::Aborted);
+                    return abort_workers(&mut group).await;
                 }
                 requests.close();
                 draining = true;
@@ -93,6 +92,21 @@ where
             }
         }
     }
+}
+
+// JoinSet::shutdown discards panics, including failures already racing with abort.
+async fn abort_workers(group: &mut JoinSet<Delivery>) -> Result<ServiceExit, JoinError> {
+    group.abort_all();
+    let mut outcome = Ok(ServiceExit::Aborted);
+    while let Some(joined) = group.join_next().await {
+        if let Err(error) = joined
+            && !error.is_cancelled()
+            && outcome.is_ok()
+        {
+            outcome = Err(error);
+        }
+    }
+    outcome
 }
 
 #[cfg(test)]
@@ -180,6 +194,20 @@ mod tests {
                 panic!("worker failure simulated");
             },
         )
+        .await;
+        assert!(result.unwrap_err().is_panic());
+        assert!(response.await.is_err());
+
+        let (client, requests) = request_channel(MailboxCapacity::new(1).unwrap());
+        let (trigger, shutdown) = shutdown_signal();
+        let response = client.try_submit(()).unwrap();
+        let result = worker_service(requests, shutdown, NonZeroUsize::MIN, move |()| {
+            let trigger = trigger.clone();
+            async move {
+                trigger.abort();
+                panic!("worker failed during abort");
+            }
+        })
         .await;
         assert!(result.unwrap_err().is_panic());
         assert!(response.await.is_err());
