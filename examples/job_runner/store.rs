@@ -1,24 +1,22 @@
 use std::collections::{BTreeMap, btree_map::Entry};
 
-use super::runner::{Dispatch, JobId, JobScheduler, JobState, RunnerError, WorkerFailure};
-
-struct Job {
-    scheduled_at: u64,
-    state: JobState,
-}
+use super::runner::{
+    Dispatch, JobId, JobScheduler, JobSnapshot, JobState, RunnerError, WorkerFailure,
+};
 
 #[derive(Default)]
 pub(super) struct JobStore {
-    jobs: BTreeMap<JobId, Job>,
+    jobs: BTreeMap<JobId, JobSnapshot>,
 }
 
 impl JobStore {
     pub(super) fn submit(&mut self, id: JobId, scheduled_at: u64) -> Result<(), RunnerError> {
         match self.jobs.entry(id) {
             Entry::Vacant(entry) => {
-                entry.insert(Job {
+                entry.insert(JobSnapshot {
                     scheduled_at,
                     state: JobState::Pending,
+                    progress: 0,
                 });
                 Ok(())
             }
@@ -48,6 +46,22 @@ impl JobStore {
             .get(&id)
             .map(|job| job.state)
             .ok_or(RunnerError::UnknownJob)
+    }
+
+    pub(super) fn snapshot(&self) -> BTreeMap<JobId, JobSnapshot> {
+        self.jobs.clone()
+    }
+
+    pub(super) fn report_progress(&mut self, id: JobId, progress: u8) -> Result<(), RunnerError> {
+        let job = self.jobs.get_mut(&id).ok_or(RunnerError::UnknownJob)?;
+        if job.state != JobState::Running {
+            return Err(RunnerError::InvalidState);
+        }
+        if progress < job.progress || progress >= 100 {
+            return Err(RunnerError::InvalidProgress);
+        }
+        job.progress = progress;
+        Ok(())
     }
 
     pub(super) fn cancel(&mut self, id: JobId) -> Result<(), RunnerError> {
@@ -84,11 +98,12 @@ impl JobStore {
         if job.state != JobState::Running {
             return Err(WorkerFailure::Protocol);
         }
-        job.state = if result.is_ok() {
-            JobState::Completed
+        if result.is_ok() {
+            job.state = JobState::Completed;
+            job.progress = 100;
         } else {
-            JobState::Failed
-        };
+            job.state = JobState::Failed;
+        }
         Ok(())
     }
 

@@ -20,7 +20,7 @@ The name comes from flatpack furniture. The parts come with instructions for put
 
 The aim is for someone new to the project to read the code in the customer's vocabulary, find the rule they need to change and know which tests protect it. The architecture, decisions and evidence travel with the code so the next developer or model can pick up where the last one stopped.
 
-**Try it today.** [Preview and check a Rust function](#development) or run the [job runner example](examples/job_runner/main.rs). These are local development fixtures. Catalog search, automatic application assembly, project transactions and registry publication remain planned.
+**[Try the desktop demo](#development)** with `cargo run --locked --example job_desktop -- --demo`. Search the local catalog, bind a business rule and generate a standalone Rust project. The examples use development fixtures. No registry packages have been published.
 
 ## The idea
 
@@ -168,7 +168,36 @@ Follow the [build plan](docs/scope.md#rust-mvp) and [track progress on #4](https
 
 ## Development
 
-With rustup installed, inspect the contract, print the generated Rust and run the independent job runner example. Preview writes to standard output.
+With rustup installed, try the native job queue. The demo pauses one real worker, fills its bounded queue and leaves a job pending. Cancel a queued job, resume the worker and dispatch the pending job. Omit `--demo` to start empty.
+
+```sh
+cargo run --locked --example job_desktop -- --demo
+cargo run --locked --example job_runner -- --service 1
+```
+
+The second command starts the headless service. Type `help` for commands and `shutdown` to finish. Both clients use the same in-memory runner. Each process owns its own session.
+
+### Build a project
+
+On macOS or Linux, fetch dependencies once and choose a new directory. Assembly uses cached dependencies and a temporary workspace on the same filesystem as the destination.
+
+```sh
+cargo fetch --locked
+cargo run --locked -- search "egui desktop job dashboard"
+cargo run --locked -- search --details job.egui
+cargo run --locked -- brief job.egui
+cargo run --locked -- assemble job.egui ../dispatch --title Dispatch --window-ms 75000
+cargo run --locked -- replay ../dispatch
+cargo run --locked --manifest-path ../dispatch/Cargo.toml -- --demo
+```
+
+`brief` gives a model the exact fields to supply. Here the title appears in the window and header. The [scheduler](examples/job_runner/eligibility.rs) accepts a dispatch from its scheduled instant through 75 seconds later. A future job or a full queue requires an explicit retry. Omit the window to allow any later dispatch. Use `job.runner` for a headless example or `job.service` for the command service.
+
+Flatcode checks the selected parts, runs the project tests and creates a Git commit with ordinary Rust files, `.flatcode/snippets.lock` and local results. Replay rebuilds from embedded sources. It reports drift and leaves edits untouched. It checks the original snapshot only.
+
+### Check a calculation
+
+Inspect the contract or print the generated Rust. Change the four names to match the business.
 
 ```sh
 cargo run --locked -- inspect numeric.floor_div
@@ -178,15 +207,20 @@ cargo run --locked --example job_runner
 cargo test --locked --example job_runner
 ```
 
-The [scheduler rule](examples/job_runner/eligibility.rs) decides when a job becomes eligible. The [runner tests](examples/job_runner/acceptance.rs) check the worker under load, failure and cancellation. This example uses one process and a bounded queue. A full queue leaves work pending for the caller to retry.
-
 With `z3` on your path, run the protected checks for the embedded fixture. The verifier compiles and tests the generated Rust in a temporary directory. Z3 checks both bounds for mathematical division over the declared input range. The Rust tests give sampled evidence. If Z3 is unavailable, verification reports `Unsupported` and fails.
 
 ```sh
 cargo run --locked -- verify numeric.floor_div@1.0.0
+cargo run --locked -- assemble numeric.floor_div ../pages
+cargo run --locked -- registry candidate numeric.floor_div ../candidate.json
+cargo run --locked -- registry rerun numeric.floor_div ../candidate.json ../rerun.json
 ```
 
-Run the [repository checks](docs/workflow.md#direct-pushes-through-mvp) with Node and Python installed. Run the command above separately for the solver result.
+The last two commands record a local candidate and a fresh consumer run. `registry reuse` requires the exact independently approved release. A normal development build has no approval and rejects reuse. See [evidence and remaining project checks](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
+
+### Repository checks
+
+Run the [repository checks](docs/workflow.md#direct-pushes-through-mvp) with Node and Python installed. Run `verify` separately for the solver result.
 
 ```sh
 ./check

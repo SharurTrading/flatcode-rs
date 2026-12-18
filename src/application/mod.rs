@@ -1,5 +1,8 @@
-//! Inspect and exercise the first local package without committing a change.
+//! Discover components, bind a project and coordinate local validation.
 
+pub mod catalog;
 mod pages;
+pub mod receipts;
+pub mod transactions;
 
 pub use pages::{Bindings, PageTools, Pages, PilotError};

@@ -8,12 +8,24 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode search [--details] [--slot TARGET] QUERY
+    flatcode brief PACKAGE
+    flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+    flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+    flatcode registry reuse PACKAGE RELEASE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+    flatcode assemble PACKAGE NEW_DIRECTORY [OPTIONS]
+    flatcode replay DIRECTORY
     flatcode inspect PACKAGE
     flatcode preview PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode verify PACKAGE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
 
 PACKAGE:
-    numeric.floor_div or numeric.floor_div@1.0.0 (local development fixture)
+    numeric.floor_div@1.0.0     optional FUNCTION DIVIDEND DIVISOR QUOTIENT
+    job.runner@0.1.0            optional --window-ms MILLISECONDS
+    job.service@0.1.0           optional --window-ms MILLISECONDS
+    job.egui@0.1.0              optional --window-ms MILLISECONDS and --title NAME
+    Versions may be omitted for these local fixtures.
+    Inspect, preview and verify apply to numeric.floor_div.
 
 OPTIONS:
     -h, --help       Print this help
@@ -23,8 +35,24 @@ OPTIONS:
 /// Runs the command-line interface with the arguments after the program name.
 ///
 /// Returns exit code 2 for invalid usage and 1 for package, verification or I/O failures.
-pub fn run(args: impl IntoIterator<Item = String>, tools: &dyn PageTools) -> ExitCode {
+pub fn run(
+    args: impl IntoIterator<Item = String>,
+    tools: &dyn PageTools,
+    projects: &impl crate::application::transactions::ProjectTools,
+    receipts: &impl crate::application::receipts::ReceiptTools,
+    trust: &impl crate::application::receipts::ReceiptTrust,
+) -> ExitCode {
     let args: Vec<_> = args.into_iter().collect();
+    if let [action, rest @ ..] = args.as_slice()
+        && action == "registry"
+    {
+        return super::projects::print_result(super::registry::dispatch(rest, receipts, trust));
+    }
+    if let Some((action, rest)) = args.split_first()
+        && matches!(action.as_str(), "search" | "brief" | "assemble" | "replay")
+    {
+        return super::projects::dispatch(action, rest, projects);
+    }
     write_response(&args, tools, io::stdout(), io::stderr()).unwrap_or(ExitCode::FAILURE)
 }
 

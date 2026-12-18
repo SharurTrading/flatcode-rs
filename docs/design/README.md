@@ -2,7 +2,7 @@
 
 > The working design and the smallest part of each mechanism needed for the Rust pilot.
 
-Start with the [first working change](../scope.md#first-working-change). Use the pilot results to guide [egui and backend coverage](../scope.md#beyond-the-pilot). These are decisions for implementation. The [local demo](../../README.md#development) covers one fixture and a separate runner example. Read the page for the mechanism you are changing.
+Start with the [first working change](../scope.md#first-working-change). Use the pilot results to guide [egui and backend coverage](../scope.md#beyond-the-pilot). These are decisions for implementation. The [local demo](../../README.md#development) builds and checks a bound function or a job application using embedded fixtures. Read the page for the mechanism you are changing.
 
 ## At a glance
 

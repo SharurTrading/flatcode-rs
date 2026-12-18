@@ -52,7 +52,7 @@ For the first integration test, run the same request twice against identical sta
 
 ## What the pilot API returns
 
-Start with inspection of a known pin. Add search when the runner needs a choice of parts. The planned application API lets a test exercise the whole path without an inference provider.
+Use [catalog search](../../src/application/catalog/mod.rs) for discovery and inspect the exact pin before assembly. Run `flatcode brief PACKAGE` to get a short parameter contract with an unrelated worked example. Keep source, validators and selection policy outside the model response. The [local transactions](../../src/application/transactions/project.rs) cover new projects and replay. In-place edits are a later step.
 
 | Request | What the caller gets |
 | --- | --- |

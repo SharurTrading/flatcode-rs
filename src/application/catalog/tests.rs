@@ -1,0 +1,286 @@
+use std::collections::BTreeSet;
+
+use super::{
+    Availability, Blocking, Catalog, CatalogError, Compatibility, Completion, Constraint, Finding,
+    PackagePin, Requirement, SearchRequest, SlotKind, pilot,
+};
+
+fn pilot_catalog() -> Catalog {
+    Catalog::pilot().expect("valid local fixture metadata")
+}
+
+#[test]
+fn exact_pin_resolves_only_that_version_and_never_claims_publication() {
+    let catalog = pilot_catalog();
+    let report = catalog.search(&SearchRequest::new("numeric.floor_div@1.0.0"));
+    assert_eq!(report.total_matches, 1);
+    assert_eq!(
+        report.results[0].variant.availability,
+        Availability::LocalFixture
+    );
+    assert_eq!(report.results[0].variant.required_checks.len(), 3);
+    assert!(report.to_string().contains("unpublished"));
+    assert_eq!(
+        catalog
+            .search(&SearchRequest::new("numeric.floor_div@9.9.9"))
+            .results,
+        []
+    );
+    assert_eq!(
+        catalog
+            .search(&SearchRequest::new("job.nonexistent"))
+            .results,
+        []
+    );
+}
+
+#[test]
+fn completion_and_blocking_are_independent_hard_requirements() {
+    let catalog = pilot_catalog();
+    let request =
+        SearchRequest::for_slot("job.command_sender", "job_runner.scheduler.command_sender")
+            .expect("known scheduler target");
+    let report = catalog.search(&request);
+    assert_eq!(report.total_matches, 3);
+    let by_name = |name| {
+        report
+            .results
+            .iter()
+            .find(|result| result.variant.name == name)
+            .expect("sender variant")
+    };
+    assert_eq!(by_name("immediate").compatibility, Compatibility::Rejected);
+    assert!(by_name("immediate").findings.iter().any(|finding| matches!(
+        finding,
+        Finding::Mismatch {
+            actual: Constraint::Completion(Completion::Synchronous),
+            ..
+        }
+    )));
+    assert_eq!(by_name("blocking").compatibility, Compatibility::Rejected);
+    assert!(by_name("blocking").findings.iter().any(|finding| matches!(
+        finding,
+        Finding::Mismatch {
+            actual: Constraint::Blocking(Blocking::MayBlock),
+            ..
+        }
+    )));
+    assert_eq!(by_name("async").compatibility, Compatibility::Unsupported);
+    assert!(
+        by_name("async")
+            .findings
+            .iter()
+            .all(|finding| !matches!(finding, Finding::Mismatch { .. }))
+    );
+
+    let request = SearchRequest::for_slot(
+        "job.command_sender",
+        "job_runner.scheduler.immediate_sender",
+    )
+    .expect("known local immediate target");
+    let report = catalog.search(&request);
+    assert_eq!(report.results[0].variant.name, "immediate");
+    assert_eq!(report.results[0].compatibility, Compatibility::Compatible);
+}
+
+#[test]
+fn one_available_match_does_not_choose_completion_for_the_architect() {
+    let catalog = pilot_catalog();
+    let request = SearchRequest::for_slot("job.command_sender", "job_runner.command_sender")
+        .expect("known undecided target");
+    let report = catalog.search(&request);
+    assert_eq!(report.results[0].variant.name, "immediate");
+    assert_eq!(
+        report.results[0].compatibility,
+        Compatibility::NeedsDecision
+    );
+    assert!(
+        report.results[0]
+            .findings
+            .contains(&Finding::CompletionUndecided)
+    );
+    assert!(
+        !report
+            .results
+            .iter()
+            .any(|result| result.compatibility == Compatibility::Compatible)
+    );
+}
+
+#[test]
+fn contradictory_requirements_report_both_origins_and_block_all_selection() {
+    let catalog = pilot_catalog();
+    let mut request = SearchRequest::for_slot("sender", "job_runner.scheduler.command_sender")
+        .expect("known target");
+    request.add_requirement(Requirement::new(
+        "project architecture decision",
+        Constraint::Completion(Completion::Synchronous),
+    ));
+    let report = catalog.search(&request);
+    assert_eq!(report.results, []);
+    assert!(
+        matches!(report.conflicts.as_slice(), [Finding::Conflict(left, right)] if left.source == "job_runner.scheduler.command_sender" && right.source == "project architecture decision")
+    );
+}
+
+#[test]
+fn desktop_expands_shared_runner_parts_and_preserves_business_slot() {
+    let catalog = pilot_catalog();
+    let report = catalog.search(&SearchRequest::new("job.egui"));
+    let desktop = &report.results[0];
+    let required: BTreeSet<_> = desktop
+        .required_children
+        .iter()
+        .map(|preview| preview.child.pin.id.as_str())
+        .collect();
+    assert_eq!(
+        required,
+        BTreeSet::from([
+            "job.service",
+            "job.runner",
+            "job.store",
+            "job.lifecycle",
+            "job.scheduler",
+            "job.command_sender",
+            "job.command_queue",
+            "job.worker",
+            "job.worker_supervisor",
+            "ui.egui.actions",
+            "ui.egui.chrome"
+        ])
+    );
+    assert_eq!(required.len(), desktop.required_children.len());
+    let worker = desktop
+        .required_children
+        .iter()
+        .find(|preview| preview.child.pin.id == "job.worker")
+        .expect("shared worker");
+    assert_eq!(worker.shared_roles, ["job_runner.supervisor.worker"]);
+    assert_eq!(desktop.optional_parts[0].child.pin.id, "numeric.floor_div");
+    assert!(
+        desktop
+            .open_slots
+            .iter()
+            .any(|slot| slot.kind == SlotKind::Implementation
+                && slot.address == "job_runner.scheduler.is_due")
+    );
+    assert_eq!(desktop.compatibility, Compatibility::Compatible);
+}
+
+#[test]
+fn changed_child_and_ancestors_reindex_and_clean_rebuild_matches_incremental() {
+    let mut catalog = pilot_catalog();
+    let mut packages = pilot::packages();
+    let queue = packages
+        .iter_mut()
+        .find(|package| package.pin.id == "job.command_queue")
+        .expect("queue metadata");
+    queue.aliases.push("serialized mailbox".into());
+    let report = catalog.refresh(&packages).expect("valid changed metadata");
+    assert_eq!(
+        report
+            .reindexed
+            .iter()
+            .map(|pin| pin.id.as_str())
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from(["job.command_queue", "job.runner", "job.service", "job.egui"])
+    );
+    assert!(report.removed.is_empty());
+    let rebuilt = Catalog::new(&packages).expect("clean rebuild");
+    for query in [
+        "serialized mailbox",
+        "job.egui",
+        "schedule jobs",
+        "job.command_sender",
+        "full pages",
+        "missing capability",
+    ] {
+        assert_eq!(
+            catalog.search(&SearchRequest::new(query)),
+            rebuilt.search(&SearchRequest::new(query))
+        );
+    }
+    packages.retain(|package| package.pin.id != "job.command_queue");
+    let report = catalog
+        .refresh(&packages)
+        .expect("missing child reported during search");
+    assert_eq!(
+        report.removed,
+        BTreeSet::from([PackagePin::new("job.command_queue", "0.1.0")])
+    );
+    let rebuilt = Catalog::new(&packages).expect("clean rebuild after removal");
+    assert_eq!(
+        catalog.search(&SearchRequest::new("job.egui")),
+        rebuilt.search(&SearchRequest::new("job.egui"))
+    );
+    assert_eq!(
+        catalog.search(&SearchRequest::new("job.egui")).results[0].compatibility,
+        Compatibility::Unsupported
+    );
+    assert_eq!(
+        catalog
+            .search(&SearchRequest::new("serialized mailbox"))
+            .results,
+        []
+    );
+}
+
+#[test]
+fn duplicate_snapshot_is_rejected_without_changing_the_index() {
+    let mut catalog = pilot_catalog();
+    let mut packages = pilot::packages();
+    packages.push(packages[0].clone());
+    assert!(matches!(
+        catalog.refresh(&packages),
+        Err(CatalogError::DuplicatePin(_))
+    ));
+    assert_eq!(
+        catalog
+            .search(&SearchRequest::new("numeric.floor_div"))
+            .total_matches,
+        1
+    );
+}
+
+#[test]
+fn lexical_retrieval_evaluation_covers_id_plain_language_service_and_absence() {
+    let catalog = pilot_catalog();
+    let cases = [
+        ("numeric.floor_div", "numeric.floor_div"),
+        (
+            "count complete groups with a positive divisor",
+            "numeric.floor_div",
+        ),
+        (
+            "queue of accepted jobs in order when full",
+            "job.command_queue",
+        ),
+        ("headless service submit and monitor jobs", "job.service"),
+        ("desktop progress egui service", "job.egui"),
+        ("editor header chrome", "ui.egui.chrome"),
+        ("egui button keyboard focus", "ui.egui.actions"),
+    ];
+    for (query, expected) in cases {
+        let report = catalog.search(&SearchRequest::new(query));
+        assert!(
+            report
+                .results
+                .iter()
+                .take(3)
+                .any(|result| result.package.pin.id == expected),
+            "{query}: {report}"
+        );
+    }
+    assert_eq!(
+        catalog
+            .search(&SearchRequest::new("geospatial geodesic triangulation"))
+            .results,
+        []
+    );
+    assert_eq!(
+        catalog.search(&SearchRequest::new("job.egui")).results[0]
+            .required_children
+            .len(),
+        11
+    );
+}

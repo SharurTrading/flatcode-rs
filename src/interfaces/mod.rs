@@ -6,3 +6,5 @@
 //! deferred.
 
 pub mod cli;
+mod projects;
+mod registry;

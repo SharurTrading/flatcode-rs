@@ -4,8 +4,7 @@
 
 The `transactions` subarea coordinates atomic changes across the architecture graph and source. It also records the claim and the fresh evidence that justified it.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The [local pilot](project.rs) creates a new project or reconstructs an accepted snapshot. A failed check discards the staging directory. It does not edit an existing project.
 
 ## What it owns
 
