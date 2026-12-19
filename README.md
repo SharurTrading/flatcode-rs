@@ -10,7 +10,7 @@ Flatcode aims to help small coding models write Rust that is easier to trust, re
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — How did Luna and Terra handle broken registry dependencies, and what changed when a separate agent chose the code?
+**[See the proof of concept](docs/proof-of-concept.md)** — Terra scored 7/8 at 8% lower cost with a separate layout agent. Luna needed two repairs. See all six runs.
 
 ## What we are trying to achieve
 
@@ -203,13 +203,24 @@ Flatcode runs the assembled module’s tests locally before writing the file. Th
 
 Omit `--out` to print only Rust to stdout. The public API, assumptions and required Cargo dependencies go to stderr. Flatcode creates missing parent directories and refuses to overwrite a file. It leaves your manifest and module declarations alone.
 
-For the [three-stage workflow](docs/design/development-lifecycle.md#one-stage-three-roles), give a low-cost agent one capability to source. The harness can fetch the file and pass the checked API to the business agent.
+Use `flatcode get - --out src/production.rs < brief.md` to pipe one capability. A close match may require an explicit ID. Preview with `flatcode --find - < brief.md`.
+
+### Delegate a stage
+
+Give the [Flatcode agent](docs/design/development-lifecycle.md#one-stage-three-roles) a short capability request. Keep the business rules and acceptance cases with the architect. A coordinator can use the [in-process session](src/interfaces/stage.rs) or start one process per stage.
 
 ```sh
-flatcode get - --out src/production.rs < brief.md
+flatcode stage planned "strongly connected components"
 ```
 
-Selection runs locally without a model. A close match can require an explicit ID before anything is written. Use `flatcode --find - < brief.md` to preview. The reply summarizes public Rust declarations from source. Check the file for details such as conditional APIs and macros.
+1. Send the first stdout line to the layout agent. Ask for a choice from each list and a new path under `src/`. The agent needs no tools or workspace access.
+2. Write its JSON reply to stdin and close stdin. For example, when choice 1 fits, send `{"files":[{"choice":1,"path":"src/graph/groups.rs"}]}`. A reply like `{"clarify":"Do you need groups or build order?"}` ends the exchange without writing files.
+3. Save the second line of a successful delivery as `delivery.json` outside the editable project. Give the business agent the `business` field, files and requirements. Declare the returned roots in the crate, for example `mod graph;`, and import `graph::groups::strong_components as dependency_groups`.
+4. Run `flatcode stage --check planned < delivery.json` from the coordinator, then run the project's CI. The check compares supplied files against the trusted original. It cannot authenticate a replaced record or validate business behavior.
+
+For multiple needs, use `--and` between requests and return one file per request in order. Each can have its own filters. Use lowercase Rust module names. Flatcode creates nested `mod.rs` files and installs the new directory only after every export passes its local checks. The parent directory must already exist. The client supplies the agents, their permissions and the destination.
+
+### Connect application rules
 
 For example, `flatcode get "incremental scheduling" --out src/production.rs` accepts the caller’s records.
 

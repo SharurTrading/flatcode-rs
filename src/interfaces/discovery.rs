@@ -298,7 +298,7 @@ pub(super) fn additions(args: &[String]) -> Result<Vec<&'static Item>, String> {
         .collect()
 }
 
-fn addition_request(args: &[String], action: &str) -> Result<SearchRequest, String> {
+pub(super) fn addition_request(args: &[String], action: &str) -> Result<SearchRequest, String> {
     let Options {
         mut request, words, ..
     } = options("find", args)?;

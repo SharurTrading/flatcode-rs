@@ -1,5 +1,7 @@
 id,model,effort,arm,input_total,uncached_input,cached_input,cache_writes,output,reasoning_in_output,input_usd,output_usd,usd,seconds,selection_seconds,first_behavior,first_clean,accepted,attempts,first_passed,final_passed,caller_tests,caller_faults,independent_faults,caller_lines,review,rating_of_8
 f8,gpt-6-luna,max,plain,59518,9410,50108,0,6207,3803,0.00144208,0.0031035,0.00454558,119.67,0,1,1,1,1,11,11,3,6,6,137,x3,6
 g4,gpt-6-luna,max,assisted,85981,23961,62020,0,11773,8993,0.0030163,0.0058865,0.0089028,222.72,1.991,1,1,1,1,11,11,4,6,6,125,x2,4
+m8,gpt-6-luna,max,staged,143292,21623,121669,0,6260,3930,0.00337899,0.0031300,0.00650899,122.81,10.06,1,0,1,3,11,11,3,6,6,79,new-x1,6
 c9,gpt-6.1-terra,medium,plain,53100,4855,48245,0,1633,13,0.00726725,0.008165,0.01543225,37.27,0,1,1,1,1,11,11,3,6,6,100,x1,5
 p3,gpt-6.1-terra,medium,assisted,70945,5868,65077,0,1837,53,0.00912185,0.009185,0.01830685,44.42,3.07,0,0,1,2,0,11,3,6,6,96,x4,4
+q3,gpt-6.1-terra,medium,staged,52879,8594,44285,0,1575,341,0.00782399,0.0063405,0.01416449,28.99,10.06,1,1,1,1,11,11,3,6,6,53,new-x2,7

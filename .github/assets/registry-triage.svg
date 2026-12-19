@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="365" viewBox="0 0 1020 365" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="443" viewBox="0 0 1020 443" role="img" aria-labelledby="title desc">
 <title id="title">Registry triage costs and code reviews</title>
 <desc id="desc">Bars show estimated input and output charges for each implementation including repairs. Each score comes from a separate Astra code review.</desc>
-<rect width="1020" height="365" rx="16" fill="#101720"/>
+<rect width="1020" height="443" rx="16" fill="#101720"/>
 <g font-family="system-ui, sans-serif">
 <text x="32" y="44" font-size="24" fill="#edf4f9" font-weight="650" text-anchor="start">Registry triage</text>
 <text x="32" y="74" font-size="16" fill="#b4c4d3" font-weight="500" text-anchor="start">One run per workflow, including repairs</text>
@@ -22,7 +22,7 @@
 <rect x="880.00" y="145" width="16.00" height="15" rx="2" fill="#324150"/>
 <rect x="900.00" y="145" width="16.00" height="15" rx="2" fill="#324150"/>
 <text x="978" y="159" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">6/8</text>
-<text x="32" y="198" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Luna   /   Flatcode</text>
+<text x="32" y="198" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Luna   /   Direct</text>
 <rect x="249.00" y="184" width="58.49" height="15" rx="0" fill="#80befa"/>
 <rect x="307.49" y="184" width="114.15" height="15" rx="0" fill="#73dfbd"/>
 <text x="714" y="198" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.00890</text>
@@ -35,37 +35,63 @@
 <rect x="880.00" y="184" width="16.00" height="15" rx="2" fill="#324150"/>
 <rect x="900.00" y="184" width="16.00" height="15" rx="2" fill="#324150"/>
 <text x="978" y="198" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">4/8</text>
-<text x="32" y="251" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Plain Rust</text>
-<rect x="249.00" y="237" width="140.92" height="15" rx="0" fill="#80befa"/>
-<rect x="389.92" y="237" width="158.33" height="15" rx="0" fill="#73dfbd"/>
-<text x="714" y="251" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.01543</text>
-<rect x="760.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
-<rect x="780.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
-<rect x="800.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
-<rect x="820.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
-<rect x="840.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
-<rect x="860.00" y="237" width="16.00" height="15" rx="2" fill="#324150"/>
-<rect x="880.00" y="237" width="16.00" height="15" rx="2" fill="#324150"/>
-<rect x="900.00" y="237" width="16.00" height="15" rx="2" fill="#324150"/>
-<text x="978" y="251" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">5/8</text>
-<text x="32" y="290" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Flatcode</text>
-<rect x="249.00" y="276" width="176.89" height="15" rx="0" fill="#80befa"/>
-<rect x="425.89" y="276" width="178.11" height="15" rx="0" fill="#73dfbd"/>
-<text x="714" y="290" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.01831</text>
+<text x="32" y="237" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Luna   /   Staged</text>
+<rect x="249.00" y="223" width="65.52" height="15" rx="0" fill="#80befa"/>
+<rect x="314.52" y="223" width="60.70" height="15" rx="0" fill="#73dfbd"/>
+<text x="714" y="237" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.00651</text>
+<rect x="760.00" y="223" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="223" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="223" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="223" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="223" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="860.00" y="223" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="880.00" y="223" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="900.00" y="223" width="16.00" height="15" rx="2" fill="#324150"/>
+<text x="978" y="237" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">6/8</text>
+<text x="32" y="290" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Plain Rust</text>
+<rect x="249.00" y="276" width="140.92" height="15" rx="0" fill="#80befa"/>
+<rect x="389.92" y="276" width="158.33" height="15" rx="0" fill="#73dfbd"/>
+<text x="714" y="290" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.01543</text>
 <rect x="760.00" y="276" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
 <rect x="780.00" y="276" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
 <rect x="800.00" y="276" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
 <rect x="820.00" y="276" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
-<rect x="840.00" y="276" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="840.00" y="276" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
 <rect x="860.00" y="276" width="16.00" height="15" rx="2" fill="#324150"/>
 <rect x="880.00" y="276" width="16.00" height="15" rx="2" fill="#324150"/>
 <rect x="900.00" y="276" width="16.00" height="15" rx="2" fill="#324150"/>
-<text x="978" y="290" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">4/8</text>
-<rect x="32.00" y="310" width="955.00" height="1" rx="0" fill="#344353"/>
-<rect x="32.00" y="331" width="12.00" height="12" rx="2" fill="#80befa"/>
-<text x="52" y="343" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Input including cache reads</text>
-<rect x="350.00" y="331" width="12.00" height="12" rx="2" fill="#73dfbd"/>
-<text x="370" y="343" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Output including reasoning</text>
-<rect x="697.00" y="331" width="12.00" height="12" rx="2" fill="#c4b5fd"/>
-<text x="717" y="343" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Independent Astra review</text>
+<text x="978" y="290" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">5/8</text>
+<text x="32" y="329" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Direct</text>
+<rect x="249.00" y="315" width="176.89" height="15" rx="0" fill="#80befa"/>
+<rect x="425.89" y="315" width="178.11" height="15" rx="0" fill="#73dfbd"/>
+<text x="714" y="329" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.01831</text>
+<rect x="760.00" y="315" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="315" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="315" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="315" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="315" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="860.00" y="315" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="880.00" y="315" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="900.00" y="315" width="16.00" height="15" rx="2" fill="#324150"/>
+<text x="978" y="329" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">4/8</text>
+<text x="32" y="368" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Staged</text>
+<rect x="249.00" y="354" width="151.72" height="15" rx="0" fill="#80befa"/>
+<rect x="400.72" y="354" width="122.95" height="15" rx="0" fill="#73dfbd"/>
+<text x="714" y="368" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.01416</text>
+<rect x="760.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="860.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="880.00" y="354" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="900.00" y="354" width="16.00" height="15" rx="2" fill="#324150"/>
+<text x="978" y="368" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">7/8</text>
+<rect x="32.00" y="388" width="955.00" height="1" rx="0" fill="#344353"/>
+<rect x="32.00" y="409" width="12.00" height="12" rx="2" fill="#80befa"/>
+<text x="52" y="421" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Input including cache reads</text>
+<rect x="350.00" y="409" width="12.00" height="12" rx="2" fill="#73dfbd"/>
+<text x="370" y="421" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Output including reasoning</text>
+<rect x="697.00" y="409" width="12.00" height="12" rx="2" fill="#c4b5fd"/>
+<text x="717" y="421" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Independent Astra review</text>
 </g></svg>

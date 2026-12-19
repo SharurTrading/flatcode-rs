@@ -15,6 +15,7 @@ mod profile;
 mod proofs;
 mod registry;
 mod snapshot;
+mod stage;
 mod toolchain;
 
 pub use snapshot::{LocalProjects, StagedProject};

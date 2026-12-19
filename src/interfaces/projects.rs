@@ -18,6 +18,7 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
         };
     }
     let outcome = match action {
+        "stage" => super::stage::dispatch(args, projects),
         "add" => add(args, projects),
         "guide" => super::discovery::guide(args),
         "explore" | "select" | "find" | "search" | "catalog" => {

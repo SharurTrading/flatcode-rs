@@ -12,3 +12,4 @@ mod inputs;
 mod navigation;
 mod projects;
 mod registry;
+pub mod stage;

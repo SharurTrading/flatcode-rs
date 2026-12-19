@@ -16,7 +16,8 @@ use crate::{
     application::{
         Pages,
         transactions::{
-            Build, Export, ExportKind, Library, ProjectStore, ProjectTools, Resolution,
+            Build, Export, ExportKind, Library, ProjectStore, ProjectTools, Resolution, StageFile,
+            StageReceipt,
         },
     },
 };
@@ -217,6 +218,20 @@ impl ProjectTools for LocalProjects {
         path: Option<&str>,
     ) -> io::Result<Export> {
         super::export::extract(library, kind, path.map(Path::new))
+    }
+
+    fn deliver_stage(&self, directory: &str, files: &[StageFile]) -> io::Result<StageReceipt> {
+        self.check_destination(directory)?;
+        super::stage::deliver(Path::new(directory), files)
+    }
+
+    fn check_stage(
+        &self,
+        directory: &str,
+        paths: &[&str],
+        inventory: &BTreeMap<String, String>,
+    ) -> io::Result<()> {
+        super::stage::check(Path::new(directory), paths, inventory)
     }
 
     fn preview_component(&self, library: &Library) -> io::Result<String> {

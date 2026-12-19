@@ -1,6 +1,6 @@
 use std::{collections::BTreeSet, error::Error, fmt};
 
-use super::{Application, Library};
+use super::{Application, Library, StageFile, StageReceipt};
 use crate::application::{
     Bindings,
     catalog::{Catalog, Compatibility, Item, Recipe, SearchRequest},
@@ -264,6 +264,28 @@ pub trait ProjectTools {
         library: &Library,
         directory: Option<&str>,
     ) -> Result<String, <Self::Stage as ProjectStore>::Failure>;
+
+    /// Validate a proposed layout, check each export and install the complete stage.
+    ///
+    /// # Errors
+    /// Rejects invalid paths, failed checks and occupied destinations.
+    fn deliver_stage(
+        &self,
+        directory: &str,
+        files: &[StageFile],
+    ) -> Result<StageReceipt, <Self::Stage as ProjectStore>::Failure>;
+
+    /// Check that every staged input still matches the coordinator's saved inventory.
+    /// Caller files are outside this check.
+    ///
+    /// # Errors
+    /// Rejects an incomplete inventory or any missing, linked or changed staged file.
+    fn check_stage(
+        &self,
+        directory: &str,
+        paths: &[&str],
+        inventory: &std::collections::BTreeMap<String, String>,
+    ) -> Result<(), <Self::Stage as ProjectStore>::Failure>;
 
     /// Extract one component for placement in a caller-owned module.
     ///

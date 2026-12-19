@@ -10,6 +10,8 @@ USAGE:
     flatcode [OPTION]
     flatcode impact [--since SNAPSHOT] [--run | --reuse] [--json] [MODULE...]
     flatcode impact --snapshot
+    flatcode stage --check PROJECT < delivery.json
+    flatcode stage NEW_DIRECTORY [FILTERS] QUERY [--and [FILTERS] QUERY]...
     flatcode get [--reuse] [FILTERS] QUERY|- [--out FILE.rs]
     flatcode get --verus MODULE [--out FILE.verus]
     flatcode add [FILTERS] QUERY [--and [FILTERS] QUERY]...
@@ -104,6 +106,7 @@ pub fn run(
         && matches!(
             action.as_str(),
             "get"
+                | "stage"
                 | "add"
                 | "guide"
                 | "prove"
