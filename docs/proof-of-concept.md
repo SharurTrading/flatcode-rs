@@ -44,6 +44,12 @@ flatcode get "missing dependencies and cycles" --out src/dependencies.rs
 
 With a manually adapted caller, the exported file passed 14 bundled tests, all 11 independent cases and the two focused regressions. The caller still decides which packages are ready. This replay is separate from the model scores.
 
+## Could Luna use Flatcode with one instruction?
+
+**Yes, with a retry.** In a separate run, hosted Luna at max effort received the [README instruction](https://github.com/SharurTrading/flatcode-rs/blob/73e6ede3612e75c3556e1f2f19c0a27753449782/README.md#what-to-tell-your-coding-agent) and the registry task without the opening algorithm hint. It read both help pages and asked for “iterative strongly connected components for dependency graphs”. Flatcode suggested two IDs. Luna chose the first, exported it twice under different names and kept one copy. It used the graph algorithm and its reverse index, then wrote the classification rules itself.
+
+The first implementation passed all 13 independent cases, including both regressions. Luna needed three builds to fix its own tests. Its final tests caught all six original faults and four of the six harder ones, missing the same two regressions. This shows independent use on one task. It does not establish a first-try or comparative advantage.
+
 ## What changed in the code
 
 In the [earlier trial](https://github.com/SharurTrading/flatcode-rs/blob/b3f33fcd0d5b024eff6f3b95fb35ae37f3337e97/docs/proof-of-concept.md), the full brief produced two suggestions. The direct workflow took the first, a scheduler. Terra used it to detect duplicates, then wrote its own graph traversal.
