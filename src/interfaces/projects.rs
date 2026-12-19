@@ -108,12 +108,7 @@ fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> 
             _ => query.push(arg.clone()),
         }
     }
-    let item = super::discovery::component(&query)?;
-    let Build::Library(library) =
-        Build::select(item.pin, &[]).map_err(|error| error.to_string())?
-    else {
-        return Err("expected a library component".into());
-    };
+    let library = super::discovery::component(&query)?;
     projects
         .export_component(&library, kind, destination)
         .map_err(|error| error.to_string())

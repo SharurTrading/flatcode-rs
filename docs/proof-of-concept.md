@@ -32,6 +32,18 @@ A clean build includes formatting, strict Clippy, caller tests and independent c
 
 The injected faults changed duplicate reporting, missing dependencies, self-cycles, cycle order, blocked packages and ready packages. Both staged callers caught the fault that classified blocked packages as cyclic. Neither had a focused test for that rule, so a maintainer would have to untangle a broader scenario.
 
+## What the original tests missed
+
+We injected six more selective faults after scoring. Luna’s plain, direct and staged suites caught 3, 4 and 4. Terra’s caught 4, 3 and 4. The independent suite caught all six in every submission. Every caller suite missed two regressions. A healthy prerequisite could become blocked, and a one-way link could merge two cycles. The original programs handled both cases correctly.
+
+We added both cases to [dependency diagnostics](../catalog/rust/data/graphs/diagnostics/dependency_issues.rs). A single request now includes the graph helpers and their tests.
+
+```sh
+flatcode get "missing dependencies and cycles" --out src/dependencies.rs
+```
+
+With a manually adapted caller, the exported file passed 14 bundled tests, all 11 independent cases and the two focused regressions. The caller still decides which packages are ready. This replay is separate from the model scores.
+
 ## What changed in the code
 
 In the [earlier trial](https://github.com/SharurTrading/flatcode-rs/blob/b3f33fcd0d5b024eff6f3b95fb35ae37f3337e97/docs/proof-of-concept.md), the full brief produced two suggestions. The direct workflow took the first, a scheduler. Terra used it to detect duplicates, then wrote its own graph traversal.
@@ -44,7 +56,7 @@ if let Err(support::ChangeScheduleError::Duplicates(ids)) =
 }
 ```
 
-For the [staged workflow](../README.md#delegate-a-stage), Luna saw just the opening paragraph and three options. It chose [strongly connected components](../catalog/rust/data/graphs/cycles/strong_components.rs) and a file path. Flatcode exported and checked the module. Fresh business agents received the full requirements, files and API summary. Terra expressed the registry rule directly.
+For the [staged workflow](design/development-lifecycle.md#one-stage-three-roles), Luna saw just the opening paragraph and three options. It chose [strongly connected components](../catalog/rust/data/graphs/cycles/strong_components.rs) and a file path. Flatcode exported and checked the module. Fresh business agents received the full requirements, files and API summary. Terra expressed the registry rule directly.
 
 ```rust
 report.cycles = strong_components(&dependencies)

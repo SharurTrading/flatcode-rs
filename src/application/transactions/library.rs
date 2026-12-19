@@ -34,12 +34,20 @@ impl Library {
 
     pub(crate) fn from_items(
         primary: &'static Item,
+        additional: Vec<&'static Item>,
+    ) -> Result<Self, SelectionError> {
+        let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
+        Self::from_catalog(&catalog, primary, additional)
+    }
+
+    pub(crate) fn from_catalog(
+        catalog: &Catalog,
+        primary: &'static Item,
         mut additional: Vec<&'static Item>,
     ) -> Result<Self, SelectionError> {
         additional.sort_unstable_by_key(|item| item.pin);
-        let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
         let roots = std::iter::once(primary).chain(additional.iter().copied());
-        let mut dependencies = Self::resolve(&catalog, roots.clone())?;
+        let mut dependencies = Self::resolve(catalog, roots.clone())?;
         for root in roots {
             dependencies.remove(root.pin);
         }

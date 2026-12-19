@@ -251,6 +251,8 @@ pub mod delivery_tracker;
 pub mod dense_pivot;
 #[path = "../catalog/rust/data/graphs/paths/dependency_fronts.rs"]
 pub mod dependency_fronts;
+#[path = "../catalog/rust/data/graphs/diagnostics/dependency_issues.rs"]
+pub mod dependency_issues;
 #[path = "../catalog/rust/data/graphs/planning/dependency_layers.rs"]
 pub mod dependency_layers;
 #[path = "../catalog/rust/data/graphs/diagnostics/dependency_rows.rs"]

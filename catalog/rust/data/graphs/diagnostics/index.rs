@@ -29,6 +29,16 @@ modules! {
         requires: &["data.shortest_chain@0.1.0"],
         aliases: &["proposed edge", "prevent circular reference", "link validation"],
     }
+    "data.dependency_issues@0.1.0" => "dependency_issues.rs" {
+        binding: stringify!(use app_components::dependency_issues::dependency_issues;),
+        interface: "dependency_issues(requires: &BTreeMap<K, BTreeSet<K>>) -> DependencyIssues<K> { missing, cycles, dependents }",
+        name: "Dependency graph diagnostics",
+        purpose: "Find missing references, separate cycle groups and all affected dependents in one report.",
+        assumption: "Declare leaves as keys. Edges point to inputs. Missing maps to direct users. Dependents exclude cycle members and missing IDs.",
+        example: "dependency_issues(&requires)",
+        requires: &["data.strong_components@0.1.0", "data.missing_dependencies@0.1.0", "data.affected_consumers@0.1.0"],
+        aliases: &["dependency issues", "diagnose dependencies", "missing dependencies and cycles", "broken dependency graph"],
+    }
     "data.root_blockers@0.1.0" => "root_blockers.rs" {
         binding: stringify!(use app_components::root_blockers::root_blockers;),
         interface: "root_blockers(requires: &BTreeMap<K, BTreeSet<K>>) -> BTreeMap<K, BTreeSet<K>>",

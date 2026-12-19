@@ -720,8 +720,19 @@ fn shared_dependencies_run_once_and_replay_checks_their_source() {
 }
 
 #[test]
-fn agent_guide_leads_to_a_callable_module_and_caller_checks() {
+fn agent_guide_gives_one_path_for_simple_and_recursive_requests() {
     let guide = success(&flatcode(&["guide"]));
+    assert!(guide.starts_with("flatcode get "));
+    assert_eq!(guide.matches("flatcode ").count(), 1);
+    assert!(guide.contains("helpers and tests"));
+    assert!(guide.contains("Search silently"));
+    assert!(guide.contains("cargo test and cargo clippy"));
+    assert!(!guide.contains("app_components"));
+}
+
+#[test]
+fn extended_help_retains_the_catalog_and_shared_library_workflow() {
+    let guide = success(&flatcode(&["--help", "all"]));
     for step in [
         "Search and filter silently. Summarize once when the task is complete.",
         "Search by programming concept",
@@ -932,7 +943,7 @@ fn discovery_map_tracks_folders_and_offers_pinned_choices() {
         serde_json::from_str(&success(&flatcode(args))).unwrap()
     };
     let map = read(&["explore", "--json"]);
-    let guide = success(&flatcode(&["guide"]));
+    let guide = success(&flatcode(&["--help", "all"]));
     let catalog = read(&["catalog", "--modules", "--json"]);
     for item in catalog["results"].as_array().unwrap() {
         let path = item["folder"].as_str().unwrap();
@@ -1009,7 +1020,7 @@ fn version_numbers_do_not_suggest_unrelated_algorithms() {
     assert!(!pinned.contains("Related (optional)"));
     assert!(
         success(&flatcode(&["--find", "0/1 knapsack"]))
-            .contains("flatcode assemble data.knapsack_selection@0.1.0")
+            .contains("flatcode get data.knapsack_selection@0.1.0")
     );
 }
 
@@ -1133,6 +1144,25 @@ fn search_narrows_a_concept_to_interfaces_and_callable_names() {
 }
 
 #[test]
+fn graph_diagnostics_and_rebuild_plans_share_the_missing_input_and_impact_checks() {
+    let read = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&success(&flatcode(args))).unwrap()
+    };
+    let indirect = read(&[
+        "search",
+        "--json",
+        "--uses",
+        "missing_dependencies",
+        "affected_consumers",
+    ]);
+    assert_eq!(
+        indirect["results"][0]["pin"],
+        "data.dependency_issues@0.1.0"
+    );
+    assert_eq!(indirect["results"][1]["pin"], "data.rebuild_plan@0.1.0");
+}
+
+#[test]
 fn optional_compositions_cover_every_requested_part_before_paging() {
     let read = |args: &[&str]| -> serde_json::Value {
         serde_json::from_str(&success(&flatcode(args))).unwrap()
@@ -1168,14 +1198,6 @@ fn optional_compositions_cover_every_requested_part_before_paging() {
             "topological_sort"
         ])
     );
-    let indirect = read(&[
-        "search",
-        "--json",
-        "--uses",
-        "missing_dependencies",
-        "affected_consumers",
-    ]);
-    assert_eq!(indirect["results"][0]["pin"], parent);
     let selected = read(&["select", "--json", "dependency_layers"]);
     assert!(
         selected["compositions"]
@@ -1318,7 +1340,7 @@ fn invalid_or_reused_stdin_produces_no_partial_suggestions() {
 }
 
 #[test]
-fn suggested_command_builds_replayable_parts_without_editing_the_caller() {
+fn preview_suggests_a_single_file_and_assembly_remains_explicit() {
     let temp = tempfile::tempdir().unwrap();
     let caller = temp.path();
     let manifest = caller.join("Cargo.toml");
@@ -1335,15 +1357,22 @@ fn suggested_command_builds_replayable_parts_without_editing_the_caller() {
         .lines()
         .find_map(|line| line.strip_prefix("flatcode "))
         .unwrap();
-    assert_eq!(command, "assemble data.page_range@0.1.0");
-    let args = command.split_whitespace().collect::<Vec<_>>();
+    assert_eq!(command, "get data.page_range@0.1.0 --out src/page_range.rs");
+    assert!(report.contains("pub mod page_range;\nuse page_range::page_range;"));
+    assert!(!report.contains("app_components"));
+    let direct = command.split_whitespace().collect::<Vec<_>>();
+    success(&run_in_caller(caller, &direct, brief));
+    assert!(caller.join("src/page_range.rs").is_file());
+    assert!(!caller.join("parts").exists());
+    assert_eq!(fs::read_to_string(&manifest).unwrap(), original);
+    let args = ["assemble", "data.page_range@0.1.0"];
     let instructions = success(&run_in_caller(caller, &args, brief));
     for line in [
         r#"app_components = { path = "parts" }"#,
         r#"exclude = ["parts"]"#,
         "use app_components::page_range::page_range;",
     ] {
-        assert!(report.lines().any(|entry| entry == line), "{line}");
+        assert!(!report.lines().any(|entry| entry == line), "{line}");
         assert!(instructions.lines().any(|entry| entry == line), "{line}");
     }
     assert_eq!(fs::read_to_string(manifest).unwrap(), original);
@@ -1380,13 +1409,13 @@ fn only_modules_can_omit_the_destination_and_combine_with_other_modules() {
 #[test]
 fn factory_search_distinguishes_registration_from_batch_preflight() {
     let registry = success(&flatcode(&["--find", "register typed plugin constructors"]));
-    assert!(registry.contains("flatcode assemble backend.factory_registry@0.1.0"));
+    assert!(registry.contains("flatcode get backend.factory_registry@0.1.0"));
     assert!(registry.contains("DuplicateFactory"));
     let batch = success(&flatcode(&[
         "--find",
         "check all factory keys before running constructors",
     ]));
-    assert!(batch.contains("flatcode assemble backend.factory_batch@0.1.0"));
+    assert!(batch.contains("flatcode get backend.factory_batch@0.1.0"));
     assert!(batch.contains("Earlier side effects can persist"));
 }
 
@@ -1405,7 +1434,7 @@ fn path_requests_distinguish_one_destination_one_source_and_every_pair() {
     ] {
         let answer = success(&flatcode(&["--find", query]));
         assert!(
-            answer.contains(&format!("flatcode assemble data.{name}@")),
+            answer.contains(&format!("flatcode get data.{name}@")),
             "{query}: {answer}"
         );
     }
@@ -1420,7 +1449,7 @@ fn weighted_capacity_and_grid_search_return_the_distinct_operations() {
         "free gaps and grid slots",
     ]));
     assert!(answer.contains("1. data.weighted_occupancy@"));
-    assert!(answer.contains("app_components::weighted_occupancy::CapacityError"));
+    assert!(answer.contains("weighted_occupancy::CapacityError"));
     assert!(answer.contains("2. data.grid_availability@"));
     assert!(answer.contains("gaps, slots"));
 }
@@ -1428,9 +1457,9 @@ fn weighted_capacity_and_grid_search_return_the_distinct_operations() {
 #[test]
 fn one_schedule_answers_a_request_for_both_layers_and_slack() {
     let answer = success(&flatcode(&["--find", "dependency layers and slack"]));
-    assert!(answer.contains("flatcode assemble data.task_schedule@"));
-    assert!(answer.contains("use app_components::task_schedule::task_schedule;"));
-    assert!(answer.contains("app_components::task_schedule::ScheduleError"));
+    assert!(answer.contains("flatcode get data.task_schedule@"));
+    assert!(answer.contains("use task_schedule::task_schedule;"));
+    assert!(answer.contains("task_schedule::ScheduleError"));
     assert!(answer.contains("TaskTime { start, finish, slack }"));
     assert!(answer.contains("Cycles(exact members as BTreeSet)"));
     assert!(answer.contains("Missing(id) or Overflow(id) in layer order"));
@@ -1438,10 +1467,18 @@ fn one_schedule_answers_a_request_for_both_layers_and_slack() {
 
 #[test]
 fn timing_search_exposes_error_type_and_deterministic_failure_order() {
-    for module in ["data.critical_path", "data.task_windows", "data.task_slack"] {
+    for (module, expected) in [
+        ("data.critical_path", "critical_path::TimingError"),
+        (
+            "data.task_windows",
+            "task_windows::critical_path::TimingError",
+        ),
+        ("data.task_slack", "task_slack::critical_path::TimingError"),
+    ] {
         let answer = success(&flatcode(&["--find", "--overflow", "reject", module]));
-        assert!(answer.contains(&format!("flatcode assemble {module}@")));
-        assert!(answer.contains("app_components::critical_path::TimingError"));
+        assert!(answer.contains(&format!("flatcode get {module}@")));
+        assert!(answer.contains(expected), "{answer}");
+        assert!(!answer.contains("app_components"));
         assert!(answer.contains("first Missing(id) or Overflow(id)"));
         assert!(answer.contains("dependency layer and ascending ID within each layer"));
     }
@@ -1639,7 +1676,8 @@ fn task_guide_includes_interfaces_and_assumptions_in_query_order() {
     assert!(first < second);
     assert!(guide[..first].contains("Search and filter silently"));
     assert!(guide[..first].contains("cargo test and cargo clippy"));
-    assert!(guide[..first].contains("unchanged for replay"));
+    assert!(guide[..first].contains("flatcode get ID --out PATH.rs"));
+    assert!(!guide.contains("assemble"));
     assert!(guide[..first].contains("unpublished"));
     assert!(guide[first..second].contains("merge_ranges(ranges: &[Range<u64>])"));
     assert!(guide[first..second].contains("reject reversed endpoints"));
@@ -1647,7 +1685,10 @@ fn task_guide_includes_interfaces_and_assumptions_in_query_order() {
     assert!(guide[second..].contains("proof available"));
     assert!(!guide.contains("proven"));
     let buckets = success(&flatcode(&["guide", "--find", "time buckets"]));
-    assert_eq!(buckets.matches("data.latency_by_period").count(), 1);
+    assert!(buckets.contains("flatcode get data.time_buckets@"));
+    assert!(!buckets.contains("data.latency_by_period"));
+    let alternatives = success(&flatcode(&["search", "time buckets"]));
+    assert_eq!(alternatives.matches("data.latency_by_period").count(), 1);
 }
 
 #[test]
@@ -1902,8 +1943,13 @@ fn caller_examples_in_search_and_handoffs_run_in_the_assembled_library() {
         )
         .unwrap();
         let (binding, body) = rust.split_once('\n').unwrap();
+        let preview = success(&flatcode(&["--find", pin]));
+        let local = binding.replace("app_components::", "");
+        assert!(preview.contains(&format!("pub mod {name};\n{local}")));
+        let portable = body.trim_end().replace("app_components::", "");
+        assert!(preview.contains(&portable), "{pin}");
+        assert!(!preview.contains("app_components"));
         for output in [
-            success(&flatcode(&["--find", pin])),
             success(&flatcode(&["brief", pin])),
             success(&flatcode(&["handoff", directory, pin])),
         ] {

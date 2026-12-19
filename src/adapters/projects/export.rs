@@ -231,7 +231,7 @@ fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(Stri
         "checked"
     };
     let mut notes = format!(
-        "{pin} · {} required tests passed locally ({status}, formatted, frozen target and doc tests). Recheck after integration or edits.\n{}\n{assumption}",
+        "{pin} · {status} · {} tests passed. Recheck after integration or edits.\n{}\n{assumption}",
         cases.len(),
         library::caller_api(library, pin)?
     );
@@ -241,14 +241,8 @@ fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(Stri
     if library.pins().any(|id| id.starts_with("ui.egui.")) {
         notes.push_str("\nReview appearance in the application.");
     }
-    for id in library.pins() {
-        if library::specification(id)?.is_some() {
-            write!(
-                notes,
-                "\nVerification source available with flatcode get --verus {id}"
-            )
-            .map_err(io::Error::other)?;
-        }
+    if library::specification(pin)?.is_some() {
+        write!(notes, "\nSpecification: flatcode get --verus {pin}").map_err(io::Error::other)?;
     }
     Ok((formatted, notes))
 }

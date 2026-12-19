@@ -147,9 +147,13 @@ struct Options<'a> {
 }
 
 fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> {
-    let best = action == "find";
+    let best = matches!(action, "find" | "get" | "add" | "stage");
+    let usage = match action {
+        "get" => "expected flatcode get 'feature' --out src/name.rs",
+        _ => USAGE,
+    };
     let mut request = SearchRequest::new("");
-    request.modules_only = matches!(action, "find" | "select" | "explore");
+    request.modules_only = best || matches!(action, "select" | "explore");
     let mut limit = None;
     let mut details = false;
     let mut uses = false;
@@ -173,7 +177,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
             "--details" if !structured && matches!(action, "catalog" | "search") => details = true,
             _ => {
                 let [value, rest @ ..] = words else {
-                    return Err(USAGE.into());
+                    return Err(usage.into());
                 };
                 words = rest;
                 match flag.as_str() {
@@ -212,7 +216,7 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
                             }
                         });
                     }
-                    _ if best || action == "select" => return Err(USAGE.into()),
+                    _ if best || action == "select" => return Err(usage.into()),
                     "--slot" if slot.is_none() && action != "explore" => slot = Some(value),
                     "--limit" => {
                         limit = Some(positive_limit(value)?);
@@ -220,14 +224,14 @@ fn options<'a>(action: &str, args: &'a [String]) -> Result<Options<'a>, String> 
                     "--offset" => {
                         request.offset = value.parse().map_err(|_| "expected result offset")?;
                     }
-                    _ => return Err(USAGE.into()),
+                    _ => return Err(usage.into()),
                 }
             }
         }
     }
     request.limit = limit.unwrap_or(match action {
         "catalog" => usize::MAX,
-        "find" => 3,
+        _ if best => 3,
         "search" if !structured && !details && !uses && slot.is_none() => 3,
         _ => request.limit,
     });
@@ -279,16 +283,19 @@ fn resolved_module(hit: &SearchResult<'_>) -> Option<&'static Item> {
     Item::lookup(&hit.package.pin.to_string())
 }
 
-pub(super) fn component(args: &[String]) -> Result<&'static Item, String> {
+pub(super) fn component(args: &[String]) -> Result<transactions::Library, String> {
     let mut request = addition_request(args, "get")?;
     let catalog = Catalog::pilot().map_err(|error| error.to_string())?;
-    if request.query == "-" {
+    let item = if request.query == "-" {
         read_brief(Some(io::stdin()))?
             .trim()
             .clone_into(&mut request.query);
-        return catalog.select_brief(&request);
-    }
-    catalog.addition(&request)
+        catalog.select_brief(&request)?
+    } else {
+        catalog.addition(&request)?
+    };
+    transactions::Library::from_catalog(&catalog, item, Vec::new())
+        .map_err(|error| error.to_string())
 }
 
 pub(super) fn additions(args: &[String]) -> Result<Vec<&'static Item>, String> {
@@ -301,7 +308,7 @@ pub(super) fn additions(args: &[String]) -> Result<Vec<&'static Item>, String> {
 pub(super) fn addition_request(args: &[String], action: &str) -> Result<SearchRequest, String> {
     let Options {
         mut request, words, ..
-    } = options("find", args)?;
+    } = options(action, args)?;
     let brief = action == "get" && matches!(words, [word] if word == "-");
     if words.is_empty()
         || (!brief && words.iter().any(|word| word.starts_with('-')))
@@ -312,13 +319,12 @@ pub(super) fn addition_request(args: &[String], action: &str) -> Result<SearchRe
         return Err(format!("expected flatcode {action} [FILTERS] QUERY"));
     }
     request.query = words.join(" ");
-    request.limit = 3;
     Ok(request)
 }
 
 pub(super) fn guide(args: &[String]) -> Result<String, String> {
     let Some((flag, queries)) = args.split_first() else {
-        return Ok(format!("{}\n{}", navigation::GUIDE, navigation::map(false)));
+        return Ok(navigation::GUIDE.into());
     };
     if flag != "--find" {
         return Err("expected guide [--find [FILTERS] QUERY]...".into());
@@ -344,6 +350,11 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         let report = catalog.search(&request);
         tasks.push((request, report));
     }
+    if let [(_, report)] = tasks.as_slice()
+        && let Some(item) = report.results.first().and_then(resolved_module)
+    {
+        return Ok(navigation::candidate(item));
+    }
     let composition = catalog.shared_module(&tasks);
     let shared = composition.as_ref().map(|(item, _)| *item);
     let header = if tasks.iter().all(|(_, report)| report.results.is_empty()) {
@@ -359,14 +370,6 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         {
             first_match.entry(&hit.package.pin).or_insert(number);
         }
-    }
-    if let [(_, report)] = tasks.as_slice()
-        && let Some((first, others)) = report.results.split_first()
-        && let Some(item) = resolved_module(first)
-    {
-        let mut result = navigation::candidate(item);
-        append_alternatives(&mut result, others, &first_match, None);
-        return Ok(result);
     }
     let mut sections = vec![header.to_owned()];
     for (_, report) in &tasks {
@@ -400,7 +403,7 @@ fn task_contract(item: &Item) -> String {
         item.pin,
         navigation::summary(item),
         item.interface,
-        item.assumption
+        navigation::portable(item, item.assumption)
     )
 }
 

@@ -5,7 +5,14 @@ use std::process::ExitCode;
 
 use crate::application::{Bindings, PageTools, Pages, PilotError};
 
-const USAGE: &str = "\
+const USAGE: &str = "USAGE:
+    flatcode get 'fast search' --out src/search.rs
+    Omit --out to print Rust. Helpers and tests are included.
+    --help all    Full reference and catalog map
+    --version
+";
+
+const FULL_USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
     flatcode impact [--since SNAPSHOT] [--run | --reuse] [--json] [MODULE...]
@@ -86,6 +93,12 @@ pub fn run(
             let _ = writeln!(io::stderr().lock(), "flatcode: {hint}");
             return ExitCode::from(2);
         }
+    }
+    if let [action, flag] = args.as_slice()
+        && action == "get"
+        && matches!(flag.as_str(), "--help" | "-h")
+    {
+        args.remove(0);
     }
     if let [action, rest @ ..] = args.as_slice()
         && action == "impact"
@@ -169,10 +182,13 @@ fn write_response(
         return Ok(ExitCode::from(2));
     };
     match (action.as_str(), rest) {
-        ("-h" | "--help", []) => {
-            write!(
+        ("-h" | "--help", []) => write!(stdout, "{USAGE}")?,
+        ("-h" | "--help", [scope]) if scope == "all" => {
+            writeln!(
                 stdout,
-                "flatcode - architecture-first software synthesis\n\n{USAGE}"
+                "{FULL_USAGE}\n{}\n{}",
+                super::navigation::EXTENDED_GUIDE,
+                super::navigation::map(false)
             )?;
         }
         ("-V" | "--version", []) => writeln!(stdout, "flatcode {}", crate::version())?,

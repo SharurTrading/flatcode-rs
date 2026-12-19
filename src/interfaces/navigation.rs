@@ -43,22 +43,42 @@ app_components = { path = "parts" }
 If nested, merge into parent [workspace]
 exclude = ["parts"]"#;
 
+fn module_name(item: &Item) -> &str {
+    item.id()
+        .rsplit_once('.')
+        .map_or(item.id(), |(_, name)| name)
+}
+
+// A portable file nests its helpers. The library form has them as siblings.
+pub(super) fn portable(item: &Item, text: &str) -> String {
+    let module = module_name(item);
+    text.replace(
+        &format!("app_components::{module}::"),
+        &format!("{module}::"),
+    )
+    .replace("app_components::", &format!("{module}::"))
+}
+
 pub(super) fn candidate(item: &Item) -> String {
+    let module = module_name(item);
     let example = item
         .caller_example()
-        .map_or_else(String::new, |code| format!("\n{code}"));
+        .map_or_else(String::new, |code| format!("\n{}", portable(item, code)));
     format!(
-        "Local unpublished [{}]. Search silently.\n{}\n{}\n{}\nIf it fits, reuse caller types and signatures.\nflatcode assemble {}\n{}{example}\n{PARTS_SETUP}",
+        "Local unpublished [{}]\n{}\n{}\n{}\nflatcode get {} --out src/{module}.rs\npub mod {module};\n{}{example}",
         summary(item),
         item.purpose,
         item.interface,
-        item.assumption,
+        portable(item, item.assumption),
         item.pin,
-        item.binding
+        portable(item, item.binding),
     )
 }
 
-pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
+pub(super) const GUIDE: &str = "flatcode get 'fast search' --out src/search.rs
+One file with helpers and tests. Check assumptions. Test your rules. Run cargo test and cargo clippy. Search silently. Summarize once.";
+
+pub(super) const EXTENDED_GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
 Use flatcode get 'dependency cycle detection' --out src/scheduling/cycles.rs with your own request and new path. For a full brief, use flatcode get - --out PATH.rs < brief.md. Retry with an ID if needed. Start with the printed API and assumptions. Read source for missing details. Wire the module into your layout.
 For a shared local library use flatcode add 'fast search'. Combine requests with --and.
 Search by programming concept or exact type. Include the outcome (e.g. rerun changed tasks), even if you know a helper. Check the contract against caller types. Use Rust for basics.
@@ -77,11 +97,8 @@ For assemble, use Cargo path app_components. Keep parts unchanged. Edited copies
 Reuse caller types and signatures. Caller owns rules and names, e.g. merge_ranges as merge_shifts.
 Reuse the module checks. Test decisions, boundaries and integration. Run cargo test and cargo clippy --all-targets -- -D warnings.";
 
-pub(super) const TASK_GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once.
-Check fit. Reuse caller types and signatures.
-flatcode get ID --out PATH.rs for one module in your layout.
-flatcode assemble ID parts [--with ID]...
-Keep parts unchanged for replay. Run cargo test and cargo clippy --all-targets -- -D warnings.";
+pub(super) const TASK_GUIDE: &str = "Local unpublished. Search and filter silently. Reuse caller types and signatures.
+flatcode get ID --out PATH.rs includes helpers and tests. Run cargo test and cargo clippy --all-targets -- -D warnings.";
 
 pub(super) fn boundary(value: Boundary) -> &'static str {
     match value {

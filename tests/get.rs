@@ -197,6 +197,7 @@ fn unresolved_and_malformed_requests_write_nothing() {
         assert!(!output.status.success(), "{args:?}");
         assert_eq!(output.stdout, b"", "{args:?}");
         assert!(!output.stderr.is_empty(), "{args:?}");
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("Usage: search"));
         assert_entries(root, &[]);
     }
 }
@@ -445,4 +446,80 @@ fn uncertain_or_incompatible_briefs_leave_the_project_untouched() {
         assert!(!result.stderr.is_empty(), "{brief}");
         assert_entries(root, &[]);
     }
+}
+
+#[test]
+fn the_readme_request_and_example_work_in_a_plain_rust_binary() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let readme = include_str!("../README.md");
+    let command = "flatcode get \"fast search\" --out src/customers.rs";
+    assert!(readme.contains(command));
+    let example = readme
+        .split_once("```rust\n")
+        .unwrap()
+        .1
+        .split_once("```")
+        .unwrap()
+        .0;
+
+    let output = get(root, &["fast search", "--out", "src/customers.rs"]);
+    assert_eq!(successful_stdout(output), "");
+    assert_entries(root, &["src"]);
+    assert_entries(&root.join("src"), &["customers.rs"]);
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(root.join("src/main.rs"), example).unwrap();
+
+    let tests = cargo_tests(root);
+    assert!(tests.contains("customers::tests::"));
+    assert!(tests.contains("customers::term_postings::tests::"));
+    for args in [
+        &["run", "--offline"][..],
+        &[
+            "clippy",
+            "--offline",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+    ] {
+        successful_stdout(
+            Command::new("cargo")
+                .current_dir(root)
+                .env("CARGO_TARGET_DIR", root.join("target"))
+                .args(args)
+                .output()
+                .unwrap(),
+        );
+    }
+}
+
+#[test]
+fn one_graph_request_carries_cross_component_regressions_and_shared_helpers_once() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let destination = "src/dependencies.rs";
+    let output = get(
+        root,
+        &["missing dependencies and cycles", "--out", destination],
+    );
+    assert_eq!(successful_stdout(output), "");
+    let source = fs::read_to_string(root.join(destination)).unwrap();
+    assert_eq!(source.matches("pub mod reverse_dependencies {").count(), 1);
+    assert!(!source.contains("app_components"));
+    assert_entries(root, &["src"]);
+    assert_entries(&root.join("src"), &["dependencies.rs"]);
+
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(root.join("src/lib.rs"), "pub mod dependencies;\n").unwrap();
+    assert_tests_passed(
+        &cargo_tests(root),
+        &[
+            "dependencies::tests::a_cycle_affects_its_consumers_but_spares_its_healthy_prerequisite",
+            "dependencies::tests::a_one_way_dependency_keeps_two_cycles_separate_and_sorted",
+            "dependencies::strong_components::tests::compares_every_three_node_graph_with_mutual_reachability",
+            "dependencies::affected_consumers::tests::finds_transitive_consumers_including_changed_nodes",
+        ],
+    );
 }
