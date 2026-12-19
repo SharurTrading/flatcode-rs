@@ -32,7 +32,7 @@ impl Library {
         Self::from_items(primary, additional)
     }
 
-    pub(super) fn from_items(
+    pub(crate) fn from_items(
         primary: &'static Item,
         mut additional: Vec<&'static Item>,
     ) -> Result<Self, SelectionError> {

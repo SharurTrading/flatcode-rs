@@ -32,6 +32,8 @@ fn context() -> io::Result<String> {
         include_str!("export.rs"),
         include_str!("examples.rs"),
         include_str!("impact.rs"),
+        include_str!("impact_run.rs"),
+        include_str!("../../application/verification/execution.rs"),
         include_str!("library.rs"),
         include_str!("proofs.rs"),
         include_str!("snapshot.rs"),
@@ -62,7 +64,7 @@ fn item_examples(pin: &str) -> io::Result<Vec<String>> {
     Ok(examples)
 }
 
-fn checks(item: &Item) -> io::Result<Checks> {
+pub(super) fn checks(item: &Item) -> io::Result<Checks> {
     let mut tests = library::contract_cases(&format!("{}.contract", item.pin))?;
     tests.extend(item_examples(item.pin)?);
     tests.sort_unstable();

@@ -203,6 +203,15 @@ pub trait ProjectTools {
         prior: Option<&str>,
     ) -> Result<crate::application::verification::Snapshot, <Self::Stage as ProjectStore>::Failure>;
 
+    /// Execute the resolved library checks in a disposable project.
+    ///
+    /// # Errors
+    /// Rejects unavailable tools, missing obligations and unsuccessful runs.
+    fn run_checks(
+        &self,
+        library: Library,
+    ) -> Result<crate::application::verification::Execution, <Self::Stage as ProjectStore>::Failure>;
+
     /// Read the current project's managed dependency, if present.
     ///
     /// # Errors

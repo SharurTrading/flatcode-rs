@@ -58,7 +58,12 @@ fn cases(check: &str) -> io::Result<&'static [&'static str]> {
     })
 }
 
-pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<String> {
+pub(super) struct Evidence {
+    pub report: String,
+    pub executed_tests: Vec<String>,
+}
+
+pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<Evidence> {
     let mut passed: Vec<_> = tests
         .lines()
         .filter_map(|line| line.strip_prefix("test ")?.strip_suffix(" ... ok"))
@@ -66,12 +71,13 @@ pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<Str
     if passed.is_empty() || checks.is_empty() || tests.contains(" ... ignored") {
         return Err(invalid("missing required application tests"));
     }
+    passed.sort_unstable();
     let mut records = Vec::new();
     for check in checks {
         if check.ends_with(".contract") {
             let required = super::library::contract_cases(check)?;
             for case in &required {
-                if !passed.contains(&case.as_str()) {
+                if passed.binary_search(&case.as_str()).is_err() {
                     return Err(invalid(format!("unrun component check {case}")));
                 }
             }
@@ -80,18 +86,20 @@ pub(super) fn evidence(checks: &BTreeSet<String>, tests: &str) -> io::Result<Str
         }
         let names = cases(check)?;
         for name in names {
-            if !passed.contains(name) {
+            if passed.binary_search(name).is_err() {
                 return Err(invalid(format!("unrun check {check}: {name}")));
             }
         }
         records.push(format!("Passed {check} via {}", names.join(", ")));
     }
-    passed.sort_unstable();
-    Ok(format!(
-        "{}\n\nExecuted tests\n{}",
-        records.join("\n"),
-        passed.join("\n")
-    ))
+    Ok(Evidence {
+        report: format!(
+            "{}\n\nExecuted tests\n{}",
+            records.join("\n"),
+            passed.join("\n")
+        ),
+        executed_tests: passed.into_iter().map(str::to_owned).collect(),
+    })
 }
 
 #[cfg(test)]

@@ -437,7 +437,11 @@ cargo run --locked -- impact --since /tmp/flatcode-before.json --json
 
 The plan lists changed modules and their consumers, tests, declared proofs and benchmarks. A shared validation setup change schedules every module. Without a snapshot or module ID, `impact` plans the full catalog.
 
-**Advisory only.** Unchanged inputs identify candidates for evidence review. A snapshot records no execution results or approvals. Keep running `./check` and the required verifiers.
+Add `--run` to check the selection locally. For example, `cargo run --locked -- impact --run data.page_range` builds the affected modules and their prerequisites together in one temporary project. It runs the tests, documentation examples and declared Verus proofs. The waves describe dependency order. Cargo runs one combined suite so shared helpers compile once.
+
+Use `--json` to see the exact tests, proof reports, extra prerequisites and pending visual reviews. An empty selection reports `no_work`. A missing verifier, failed check or unsupported benchmark blocks success. The catalog currently declares no module benchmarks.
+
+**Keep running `./check`.** Snapshots describe inputs only. Local runs grant no registry approval and cannot authorize skipping checks.
 
 ### Repository checks
 

@@ -79,7 +79,12 @@ pub struct StagedProject {
     source: TempDir,
     build: Build,
     resolution: Resolution,
-    validated: Option<BTreeMap<String, String>>,
+    validated: Option<Validated>,
+}
+
+struct Validated {
+    files: BTreeMap<String, String>,
+    executed_tests: Vec<String>,
 }
 
 pub(super) fn invalid(message: impl Into<String>) -> io::Error {
@@ -162,6 +167,13 @@ impl ProjectTools for LocalProjects {
             None => super::impact::snapshot(),
             Some(path) => super::impact::read(path),
         }
+    }
+
+    fn run_checks(
+        &self,
+        library: Library,
+    ) -> io::Result<crate::application::verification::Execution> {
+        super::impact_run::run(self, library)
     }
 
     fn attached(&self) -> io::Result<Option<Build>> {
@@ -275,10 +287,21 @@ impl StagedProject {
             .validated
             .as_ref()
             .ok_or_else(|| invalid("project has not been checked"))?;
-        if expected != &inventory(root)? {
+        if expected.files != inventory(root)? {
             return Err(invalid("staged inputs changed during validation"));
         }
         Ok(root)
+    }
+
+    pub(super) fn executed_tests(&self) -> io::Result<&[String]> {
+        self.validated
+            .as_ref()
+            .map(|validated| validated.executed_tests.as_slice())
+            .ok_or_else(|| invalid("project has not been checked"))
+    }
+
+    pub(super) fn pending_review(&self) -> &BTreeSet<String> {
+        &self.resolution.pending_review
     }
 
     #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -308,12 +331,13 @@ impl ProjectStore for StagedProject {
     type Failure = io::Error;
 
     fn validate(&mut self) -> io::Result<()> {
+        self.validated = None;
         let root = self.source.path();
         let tools = Toolchain::open(root)?;
         // Prune unrelated packages from the embedded workspace lock before freezing it.
         tools.cargo(&["tree", "--offline", "--depth", "0"])?;
         let profile = tools.profile()?;
-        let report = match &self.build {
+        let (report, executed_tests) = match &self.build {
             Build::Pages(bindings) => {
                 let pages = Pages::inspect(Pages::PIN, &LocalPages).map_err(io::Error::other)?;
                 let checks: BTreeSet<_> = pages
@@ -325,7 +349,10 @@ impl ProjectStore for StagedProject {
                 if checks != self.resolution.checks {
                     return Err(invalid("catalog checks do not match the protected package"));
                 }
-                pages.verify(bindings).map_err(io::Error::other)?
+                (
+                    pages.verify(bindings).map_err(io::Error::other)?,
+                    Vec::new(),
+                )
             }
             Build::Application(_) | Build::Library(_) => {
                 tools.cargo(&["fmt", "--all", "--check"])?;
@@ -350,8 +377,12 @@ impl ProjectStore for StagedProject {
                     ])?);
                 }
                 let evidence = checks::evidence(&self.resolution.checks, &tests)?;
-                format!(
-                    "cargo fmt --all --check passed. Frozen test profile, warnings denied, unsafe code forbidden, overflow checks enabled, all targets, three build jobs.\n{evidence}"
+                (
+                    format!(
+                        "cargo fmt --all --check passed. Frozen test profile, warnings denied, unsafe code forbidden, overflow checks enabled, all targets, three build jobs.\n{}",
+                        evidence.report
+                    ),
+                    evidence.executed_tests,
                 )
             }
         };
@@ -377,15 +408,19 @@ impl ProjectStore for StagedProject {
             files: inventory(root)?,
         }
         .write(&root.join(LOCK))?;
-        self.validated = Some(inventory(root)?);
+        self.validated = Some(Validated {
+            files: inventory(root)?,
+            executed_tests,
+        });
         Ok(())
     }
 
     fn compare(&self, directory: &str) -> io::Result<()> {
-        let expected = self
+        let expected = &self
             .validated
             .as_ref()
-            .ok_or_else(|| invalid("project has not been checked"))?;
+            .ok_or_else(|| invalid("project has not been checked"))?
+            .files;
         let actual = inventory(Path::new(directory))?;
         if expected != &actual {
             let changed = expected

@@ -1,12 +1,13 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::application::{
     catalog::Item,
     transactions::ProjectTools,
-    verification::{Plan, plan},
+    verification::{Execution, Plan, execute, plan},
 };
 
-const USAGE: &str = "expected impact --snapshot or impact [--since FILE] [--json] [MODULE...]";
+const USAGE: &str =
+    "expected impact --snapshot or impact [--since FILE] [--run] [--json] [MODULE...]";
 
 pub(super) fn dispatch(args: &[String], projects: &impl ProjectTools) -> Result<String, String> {
     if args == ["--snapshot"] {
@@ -19,9 +20,11 @@ pub(super) fn dispatch(args: &[String], projects: &impl ProjectTools) -> Result<
     let mut args = args.iter();
     let mut since = None;
     let mut structured = false;
+    let mut run = false;
     let mut requested = BTreeSet::new();
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--run" if !run => run = true,
             "--json" if !structured => structured = true,
             "--since" if since.is_none() => {
                 let file = args
@@ -50,26 +53,74 @@ pub(super) fn dispatch(args: &[String], projects: &impl ProjectTools) -> Result<
         .as_ref()
         .or_else(|| (!requested.is_empty()).then_some(&current));
     let plan = plan(&current, baseline, &requested)?;
-    if structured {
-        return Ok(serde_json::json!({
-            "advisory": true,
-            "waves": plan.waves,
-            "unchanged": plan.unchanged,
-            "retired": plan.retired,
+    let execution = run
+        .then(|| execute(&plan, &current, projects))
+        .transpose()?;
+    let support = plan
+        .unchanged
+        .iter()
+        .filter(|pin| {
+            execution
+                .as_ref()
+                .is_some_and(|result| result.tests.contains_key(*pin))
         })
-        .to_string());
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    if structured {
+        return report(&plan, execution.as_ref(), &support);
     }
-    Ok(render(&plan))
+    Ok(render(&plan, execution.as_ref(), &support))
 }
 
-fn render(plan: &Plan) -> String {
+fn report(plan: &Plan, execution: Option<&Execution>, support: &[&str]) -> Result<String, String> {
+    let mut output = serde_json::json!({
+        "advisory": true,
+        "waves": plan.waves,
+        "unchanged": plan.unchanged,
+        "retired": plan.retired,
+    });
+    if let Some(results) = execution {
+        let proofs = results
+            .proofs
+            .iter()
+            .map(|(pin, report)| {
+                serde_json::from_str::<serde_json::Value>(report).map(|proof| (pin, proof))
+            })
+            .collect::<Result<BTreeMap<_, _>, _>>()
+            .map_err(|error| error.to_string())?;
+        output["execution"] = serde_json::json!({
+            "status": if results.tests.is_empty() {"no_work"} else {"checked"},
+            "tests": results.tests,
+            "proofs": proofs,
+            "pending_review": results.pending_review,
+            "support": support,
+        });
+    }
+    Ok(output.to_string())
+}
+
+fn render(plan: &Plan, execution: Option<&Execution>, support: &[&str]) -> String {
     let batches = plan.waves.iter().flatten();
     let scheduled = batches.clone().count();
     let tests: usize = batches.clone().map(|batch| batch.tests.len()).sum();
     let proofs: usize = batches.clone().map(|batch| batch.proofs.len()).sum();
     let benchmarks: usize = batches.map(|batch| batch.benchmarks.len()).sum();
+    let status = match execution {
+        None => "Advisory validation plan. No checks ran and no evidence was approved.".to_owned(),
+        Some(run) if run.tests.is_empty() => {
+            "No work selected. No checks ran. No evidence approved.".to_owned()
+        }
+        Some(run) => {
+            let passed: usize = run.tests.values().map(Vec::len).sum();
+            format!(
+                "Local checks passed · tests {passed} · isolated proofs {} · supporting modules {}. No certification.",
+                run.proofs.len(),
+                support.len()
+            )
+        }
+    };
     let mut lines = vec![
-        "Advisory validation plan. No checks ran and no evidence was approved.".to_owned(),
+        status,
         format!(
             "{scheduled} scheduled, {} unchanged, {} retired. Tests {tests} · proofs {proofs} · benchmarks {benchmarks}",
             plan.unchanged.len(),
@@ -88,6 +139,16 @@ fn render(plan: &Plan) -> String {
                 batch.benchmarks.len()
             )
         }));
+    }
+    if !support.is_empty() {
+        lines.push(format!("Also checked {}", support.join(", ")));
+    }
+    if let Some(run) = execution {
+        lines.extend(
+            run.pending_review
+                .iter()
+                .map(|review| format!("Pending review · {review}")),
+        );
     }
     if !plan.retired.is_empty() {
         lines.push("Retired modules".into());
