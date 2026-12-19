@@ -98,8 +98,12 @@ impl Session {
         let delivered = selected
             .iter()
             .zip(receipt.notes)
-            .map(|(file, notes)| {
+            .map(|(file, mut notes)| {
                 let item = file.item();
+                if item.proof.is_some() {
+                    notes.push_str("\nSpecification: flatcode-dev get --verus ");
+                    notes.push_str(item.pin);
+                }
                 json!({"path": file.path, "pin": item.pin, "notes": notes, "example": item.example})
             })
             .collect::<Vec<_>>();

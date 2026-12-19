@@ -46,11 +46,16 @@ With a manually adapted caller, the exported file passed 14 bundled tests, all 1
 
 ## Could Luna use Flatcode with one instruction?
 
-**Yes, with a retry.** In a separate run, hosted Luna at max effort received the [README instruction](https://github.com/SharurTrading/flatcode-rs/blob/73e6ede3612e75c3556e1f2f19c0a27753449782/README.md#what-to-tell-your-coding-agent) and the registry task without the opening algorithm hint. It read both help pages and asked for “iterative strongly connected components for dependency graphs”. Flatcode suggested two IDs. Luna chose the first, exported it twice under different names and kept one copy. It used the graph algorithm and its reverse index, then wrote the classification rules itself.
+**Yes, with one retry in each run.** Hosted Luna at max effort got the same registry task twice in separate workspaces. Each run used a short instruction without examples or an algorithm hint. Both selected the same graph code and wrote the classification rules themselves.
 
-The first implementation passed all 13 independent cases, including both regressions. Luna needed three builds to fix its own tests. Its final tests caught all six original faults and four of the six harder ones, missing the same two regressions. This shows independent use on one task. It does not establish a first-try or comparative advantage.
+| CLI version | First request | Input (cached subset) | Output | Builds to pass |
+| --- | --- | ---: | ---: | ---: |
+| [Earlier](https://github.com/SharurTrading/flatcode-rs/commit/73e6ede3612e75c3556e1f2f19c0a27753449782) | Iterative strongly connected components for dependency graphs | 600,360 (562,897) | 16,884 | 3 |
+| [Single command](https://github.com/SharurTrading/flatcode-rs/commit/d2737533e6059e15dc664284d25efbb089f3a8e9) | Components plus propagation of blocked dependencies | 256,733 (231,949) | 10,554 | 2 |
 
-**CLI replay.** With the updated matcher, [the same request](../tests/get.rs) exported byte-for-byte identical Rust on the first call. The unchanged caller passed its seven tests and all 13 independent cases. We replayed the command without another model run.
+Both first implementations passed all 13 independent cases. Each needed repairs to its own tests. Both final suites caught all six original faults and four of the six harder ones. One run per version cannot establish a token or correctness advantage.
+
+**[Command replays](../tests/get.rs).** The earlier request now exports identical source on the first call. The second run got a scheduler suggestion alongside the graph algorithm. After that run, we added terms for dependency failures. The same request now offers the graph algorithm and the combined diagnostics module, leaving the choice to the agent. We have not measured which one Luna would pick.
 
 ## What changed in the code
 

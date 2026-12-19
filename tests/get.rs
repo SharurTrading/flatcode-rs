@@ -326,9 +326,23 @@ fn separate_features_can_test_their_own_copy_of_the_journal_in_parallel() {
 }
 
 #[test]
-fn broad_request_suggests_a_workflow_without_installing_it() {
+fn a_request_for_components_and_scheduling_offers_the_schedule() {
+    assert_graph_choices(
+        "directed graph strongly connected components topological dependency scheduling",
+        "data.change_schedule",
+    );
+}
+
+#[test]
+fn a_request_for_components_and_blocked_packages_offers_diagnostics() {
+    assert_graph_choices(
+        "iterative strongly connected components and dependency blockage propagation for a package registry graph",
+        "data.dependency_issues",
+    );
+}
+
+fn assert_graph_choices(query: &str, workflow: &str) {
     let project = tempfile::tempdir().unwrap();
-    let query = "directed graph strongly connected components topological dependency scheduling";
     let output = get(project.path(), &[query, "--out", "src/plan.rs"]);
     assert!(!output.status.success());
     assert_eq!(output.stdout, b"");
@@ -338,10 +352,7 @@ fn broad_request_suggests_a_workflow_without_installing_it() {
         .lines()
         .filter_map(|line| line.split_once(" · ").map(|(id, _)| id))
         .collect::<Vec<_>>();
-    assert_eq!(
-        suggestions,
-        ["data.strong_components", "data.change_schedule"]
-    );
+    assert_eq!(suggestions, ["data.strong_components", workflow]);
     assert_entries(project.path(), &[]);
 }
 

@@ -185,7 +185,7 @@ fn a_coordinator_can_compile_both_module_roots_and_check_the_delivery() {
         delivery["business"]["files"][1]["notes"]
             .as_str()
             .unwrap()
-            .contains("get --verus")
+            .contains("flatcode-dev get --verus data.page_range@0.1.0")
     );
     assert_eq!(delivery["inventory"].as_object().unwrap().len(), 3);
     assert_eq!(
