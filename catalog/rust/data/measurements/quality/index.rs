@@ -21,12 +21,12 @@ modules! {
     }
     "data.threshold_runs@0.1.0" => "threshold_runs.rs" {
         binding: stringify!(use app_components::threshold_runs::threshold_runs;),
-        interface: "threshold_runs<T:Ord>(values:&[T],threshold:&T,minimum:NonZeroUsize)->Vec<Range<usize>>",
+        interface: "threshold_runs<T:Ord>(values:&[T],threshold:&T,minimum:NonZeroUsize)->Vec<Range<usize>>; consecutive_runs<T>(items:&[T],minimum:NonZeroU64,index_if_eligible:impl FnMut(&T)->Option<u64>)->Vec<&[T]>",
         name: "Sustained threshold breaches",
-        purpose: "Locate maximal consecutive runs at or above a threshold with a minimum length.",
-        assumption: "Returns half-open sample indices. Missing observations must already be handled by the caller.",
-        example: "threshold_runs(&values, &ceiling, minimum)",
+        purpose: "Locate maximal runs at or above a threshold in dense values, or group eligible indexed observations into consecutive runs.",
+        assumption: "threshold_runs returns half-open sample positions and assumes dense input. consecutive_runs projects each item once in order and returns original subslices; None, gaps, repeats and reversals break runs, with no index wrapping. Minimum counts observations.",
+        example: "threshold_runs(&values, &ceiling, minimum); consecutive_runs(&samples, minimum_count, |&(index, value)| (value >= ceiling).then_some(index))",
         requires: &[],
-        aliases: &["streak detection", "alert intervals", "consecutive failures"],
+        aliases: &["streak detection", "alert intervals", "consecutive failures", "consecutive runs", "sparse observations", "indexed runs"],
     }
 }

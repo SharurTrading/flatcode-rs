@@ -1027,6 +1027,8 @@ pub mod visible_selection;
 pub mod vocabulary_map;
 #[path = "../catalog/rust/backend/caching/sharing/weak_interner.rs"]
 pub mod weak_interner;
+#[path = "../catalog/rust/data/graphs/routing/weighted_distances.rs"]
+pub mod weighted_distances;
 #[path = "../catalog/rust/backend/caching/refresh/weighted_eviction.rs"]
 pub mod weighted_eviction;
 #[path = "../catalog/rust/backend/caching/refresh/weighted_fifo_cache.rs"]

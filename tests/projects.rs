@@ -1379,6 +1379,95 @@ fn factory_search_distinguishes_registration_from_batch_preflight() {
 }
 
 #[test]
+fn path_requests_distinguish_one_destination_one_source_and_every_pair() {
+    for (query, name) in [
+        ("weighted shortest path", "weighted_route"),
+        ("minimum path from source to target", "weighted_route"),
+        ("one source to all vertices", "weighted_distances"),
+        (
+            "shortest paths in a directed weighted graph",
+            "weighted_distances",
+        ),
+        ("one source many destinations", "weighted_distances"),
+        ("all pairs shortest paths", "all_pairs_costs"),
+    ] {
+        let answer = success(&flatcode(&["--find", query]));
+        assert!(
+            answer.contains(&format!("flatcode assemble data.{name}@")),
+            "{query}: {answer}"
+        );
+    }
+}
+
+#[test]
+fn a_combined_operation_names_only_the_requests_it_groups() {
+    let answer = success(&flatcode(&[
+        "--find",
+        "data.counter_deltas",
+        "--find",
+        "data.threshold_runs",
+        "--find",
+        "data.time_buckets",
+        "--find",
+        "data.counter_deltas",
+    ]));
+    assert!(answer.contains("2. data.threshold_runs@"));
+    assert!(answer.contains("4. same as #1"));
+    assert!(
+        answer.contains(
+            "Optional composition for #1, #3, #4 only (check API): data.period_counter_totals@"
+        ),
+        "{answer}"
+    );
+    assert_eq!(answer.matches("data.period_counter_totals").count(), 1);
+}
+
+#[test]
+fn a_group_cannot_override_a_filter_or_hide_an_unresolved_request() {
+    let constrained = success(&flatcode(&[
+        "--find",
+        "--folder",
+        "data/measurements/series",
+        "data.counter_deltas",
+        "--find",
+        "data.time_buckets",
+        "--find",
+        "data.threshold_runs",
+    ]));
+    assert!(
+        !constrained.contains("Optional composition"),
+        "{constrained}"
+    );
+    let missing = success(&flatcode(&[
+        "--find",
+        "data.counter_deltas",
+        "--find",
+        "data.time_buckets",
+        "--find",
+        "data.threshold_runs",
+        "--find",
+        "data.page_range@9",
+    ]));
+    assert!(missing.contains("4. No matching module"));
+    assert!(!missing.contains("Optional composition"), "{missing}");
+}
+
+#[test]
+fn competing_groups_leave_the_choice_to_the_architect() {
+    let answer = success(&flatcode(&[
+        "--find",
+        "data.counter_deltas",
+        "--find",
+        "data.time_buckets",
+        "--find",
+        "data.regular_ticks",
+        "--find",
+        "data.linear_samples",
+    ]));
+    assert!(!answer.contains("Optional composition"), "{answer}");
+}
+
+#[test]
 fn task_guide_shows_one_combined_contract_for_related_operations() {
     let guide = success(&flatcode(&[
         "guide",
@@ -1720,12 +1809,24 @@ fn caller_examples_in_search_and_handoffs_run_in_the_assembled_library() {
     let parent = tempfile::tempdir().unwrap();
     let parts = parent.path().join("parts");
     let directory = parts.to_str().unwrap();
-    let ranks = "data.latest_ranked_slice";
-    let slots = "data.shared_slots";
-    success(&flatcode(&["assemble", ranks, directory, "--with", slots]));
+    let modules = [
+        "data.latest_ranked_slice",
+        "data.shared_slots",
+        "data.weighted_distances",
+        "data.knapsack_selection",
+        "data.time_buckets",
+        "data.period_counter_totals",
+        "data.threshold_runs",
+    ];
+    let mut command = vec!["assemble", modules[0], directory];
+    for pin in &modules[1..] {
+        command.extend(["--with", *pin]);
+    }
+    success(&flatcode(&command));
     let report = fs::read_to_string(parts.join(".flatcode/evidence/local.txt")).unwrap();
 
-    for (pin, name) in [(ranks, "latest_ranked_slice"), (slots, "shared_slots")] {
+    for pin in modules {
+        let name = pin.strip_prefix("data.").unwrap();
         let source = fs::read_to_string(parts.join(format!("src/{name}.rs"))).unwrap();
         let example = source.split_once("//! ```rust\n").unwrap().1;
         let code = example.split_once("//! ```").unwrap().0;

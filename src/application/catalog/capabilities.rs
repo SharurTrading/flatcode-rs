@@ -69,12 +69,13 @@ impl Catalog {
         matches
     }
 
-    /// Suggest a unique smallest graph containing all first choices.
+    /// Prefer the unique smallest graph containing all first choices.
+    /// Otherwise identify a single parent whose direct inputs were all requested.
     /// Internal dependencies need not be exposed by the public interface.
     pub(crate) fn shared_module(
         &self,
         tasks: &[(SearchRequest, SearchReport<'_>)],
-    ) -> Option<&'static Item> {
+    ) -> Option<(&'static Item, Vec<usize>)> {
         if tasks.len() < 2 {
             return None;
         }
@@ -108,21 +109,85 @@ impl Catalog {
                         || hit.requires(pin, variant)
                 })
             {
-                return Item::lookup(&hit.package.pin.to_string());
+                return Some((
+                    Item::lookup(&hit.package.pin.to_string())?,
+                    (1..=tasks.len()).collect(),
+                ));
             }
         }
 
         combined.limit = usize::MAX;
         let report = self.search(&combined);
         let mut candidates = report.results.iter().filter(|hit| allowed(hit));
-        let nearest = candidates.next()?;
+        let Some(nearest) = candidates.next() else {
+            return self.subset_module(tasks, &combined);
+        };
         if candidates
             .next()
             .is_some_and(|other| other.required_children.len() == nearest.required_children.len())
         {
             return None;
         }
-        Item::lookup(&nearest.package.pin.to_string())
+        Some((
+            Item::lookup(&nearest.package.pin.to_string())?,
+            (1..=tasks.len()).collect(),
+        ))
+    }
+
+    fn subset_module(
+        &self,
+        tasks: &[(SearchRequest, SearchReport<'_>)],
+        combined: &SearchRequest,
+    ) -> Option<(&'static Item, Vec<usize>)> {
+        if combined.includes.len() < 3 {
+            return None;
+        }
+        let selected = combined
+            .includes
+            .iter()
+            .map(|(pin, variant)| (pin, variant))
+            .collect::<BTreeSet<_>>();
+        let mut candidates = self.packages.values().filter_map(|package| {
+            let [variant] = package.variants.as_slice() else {
+                return None;
+            };
+            if variant.required_children.len() < 2
+                || selected.contains(&(&package.pin, &variant.name))
+            {
+                return None;
+            }
+            let inputs = variant
+                .required_children
+                .iter()
+                .map(|child| (&child.pin, &child.variant))
+                .collect::<BTreeSet<_>>();
+            if inputs.len() < 2 || !inputs.is_subset(&selected) {
+                return None;
+            }
+            let item = Item::lookup(&package.pin.to_string())?;
+            if package != &item.package() {
+                return None;
+            }
+            let mut positions = Vec::new();
+            for (position, (request, report)) in (1..).zip(tasks) {
+                let hit = report.results.first()?;
+                if inputs.contains(&(&hit.package.pin, &hit.variant.name)) {
+                    if !request.accepts_package(package)
+                        || !request.accepts_variant(&package.pin, variant)
+                    {
+                        return None;
+                    }
+                    positions.push(position);
+                }
+            }
+            self.module_graph(
+                std::iter::once(package.pin.clone())
+                    .chain(selected.iter().map(|(pin, _)| (*pin).clone())),
+            )?;
+            Some((item, positions))
+        });
+        let choice = candidates.next()?;
+        candidates.next().is_none().then_some(choice)
     }
 
     /// Suggest up to two complementary modules for parts of the task not named

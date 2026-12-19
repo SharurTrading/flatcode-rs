@@ -1,4 +1,13 @@
 //! Exact zero-or-one resource selection.
+//!
+//! ```rust
+//! use app_components::knapsack_selection::knapsack_selection;
+//! let items = [(4, 8), (3, 6), (2, 5)];
+//! let capacity = 5;
+//! let cells = (items.len() + 1) * (capacity + 1);
+//! let plan = knapsack_selection(&items, capacity, cells);
+//! assert!(matches!(plan, Ok(p) if p.item_indices == [1, 2] && p.used_weight == 5 && p.total_value == 11));
+//! ```
 
 use std::alloc::Layout;
 

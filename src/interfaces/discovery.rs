@@ -307,7 +307,8 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         let report = catalog.search(&request);
         tasks.push((request, report));
     }
-    let shared = catalog.shared_module(&tasks);
+    let composition = catalog.shared_module(&tasks);
+    let shared = composition.as_ref().map(|(item, _)| *item);
     let header = if tasks.iter().all(|(_, report)| report.results.is_empty()) {
         "Local unpublished. Search and filter silently. Retry --find with a specific programming operation or type. Keep constraints. Use Rust for gaps."
     } else {
@@ -336,11 +337,22 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         let result = task_match(report, shared, &first_match, number);
         sections.push(format!("{number}. {result}"));
     }
-    if let Some(item) = shared {
+    if let Some((item, positions)) = composition {
         let combined = first_match
             .get(&item.package_pin())
             .map_or_else(|| task_contract(item), |index| format!("#{index}"));
-        sections.push(format!("Optional composition (check API): {combined}"));
+        let scope = if positions.len() == tasks.len() {
+            String::new()
+        } else {
+            let numbers = positions
+                .iter()
+                .map(|n| format!("#{n}"))
+                .collect::<Vec<_>>();
+            format!(" for {} only", numbers.join(", "))
+        };
+        sections.push(format!(
+            "Optional composition{scope} (check API): {combined}"
+        ));
     }
     Ok(sections.join("\n"))
 }

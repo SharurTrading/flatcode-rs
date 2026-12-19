@@ -2,6 +2,59 @@ use app_components::time_window::within_window as inside_inspection_window;
 use app_components::time_window::within_window as inside_retry_window;
 
 #[test]
+fn a_network_budget_preserves_device_ids_when_some_devices_are_unreachable() {
+    use app_components::{
+        knapsack_selection::knapsack_selection, weighted_distances::weighted_distances,
+    };
+
+    let links = [vec![(1, 7), (2, 2)], vec![], vec![(1, 1)], vec![]];
+    let costs = weighted_distances(&links, 0, |&link| link).expect("valid links");
+    let devices = [(3, 99), (1, 7), (2, 4), (2, 4)];
+    let (ids, candidates): (Vec<_>, Vec<_>) = devices
+        .iter()
+        .enumerate()
+        .filter_map(|(id, &(site, value))| {
+            let cost = usize::try_from(costs[site]?).ok()?;
+            Some((id, (cost, value)))
+        })
+        .unzip();
+    let plan = knapsack_selection(&candidates, 4, 20).expect("four rows of five cells");
+    let selected: Vec<_> = plan.item_indices.iter().map(|&index| ids[index]).collect();
+    assert_eq!(selected, [2, 3]);
+    assert_eq!(plan.used_weight, 4);
+    assert_eq!(plan.total_value, 8);
+}
+
+#[test]
+fn a_reset_or_a_missing_period_breaks_a_run_of_high_traffic() {
+    use app_components::{
+        period_counter_totals::counter_periods, threshold_runs::consecutive_runs,
+    };
+    use std::num::NonZeroU64;
+
+    let samples = [
+        (40, 8),
+        (41, 14),
+        (45, 20),
+        (50, 7),
+        (55, 15),
+        (65, 24),
+        (70, 31),
+    ];
+    let width = NonZeroU64::new(5).expect("positive width");
+    let periods = counter_periods(&samples, 40, width).expect("ordered observations");
+    let minimum = NonZeroU64::new(2).expect("positive length");
+    let bursts = consecutive_runs(&periods, minimum, |period| {
+        (period.reset_count == 0 && period.total_increase >= 6).then_some(period.period_index)
+    });
+    let indices: Vec<Vec<_>> = bursts
+        .iter()
+        .map(|run| run.iter().map(|period| period.period_index).collect())
+        .collect();
+    assert_eq!(indices, [vec![0, 1], vec![5, 6]]);
+}
+
+#[test]
 fn a_clinic_can_locate_an_invalid_booking_through_the_shared_slots_api() {
     use app_components::shared_slots::{CalendarError, ReversedInterval, shared_slots};
     use std::num::NonZeroU64;

@@ -24,10 +24,10 @@ modules! {
         interface: "counter_deltas(samples:&[(u64,u64)])->Option<Vec<CounterDelta>>",
         name: "Reset-aware counter deltas",
         purpose: "Recover per-interval increments from cumulative readings, flagging observed counter resets.",
-        assumption: "Strictly increasing timestamps. A decrease means a reset to zero. Unobserved resets cannot be inferred.",
+        assumption: "Strictly increasing timestamps. The first reading is a baseline. A decrease means a reset to zero. Unobserved resets cannot be inferred.",
         example: "counter_deltas(&[(0,2),(10,8),(20,1)])",
         requires: &[],
-        aliases: &["monotonic counter resets", "counter increase", "delta series"],
+        aliases: &["monotonic counter resets", "counter increase", "delta series", "cumulative counter increments"],
     }
     "data.counter_rates@0.1.0" => "counter_rates.rs" {
         binding: stringify!(use app_components::counter_rates::counter_rates;),
@@ -61,12 +61,12 @@ modules! {
     }
     "data.time_buckets@0.1.0" => "time_buckets.rs" {
         binding: stringify!(use app_components::time_buckets::time_buckets;),
-        interface: "time_buckets<T>(samples:&[(u64,T)],origin_tick:u64,width_ticks:NonZeroU64)->Option<BTreeMap<u64,Vec<&T>>>",
+        interface: "time_buckets<T>(samples: &[(u64,T)], origin_tick: u64, width_ticks: NonZeroU64) -> Option<BTreeMap<u64,Vec<&T>>>; keys are bucket start ticks, indices = (start_tick - origin_tick) / width_ticks.get().",
         name: "Sparse timeline buckets",
-        purpose: "Group unordered timestamped observations into fixed-width buckets relative to a supplied origin.",
-        assumption: "Half-open buckets in ticks. Reject observations before the origin. Retain input order in each nonempty bucket.",
+        purpose: "Group unordered (timestamp, value) observations into sparse fixed-width buckets. Return occupied bucket starts in ascending order, each with its observations.",
+        assumption: "Same units for timestamps, origin and width. Half-open buckets. Pre-origin samples return None. Input order is preserved within each bucket. O(n log(b + 1)) time and O(n + b) space for n samples and b occupied buckets.",
         example: "time_buckets(&samples, 100, width_ticks)",
         requires: &[],
-        aliases: &["aligned time bins", "sparse chart buckets", "fixed intervals"],
+        aliases: &["aligned time bins", "sparse chart buckets", "fixed intervals", "bucket start ticks", "time bucket indices", "fixed width time periods"],
     }
 }

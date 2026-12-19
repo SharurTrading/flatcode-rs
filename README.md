@@ -206,14 +206,16 @@ flatcode --find - < brief.md
 
 For a single operation, the top compatible match includes the import, Cargo settings and pinned assembly command. Search leaves the project untouched. If the component fits, run that command and merge the settings into the existing tables. The module library defaults to a new `parts/` directory. Use a path relative to the workspace root for its `exclude` entry. Keep the library unchanged for replay.
 
-For independent operations, repeat `--find` in one call.
+For several operations, repeat `--find` in one call. Include the workload when it affects the choice. For one path use [weighted route](catalog/rust/data/graphs/routing/weighted_route.rs). For costs from one source to many destinations, call [weighted distances](catalog/rust/data/graphs/routing/weighted_distances.rs) once.
 
 ```sh
 flatcode --find "current records" --find "ranked page"
 flatcode assemble data.current_ranked_page
 ```
 
-Each numbered match gives a pinned interface and its assumptions. Flatcode can suggest one module whose dependency graph contains the first choices. Check what it exposes before choosing it. Here the [combined function](catalog/rust/data/records/revisions/current_ranked_page.rs) keeps the first update on a revision tie and accepts a zero-based page number. For a later update winning a tie and an arbitrary starting position, try `flatcode --find "latest revisions last wins rank offset limit"`. The [offset variant](catalog/rust/data/records/resolution/latest_ranked_slice.rs) accepts zero limits and checks overflow before filtering. Use smaller pieces or plain Rust when neither fits.
+Each numbered match gives a pinned interface and its assumptions. Flatcode looks for one module that combines the first choices. If it finds a unique combination for a subset, it lists the request numbers that belong together. Check the public interface and units before using it.
+
+Here the [combined function](catalog/rust/data/records/revisions/current_ranked_page.rs) keeps the first update on a revision tie and accepts a zero-based page number. For a later update winning a tie and an arbitrary starting position, try `flatcode --find "latest revisions last wins rank offset limit"`. The [offset variant](catalog/rust/data/records/resolution/latest_ranked_slice.rs) accepts zero limits and checks overflow before filtering. Use smaller pieces or plain Rust when neither fits.
 
 Use `flatcode guide` for the folder map. For a shortlist, `flatcode search "I need a fast search"` returns up to three choices. “Fast” is a hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector.
 

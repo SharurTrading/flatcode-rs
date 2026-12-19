@@ -70,13 +70,13 @@ modules! {
         aliases: &["time weighted average", "coverage threshold"],
     }
     "data.period_counter_totals@0.1.0" => "period_counter_totals.rs" {
-        binding: stringify!(use app_components::period_counter_totals::period_counter_totals;),
-        interface: "period_counter_totals(samples,origin,width:NonZeroU64)->Result<BTreeMap<u64,(u128,usize)>,PeriodCounterError>",
-        name: "Counter increments by interval end",
-        purpose: "Aggregate observed reset-aware counter deltas by period containing the interval end; report observed reset counts.",
-        assumption: "Source strictly increasing; same tick units; deltas assigned entirely to endpoint period; no within-interval timing inference.",
-        example: "Report observed counter increments and resets by reporting period.",
+        binding: stringify!(use app_components::period_counter_totals::counter_periods;),
+        interface: "counter_periods(samples: &[(u64,u64)], origin: u64, width: NonZeroU64) -> Result<Vec<CounterPeriod>, PeriodCounterError>. Fields: period_index: u64, total_increase: u128, reset_count: usize.",
+        name: "Reset-aware counter totals by time period",
+        purpose: "Aggregate (tick, cumulative value) by endpoint. Return occupied zero-based period indices in order. For start ticks use period_counter_totals(samples, origin, width) -> Result<BTreeMap<u64,(u128,usize)>, PeriodCounterError>.",
+        assumption: "Ticks strictly increase. First sample is a baseline and may precede origin. A drop counts from zero. Gaps omitted. Errors Order, Origin, Overflow lack row indices. Check rows first for stricter rules. O(n log(b+1)) time for n samples in b periods.",
+        example: "counter_periods(&samples, origin_tick, width_ticks)",
         requires: &["data.counter_deltas@0.1.0", "data.time_buckets@0.1.0"],
-        aliases: &["counter buckets", "period counter increase"],
+        aliases: &["counter buckets", "period counter increase", "counter increments by interval end", "counter periods", "counters by time period", "reset-aware counter aggregation by period", "counter deltas by period"],
     }
 }
