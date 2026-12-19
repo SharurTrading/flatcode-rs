@@ -71,7 +71,7 @@ pub(super) fn configure(ctx: &egui::Context) {
 impl DesktopApp {
     pub(super) fn view(&mut self, ui: &mut Ui, now_ms: u64) {
         ui.painter().rect_filled(ui.max_rect(), 0, BACKGROUND);
-        chrome::toolbar(ui, crate::WORKSPACE, "Job workspace", |ui| {
+        chrome::toolbar(ui, |ui| {
             self.header_actions(ui);
         });
 

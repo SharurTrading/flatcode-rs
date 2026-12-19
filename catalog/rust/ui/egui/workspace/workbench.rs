@@ -9,6 +9,7 @@ use crate::navigation_list::NavGroup;
 use crate::navigation_rail::navigation_rail;
 use crate::navigation_sidebar::navigation_sidebar;
 use crate::status_line::{StatusLine, status_line};
+pub use crate::window_chrome::desktop_viewport;
 use crate::workbench_palette::{WorkbenchPalette, WorkbenchTheme};
 use crate::workbench_style::workbench_style;
 use crate::workbench_titlebar::{TitlebarEvent, TitlebarView, workbench_titlebar};
@@ -42,8 +43,6 @@ impl Default for WorkbenchState {
 
 /// Borrowed presentation supplied by the host for the current frame.
 pub struct WorkbenchView<'a> {
-    /// Application name shown in the titlebar.
-    pub title: &'a str,
     /// Active workspace name.
     pub workspace: &'a str,
     /// Grouped navigation destinations with unique IDs.
@@ -193,18 +192,16 @@ fn render_chrome(
     toolbar: impl FnOnce(&mut Ui),
 ) {
     let event = Panel::top(id.with("title"))
-        .exact_size(52.0)
+        .exact_size(44.0)
         .frame(
             Frame::new()
                 .fill(palette.sidebar)
-                .inner_margin(Margin::symmetric(12, 8)),
+                .inner_margin(Margin::symmetric(12, 6)),
         )
         .show(ui, |ui| {
             workbench_titlebar(
                 ui,
                 TitlebarView {
-                    title: view.title,
-                    workspace: view.workspace,
                     sidebar_open: state.sidebar_open,
                     inspector_open: state.inspector_open,
                     theme: state.theme,
@@ -309,7 +306,6 @@ mod tests {
     #[test]
     fn renders_main_inspector_and_toolbar_and_adapts_sidebar_to_width() {
         let view = WorkbenchView {
-            title: "Studio",
             workspace: "Example",
             navigation: &[],
             selected_navigation: None,

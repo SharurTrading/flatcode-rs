@@ -19,6 +19,8 @@ pub mod navigation_sidebar;
 pub mod page_header;
 #[path = "../../catalog/rust/ui/egui/chrome/status_line.rs"]
 pub mod status_line;
+#[path = "../../catalog/rust/ui/egui/chrome/window_chrome.rs"]
+pub mod window_chrome;
 #[path = "../../catalog/rust/ui/egui/workspace/workbench.rs"]
 pub mod workbench;
 #[path = "../../catalog/rust/ui/egui/theme/workbench_icon.rs"]
@@ -33,7 +35,7 @@ pub mod workbench_titlebar;
 mod library;
 
 use command_palette::WorkbenchCommand;
-use eframe::egui::{self, Id, Ui};
+use eframe::egui::{Id, Ui};
 use flatcode::application::catalog::{Catalog, Completion};
 use library::{Library, Search};
 use navigation_list::{NavGroup, NavItem};
@@ -171,7 +173,6 @@ impl eframe::App for Browser {
         ];
         let colors = WorkbenchPalette::for_theme(self.shell.theme);
         let view = WorkbenchView {
-            title: "Flatcode",
             workspace: "Rust catalog",
             navigation: &groups,
             selected_navigation: Some(self.filter.destination),
@@ -228,7 +229,7 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Flatcode · Rust catalog",
         eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default()
+            viewport: workbench::desktop_viewport()
                 .with_inner_size([1330.0, 810.0])
                 .with_min_inner_size([620.0, 440.0]),
             ..Default::default()

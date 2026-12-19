@@ -1,6 +1,6 @@
 use eframe::egui::{
-    self, Align, Color32, Direction, Frame, Layout, Margin, Rect, RichText, Sense, Stroke, Ui,
-    Vec2, ViewportBuilder, ViewportCommand, pos2,
+    self, Align, Color32, Direction, Frame, Layout, Margin, RichText, Sense, Stroke, Ui, Vec2,
+    ViewportBuilder, ViewportCommand,
 };
 
 pub(super) const BACKGROUND: Color32 = Color32::from_rgb(246, 247, 250);
@@ -28,11 +28,11 @@ pub(super) fn viewport() -> ViewportBuilder {
             .with_titlebar_shown(false)
             .with_titlebar_buttons_shown(true)
     } else {
-        builder
+        builder.with_title("")
     }
 }
 
-pub(super) fn toolbar(ui: &mut Ui, brand: &str, label: &str, right: impl FnOnce(&mut Ui)) {
+pub(super) fn toolbar(ui: &mut Ui, right: impl FnOnce(&mut Ui)) {
     let panel = egui::Panel::top("workspace_header")
         .resizable(false)
         .show_separator_line(false)
@@ -48,10 +48,6 @@ pub(super) fn toolbar(ui: &mut Ui, brand: &str, label: &str, right: impl FnOnce(
                     // The actual macOS controls occupy this portion of the full-size titlebar.
                     ui.add_space(68.0);
                 }
-                brand_mark(ui);
-                ui.label(RichText::new(brand).size(16.0).strong().color(INK));
-                ui.separator();
-                ui.label(RichText::new(label).size(13.0).color(MUTED));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     right(ui);
                     let rect = ui.available_rect_before_wrap();
@@ -65,19 +61,6 @@ pub(super) fn toolbar(ui: &mut Ui, brand: &str, label: &str, right: impl FnOnce(
     let rect = panel.response.rect;
     ui.painter()
         .hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, LINE));
-}
-
-fn brand_mark(ui: &mut Ui) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
-    let point = |x, y| rect.lerp_inside(pos2(x, y).to_vec2());
-    ui.painter().rect_filled(rect, 6, ACCENT);
-    for (top, bottom, right) in [(0.25, 0.35, 0.76), (0.45, 0.55, 0.64), (0.65, 0.75, 0.48)] {
-        ui.painter().rect_filled(
-            Rect::from_min_max(point(0.25, top), point(right, bottom)),
-            1,
-            Color32::WHITE,
-        );
-    }
 }
 
 pub(super) fn status(ui: &mut Ui, label: &str, color: Color32) {

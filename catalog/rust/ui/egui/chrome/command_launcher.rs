@@ -17,12 +17,17 @@ pub struct CommandLauncherResponse {
 pub fn command_launcher(ui: &mut Ui, accept_shortcut: bool) -> CommandLauncherResponse {
     let shortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::K);
     let shortcut_text = ui.ctx().format_shortcut(&shortcut);
-    let button = ui.add(
-        Button::new("Search commands")
-            .shortcut_text(shortcut_text)
-            .min_size(vec2(156.0, 30.0))
-            .truncate(),
-    );
+    let button = if ui.available_width() < 210.0 {
+        ui.add(Button::new("Find").truncate())
+            .on_hover_text(format!("Search commands    {shortcut_text}"))
+    } else {
+        ui.add(
+            Button::new("Search commands")
+                .shortcut_text(shortcut_text)
+                .min_size(vec2(156.0, 30.0))
+                .truncate(),
+        )
+    };
     let requested = button.clicked()
         || (accept_shortcut && ui.input_mut(|input| input.consume_shortcut(&shortcut)));
     CommandLauncherResponse { button, requested }

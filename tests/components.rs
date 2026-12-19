@@ -487,6 +487,8 @@ pub mod version_vector;
 pub mod virtual_table;
 #[path = "../catalog/rust/backend/scheduling/queues/weighted_queue.rs"]
 pub mod weighted_queue;
+#[path = "../catalog/rust/ui/egui/chrome/window_chrome.rs"]
+pub mod window_chrome;
 #[path = "../catalog/rust/ui/egui/workspace/workbench.rs"]
 pub mod workbench;
 #[path = "../catalog/rust/ui/egui/theme/workbench_icon.rs"]

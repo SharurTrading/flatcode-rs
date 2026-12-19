@@ -10,6 +10,8 @@ Flatcode helps small coding models build software with fewer output tokens. The 
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
+**[See the proof of concept](docs/proof-of-concept.md)** — Compare the Rust code, screenshots and test results from two builds of the same desktop app, with and without Flatcode.
+
 ## What we are trying to achieve
 
 | Goal | What changes |
@@ -266,7 +268,7 @@ flatcode handoff ../editor-parts storage.save_session
 flatcode handoff ../editor-parts ui.egui.save_workspace
 ```
 
-The [save session](catalog/rust/storage/journal/files/save_session.rs) runs one journal commit at a time on a dedicated worker. Open the store and read the draft before starting the session. The [egui workspace](catalog/rust/ui/egui/workspace/save_workspace.rs) supplies the save button, shortcut, retry and status. The caller draws the fields, reports edits and turns its draft into a batch of record changes.
+The [save session](catalog/rust/storage/journal/files/save_session.rs) runs one journal commit at a time on a dedicated worker. Open the store and read the draft before starting the session. The [egui workspace](catalog/rust/ui/egui/workspace/save_workspace.rs) supplies the save button, shortcut, retry and status. Start the native window with `save_workspace::desktop_viewport()`. Put window actions in the `actions` callback and fields in `edit`. Both report changes to the draft. The caller turns that draft into a batch of record changes.
 
 An edit made during a successful save remains unsaved. Keep the draft after a failure. Correct a rejected batch and retry, or reopen the journal if a write left the outcome uncertain. The host decides when to close. Call `finish()` off the UI thread to wait for accepted work and check the result.
 

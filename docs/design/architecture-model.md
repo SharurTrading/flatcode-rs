@@ -118,7 +118,9 @@ The store allows at most one outstanding dispatch per job. Only the store can au
 
 Expose one backend through two entry points. A headless service handles typed requests and replies. An egui desktop application submits commands and renders snapshots. Use the same scheduler, store and worker in both. The backend owns job state and eligibility. The UI owns selection, form input and display state.
 
-Aim for the fit and finish of a modern native Rust editor. Give the architect [workspace chrome](../../examples/job_desktop/chrome.rs) and [action buttons](../../examples/job_desktop/actions.rs) with shared typography, spacing, colour and interaction states. Bind the product name and business actions. Preserve native window controls and keyboard focus. Review empty, busy, full, disabled and failure states at the smallest supported size as well as the default. [Fastframe](https://fastframe.dev/) is a visual reference. Toolkit choices stay in the UI components.
+Use one compact [window action row](../../catalog/rust/ui/egui/chrome/window_chrome.rs). Keep the app name in OS metadata and leave the header free of branding. Put window actions such as Add and Save beside the native controls. Keep field actions beside their inputs. Reserve space for dragging and preserve keyboard focus. On macOS, share the native title bar. Elsewhere keep system decorations.
+
+Use [Zed](https://zed.dev/docs/visual-customization) and [Codex](https://openai.com/index/introducing-the-codex-app/) as references for spacing and hierarchy. Follow [Fastframe](https://fastframe.dev/) for tools and widgets. Give the primary action emphasis, use quiet secondary controls and label icon buttons for keyboards and screen readers. Review empty, busy, full, disabled and failure states at compact and default sizes.
 
 Keep rendering independent of worker progress. Submit commands without waiting on the UI thread. If the bounded queue is full, show that submission is pending or rejected. Keep cancellation and shutdown available even when the job queue is full. Match acknowledgments and outcomes by job ID. Ignore older snapshots once a newer revision has been displayed.
 

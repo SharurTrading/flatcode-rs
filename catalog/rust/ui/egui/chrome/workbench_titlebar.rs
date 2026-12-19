@@ -1,6 +1,7 @@
 //! Desktop titlebar with command search and view controls.
 
-use eframe::egui::{Align, Label, Layout, RichText, Ui};
+use crate::window_chrome::window_actions;
+use eframe::egui::Ui;
 
 use crate::command_launcher::command_launcher;
 use crate::workbench_icon::{WorkbenchIcon, workbench_icon_button};
@@ -8,11 +9,7 @@ use crate::workbench_palette::WorkbenchTheme;
 
 /// Caller-supplied titlebar data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TitlebarView<'a> {
-    /// Application title.
-    pub title: &'a str,
-    /// Workspace or current project.
-    pub workspace: &'a str,
+pub struct TitlebarView {
     /// Whether navigation is expanded.
     pub sidebar_open: bool,
     /// Whether the detail inspector is open.
@@ -38,16 +35,33 @@ pub enum TitlebarEvent {
 
 /// Displays a responsive application titlebar.
 ///
-/// The title and command launch remain available on narrow workspaces; view
-/// toggles become available as space permits.
+/// Narrow windows keep command search and pane controls. Put optional actions
+/// in the command palette as well so compact layouts can still reach them.
 pub fn workbench_titlebar(
     ui: &mut Ui,
-    view: TitlebarView<'_>,
+    view: TitlebarView,
     toolbar: impl FnOnce(&mut Ui),
 ) -> Option<TitlebarEvent> {
-    let compact = ui.available_width() < 600.0;
     let mut result = None;
-    ui.horizontal(|ui| {
+    window_actions(ui, |ui| {
+        let width = ui.available_width();
+        let (theme_icon, label) = match view.theme {
+            WorkbenchTheme::Dark => (WorkbenchIcon::Sun, "Switch to light mode"),
+            WorkbenchTheme::Light => (WorkbenchIcon::Moon, "Switch to dark mode"),
+        };
+        if workbench_icon_button(ui, theme_icon, label, false).clicked() {
+            result = Some(TitlebarEvent::ToggleTheme);
+        }
+        if workbench_icon_button(
+            ui,
+            WorkbenchIcon::Inspector,
+            "Toggle inspector",
+            view.inspector_open,
+        )
+        .clicked()
+        {
+            result = Some(TitlebarEvent::ToggleInspector);
+        }
         if workbench_icon_button(
             ui,
             WorkbenchIcon::Sidebar,
@@ -58,37 +72,13 @@ pub fn workbench_titlebar(
         {
             result = Some(TitlebarEvent::ToggleSidebar);
         }
-        ui.add(Label::new(RichText::new(view.title).strong().size(16.0)).truncate());
-        if !compact {
-            ui.separator();
-            ui.add(Label::new(RichText::new(view.workspace).weak()).truncate());
+        ui.separator();
+        if width >= 500.0 {
+            toolbar(ui);
         }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let (theme_icon, label) = match view.theme {
-                WorkbenchTheme::Dark => (WorkbenchIcon::Sun, "Switch to light mode"),
-                WorkbenchTheme::Light => (WorkbenchIcon::Moon, "Switch to dark mode"),
-            };
-            if workbench_icon_button(ui, theme_icon, label, false).clicked() {
-                result = Some(TitlebarEvent::ToggleTheme);
-            }
-            if workbench_icon_button(
-                ui,
-                WorkbenchIcon::Inspector,
-                "Toggle inspector",
-                view.inspector_open,
-            )
-            .clicked()
-            {
-                result = Some(TitlebarEvent::ToggleInspector);
-            }
-            if !compact {
-                toolbar(ui);
-                ui.separator();
-            }
-            if command_launcher(ui, view.accept_shortcut).requested {
-                result = Some(TitlebarEvent::Search);
-            }
-        });
+        if command_launcher(ui, view.accept_shortcut).requested {
+            result = Some(TitlebarEvent::Search);
+        }
     });
     result
 }
@@ -119,8 +109,6 @@ mod tests {
                     result = workbench_titlebar(
                         ui,
                         TitlebarView {
-                            title: "Studio",
-                            workspace: "Example",
                             sidebar_open: true,
                             inspector_open: true,
                             theme: WorkbenchTheme::Dark,
