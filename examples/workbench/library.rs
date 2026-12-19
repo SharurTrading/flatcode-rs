@@ -243,12 +243,13 @@ impl Library {
         if let Some(claim) = hit.proof {
             ui.label(format!("Verus can check {claim}."));
             if ui.button("Copy proof command").clicked() {
-                ui.ctx().copy_text(format!("flatcode prove {}", hit.pin));
+                ui.ctx()
+                    .copy_text(format!("flatcode-dev prove {}", hit.pin));
             }
         }
         if ui.button("Copy assemble command").clicked() {
             ui.ctx()
-                .copy_text(format!("flatcode assemble {} ../components", hit.pin));
+                .copy_text(format!("flatcode-dev assemble {} ../components", hit.pin));
         }
         ui.add_space(10.0);
         ui.separator();

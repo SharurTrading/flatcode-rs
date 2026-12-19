@@ -5,17 +5,7 @@ use crate::application::transactions::{self, Build, Export, ExportKind, ProjectT
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     if action == "get" {
-        return match get(args, projects) {
-            Ok(export) => {
-                let _ = writeln!(io::stderr().lock(), "{}", export.notes);
-                if let Some(source) = export.source {
-                    print_result(Ok(source))
-                } else {
-                    ExitCode::SUCCESS
-                }
-            }
-            Err(error) => print_result(Err(error)),
-        };
+        return export(args, projects);
     }
     let outcome = match action {
         "stage" => super::stage::dispatch(args, projects),
@@ -87,6 +77,20 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
     print_result(outcome)
 }
 
+pub(super) fn export(args: &[String], projects: &impl ProjectTools) -> ExitCode {
+    match get(args, projects) {
+        Ok(export) => {
+            let _ = writeln!(io::stderr().lock(), "{}", export.notes);
+            if let Some(source) = export.source {
+                print_result(Ok(source))
+            } else {
+                ExitCode::SUCCESS
+            }
+        }
+        Err(error) => print_result(Err(error)),
+    }
+}
+
 fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> {
     let mut destination = None;
     let mut kind = ExportKind::Source;
@@ -126,7 +130,7 @@ fn add(args: &[String], projects: &impl ProjectTools) -> Result<String, String> 
     Ok(lines.join("\n"))
 }
 
-const ASSEMBLE_USAGE: &str = "flatcode assemble MODULE [NEW_DIRECTORY] [--with MODULE]... (default parts/) or flatcode assemble PACKAGE NEW_DIRECTORY [OPTIONS]";
+const ASSEMBLE_USAGE: &str = "flatcode-dev assemble MODULE [NEW_DIRECTORY] [--with MODULE]... (default parts/) or flatcode-dev assemble PACKAGE NEW_DIRECTORY [OPTIONS]";
 
 fn assemble(args: &[String], projects: &impl ProjectTools) -> Result<String, String> {
     let [pin, rest @ ..] = args else {

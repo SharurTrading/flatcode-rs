@@ -7,7 +7,8 @@ The `interfaces` layer is the inbound side of Flatcode: entry points that drive 
 ## What it owns
 
 - The [stage session](stage.rs) for an in-process exchange with a layout agent and a checked delivery to a business agent
-- The [CLI](cli.rs) for discovery, parameter briefs, project assembly, feature handoffs, replay and evidence checks
+- [`flatcode get`](cli.rs) for requesting one checked file by feature or engineering name
+- [`flatcode-dev`](maintainer.rs) for catalog maintenance, assembly, handoffs, replay and evidence checks
 
 ## What it does not own
 

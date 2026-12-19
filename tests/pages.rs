@@ -38,7 +38,7 @@ fn main() {
 "#;
 
 fn flatcode(action: &str, pin: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .args([action, pin])
         .output()
         .expect("run flatcode")

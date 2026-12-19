@@ -242,7 +242,7 @@ fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(Stri
         notes.push_str("\nReview appearance in the application.");
     }
     if library::specification(pin)?.is_some() {
-        write!(notes, "\nSpecification: flatcode get --verus {pin}").map_err(io::Error::other)?;
+        notes.push_str("\nFormal specification available. Proof not run.");
     }
     Ok((formatted, notes))
 }

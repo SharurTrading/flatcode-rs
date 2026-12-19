@@ -9,6 +9,7 @@ pub mod cli;
 mod discovery;
 mod impact;
 mod inputs;
+pub mod maintainer;
 mod navigation;
 mod projects;
 mod registry;

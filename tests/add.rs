@@ -23,7 +23,7 @@ fn request(root: &Path, query: &str) -> Output {
 }
 
 fn requests(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .current_dir(root)
         .arg("add")
         .args(args)
@@ -466,7 +466,7 @@ fn a_partial_match_offers_a_short_actionable_list_without_installing() {
         PACKAGE
     );
     for option in ["--offset", "--limit"] {
-        let output = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        let output = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
             .current_dir(root)
             .args(["add", option, "1", "fast search"])
             .output()

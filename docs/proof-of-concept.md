@@ -50,6 +50,8 @@ With a manually adapted caller, the exported file passed 14 bundled tests, all 1
 
 The first implementation passed all 13 independent cases, including both regressions. Luna needed three builds to fix its own tests. Its final tests caught all six original faults and four of the six harder ones, missing the same two regressions. This shows independent use on one task. It does not establish a first-try or comparative advantage.
 
+**CLI replay.** With the updated matcher, [the same request](../tests/get.rs) exported byte-for-byte identical Rust on the first call. The unchanged caller passed its seven tests and all 13 independent cases. We replayed the command without another model run.
+
 ## What changed in the code
 
 In the [earlier trial](https://github.com/SharurTrading/flatcode-rs/blob/b3f33fcd0d5b024eff6f3b95fb35ae37f3337e97/docs/proof-of-concept.md), the full brief produced two suggestions. The direct workflow took the first, a scheduler. Terra used it to detect duplicates, then wrote its own graph traversal.

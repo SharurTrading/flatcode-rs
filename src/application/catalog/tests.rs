@@ -500,3 +500,70 @@ fn saved_briefs_select_the_expected_component_or_ask_for_clarification() {
     );
     assert!(selected >= 61, "{selected} selected");
 }
+
+#[test]
+fn engineering_names_resolve_to_the_declaring_component() {
+    let catalog = pilot_catalog();
+    for (query, expected) in [
+        (
+            "abstract factory design pattern",
+            "backend.component_family",
+        ),
+        (
+            "implement a factory method pattern",
+            "backend.factory_registry",
+        ),
+        ("observer", "backend.event_observers"),
+        ("chain-of-responsibility pattern", "backend.handler_chain"),
+        ("typestate builder", "backend.request_service_builder"),
+        ("union-find", "data.disjoint_sets"),
+        ("DSU", "data.disjoint_sets"),
+        ("A* search", "data.heuristic_route"),
+        ("I need A* search", "data.heuristic_route"),
+        ("A* pathfinding", "data.heuristic_route"),
+        ("Kahn’s algorithm", "data.dependency_layers"),
+        ("Kruskal's algorithm", "data.minimum_spanning_forest"),
+        ("SCC", "data.strong_components"),
+        (
+            "iterative SCC for dependency graphs",
+            "data.strong_components",
+        ),
+        ("LRU cache", "backend.lru_cache"),
+        ("I need a bounded FIFO queue", "backend.bounded_queue"),
+        ("RecordIndex", "search.record_index"),
+        ("schedule_records()", "data.change_schedule"),
+        ("window_actions()", "ui.egui.window_chrome"),
+        ("decode_snapshot", "storage.snapshot_codec"),
+        ("format_scaled_decimal()", "data.scaled_decimal"),
+        ("give me a topological sort", "data.dependency_layers"),
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        assert_eq!(
+            catalog.addition(&request).map(super::Item::id),
+            Ok(expected),
+            "{query}"
+        );
+    }
+}
+
+#[test]
+fn engineering_names_do_not_override_ambiguity_or_requirements() {
+    let catalog = pilot_catalog();
+    for query in [
+        "a search",
+        "column chooser",
+        "Dijkstra",
+        "distributed observer pattern",
+        "async SCC",
+        "Kosaraju and topological sort",
+        "data.strong_components@99",
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        assert!(catalog.addition(&request).is_err(), "{query}");
+    }
+    let mut request = SearchRequest::new("schedule_records()");
+    request.completion = Some(Completion::Asynchronous);
+    assert!(catalog.addition(&request).is_err());
+}

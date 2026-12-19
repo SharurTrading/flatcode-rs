@@ -24,6 +24,7 @@ macro_rules! folders {
 }
 fn declaration(item: &Item) -> Option<String> {
     let (visibility, name) = match item {
+        Item::Fn(value) => (&value.vis, &value.sig.ident),
         Item::Struct(value) => (&value.vis, &value.ident),
         Item::Enum(value) => (&value.vis, &value.ident),
         Item::Type(value) => (&value.vis, &value.ident),

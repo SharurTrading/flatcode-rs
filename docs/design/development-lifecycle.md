@@ -74,7 +74,7 @@ The architect or human gives the stage a goal, caller types, constraints and ind
 
 The client coordinates the roles. A message can carry the request and reply without exposing tool commands to either agent. The [registry trial](../proof-of-concept.md) used fresh agents for both roles. The [coordinator](../../src/interfaces/stage.rs) holds the session open, submits one layout reply and keeps the original inventory outside the editable project for CI.
 
-For parallel features, fix shared types and state ownership once. Start each agent from the same revision with its own files. For a shared library, send the relevant `flatcode handoff DIRECTORY MODULE…` output. Return interface conflicts to the architect. In Rust, check a shared function with a caller-owned signature such as `const _: SelectPage = dispatch::select_page;` and run `cargo test` and `cargo clippy --all-targets -- -D warnings` across feature boundaries.
+For parallel features, fix shared types and state ownership once. Start each agent from the same revision with its own files. For a shared library, send the relevant `flatcode-dev handoff DIRECTORY MODULE…` output. Return interface conflicts to the architect. In Rust, check a shared function with a caller-owned signature such as `const _: SelectPage = dispatch::select_page;` and run `cargo test` and `cargo clippy --all-targets -- -D warnings` across feature boundaries.
 
 ## Completeness gates
 

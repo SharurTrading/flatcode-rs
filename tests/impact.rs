@@ -14,7 +14,7 @@ const ID: &str = "data.page_range";
 const PIN: &str = "data.page_range@0.1.0";
 
 fn impact(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .current_dir(root)
         .arg("impact")
         .args(args)

@@ -209,7 +209,8 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
 }
 
 pub(super) fn normalize(text: &str) -> String {
-    text.split(|ch: char| !ch.is_alphanumeric())
+    // The star distinguishes algorithm names such as A* from the article “a”.
+    text.split(|ch: char| !ch.is_alphanumeric() && ch != '*')
         .filter(|word| !word.is_empty())
         .map(str::to_lowercase)
         .collect::<Vec<_>>()
@@ -251,7 +252,36 @@ fn contains_phrase(text: &str, phrase: &str) -> bool {
     })
 }
 
+pub(super) fn request_subject(query: &str) -> &str {
+    let Some(request) = ["i need ", "i want ", "give me ", "implement "]
+        .iter()
+        .find_map(|prefix| query.strip_prefix(prefix))
+    else {
+        return query;
+    };
+    request
+        .strip_prefix("a ")
+        .or_else(|| request.strip_prefix("an "))
+        .unwrap_or(request)
+}
+
 impl SearchTerms {
+    // Only strip engineering suffixes when the rest is a complete name or alias.
+    pub(super) fn matches_name(&self, query: &str) -> bool {
+        let subject = [
+            " design pattern",
+            " pattern",
+            " s algorithm",
+            " algorithm",
+            " snippet",
+        ]
+        .iter()
+        .find_map(|suffix| query.strip_suffix(suffix));
+        self.primary
+            .iter()
+            .any(|field| field == query || Some(field.as_str()) == subject)
+    }
+
     pub(super) fn names(&self, word: &str) -> bool {
         self.weights.get(word) == Some(&PRIMARY_WEIGHT)
     }
@@ -288,7 +318,7 @@ impl SearchTerms {
         if terms.is_empty() || query.is_empty() {
             return 0;
         }
-        let phrase: usize = if self.primary.iter().any(|field| field == query) {
+        let phrase: usize = if self.matches_name(query) {
             100
         } else if query.contains(' ')
             && self

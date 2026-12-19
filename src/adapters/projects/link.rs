@@ -173,7 +173,7 @@ impl Link {
             .and_then(Item::as_table)
             .is_none()
         {
-            return Err(invalid("run flatcode add from a Rust package"));
+            return Err(invalid("run flatcode-dev add from a Rust package"));
         }
         let root = Workspace::discover(&current)?;
         let path = root.join(MANIFEST);

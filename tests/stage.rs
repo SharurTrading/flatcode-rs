@@ -106,7 +106,7 @@ fn a_bad_second_choice_cannot_leave_half_a_stage() {
 #[test]
 fn a_failed_validator_leaves_no_delivery() {
     let workspace = tempfile::tempdir().unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .current_dir(workspace.path())
         .env("RUSTFLAGS", "-C overflow-checks=no")
         .args(["stage", "delivery", "data.page_range"])
@@ -129,7 +129,7 @@ fn a_failed_validator_leaves_no_delivery() {
 
 fn install_catalog(workspace: &Path) -> String {
     let root = workspace.join("planned");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .current_dir(workspace)
         .args([
             "stage",
@@ -224,7 +224,7 @@ fn circular_orders_share_a_group() {
         String::from_utf8_lossy(&tests.stderr)
     );
     stage::check(path_text(&root), &receipt, &LocalProjects).unwrap();
-    let mut verify = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    let mut verify = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .args(["stage", "--check", "."])
         .current_dir(&root)
         .stdin(Stdio::piped())

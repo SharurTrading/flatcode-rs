@@ -62,17 +62,18 @@ impl Catalog {
                 first.compatibility == Compatibility::Compatible && first.open_slots.is_empty()
             })
             .ok_or("no compatible module found")?;
-        let query = index::normalize(&request.query);
-        let terms = index::query_words(&query);
+        let normalized = index::normalize(&request.query);
+        let query = index::request_subject(&normalized);
+        let terms = index::query_words(query);
         let name = request.query.trim();
+        let symbol = name.strip_suffix("()").unwrap_or(name);
         let exact =
-            Item::select(name) == Some(item) || library::declaring_module(name) == Some(item);
+            Item::select(name) == Some(item) || library::declaring_module(symbol) == Some(item);
         let runner_up = others.first().map_or(0, |hit| hit.relevance);
         let lead = first.relevance.saturating_sub(runner_up);
-        let supported = self
-            .terms
-            .get(&first.package.pin)
-            .is_some_and(|entry| entry.supports_query(&terms, brief, lead));
+        let supported = self.terms.get(&first.package.pin).is_some_and(|entry| {
+            entry.matches_name(query) || entry.supports_query(&terms, brief, lead)
+        });
         if !exact && (!supported || first.relevance <= 1 || lead == 0) {
             let mut advice = format!("Retry with an ID.\n{} · {}", item.id(), item.purpose);
             // Show a second scope only when it resolves a real ambiguity.

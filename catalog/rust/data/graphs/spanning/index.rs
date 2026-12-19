@@ -7,7 +7,7 @@ modules! {
         assumption: "Fixed universe 0..count. Roots may change after merges. Reserve memory proportional to count.",
         example: "Join neighboring cells while tracking the number and sizes of connected regions.",
         requires: &[],
-        aliases: &["union find", "disjoint set union", "incremental connectivity", "component size"],
+        aliases: &["union find", "DSU", "disjoint set union", "incremental connectivity", "component size"],
     }
     "data.minimum_spanning_forest@0.1.0" => "minimum_spanning_forest.rs" {
         binding: stringify!(use app_components::minimum_spanning_forest::minimum_spanning_forest;),
@@ -17,7 +17,7 @@ modules! {
         assumption: "Undirected weighted edges over 0..vertices. Returns original edge indices in weight and input order, exact u128 total, and count including isolated vertices. Memory proportional to vertices and edges.",
         example: "Find the cable links needed to connect a collection of sites where possible.",
         requires: &["data.disjoint_sets@0.1.0"],
-        aliases: &["Kruskal algorithm", "minimum spanning tree", "minimal network", "least cost connectivity"],
+        aliases: &["Kruskal algorithm", "Kruskal", "MST", "minimum spanning tree", "minimal network", "least cost connectivity"],
     }
     "data.single_link_clusters@0.1.0" => "single_link_clusters.rs" {
         binding: stringify!(use app_components::single_link_clusters::single_link_clusters;),

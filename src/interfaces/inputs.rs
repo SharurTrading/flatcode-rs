@@ -2,7 +2,7 @@
 
 use crate::application::{Bindings, Pages};
 
-const PAGE_HINT: &str = "expected four names, e.g. flatcode preview numeric.floor_div full_pages_for_items item_count page_size pages. Omit all names for this default. Use names instead of example numbers.";
+const PAGE_HINT: &str = "expected four names, e.g. flatcode-dev preview numeric.floor_div full_pages_for_items item_count page_size pages. Omit all names for this default. Use names instead of example numbers.";
 
 pub(super) fn normalize(args: &mut Vec<String>) -> Result<Option<String>, &'static str> {
     let (pin, first) = match args.first().map(String::as_str) {

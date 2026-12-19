@@ -7,7 +7,7 @@ modules! {
         assumption: "Single-threaded synchronous callbacks without recursive registry borrowing. Keys have stable ordering; no replay or queuing. Callback errors keep subscriptions active; callback panics interrupt fanout.",
         example: "Notify local views and audit plugins after a document changes, collecting any observer-specific failure.",
         requires: &[],
-        aliases: &["observer pattern", "publish subscribe callbacks", "event notification", "event listener registry", "synchronous fanout"],
+        aliases: &["observer pattern", "observer", "pub sub", "publish subscribe callbacks", "event notification", "event listener registry", "synchronous fanout"],
     }
     "backend.message_cascade@0.1.0" => "message_cascade.rs" {
         binding: stringify!(use app_components::message_cascade::message_cascade;),

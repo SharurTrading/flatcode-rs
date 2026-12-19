@@ -17,7 +17,7 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
             };
             let proof = item.proof.map_or_else(String::new, |claim| {
                 format!(
-                    "\nOptional proof of {claim} — run flatcode prove {}",
+                    "\nOptional proof of {claim} — run flatcode-dev prove {}",
                     item.pin
                 )
             });

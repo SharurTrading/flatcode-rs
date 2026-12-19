@@ -52,7 +52,7 @@ For the first integration test, run the same request twice against identical sta
 
 ## What the pilot API returns
 
-Use [catalog search](../../src/application/catalog/mod.rs) for discovery and inspect the exact pin before assembly. Run `flatcode brief PACKAGE` to get a short parameter contract with an unrelated worked example. Keep source, validators and selection policy outside the model response. The [local transactions](../../src/application/transactions/project.rs) cover new projects and replay. In-place edits are a later step.
+Use [catalog search](../../src/application/catalog/mod.rs) for discovery and inspect the exact pin before assembly. Run `flatcode-dev brief PACKAGE` to get a short parameter contract with an unrelated worked example. Keep source, validators and selection policy outside the model response. The [local transactions](../../src/application/transactions/project.rs) cover new projects and replay. In-place edits are a later step.
 
 | Request | What the caller gets |
 | --- | --- |

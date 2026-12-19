@@ -10,7 +10,15 @@ use std::{
 const PACKAGE: &str = "[package]\nname = 'sample'\nversion = '0.1.0'\nedition = '2024'\n";
 
 fn get(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    run_get(env!("CARGO_BIN_EXE_flatcode"), root, args)
+}
+
+fn maintainer_get(root: &Path, args: &[&str]) -> Output {
+    run_get(env!("CARGO_BIN_EXE_flatcode-dev"), root, args)
+}
+
+fn run_get(binary: &str, root: &Path, args: &[&str]) -> Output {
+    Command::new(binary)
         .current_dir(root)
         .arg("get")
         .args(args)
@@ -111,7 +119,7 @@ fn stdout_is_source_and_file_output_leaves_the_existing_package_untouched() {
     fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
     fs::write(root.join("src/lib.rs"), existing).unwrap();
 
-    let source = successful_stdout(get(
+    let source = successful_stdout(maintainer_get(
         root,
         &["--type", "BoundedQueue", "backend.bounded_queue"],
     ));
@@ -193,6 +201,9 @@ fn unresolved_and_malformed_requests_write_nothing() {
         &["--limit", "1", "-"],
     ];
     for args in invalid {
+        let developer = maintainer_get(root, args);
+        assert!(!developer.status.success(), "{args:?}");
+        assert_eq!(developer.stdout, b"", "{args:?}");
         let output = get(root, args);
         assert!(!output.status.success(), "{args:?}");
         assert_eq!(output.stdout, b"", "{args:?}");
@@ -262,10 +273,12 @@ fn verification_source_is_optional_and_never_reported_as_a_proof() {
     let project = tempfile::tempdir().unwrap();
     let root = project.path();
     let output = get(root, &["data.page_range"]);
-    assert!(String::from_utf8_lossy(&output.stderr).contains("get --verus data.page_range"));
+    let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.contains("Formal specification available. Proof not run."));
+    assert!(!notes.contains("--verus"));
     assert!(!successful_stdout(output).contains("verus_spec"));
     let file = "checks/pages.verus";
-    let proof = get(root, &["--verus", "data.page_range", "--out", file]);
+    let proof = maintainer_get(root, &["--verus", "data.page_range", "--out", file]);
     assert!(String::from_utf8_lossy(&proof.stderr).contains("Proof not run"));
     assert_eq!(successful_stdout(proof), "");
     let source = fs::read_to_string(root.join(file)).unwrap();
@@ -275,7 +288,7 @@ fn verification_source_is_optional_and_never_reported_as_a_proof() {
     assert!(source.contains("pub fn page_range("));
     assert_entries(root, &["checks"]);
 
-    let missing = get(
+    let missing = maintainer_get(
         root,
         &["--verus", "backend.bounded_queue", "--out", "queue.verus"],
     );
@@ -387,7 +400,12 @@ fn only_revised_orders_and_their_shipments_count_toward_delivery() {
 fn export_brief(root: &Path, filters: &[&str], brief: &str) -> Output {
     use std::{io::Write, process::Stdio};
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    let binary = if filters.is_empty() {
+        env!("CARGO_BIN_EXE_flatcode")
+    } else {
+        env!("CARGO_BIN_EXE_flatcode-dev")
+    };
+    let mut child = Command::new(binary)
         .current_dir(root)
         .arg("get")
         .args(filters)
@@ -521,5 +539,21 @@ fn one_graph_request_carries_cross_component_regressions_and_shared_helpers_once
             "dependencies::strong_components::tests::compares_every_three_node_graph_with_mutual_reachability",
             "dependencies::affected_consumers::tests::finds_transitive_consumers_including_changed_nodes",
         ],
+    );
+}
+
+#[test]
+fn a_qualified_algorithm_request_exports_the_same_source_as_its_id() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let query = "iterative strongly connected components for dependency graphs";
+    let output = get(root, &[query, "--out", "src/components.rs"]);
+    let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.starts_with("data.strong_components@"), "{notes}");
+    assert_eq!(successful_stdout(output), "");
+    let expected = successful_stdout(get(root, &["data.strong_components"]));
+    assert_eq!(
+        fs::read_to_string(root.join("src/components.rs")).unwrap(),
+        expected
     );
 }

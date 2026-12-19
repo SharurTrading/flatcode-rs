@@ -7,7 +7,7 @@ modules! {
         assumption: "Include isolated and target-only nodes. Groups follow source to sink order.",
         example: "strong_components(&edges)",
         requires: &["data.reverse_dependencies@0.1.0"],
-        aliases: &["kosaraju", "scc", "directed graph cycles"],
+        aliases: &["kosaraju", "scc", "iterative SCC", "dependency graph SCC", "SCCs in directed graphs", "directed graph cycles"],
     }
     "data.cycle_members@0.1.0" => "cycle_members.rs" {
         binding: stringify!(use app_components::cycle_members::cycle_members;),

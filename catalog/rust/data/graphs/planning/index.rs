@@ -9,7 +9,7 @@ modules! {
         assumption: "plan_records(rows, changes) returns waves. schedule_records(rows, changes) adds timing for unlimited workers from tick zero. Inputs may be borrowed. Changes yield K. Cached inputs cost zero and do not constrain layers. No changes yields empty layers or finish at zero. Errors in order: Duplicates (rows), global Undefined, Cycles (exact members), UnknownChanges, then for timing only Missing or Overflow by affected layer and ID.",
         example: "let plan = change_schedule(&requires, &durations, &changes)?;",
         requires: &["data.cycle_plan@0.1.0", "data.affected_consumers@0.1.0", "data.task_schedule@0.1.0"],
-        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings", "incremental scheduling", "recheck schedule", "rerun changed tasks", "schedule records", "plan records", "affected layers without durations"],
+        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings", "incremental scheduling", "incremental topological scheduling", "recheck schedule", "rerun changed tasks", "schedule records", "plan records", "affected layers without durations"],
     }
     "data.critical_path@0.1.0" => "critical_path.rs" {
         overflow: Reject,
@@ -30,7 +30,7 @@ modules! {
         assumption: "Every node must be declared. A cycle blocks the cycle and its consumers. Empty input has no waves.",
         example: "dependency_layers(&prerequisites)?",
         requires: &["data.reverse_dependencies@0.1.0", "data.missing_dependencies@0.1.0"],
-        aliases: &["topological sort", "dag planning", "build waves", "parallel task ordering"],
+        aliases: &["topological sort", "Kahn", "toposort", "dag planning", "build waves", "parallel task ordering"],
     }
     "data.execution_frontier@0.1.0" => "execution_frontier.rs" {
         binding: stringify!(use app_components::execution_frontier::execution_frontier;),

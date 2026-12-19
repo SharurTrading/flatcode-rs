@@ -7,6 +7,6 @@ modules! {
         assumption: "Single-threaded synchronous dispatch. The caller implements Request for each message type; callbacks own their captured state or borrow static state. Callbacks must not recursively borrow the mediator.",
         example: "Route independent reporting and lookup requests through a shared host mediator while keeping business handlers independently defined.",
         requires: &[],
-        aliases: &["mediator pattern", "typed command bus", "request reply dispatcher", "type keyed handlers", "in-process request routing"],
+        aliases: &["mediator pattern", "mediator", "typed command bus", "request reply dispatcher", "type keyed handlers", "in-process request routing"],
     }
 }

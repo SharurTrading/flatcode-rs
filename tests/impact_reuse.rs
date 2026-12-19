@@ -23,7 +23,7 @@ fn impact(root: &Path, args: &[&str]) -> Command {
     let home = root.join("home");
     fs::create_dir_all(&home).unwrap();
 
-    let mut command = Command::new(env!("CARGO_BIN_EXE_flatcode"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"));
     command
         .current_dir(root)
         // Cargo adds its own loader search path to integration-test processes.

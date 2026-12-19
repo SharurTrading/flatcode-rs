@@ -44,7 +44,7 @@ fn check_module_report(report: &str, pin: &str, source: &str) {
 }
 
 fn flatcode(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .args(args)
         .output()
         .expect("execute CLI")
@@ -135,7 +135,7 @@ fn frozen_project_replays_from_a_clean_clone_and_rejects_untrusted_changes() {
         &["clone", "--quiet", "--no-local", "project", "clone"],
     );
     success(&flatcode(&["replay", destination]));
-    let overridden = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    let overridden = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .args(["replay", destination])
         .env("RUSTFLAGS", "-C overflow-checks=no")
         .output()
@@ -736,13 +736,13 @@ fn extended_help_retains_the_catalog_and_shared_library_workflow() {
     for step in [
         "Search and filter silently. Summarize once when the task is complete.",
         "Search by programming concept",
-        "flatcode search --uses",
+        "flatcode-dev search --uses",
         "Test decisions, boundaries and integration",
         "Reuse the module checks",
-        "flatcode find 'merge overlapping intervals'",
-        "flatcode search --modules",
-        "flatcode brief data.merge_ranges@0.1.0",
-        "flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0",
+        "flatcode-dev find 'merge overlapping intervals'",
+        "flatcode-dev search --modules",
+        "flatcode-dev brief data.merge_ranges@0.1.0",
+        "flatcode-dev assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0",
         "merge_ranges as merge_shifts",
         "Edited copies need fresh checks",
         "cargo test",
@@ -917,7 +917,7 @@ fn optional_proof_requires_the_pinned_implementation_and_specification() {
     );
     assert!(!unit.contains("mod tests"));
     let brief = success(&flatcode(&["brief", pin]));
-    assert!(brief.contains("flatcode prove data.page_range@0.1.0"));
+    assert!(brief.contains("flatcode-dev prove data.page_range@0.1.0"));
     for (args, message) in [
         (vec!["prove", "backend.time_window", root], "absent"),
         (
@@ -1280,7 +1280,7 @@ fn direct_discovery_uses_the_same_filters_and_fails_atomically() {
 fn run_in_caller(caller: &Path, args: &[&str], brief: &[u8]) -> Output {
     let input = caller.join("brief.md");
     fs::write(&input, brief).unwrap();
-    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+    Command::new(env!("CARGO_BIN_EXE_flatcode-dev"))
         .current_dir(caller)
         .args(args)
         .stdin(fs::File::open(input).unwrap())
@@ -1760,7 +1760,7 @@ fn plain_requests_shortlist_choices_before_showing_the_source() {
     assert!(choices.contains("ui.egui.record_browser@"));
     assert!(choices.contains("search.all_terms@"));
     assert_eq!(choices.matches("@0.1.0").count(), 3);
-    assert!(choices.contains("flatcode preview"));
+    assert!(choices.contains("flatcode-dev preview"));
     assert!(!choices.contains("term_postings"));
     assert!(!choices.contains("RecordIndex<T>"));
     assert_eq!(

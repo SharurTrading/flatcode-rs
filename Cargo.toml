@@ -7,6 +7,11 @@ description = "An architecture-first, verification-driven software synthesis eng
 license-file = "LICENSE"
 publish = false
 build = "tools/index_catalog.rs"
+default-run = "flatcode"
+
+[[bin]]
+name = "flatcode-dev"
+path = "tools/maintainer.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

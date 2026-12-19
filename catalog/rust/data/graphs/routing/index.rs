@@ -27,7 +27,7 @@ modules! {
         assumption: "Nonnegative costs and estimates in matching units. One estimate per vertex, target estimate zero, each edge satisfies consistency. Memory for vertex tables and queued relaxations.",
         example: "Guide route selection toward the destination with consistent distance estimates.",
         requires: &["data.weighted_route@0.1.0"],
-        aliases: &["A star", "A* search", "informed pathfinding", "consistent heuristic"],
+        aliases: &["A star", "A*", "A* search", "A* pathfinding", "informed pathfinding", "consistent heuristic"],
     }
     "data.all_pairs_costs@0.1.0" => "all_pairs_costs.rs" {
         binding: stringify!(use app_components::all_pairs_costs::all_pairs_costs;),

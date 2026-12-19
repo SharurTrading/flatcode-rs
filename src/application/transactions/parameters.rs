@@ -27,7 +27,7 @@ impl Value {
 }
 
 const UNKNOWN: SelectionError = SelectionError(
-    "unknown parameter for this package. Run flatcode brief PACKAGE to list accepted names",
+    "unknown parameter for this package. Run flatcode-dev brief PACKAGE to list accepted names",
 );
 const ASSIGNMENT: SelectionError = SelectionError("expected --set NAME=VALUE");
 

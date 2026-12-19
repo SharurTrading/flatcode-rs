@@ -12,6 +12,8 @@
 
 Use Git, Node 22 with npm, Python 3.12 and rustup. [The toolchain file](../rust-toolchain.toml) selects Rust 1.100.1, rustfmt and Clippy. Run `./check` for everything, or `./check docs` and `./check rust` while iterating.
 
+For catalog maintenance, install `cargo install --path . --locked --bin flatcode-dev` and run `flatcode-dev --help all`. The agent command only exports code.
+
 Install the [pre-push hook](../.github/scripts/pre-push) once per clone. If you already use a hook, call this one from it with the push input.
 
 ```sh
@@ -122,7 +124,7 @@ Consumers can [trust matching receipts or import and run protected checks](desig
 For a catalog module, build the producer from the clean revision under review. The producer runs the complete suite without the development cache. The revision is a producer declaration that the reviewer must check against the source and build.
 
 ```sh
-flatcode registry candidate data.page_range pages.json --revision "$(git rev-parse HEAD)"
+flatcode-dev registry candidate data.page_range pages.json --revision "$(git rev-parse HEAD)"
 ssh-keygen -Y sign -f "$PRODUCER_KEY" -n flatcode-registry-producer-v1 pages.json
 mv pages.json.sig pages.json.producer.sig
 ```

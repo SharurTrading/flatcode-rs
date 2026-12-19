@@ -7,6 +7,6 @@ modules! {
         assumption: "Limit is the input length in bytes and includes its exact boundary. Stages execute synchronously with exclusive service access. Callers supply application rules, side effects and resource bounds beyond input size.",
         example: "Assemble a report endpoint from a text decoder and typed report handler with a configured request size limit.",
         requires: &[],
-        aliases: &["typestate builder", "staged builder", "required builder fields", "typed service construction", "request service pipeline", "bounded request handler"],
+        aliases: &["typestate builder", "builder pattern", "staged builder", "required builder fields", "typed service construction", "request service pipeline", "bounded request handler"],
     }
 }

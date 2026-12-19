@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 const QUEUE: &str = "backend.bounded_queue@0.1.0";
 
 fn impact(root: &Path, args: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_flatcode"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_flatcode-dev"));
     command.current_dir(root).arg("impact").args(args);
     command
 }

@@ -55,3 +55,35 @@ fn missing_command_reports_usage_on_stderr() {
     assert!(stderr.contains("no command given"));
     assert!(stderr.contains("USAGE:"));
 }
+
+#[test]
+fn the_agent_command_cannot_enter_maintenance_workflows() {
+    let project = tempfile::tempdir().unwrap();
+    let requests: &[&[&str]] = &[
+        &["--help", "all"],
+        &["--find", "fast search"],
+        &["guide"],
+        &["stage", "delivery", "fast search"],
+        &["impact", "--run", "data.strong_components"],
+        &["registry", "candidate"],
+        &["get", "--verus", "data.page_range"],
+        &["get", "data.page_range", "--reuse"],
+        &["get", "--type", "BoundedQueue", "bounded queue"],
+    ];
+    for &args in requests {
+        let output = flatcode()
+            .current_dir(project.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(output.stdout.is_empty(), "{args:?}");
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains("flatcode get "), "{error}");
+        assert!(
+            !error.contains("flatcode-dev") && !error.contains("impact"),
+            "{error}"
+        );
+    }
+    assert_eq!(project.path().read_dir().unwrap().count(), 0);
+}

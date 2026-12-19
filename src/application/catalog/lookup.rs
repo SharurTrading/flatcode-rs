@@ -63,11 +63,18 @@ impl<'a> Lookup<'a> {
         if query.contains('/') && !query.contains(char::is_whitespace) {
             return Self::Topic(query);
         }
+        let normalized = index::request_subject(normalized);
         // A slot can be implemented by a package outside the module tree.
         if request.target().is_some() || !request.requirements().is_empty() {
             return Self::Text(normalized, index::query_words(normalized));
         }
         let name = query.strip_suffix("()").unwrap_or(query);
+        if !name.contains(char::is_whitespace)
+            && let Some(owner) = library::declaring_module(name)
+            && catalog.packages.get(&owner.package_pin()) == Some(&owner.package())
+        {
+            return Self::Identity(owner.pin);
+        }
         if !name.contains(char::is_whitespace) && (name.contains('_') || name != query) {
             let alias = name.replace('_', " ");
             if catalog.packages.values().any(|package| {
@@ -88,13 +95,6 @@ impl<'a> Lookup<'a> {
             })
         {
             return Self::Topic(query);
-        }
-        if query.starts_with(char::is_uppercase)
-            && !query.contains(char::is_whitespace)
-            && let Some(owner) = library::declaring_module(query)
-            && catalog.packages.get(&owner.package_pin()) == Some(&owner.package())
-        {
-            return Self::Identity(owner.pin);
         }
         if query.starts_with(char::is_uppercase)
             && !query.contains(char::is_whitespace)

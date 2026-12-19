@@ -12,7 +12,7 @@ use crate::application::{
     transactions::{self, Build},
 };
 
-const USAGE: &str = "expected a discovery command with flags before the query. See flatcode --help. Usage: search [--type NAME] [--proof] [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] (QUERY | --uses MODULE...)";
+const USAGE: &str = "expected a discovery command with flags before the query. See flatcode-dev --help. Usage: search [--type NAME] [--proof] [--modules] [--architectures] [--completion sync|async] [--folder PATH] [--json | --details] [--slot TARGET] [--limit N] [--offset N] (QUERY | --uses MODULE...)";
 
 fn route(item: &SearchResult<'_>) -> &'static str {
     if item.compatibility != Compatibility::Compatible {
@@ -267,7 +267,7 @@ fn set_folder(request: &mut SearchRequest, value: &str) -> Result<(), String> {
 fn read_brief(input: Option<io::Stdin>) -> Result<String, String> {
     let input = input.ok_or("use stdin for only one --find query")?;
     if input.is_terminal() {
-        return Err("pipe a brief or use --find - < brief.md".into());
+        return Err("pipe a brief into stdin".into());
     }
     let text = io::read_to_string(input).map_err(|e| format!("reading search input: {e}"))?;
     if text.trim().is_empty() {
@@ -316,7 +316,11 @@ pub(super) fn addition_request(args: &[String], action: &str) -> Result<SearchRe
             .iter()
             .any(|word| matches!(word.as_str(), "--offset" | "--limit"))
     {
-        return Err(format!("expected flatcode {action} [FILTERS] QUERY"));
+        return Err(if action == "get" {
+            "expected flatcode get 'feature' --out src/name.rs".into()
+        } else {
+            format!("expected flatcode-dev {action} [FILTERS] QUERY")
+        });
     }
     request.query = words.join(" ");
     Ok(request)
@@ -578,7 +582,7 @@ fn select(
         return Err("expected select MODULE [TASK]".into());
     };
     let item = Item::select(name)
-        .ok_or("unknown or ambiguous module. Use its exact ID from flatcode explore")?;
+        .ok_or("unknown or ambiguous module. Use its exact ID from flatcode-dev explore")?;
     let catalog = Catalog::pilot().map_err(|e| e.to_string())?;
     item.pin.clone_into(&mut request.query);
     let report = catalog.search(&request);
@@ -666,7 +670,7 @@ fn render(
     };
     let phrase = request.query.contains(char::is_whitespace);
     if phrase && !request.modules_only {
-        header.push_str(" | flatcode preview ID");
+        header.push_str(" | flatcode-dev preview ID");
     }
     let mut rows = vec![header];
     for (rank, hit) in report.results.iter().enumerate() {
