@@ -1,41 +1,37 @@
-# Does Flatcode make a correct change cheaper?
+# Is the scheduler easier to maintain?
 
-> Pause catalog expansion. Supplying a component cut the code agents wrote by 73%, but neither model delivered both features more cheaply with it.
+> Flatcode earned higher code review scores at similar maintenance cost. Including the original build and component selection put both models over budget.
 
-Luna and Terra each built a release planner and a searchable package catalog. We chose tasks with matching components in [the tested revision](https://github.com/SharurTrading/flatcode-rs/tree/edbe9c658262b71c4e6788888de070a52a889307). Each combination ran once, so these results describe a favorable case for reuse.
+We took the four accepted release planners from the [original comparison](https://github.com/SharurTrading/flatcode-rs/blob/11e04c0bf7eb1ccc09bc1a9cb27b71282f9066a7/docs/proof-of-concept.md). Luna (max effort) and Terra (medium) each maintained two versions of their own code. One was plain Rust. The other contained [Flatcode’s scheduler](../catalog/rust/data/graphs/planning/change_schedule.rs), selected by Sol (high) and copied into the project as ordinary Rust.
 
-## What happened
+## Five changes to a working planner
 
-Each row covers both tasks. First pass means the first build cleared the agent’s tests, formatting, strict Clippy and all 12 independent cases for that task. Final allows up to three builds. Spend per accepted change includes failed attempts.
+Each change started from the previous submission. First we let operators rebuild only on request. Then we added cost overrides, deadline grace, synchronized build waves and escalation of late, critical requests. Each change ran in a fresh isolated session with the same public types, requirements and three-build limit. Independent tests accumulated across changes.
 
-| Model | Workflow | First pass | Final | Output tokens | USD per accepted change |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Luna | Plain Rust | 2/2 | 2/2 | 20,977 | $0.00713 |
-| Luna | Optional CLI | 1/2 | 2/2 | 17,316 | $0.00664 |
-| Luna | Sol handoff | 1/2 | 2/2 | 13,447 | $0.02763 |
-| Terra | Plain Rust | 2/2 | 2/2 | 4,150 | $0.01754 |
-| Terra | Optional CLI | 2/2 | 2/2 | 4,039 | $0.01726 |
-| Terra | Sol handoff | 2/2 | 2/2 | 3,313 | $0.04209 |
+| Workflow | First pass | Reader score | Change output tokens | Change cost | Total cost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Luna · plain Rust | 5/5 | 6/8 | 17,340 | $0.02028 | $0.02864 |
+| Luna · Flatcode | 4/5 | 8/8 | 16,062 | $0.01831 | $0.04398 |
+| Terra · plain Rust | 5/5 | 5/8 | 3,714 | $0.06742 | $0.08604 |
+| Terra · Flatcode | 5/5 | 6/8 | 4,072 | $0.06871 | $0.10939 |
 
-**All four agents offered the CLI skipped it.** Their results show how much plain Rust runs can vary. Crediting that difference to Flatcode would be misleading.
+![Estimated cost of the original build, Sol selection and five changes. Selection accounted for $0.01824 per assisted comparison.](../.github/assets/scheduler-maintenance.svg)
 
-**Sol chose a component for each task and supplied it to both models.** All four workers read the full generated file. Compared with plain Rust, total worker input grew from 37,737 to 76,140 uncached tokens and from 178,382 to 377,155 cached tokens. Even pricing selection at zero, Luna saved only 1.2% in total and Terra cost 22.6% more.
+**All 20 changes passed.** On the first build, 19 passed the independent cases and the same 19 passed formatting, Clippy and their own tests. Luna’s assisted planner needed one repair to give the wave start time an explicit integer type. Each final version passed 26 independent cases. All four test suites detected the same six injected faults.
 
-![Two-task totals. Sol handoffs reduced output but raised estimated costs from $0.0143 to $0.0553 for Luna and from $0.0351 to $0.0842 for Terra.](../.github/assets/registry-comparison.svg)
+## Where the code differed
 
-## What the agent stopped writing
-
-Luna’s plain planner computed how long each remaining path would take, then checked which packages lay on a longest path. This excerpt shows the final comparison.
+Which packages could delay a release? In the original timing mode, Luna’s plain implementation tracked finish times and the longest remaining path for each package.
 
 ```rust
 let path_through =
-    u128::from(finish[index]) + suffix[index] - u128::from(packages[index].cost_ms);
+    u128::from(finish[index]) + suffix[index] - u128::from(effective_costs[index]);
 if path_through == elapsed {
     critical.push(packages[index].id);
 }
 ```
 
-With the [scheduler](../catalog/rust/data/graphs/planning/change_schedule.rs) copied into the project, Luna supplied the packages and changes to `schedule_records`. A package with zero slack cannot slip without delaying the release. The caller kept the release policy.
+With Flatcode, the caller could ask which packages had no slack.
 
 ```rust
 let critical = schedule
@@ -45,29 +41,20 @@ let critical = schedule
     .collect();
 ```
 
-Across both models and tasks, caller implementations fell from 686 to 188 nonblank lines excluding comments and tests. The work moved into ordinary Rust files. The scheduler export added 1,035 lines and the [search index](../catalog/rust/search/records/indexing/faceted_record_index.rs) added 723, including helpers and tests. Neither needs a Flatcode dependency.
+The fourth change exposed a limitation. Every job had to wait for the slowest job in the previous wave. Both assisted models passed zero durations to the scheduler to get validated waves, then calculated the actual timing in the caller. The existing [rebuild planner](../catalog/rust/data/graphs/planning/rebuild_plan.rs) ignores unknown requests, which this application must reject.
 
-## Could the CLI replace Sol?
+## How we judged quality
 
-In a separate four-run experiment, a script passed each full brief to `flatcode --find -`, exported the first suggestion and supplied a short interface. It found both components. All three agents that submitted code still read the full file.
+Four independent Sol sessions each read one final project without model or workflow labels. The code structure was visible. Readers answered all five behavior questions correctly and located the wave rule and its test. They scored domain names, ease of finding rules, separation of concerns and focused tests from zero to two each.
 
-| Model | First pass | Final | Output tokens | USD per accepted change |
-| --- | ---: | ---: | ---: | ---: |
-| Luna | 0/2 | 1/2 | 8,893 | $0.01037 |
-| Terra | 2/2 | 2/2 | 2,281 | $0.02124 |
+The difference was organization. Luna’s assisted version isolated synchronized timing in `synchronized_timing`. The plain version kept it inside `plan` with the graph traversal. Terra’s assisted version separated graph mechanics but repeated the deadline calculation. Excluding tests, comments and blank lines, Luna’s caller shrank from 278 lines to 125 and Terra’s from 205 to 103. The unchanged scheduler added 1,035 lines including helpers and tests.
 
-Luna submitted no planner, reporting a directory access failure we could not reproduce. Its cost counts. Luna repaired a Rust borrowing error on search. Terra used 45% fewer output tokens than plain Rust but cost 21% more.
+We chose a favorable task with an existing component. This was one sequence per workflow with hosted models and AI readers. Human preference, performance on local hardware and a general correctness advantage remain untested.
 
-## What the checks caught
+## What the cost includes
 
-All 12 main submissions passed the independent cases on their first build. Luna’s optional CLI search needed a second build to remove an unused import. With Sol, Luna took two more builds to correct the expected title order in its own search test and clear a Clippy warning.
+We set a [10% cost allowance](design/evaluation.md#decide-what-to-change) before the maintenance trial and required quality gains without losing first-pass success. The five changes cost 9.7% less with Flatcode for Luna and 1.9% more for Terra. Including the initial build, repairs and one full Sol selection per assisted workflow raised cost per accepted delivery by **53.6% and 27.1%**, respectively. Both missed the budget. Luna also missed the first-pass requirement.
 
-We then injected six faults per accepted change into disposable copies. The agents’ suites caught 23/24 with plain Rust, 22/24 with the optional CLI, 22/24 with Sol and 14/18 in the follow-up. Misses included reversed search results and incomplete cycle reports. Independent tests caught all 90. We saw no consistent quality advantage and did no blind readability study.
+If selection were free and everything else stayed unchanged, Luna would cost 10.1% less and Terra 5.9% more. That calculation identifies the budget available for selection. It does not demonstrate that automatic selection works.
 
-## How to judge the result
-
-Before the main runs we required the same workflow to use components, cut Luna’s output by at least 25% and cost by at least 20% on **each** task, preserve first-pass and final acceptance, and keep callers readable. Neither workflow cleared the numerical bar.
-
-[Exact run data](../.github/assets/registry-runs.csv) includes all 16 coding runs and two Sol selections. We used hosted [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) at max effort, [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) at medium and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) at high. Plain workers had no CLI or catalog. Sandboxed sessions blocked access to the repository and other submissions. We graded saved attempts offline with Rust 1.100.1 and fresh build directories.
-
-Standard API estimates per million uncached input, cached input and output tokens were $0.10/$0.01/$0.50 for Luna, $1/$0.05/$5 for Terra and $2/$0.10/$10 for Sol. Output includes reasoning once. Each standalone handoff includes the full selection cost. Counting each shared selection once, all 18 sessions totaled an estimated **$0.2483**, excluding development, review, grading and local compute.
+[Build data](../.github/assets/registry-runs.csv) and [maintenance data](../.github/assets/scheduler-runs.csv) separate uncached input, cached input and output. Output includes reasoning once. Standard API estimates per million tokens in that order were $0.10/$0.01/$0.50 for [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), $1/$0.05/$5 for [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) and $2/$0.10/$10 for [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol). Independent evaluation and local compute are excluded.

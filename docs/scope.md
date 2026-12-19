@@ -6,11 +6,11 @@
 
 ## The goals
 
-Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on the same tasks. Count all generated tokens per independently accepted change, including retries. Compare correctness, architecture, idioms and readability under the same criteria. For [shared validation](design/verification.md#registry-cicd-and-downstream-evidence-reuse), separate avoided duplicate work from deliberate reruns and checks the consuming project still owns.
+Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on the same tasks. Compare correctness, readability and ease of maintenance at a comparable cost per accepted change. Count input and output tokens, including retries. For [shared validation](design/verification.md#registry-cicd-and-downstream-evidence-reuse), separate avoided duplicate work from deliberate reruns and checks the consuming project still owns.
 
 ## Rust MVP
 
-Can a small local model change a real Rust application with fewer output tokens while keeping it correct and easy to read? Start with a job list, add a worker, then reuse the backend in a service and an egui app. Track progress on [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) after [M1 closeout](#definition-of-done).
+Can a small local model produce better-tested, more maintainable Rust within the same development budget? Start with a job list, add a worker, then reuse the backend in a service and an egui app. Track progress on [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) after [M1 closeout](#definition-of-done).
 
 **About 2,000 validated Rust snippets** is the planning estimate for that coverage. Run the first comparison while the library is small. Use its failures to decide what to build next.
 
@@ -40,7 +40,7 @@ After the first demo, package publication and runner development can proceed ind
 
 For the scheduling change, start each pair from identical copies of the working baseline. Keep the new rule and reference answers out of examples. Give both runs the same business request and budget.
 
-**Before expanding**, require each model to complete at least one assisted run per task, preserve accepted counts and reader accuracy, and use fewer output tokens per accepted change. If the baseline has no successes, repeat before claiming savings. If the comparison falls short, diagnose one failure, change one thing and rerun on fresh cases.
+**Before expanding**, apply the [quality and cost criteria](design/evaluation.md#decide-what-to-change) to each model. If the comparison falls short, diagnose one failure, change one thing and rerun on fresh cases.
 
 ### Beyond the pilot
 

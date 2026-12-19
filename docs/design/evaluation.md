@@ -1,6 +1,6 @@
 # Evaluation
 
-> Find out whether local models can deliver readable, verified changes with less generated code.
+> Can smaller models deliver higher-quality code within the same budget?
 
 The [Rust pilot](../scope.md#rust-mvp) tests feasibility. Hosted trials guide design. The local comparison below remains a separate experiment. [Performance](performance.md) covers runtime budgets for the software it produces.
 
@@ -38,12 +38,16 @@ Report results by model, task and condition. Keep failed attempts in the totals.
 | Measure | Calculation |
 | --- | --- |
 | Verified completion | Independently accepted runs out of three. A build alone earns no credit. |
-| Output cost | All output tokens, including failures and repairs, divided by accepted runs. With zero successes report the raw count and leave the ratio undefined. |
+| Output tokens | All output tokens, including failures and repairs, divided by accepted runs. With zero successes report the raw count and leave the ratio undefined. |
 | Readability | Correct reader answers out of the same questions, plus time to find the rule and test. |
 | Effort | Input tokens including scaffold context, elapsed time, machine cost, provider charges and human minutes. Separate setup from repeat runs. |
 | Coverage | Cases passed and cases solved entirely by composition, each over the fixed case list. Record novel code separately. |
 
-Expand only if **each model** completes at least one assisted run on each task, maintains accepted counts and reader accuracy, and reduces output tokens per accepted change. If a baseline has zero successes, report completions and repeat before claiming savings. Inspect failures and the cost of human help before expanding.
+Set the budget and quality measures before running. For each model, require at least one assisted success per task and preserve accepted counts, first-pass success, reader accuracy and detection of injected faults. Look for a measurable improvement in at least one of those outcomes, fewer repairs or a stronger independent review of naming, rule placement, separation of concerns and tests. Fewer lines or tokens alone do not establish quality.
+
+Compare the initial build and a sequence of changes to the same project. Charge discovery, architect selection and all repairs. Report maintenance separately and divide total cost by accepted deliveries. For the pilot, allow up to 10% above plain Rust. With no baseline successes, report the raw outcomes and repeat before comparing costs. Expand only when each model clears both the quality and cost criteria.
+
+For local runs, record hardware, elapsed time, resource use and human intervention. Track energy and hardware costs when measurable. A zero API bill leaves these costs open. Keep hosted estimates separate.
 
 - Wrong business behavior with passing component tests calls for a better contract or an independent acceptance case.
 - A reader who cannot locate the rule points to a naming, ownership or documentation problem.

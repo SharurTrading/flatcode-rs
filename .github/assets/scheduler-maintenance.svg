@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 370" width="1020" height="370" role="img" aria-labelledby="title desc">
+<title id="title">Release planner, initial build and five changes</title>
+<desc id="desc">Estimated model cost separates the caller build, Sol selection and five changes. The adjacent score is one independent code review out of eight.</desc>
+<rect width="1020" height="370" rx="16" fill="#101720"/>
+<g font-family="system-ui, sans-serif">
+<text x="32" y="43" font-size="23" fill="#edf4f9" font-weight="650" text-anchor="start">Release planner   /   Build and five changes</text>
+<text x="32" y="73" font-size="16" fill="#b4c4d3" font-weight="500" text-anchor="start">Each bar includes all attempts. The reader scored four aspects of the final code.</text>
+<text x="32" y="113" font-size="15" fill="#b4c4d3" font-weight="600" text-anchor="start">Model and workflow</text>
+<text x="252" y="113" font-size="15" fill="#b4c4d3" font-weight="600" text-anchor="start">Estimated API cost (USD)</text>
+<text x="760" y="113" font-size="15" fill="#b4c4d3" font-weight="600" text-anchor="start">Reader score</text>
+<rect x="32.00" y="126" width="955.00" height="1" rx="0" fill="#344353"/>
+<text x="32" y="157" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Luna   /   Rust</text>
+<rect x="252.00" y="143" width="28.26" height="15" rx="0" fill="#6eb6fc"/>
+<rect x="280.26" y="143" width="68.60" height="15" rx="0" fill="#73dfbd"/>
+<text x="717" y="157" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.0286</text>
+<rect x="760.00" y="143" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="143" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="143" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="143" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="143" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="860.00" y="143" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="880.00" y="143" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="900.00" y="143" width="16.00" height="15" rx="2" fill="#324150"/>
+<text x="978" y="157" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">6/8</text>
+<text x="32" y="197" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Luna   /   Flatcode</text>
+<rect x="252.00" y="183" width="25.10" height="15" rx="0" fill="#6eb6fc"/>
+<rect x="277.10" y="183" width="61.71" height="15" rx="0" fill="#f9b96c"/>
+<rect x="338.81" y="183" width="61.94" height="15" rx="0" fill="#73dfbd"/>
+<text x="717" y="197" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.0440</text>
+<rect x="760.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="860.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="880.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="900.00" y="183" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<text x="978" y="197" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">8/8</text>
+<text x="32" y="251" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Rust</text>
+<rect x="252.00" y="237" width="62.97" height="15" rx="0" fill="#6eb6fc"/>
+<rect x="314.97" y="237" width="228.03" height="15" rx="0" fill="#73dfbd"/>
+<text x="717" y="251" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.0860</text>
+<rect x="760.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="237" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="860.00" y="237" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="880.00" y="237" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="900.00" y="237" width="16.00" height="15" rx="2" fill="#324150"/>
+<text x="978" y="251" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">5/8</text>
+<text x="32" y="291" font-size="17" fill="#edf4f9" font-weight="500" text-anchor="start">Terra   /   Flatcode</text>
+<rect x="252.00" y="277" width="75.90" height="15" rx="0" fill="#6eb6fc"/>
+<rect x="327.90" y="277" width="61.71" height="15" rx="0" fill="#f9b96c"/>
+<rect x="389.60" y="277" width="232.40" height="15" rx="0" fill="#73dfbd"/>
+<text x="717" y="291" font-size="17" fill="#edf4f9" font-weight="550" text-anchor="end">$0.1094</text>
+<rect x="760.00" y="277" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="780.00" y="277" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="800.00" y="277" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="820.00" y="277" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="840.00" y="277" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="860.00" y="277" width="16.00" height="15" rx="2" fill="#c4b5fd"/>
+<rect x="880.00" y="277" width="16.00" height="15" rx="2" fill="#324150"/>
+<rect x="900.00" y="277" width="16.00" height="15" rx="2" fill="#324150"/>
+<text x="978" y="291" font-size="17" fill="#edf4f9" font-weight="600" text-anchor="end">6/8</text>
+<rect x="32.00" y="316" width="955.00" height="1" rx="0" fill="#344353"/>
+<rect x="252.00" y="337" width="12.00" height="12" rx="0" fill="#6eb6fc"/>
+<text x="273" y="349" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Initial build</text>
+<rect x="443.00" y="337" width="12.00" height="12" rx="0" fill="#f9b96c"/>
+<text x="464" y="349" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Sol selection</text>
+<rect x="627.00" y="337" width="12.00" height="12" rx="0" fill="#73dfbd"/>
+<text x="648" y="349" font-size="15" fill="#b4c4d3" font-weight="500" text-anchor="start">Five changes</text>
+</g>
+</svg>

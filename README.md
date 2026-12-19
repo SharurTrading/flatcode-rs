@@ -6,19 +6,19 @@
 
 [![On-demand CI on main](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
 
-Flatcode aims to help small coding models build correct software with fewer output tokens. The agent asks for a capability and chooses where the Rust goes. [Flatcode can deliver one ordinary source file](#ask-for-a-snippet) with its helpers and tests. The application has no Flatcode dependency. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
+Flatcode aims to help small coding models write Rust that is easier to trust, read and change at about the same cost as writing it from scratch. The agent asks for a capability and chooses where the Rust goes. [Flatcode can deliver one ordinary source file](#ask-for-a-snippet) with its helpers and tests. The application has no Flatcode dependency. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — Can Luna and Terra deliver a release planner and a searchable catalog with fewer tokens and the same correctness?
+**[See the proof of concept](docs/proof-of-concept.md)** — What happened when Luna and Terra maintained the same release planner through five changes?
 
 ## What we are trying to achieve
 
 | Goal | What changes |
 | --- | --- |
-| Fewer output tokens | Models emit requirements, bindings and unresolved business logic instead of whole implementations; validated snippets supply the rest. |
-| Frontier-quality code from smaller models | Frontier-reviewed snippets supply idioms, error handling, concurrency, tests and proofs. |
-| Less duplicated validation | Registry CI/CD validates and benchmarks snippets centrally. Consuming projects can trust that evidence or import and run the checks and benchmarks they choose, instead of duplicating the whole snippet suite in their own CI/CD. |
+| Higher-quality code from smaller models | Reviewed components supply the algorithms and failure handling. Agents express business rules in the project’s vocabulary, with focused tests. |
+| Less duplicated validation | Registry checks, benchmarks and proofs cover specific guarantees. Projects can reuse applicable evidence and test their own integration and business rules. |
+| Comparable cost over time | Agents can spend fewer output tokens on implementation. Count the full cost of finding, integrating, repairing and maintaining the code. |
 
 The aim is for someone new to the project to read the code in the customer's vocabulary, find the rule they need to change and know which tests protect it. The architecture, decisions and evidence travel with the code so the next developer or model can pick up where the last one stopped.
 
