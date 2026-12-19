@@ -44,18 +44,21 @@ flatcode get "missing dependencies and cycles" --out src/dependencies.rs
 
 With a manually adapted caller, the exported file passed 14 bundled tests, all 11 independent cases and the two focused regressions. The caller still decides which packages are ready. This replay is separate from the model scores.
 
-## Could Luna use Flatcode with one instruction?
+## Could Luna find the combined operation?
 
-**Yes, with one retry in each run.** Hosted Luna at max effort got the same registry task twice in separate workspaces. Each run used a short instruction without examples or an algorithm hint. Both selected the same graph code and wrote the classification rules themselves.
+**Yes, after one retry.** In three follow-up runs, hosted Luna at max effort received the same task in separate workspaces without examples or algorithm hints. Each time it retried with a suggested ID. The latest [instruction](../README.md#what-to-tell-your-coding-agent) asked for all the results together.
 
-| CLI version | First request | Input (cached subset) | Output | Builds to pass |
-| --- | --- | ---: | ---: | ---: |
-| [Earlier](https://github.com/SharurTrading/flatcode-rs/commit/73e6ede3612e75c3556e1f2f19c0a27753449782) | Iterative strongly connected components for dependency graphs | 600,360 (562,897) | 16,884 | 3 |
-| [Single command](https://github.com/SharurTrading/flatcode-rs/commit/d2737533e6059e15dc664284d25efbb089f3a8e9) | Components plus propagation of blocked dependencies | 256,733 (231,949) | 10,554 | 2 |
+| Version | Luna selected | Triage lines | Builds to pass | Input (cached subset) | Output | Estimated cost |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [Earlier](https://github.com/SharurTrading/flatcode-rs/commit/73e6ede3612e75c3556e1f2f19c0a27753449782) | Graph helper | 68 | 3 | 600,360 (562,897) | 16,884 | $0.01782 |
+| [Single command](https://github.com/SharurTrading/flatcode-rs/commit/d2737533e6059e15dc664284d25efbb089f3a8e9) | Graph helper | 71 | 2 | 256,733 (231,949) | 10,554 | $0.01007 |
+| [Combined request](https://github.com/SharurTrading/flatcode-rs/commit/a6b8d24a67f9ebf92a5b46863046fa3b70782726) | Dependency diagnostics | 33 | 1 | 238,668 (208,334) | 12,585 | $0.01141 |
 
-Both first implementations passed all 13 independent cases. Each needed repairs to its own tests. Both final suites caught all six original faults and four of the six harder ones. One run per version cannot establish a token or correctness advantage.
+Luna replaced its own missing-reference checks, cycle grouping and traversal with `let issues = dependency_issues(&requires);`. It kept duplicate handling and readiness rules in the caller. We counted nonblank, noncomment lines in `triage` only. The exported file grew from 144 to 430 lines including tests.
 
-**[Command replays](../tests/get.rs).** The earlier request now exports identical source on the first call. The second run got a scheduler suggestion alongside the graph algorithm. After that run, we added terms for dependency failures. The same request now offers the graph algorithm and the combined diagnostics module, leaving the choice to the agent. We have not measured which one Luna would pick.
+All three first implementations passed 13 independent cases. Only the latest passed its own tests and strict Clippy on the first build, with 14 exported tests and four caller tests. All three suites caught 10 of 12 faults injected at the application boundary, missing the same two regressions.
+
+[Replaying the previous request](../tests/get.rs) moved diagnostics ahead of the helper. The latest wording put diagnostics first even on the previous CLI. One run per version cannot separate the effect of the instructions from the ranking change. Costs use the [same rates](#budget-and-decision) as the original trial.
 
 ## What changed in the code
 
