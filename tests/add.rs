@@ -117,11 +117,42 @@ fn a_miss_or_broad_topic_leaves_the_project_alone() {
 fn a_caller_dependency_cannot_be_taken_over() {
     let project = package();
     let manifest = project.path().join("Cargo.toml");
-    let before = format!("{PACKAGE}app_components = '1'\n");
-    fs::write(&manifest, &before).unwrap();
-    assert!(!request(project.path(), "fast search").status.success());
-    assert_eq!(fs::read_to_string(manifest).unwrap(), before);
-    assert!(!project.path().join("flatcode_parts").exists());
+    let root = project.path();
+    fs::create_dir_all(root.join("old/src")).unwrap();
+    fs::write(root.join("old/src/lib.rs"), "").unwrap();
+    fs::write(
+        root.join("old/Cargo.toml"),
+        "[package]\nname='app_components'\nversion='0.1.0'\nedition='2024'\n",
+    )
+    .unwrap();
+    for dependency in [
+        "app_components",
+        "app-components",
+        "[dev-dependencies]\napp_components",
+        "[build-dependencies]\napp_components",
+        "[target.'cfg(unix)'.dependencies]\napp_components",
+        "[target.'cfg(windows)'.dev-dependencies]\napp_components",
+    ] {
+        let before =
+            format!("{PACKAGE}{dependency} = {{ package = 'app_components', path = 'old' }}\n");
+        fs::write(&manifest, &before).unwrap();
+        let output = request(root, "fast search");
+        assert!(!output.status.success(), "{dependency}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("already defined"),
+            "{dependency}"
+        );
+        assert_eq!(fs::read_to_string(&manifest).unwrap(), before);
+        assert!(!root.join("flatcode_parts").exists());
+        success(
+            &Command::new("cargo")
+                .current_dir(root)
+                .env("CARGO_TARGET_DIR", root.join("target"))
+                .args(["check", "--all-targets", "--offline"])
+                .output()
+                .unwrap(),
+        );
+    }
 }
 
 #[test]

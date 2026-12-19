@@ -21,6 +21,26 @@ struct Manifest {
     document: DocumentMut,
 }
 
+// Cargo requires one source across build kinds and targets. Rust imports
+// also treat a hyphenated dependency name as its underscored spelling.
+fn conflicts(scope: &Item, target_specific: bool) -> bool {
+    [
+        "dependencies",
+        "dev-dependencies",
+        "build-dependencies",
+        "dev_dependencies",
+        "build_dependencies",
+    ]
+    .iter()
+    .any(|&section| {
+        scope.get(section).is_some_and(|dependencies| {
+            dependencies.get("app-components").is_some()
+                || ((target_specific || section != "dependencies")
+                    && dependencies.get(CRATE).is_some())
+        })
+    })
+}
+
 impl Manifest {
     fn read(path: PathBuf) -> io::Result<Self> {
         if !path.symlink_metadata()?.is_file() {
@@ -36,6 +56,14 @@ impl Manifest {
     }
 
     fn dependency(&mut self, path: &str) -> io::Result<bool> {
+        let target_conflict = self
+            .document
+            .get("target")
+            .and_then(Item::as_table_like)
+            .is_some_and(|targets| targets.iter().any(|(_, target)| conflicts(target, true)));
+        if target_conflict || conflicts(self.document.as_item(), false) {
+            return Err(invalid("app_components is already defined by the caller"));
+        }
         let deps = self
             .document
             .entry("dependencies")
