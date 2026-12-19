@@ -62,12 +62,14 @@ impl Workspace {
             }
             for dependency in package.dependencies {
                 let binding = dependency.rename.as_deref().unwrap_or(&dependency.name);
-                let import_conflict = package.manifest_path == manifest
-                    && matches!(binding, CRATE | "app-components");
-                // Cargo cannot distinguish same-version path packages in one lockfile.
+                let requesting = package.manifest_path == manifest;
+                let same_library = dependency.path.as_ref() == Some(&library);
+                let import_conflict = requesting && matches!(binding, CRATE | "app-components");
+                // The lockfile cannot distinguish same-version path packages. A member
+                // also cannot use the same package with two different import names.
                 let path_conflict = dependency.name == CRATE && dependency.path.is_some();
-                if (import_conflict || path_conflict) && dependency.path.as_ref() != Some(&library)
-                {
+                let reusable = same_library && (!requesting || binding == CRATE);
+                if (import_conflict || path_conflict) && !reusable {
                     return Err(invalid("app_components is already defined by the caller"));
                 }
             }

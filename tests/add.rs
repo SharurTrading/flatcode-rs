@@ -273,3 +273,31 @@ fn another_members_inherited_path_dependency_keeps_its_lockfile_identity() {
             .unwrap(),
     );
 }
+
+#[test]
+fn renaming_a_managed_import_prevents_adding_a_second_name_for_it() {
+    let project = package();
+    let root = project.path();
+    success(&request(root, "data.page_range"));
+    let manifest = root.join("Cargo.toml");
+    let original = fs::read_to_string(&manifest).unwrap();
+    let renamed = original.replace(
+        "app_components = {",
+        "helpers = { package = 'app_components',",
+    );
+    assert_ne!(renamed, original);
+    fs::write(&manifest, &renamed).unwrap();
+    let output = request(root, "fast search");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("already defined"));
+    assert_eq!(fs::read_to_string(manifest).unwrap(), renamed);
+    assert!(!root.join("flatcode_parts/src/record_index.rs").exists());
+    success(
+        &Command::new("cargo")
+            .current_dir(root)
+            .env("CARGO_TARGET_DIR", root.join("target"))
+            .args(["check", "--offline"])
+            .output()
+            .unwrap(),
+    );
+}
