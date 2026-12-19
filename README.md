@@ -10,7 +10,7 @@ Flatcode helps small coding models build software with fewer output tokens. The 
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — Compare the code, screenshots and test results from Luna and Terra building the same two desktop features with and without Flatcode.
+**[See the proof of concept](docs/proof-of-concept.md)** — See what Luna and Terra found on their own, which builds passed and how much Rust each wrote with and without Flatcode.
 
 ## What we are trying to achieve
 
