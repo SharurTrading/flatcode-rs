@@ -4,8 +4,7 @@
 
 The `verification` subarea orchestrates validation for the current claim: deriving obligations from snippet validation requirements and gating the claim on fresh evidence.
 
-> [!IMPORTANT]
-> Reserved module boundary. Not wired into the crate yet.
+The [impact planner](plan.rs) compares the embedded catalog with a prior inventory and uses [the catalog rebuild planner](../../../catalog/rust/data/graphs/planning/rebuild_plan.rs) to order affected checks. It operates on module inputs and the shared build configuration. It cannot establish whether a check ran, whether the execution environment matches, or whether evidence was approved. [Receipt checks](../receipts/mod.rs) remain separate.
 
 ## What it owns
 

@@ -67,6 +67,10 @@ impl Item {
         self.source_info()?.caller_example.map(|(line, _)| line)
     }
 
+    pub(crate) fn requires(&self) -> &'static [&'static str] {
+        self.requires
+    }
+
     pub fn id(&self) -> &'static str {
         self.pin.split_once('@').map_or(self.pin, |(id, _)| id)
     }
@@ -205,7 +209,7 @@ macro_rules! folders {
 
 pub(super) const FOLDERS: &[(&str, &[Item])] = include!("../../../catalog/rust/index.rs");
 
-pub(super) fn items() -> impl Iterator<Item = &'static Item> {
+pub(crate) fn items() -> impl Iterator<Item = &'static Item> {
     FOLDERS.iter().flat_map(|(_, items)| *items)
 }
 

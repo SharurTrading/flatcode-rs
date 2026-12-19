@@ -7,6 +7,7 @@
 
 pub mod cli;
 mod discovery;
+mod impact;
 mod inputs;
 mod navigation;
 mod projects;

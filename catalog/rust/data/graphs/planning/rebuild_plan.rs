@@ -7,7 +7,8 @@ use crate::{
     dependency_layers::{PlanError, dependency_layers},
 };
 
-/// Returns nonempty execution waves for a change set and its dependents.
+/// Returns the earliest parallel waves for a change set and its dependents.
+/// Unaffected prerequisites are already available. Unknown changes are ignored.
 ///
 /// # Errors
 /// Rejects unknown dependencies or cycles anywhere in the graph.
@@ -15,18 +16,35 @@ pub fn rebuild_plan<K: Ord + Copy>(
     requires: &BTreeMap<K, BTreeSet<K>>,
     changes: impl IntoIterator<Item = K>,
 ) -> Result<Vec<Vec<K>>, PlanError<K>> {
-    let mut waves = dependency_layers(requires)?;
+    let all = dependency_layers(requires)?;
     let affected = affected_consumers(requires, changes);
-    for wave in &mut waves {
-        wave.retain(|node| affected.contains(node));
+    if requires.keys().all(|id| affected.contains(id)) {
+        return Ok(all);
     }
-    waves.retain(|wave| !wave.is_empty());
-    Ok(waves)
+    // Filtering precomputed waves would still make changed tasks wait for cached inputs.
+    let pending = requires
+        .iter()
+        .filter(|(id, _)| affected.contains(id))
+        .map(|(&id, inputs)| (id, inputs.intersection(&affected).copied().collect()))
+        .collect();
+    dependency_layers(&pending)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn independent_changes_start_together_even_when_one_depends_on_cached_work() {
+        let graph = BTreeMap::from([
+            (1, BTreeSet::new()),
+            (2, BTreeSet::from([1])),
+            (3, BTreeSet::from([2])),
+            (4, BTreeSet::new()),
+            (5, BTreeSet::from([3, 4])),
+        ]);
+        assert_eq!(rebuild_plan(&graph, [3, 4]), Ok(vec![vec![3, 4], vec![5]]));
+    }
+
     #[test]
     fn plans_only_affected_nodes_and_ignores_unknown_changes() {
         let edges = BTreeMap::from([

@@ -194,6 +194,15 @@ pub trait ProjectStore {
 pub trait ProjectTools {
     /// An isolated project owned by this operation.
     type Stage: ProjectStore;
+    /// Inventory current catalog inputs or load a prior advisory inventory.
+    ///
+    /// # Errors
+    /// Rejects unavailable inputs and malformed inventories.
+    fn validation_inputs(
+        &self,
+        prior: Option<&str>,
+    ) -> Result<crate::application::verification::Snapshot, <Self::Stage as ProjectStore>::Failure>;
+
     /// Read the current project's managed dependency, if present.
     ///
     /// # Errors

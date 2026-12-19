@@ -5,6 +5,7 @@ mod examples;
 mod export;
 mod files;
 mod fixes;
+mod impact;
 mod jobs;
 mod library;
 mod link;

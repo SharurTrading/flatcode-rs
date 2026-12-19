@@ -70,8 +70,12 @@ impl Source {
 pub(super) fn fingerprints(library: &Library) -> io::Result<BTreeMap<String, String>> {
     library
         .pins()
-        .map(|pin| Ok((pin.to_owned(), embedded(pin)?.fingerprint()?)))
+        .map(|pin| Ok((pin.to_owned(), fingerprint(pin)?)))
         .collect()
+}
+
+pub(super) fn fingerprint(pin: &str) -> io::Result<String> {
+    embedded(pin)?.fingerprint()
 }
 
 pub(super) fn source(pin: &str) -> io::Result<&'static str> {

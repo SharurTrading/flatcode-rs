@@ -10,7 +10,7 @@ mod recipe;
 mod search;
 
 pub use index::{Catalog, CatalogError, ReindexReport};
-pub(crate) use library::Item;
+pub(crate) use library::{Item, items};
 pub use model::{
     Attribute, Availability, Blocking, Boundary, Child, Completion, Constraint, Overflow, Package,
     PackageKind, PackagePin, Requirement, Slot, SlotKind, Variant,

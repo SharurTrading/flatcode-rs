@@ -8,6 +8,8 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode impact [--since SNAPSHOT] [--json] [MODULE...]
+    flatcode impact --snapshot
     flatcode get [FILTERS] QUERY [--out FILE.rs]
     flatcode get --verus MODULE [--out FILE.verus]
     flatcode add [FILTERS] QUERY [--and [FILTERS] QUERY]...
@@ -76,6 +78,11 @@ pub fn run(
             let _ = writeln!(io::stderr().lock(), "flatcode: {hint}");
             return ExitCode::from(2);
         }
+    }
+    if let [action, rest @ ..] = args.as_slice()
+        && action == "impact"
+    {
+        return super::projects::print_result(super::impact::dispatch(rest, projects));
     }
     if args.first().is_some_and(|flag| flag == "--find") {
         return super::projects::print_result(super::discovery::guide(&args));

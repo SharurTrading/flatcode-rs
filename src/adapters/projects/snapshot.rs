@@ -154,6 +154,16 @@ pub(super) fn run(command: &mut Command) -> io::Result<String> {
 impl ProjectTools for LocalProjects {
     type Stage = StagedProject;
 
+    fn validation_inputs(
+        &self,
+        prior: Option<&str>,
+    ) -> io::Result<crate::application::verification::Snapshot> {
+        match prior {
+            None => super::impact::snapshot(),
+            Some(path) => super::impact::read(path),
+        }
+    }
+
     fn attached(&self) -> io::Result<Option<Build>> {
         super::link::Link::open()?.attached()
     }

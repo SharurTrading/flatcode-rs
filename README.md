@@ -425,6 +425,20 @@ cargo run --locked -- registry rerun numeric.floor_div ../candidate.json ../reru
 
 The last two commands record a local candidate and a fresh consumer run. `registry reuse` requires the exact independently approved release. A normal development build has no approval and rejects reuse. See [evidence and remaining project checks](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
 
+### Plan catalog checks
+
+`cargo run --locked -- impact data.page_range` previews a change to one module. Each wave groups checks that can run together. For actual edits, save the embedded catalog inputs before editing and rebuild to compare.
+
+```sh
+cargo run --locked -- impact --snapshot > /tmp/flatcode-before.json
+# Edit the catalog, then compare with the saved snapshot.
+cargo run --locked -- impact --since /tmp/flatcode-before.json --json
+```
+
+The plan lists changed modules and their consumers, tests, declared proofs and benchmarks. A shared validation setup change schedules every module. Without a snapshot or module ID, `impact` plans the full catalog.
+
+**Advisory only.** Unchanged inputs identify candidates for evidence review. A snapshot records no execution results or approvals. Keep running `./check` and the required verifiers.
+
 ### Repository checks
 
 Run the [repository checks](docs/workflow.md#direct-pushes-through-mvp) with Node and Python installed. Run `verify` separately for the solver result.
