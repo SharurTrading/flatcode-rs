@@ -2,6 +2,7 @@ folders! {
     "backend/buffering/queues",
     "backend/caching/eviction",
     "backend/caching/refresh",
+    "backend/construction/factories",
     "backend/control/limits",
     "backend/control/retries",
     "backend/coordination/admission",

@@ -1,4 +1,7 @@
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    io::{self, IsTerminal},
+};
 
 use super::navigation;
 use crate::application::{
@@ -257,6 +260,25 @@ fn set_folder(request: &mut SearchRequest, value: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn read_brief(input: Option<io::Stdin>) -> Result<String, String> {
+    let input = input.ok_or("use stdin for only one --find query")?;
+    if input.is_terminal() {
+        return Err("pipe a brief or use --find - < brief.md".into());
+    }
+    let text = io::read_to_string(input).map_err(|e| format!("reading search input: {e}"))?;
+    if text.trim().is_empty() {
+        return Err("empty search input on stdin".into());
+    }
+    Ok(text)
+}
+
+fn resolved_module(hit: &SearchResult<'_>) -> Option<&'static Item> {
+    if hit.compatibility != Compatibility::Compatible || !hit.open_slots.is_empty() {
+        return None;
+    }
+    Item::lookup(&hit.package.pin.to_string())
+}
+
 pub(super) fn guide(args: &[String]) -> Result<String, String> {
     let Some((flag, queries)) = args.split_first() else {
         return Ok(format!("{}\n{}", navigation::GUIDE, navigation::map(false)));
@@ -266,6 +288,7 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
     }
     let catalog = Catalog::pilot().map_err(|err| err.to_string())?;
     let mut tasks = Vec::new();
+    let mut stdin = Some(io::stdin());
     for query in queries.split(|word| word == "--find") {
         let Options {
             mut request, words, ..
@@ -273,7 +296,11 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         if words.iter().any(|word| word.starts_with("--")) {
             return Err("put filters before the query".into());
         }
-        request.query = words.join(" ");
+        // Parse flags first so command examples in a brief stay plain text.
+        request.query = match words {
+            [word] if word == "-" => read_brief(stdin.take())?,
+            _ => words.join(" "),
+        };
         if request.query.trim().is_empty() && request.interface_name.is_none() {
             return Err("expected a programming concept after --find".into());
         }
@@ -295,10 +322,24 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
             first_match.entry(&hit.package.pin).or_insert(number);
         }
     }
+    if let [(_, report)] = tasks.as_slice()
+        && let Some((first, others)) = report.results.split_first()
+        && let Some(item) = resolved_module(first)
+    {
+        let mut result = format!(
+            "Local unpublished. Search and filter silently. Reuse caller types and signatures.\n[{}] {}\n{}\nIf it fits, create parts/ with\nflatcode assemble {}",
+            navigation::summary(item),
+            item.interface,
+            item.assumption,
+            item.pin
+        );
+        append_alternatives(&mut result, others, &first_match, None);
+        return Ok(result);
+    }
     let mut sections = vec![header.to_owned()];
     for (_, report) in &tasks {
         let number = sections.len();
-        let result = task_match(report, shared, &first_match, number)?;
+        let result = task_match(report, shared, &first_match, number);
         sections.push(format!("{number}. {result}"));
     }
     if let Some(item) = shared {
@@ -325,14 +366,13 @@ fn task_match(
     shared: Option<&Item>,
     first_match: &BTreeMap<&PackagePin, usize>,
     number: usize,
-) -> Result<String, String> {
+) -> String {
     let Some((first, others)) = report.results.split_first() else {
-        return Ok("No matching module".into());
+        return "No matching module".into();
     };
-    if route(first) != "module" || !first.open_slots.is_empty() {
-        return Ok(report.to_string());
-    }
-    let item = Item::lookup(&first.package.pin.to_string()).ok_or("missing module metadata")?;
+    let Some(item) = resolved_module(first) else {
+        return report.to_string();
+    };
     let original = first_match
         .get(&first.package.pin)
         .copied()
@@ -342,13 +382,19 @@ fn task_match(
     } else {
         format!("same as #{original}")
     };
+    append_alternatives(&mut result, others, first_match, shared);
+    result
+}
+
+fn append_alternatives(
+    result: &mut String,
+    others: &[SearchResult<'_>],
+    first_match: &BTreeMap<&PackagePin, usize>,
+    shared: Option<&Item>,
+) {
     let alternatives = others
         .iter()
-        .filter(|hit| {
-            !first_match.contains_key(&hit.package.pin)
-                && route(hit) == "module"
-                && hit.open_slots.is_empty()
-        })
+        .filter(|hit| !first_match.contains_key(&hit.package.pin) && resolved_module(hit).is_some())
         .map(|hit| hit.package.pin.id.as_str())
         .filter(|id| shared.is_none_or(|module| module.id() != *id))
         .collect::<Vec<_>>();
@@ -356,7 +402,6 @@ fn task_match(
         result.push_str("\nalso ");
         result.push_str(&alternatives.join(", "));
     }
-    Ok(result)
 }
 
 pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {

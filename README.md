@@ -10,7 +10,7 @@ Flatcode helps small coding models build software with fewer output tokens. The 
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — How much Rust did Luna and Terra write with no library, 256 modules and 506 modules?
+**[See the proof of concept](docs/proof-of-concept.md)** — How much work did Luna and Terra save by searching with the original brief?
 
 ## What we are trying to achieve
 
@@ -195,11 +195,15 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 Give the coding agent one starting instruction.
 
-> Read the caller’s types and signatures. Use `flatcode --find` with the whole operation and the rules that distinguish a fit. If a result falls short, retry with the missing behavior or inspect an alternative. Repeat `--find` for independent operations. Check assumptions, assemble only what fits and write the business rules in the caller. Search silently and summarize once.
+> Read the caller’s types and signatures. For one operation, run `flatcode --find - < brief.md` or quote the operation and its rules. Check the interface and assumptions before using the suggested command. If it falls short, search for the missing behavior or use Rust directly. Keep business names and rules in the caller. Test boundaries, ordering and integration. Run Clippy. Search silently and summarize once.
+
+Search reads a brief as text and leaves the project untouched. A single match includes a pinned assembly command. For modules, `assemble` defaults to a new `parts/` directory. Merge the printed dependency into the caller’s `Cargo.toml`. If the library is inside a workspace, add its path to the workspace root’s `exclude` list. Keep the library unchanged for replay.
+
+For independent operations, repeat `--find` in one call.
 
 ```sh
 flatcode --find "current records" --find "ranked page"
-flatcode assemble data.current_ranked_page parts
+flatcode assemble data.current_ranked_page
 ```
 
 Each numbered match gives a pinned interface and its assumptions. Flatcode can suggest one module whose dependency graph contains the first choices. Check what it exposes before choosing it. Here the [combined function](catalog/rust/data/records/revisions/current_ranked_page.rs) keeps the first update on a revision tie and accepts a zero-based page number. For a later update winning a tie and an arbitrary starting position, try `flatcode --find "latest revisions last wins rank offset limit"`. The [offset variant](catalog/rust/data/records/resolution/latest_ranked_slice.rs) accepts zero limits and checks overflow before filtering. Use smaller pieces or plain Rust when neither fits.

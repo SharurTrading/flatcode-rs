@@ -46,29 +46,7 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
                 .and_then(|build| super::navigation::handoff(&build, modules)),
             _ => Err("expected handoff DIRECTORY MODULE [MODULE...]".into()),
         },
-        "assemble" => match args {
-            [pin, directory, parameters @ ..] => Build::select(pin, parameters)
-                .map_err(|e| e.to_string())
-                .and_then(|build| {
-                    transactions::assemble(projects, &build, directory)
-                        .map(|revision| {
-                            let mut message =
-                                format!("Created {} in {directory} at {revision}", build.pin());
-                            if let Build::Library(library) = &build {
-                                message.push_str(
-                                    ". Cargo path dependency: app_components. If nested, add the directory to the parent [workspace] exclude list.",
-                                );
-                                for import in library.imports() {
-                                    message.push('\n');
-                                    message.push_str(import);
-                                }
-                            }
-                            message
-                        })
-                        .map_err(|e| e.to_string())
-                }),
-            _ => Err("expected assemble PACKAGE NEW_DIRECTORY [OPTIONS]".into()),
-        },
+        "assemble" => assemble(args, projects),
         "replay" => match args {
             [directory] => transactions::replay(projects, directory)
                 .map(|build| {
@@ -92,6 +70,49 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
         };
     }
     print_result(outcome)
+}
+
+const ASSEMBLE_USAGE: &str = "flatcode assemble MODULE [NEW_DIRECTORY] [--with MODULE]... (default parts/) or flatcode assemble PACKAGE NEW_DIRECTORY [OPTIONS]";
+
+fn assemble(args: &[String], projects: &impl ProjectTools) -> Result<String, String> {
+    let [pin, rest @ ..] = args else {
+        return Err(ASSEMBLE_USAGE.into());
+    };
+    if matches!(pin.as_str(), "--help" | "-h") && rest.is_empty() {
+        return Ok(ASSEMBLE_USAGE.into());
+    }
+    let (directory, parameters) = match rest {
+        [path, arguments @ ..] if !path.starts_with('-') => (Some(path.as_str()), arguments),
+        [] => (None, rest),
+        [flag, ..] if flag == "--with" => (None, rest),
+        _ => return Err(ASSEMBLE_USAGE.into()),
+    };
+    let build = Build::select(pin, parameters).map_err(|e| e.to_string())?;
+    let directory = match directory {
+        Some(path) => path,
+        None if matches!(build, Build::Library(_)) => "parts",
+        None => return Err(ASSEMBLE_USAGE.into()),
+    };
+    let revision =
+        transactions::assemble(projects, &build, directory).map_err(|e| e.to_string())?;
+    let pin = build.pin();
+    let Build::Library(library) = &build else {
+        return Ok(format!("Created {pin} in {directory} at {revision}"));
+    };
+    let mut message = if directory == "parts" {
+        format!(
+            "Checked {pin} in parts/. Keep unchanged for replay.\nMerge into Cargo.toml\n[dependencies]\napp_components = {{ path = \"parts\" }}\nIf nested, merge into parent [workspace]\nexclude = [\"parts\"]"
+        )
+    } else {
+        format!(
+            "Created {pin} in {directory} at {revision}. Cargo path dependency: app_components. If nested, add the directory to the parent [workspace] exclude list."
+        )
+    };
+    for import in library.imports() {
+        message.push('\n');
+        message.push_str(import);
+    }
+    Ok(message)
 }
 
 pub(super) fn print_result(outcome: Result<String, String>) -> ExitCode {

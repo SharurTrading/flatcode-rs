@@ -307,6 +307,10 @@ pub mod facet_index;
 pub mod facet_totals;
 #[path = "../catalog/rust/search/text/facets/faceted_search.rs"]
 pub mod faceted_search;
+#[path = "../catalog/rust/backend/construction/factories/factory_batch.rs"]
+pub mod factory_batch;
+#[path = "../catalog/rust/backend/construction/factories/factory_registry.rs"]
+pub mod factory_registry;
 #[path = "../catalog/rust/backend/scheduling/dispatch/fair_dispatch.rs"]
 pub mod fair_dispatch;
 #[path = "../catalog/rust/backend/scheduling/queues/fair_queue.rs"]

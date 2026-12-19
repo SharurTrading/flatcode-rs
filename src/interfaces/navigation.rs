@@ -38,6 +38,7 @@ pub(super) fn handoff(
 
 pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
 Search by programming concept or exact type. Prefer a fitting composition. Use Rust for basics.
+  flatcode --find - < brief.md
   flatcode guide --find 'merge intervals' --find 'page boundaries'
   flatcode search --modules --type Range intervals
   flatcode find 'merge overlapping intervals'

@@ -9,6 +9,7 @@ const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
     flatcode --find [FILTERS] QUERY [--find [FILTERS] QUERY]...
+    flatcode --find [FILTERS] - < brief.md
     flatcode guide [--find [FILTERS] QUERY]...
     flatcode explore [FILTERS] [--json] [FOLDER]
     flatcode select [FILTERS] [--json] MODULE [TASK]
@@ -21,6 +22,7 @@ USAGE:
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry reuse PACKAGE RELEASE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
+    flatcode assemble MODULE [NEW_DIRECTORY] [--with MODULE]...
     flatcode assemble PACKAGE NEW_DIRECTORY [OPTIONS]
     flatcode fix SOURCE [--with MODULE]...  (print a proposed revision to stdout)
     flatcode replay DIRECTORY
@@ -41,7 +43,8 @@ PACKAGE:
     Job examples only: brief PACKAGE lists optional --set NAME=VALUE settings.
     Versions may be omitted for local fixtures.
     Preview prints Rust and tests. Assemble adds dependencies and prints caller imports.
-    Use --with MODULE to add another module. Supply application data in your own code.
+    Modules default to a new parts/ directory. Use --with MODULE to add another module.
+    Supply application data in your own code.
     Verify a library module or numeric.floor_div. Registry commands apply to numeric.floor_div.
 
 OPTIONS:

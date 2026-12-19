@@ -1232,6 +1232,132 @@ fn direct_discovery_uses_the_same_filters_and_fails_atomically() {
     assert_eq!(invalid.stdout, b"");
 }
 
+fn run_in_caller(caller: &Path, args: &[&str], brief: &[u8]) -> Output {
+    let input = caller.join("brief.md");
+    fs::write(&input, brief).unwrap();
+    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .current_dir(caller)
+        .args(args)
+        .stdin(fs::File::open(input).unwrap())
+        .output()
+        .expect("execute CLI in the caller")
+}
+
+#[test]
+fn a_piped_brief_is_one_query_and_never_supplies_cli_options() {
+    let caller = tempfile::tempdir().unwrap();
+    let query = "merge overlapping intervals\n--find --completion async --with";
+    let piped = run_in_caller(caller.path(), &["--find", "-"], query.as_bytes());
+    assert_eq!(success(&piped), success(&flatcode(&["--find", query])));
+    assert!(!caller.path().join("parts").exists());
+
+    let batch = run_in_caller(
+        caller.path(),
+        &[
+            "guide",
+            "--find",
+            "--completion",
+            "async",
+            "-",
+            "--find",
+            "data.page_range",
+        ],
+        b"data.page_range@0.1.0\n",
+    );
+    let report = success(&batch);
+    assert!(report.contains("1. No matching module"));
+    assert!(report.contains("2. data.page_range@0.1.0"));
+    let miss = run_in_caller(caller.path(), &["--find", "-"], b"data.page_range@9\n");
+    assert!(!success(&miss).contains("assemble"));
+}
+
+#[test]
+fn invalid_or_reused_stdin_produces_no_partial_suggestions() {
+    let caller = tempfile::tempdir().unwrap();
+    for brief in [b"".as_slice(), b" \n", b"\xff"] {
+        let result = run_in_caller(
+            caller.path(),
+            &["--find", "page_range", "--find", "-"],
+            brief,
+        );
+        assert!(!result.status.success());
+        assert_eq!(result.stdout, b"");
+    }
+    let reused = run_in_caller(
+        caller.path(),
+        &["--find", "-", "--find", "-"],
+        b"page_range",
+    );
+    assert!(!reused.status.success());
+    assert_eq!(reused.stdout, b"");
+}
+
+#[test]
+fn suggested_command_builds_replayable_parts_without_editing_the_caller() {
+    let temp = tempfile::tempdir().unwrap();
+    let caller = temp.path();
+    let manifest = caller.join("Cargo.toml");
+    let original = "[workspace]\nexclude = [\"fixtures\"]\n";
+    fs::write(&manifest, original).unwrap();
+    let brief = b"data.page_range@0.1.0\n";
+    let report = success(&run_in_caller(caller, &["--find", "--proof", "-"], brief));
+    assert!(report.contains("proof available"));
+    assert!(report.contains("Positive page size"));
+    assert!(!caller.join("parts").exists());
+    let command = report
+        .lines()
+        .find_map(|line| line.strip_prefix("flatcode "))
+        .unwrap();
+    assert_eq!(command, "assemble data.page_range@0.1.0");
+    let args = command.split_whitespace().collect::<Vec<_>>();
+    let instructions = success(&run_in_caller(caller, &args, brief));
+    assert!(instructions.contains("app_components = { path = \"parts\" }"));
+    assert!(instructions.contains("exclude = [\"parts\"]"));
+    assert!(instructions.contains("use app_components::page_range::page_range;"));
+    assert_eq!(fs::read_to_string(manifest).unwrap(), original);
+    assert!(!run_in_caller(caller, &args, brief).status.success());
+    success(&run_in_caller(caller, &["replay", "parts"], brief));
+}
+
+#[test]
+fn only_modules_can_omit_the_destination_and_combine_with_other_modules() {
+    let temp = tempfile::tempdir().unwrap();
+    let caller = temp.path();
+    for args in [
+        &["assemble", "job.runner"][..],
+        &["assemble", "numeric.floor_div"],
+        &["assemble", "data.page_range", "--unknown"],
+        &["assemble", "data.page_range", "-h"],
+        &["assemble", "data.page_range", "--with"],
+    ] {
+        assert!(
+            !run_in_caller(caller, args, b"").status.success(),
+            "{args:?}"
+        );
+    }
+    assert!(!caller.join("parts").exists());
+    let installed = success(&run_in_caller(
+        caller,
+        &["assemble", "data.page_range", "--with", "data.merge_ranges"],
+        b"",
+    ));
+    assert!(installed.contains("use app_components::page_range::page_range;"));
+    assert!(installed.contains("use app_components::merge_ranges::merge_ranges;"));
+}
+
+#[test]
+fn factory_search_distinguishes_registration_from_batch_preflight() {
+    let registry = success(&flatcode(&["--find", "register typed plugin constructors"]));
+    assert!(registry.contains("flatcode assemble backend.factory_registry@0.1.0"));
+    assert!(registry.contains("DuplicateFactory"));
+    let batch = success(&flatcode(&[
+        "--find",
+        "check all factory keys before running constructors",
+    ]));
+    assert!(batch.contains("flatcode assemble backend.factory_batch@0.1.0"));
+    assert!(batch.contains("Earlier side effects can persist"));
+}
+
 #[test]
 fn task_guide_shows_one_combined_contract_for_related_operations() {
     let guide = success(&flatcode(&[

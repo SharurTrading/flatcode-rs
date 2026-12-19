@@ -4,7 +4,7 @@ These are the unpublished modules built into Flatcode. Open a folder’s `index.
 
 | Looking for | Start here |
 | --- | --- |
-| Backend | [Queues](backend/buffering/queues/), [caches](backend/caching/eviction/), [limits](backend/control/limits/), [retries](backend/control/retries/), [state updates](backend/state/updates/), [timers](backend/time/events/) |
+| Backend | [Queues](backend/buffering/queues/), [caches](backend/caching/eviction/), [factories](backend/construction/factories/), [limits](backend/control/limits/), [retries](backend/control/retries/), [state updates](backend/state/updates/), [timers](backend/time/events/) |
 | Services | [Workers](runtime/service/workers/), [background work](runtime/background/latest/), [scheduling](backend/scheduling/), [coordination](backend/coordination/), [delivery](backend/delivery/) |
 | Storage | [Journal](storage/journal/), [snapshots](storage/records/snapshots/), [events](storage/events/), [synchronization](storage/sync/) |
 | Data processing | [Import](data/import/), [export](data/export/), [validation](data/validation/), [graphs](data/graphs/), [measurements](data/measurements/) |
