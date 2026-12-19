@@ -15,7 +15,9 @@ An Astra reviewer preferred plain Luna’s cached plan, descriptive names and ac
 
 ## What the planner reused
 
-Gallery schedules installation tasks in parallel rounds. Here’s part of plain Luna’s loop for finding the next round.
+Gallery schedules installation tasks in parallel rounds. The standard CLI guide mentioned `dependency_layers` in an example. Luna’s search ranked it first. Terra picked it from the alternatives. This tests selection and integration with the guide available.
+
+Here’s part of plain Luna’s loop for finding the next round.
 
 ```rust
 for task_index in ready {
