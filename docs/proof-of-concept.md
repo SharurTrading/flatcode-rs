@@ -1,57 +1,71 @@
-# Can small models choose their own components?
+# Does a bigger catalog save an agent work?
 
-Luna and Terra each built Gallery twice, once with plain Rust and egui and once with the Flatcode CLI. We gave them the same brief and no shortlist. **Both found and used the right scheduling component. Three of four builds passed.** Only Terra reduced total feature code, by 2.1%.
+**The brief mattered more than the catalog size in this trial.** Luna and Terra built two Rust features. Dispatch selects a ranked page of jobs. Calendar finds shared openings and identifies invalid intervals. With 506 modules and the original instructions, neither agent chose the combined component for either task. Four fresh runs added two sentences.
 
-| Hosted run | Implementation | Tests | Total source tokens | Independent checks |
-| --- | ---: | ---: | ---: | --- |
-| Luna | 3,698 | 1,282 | 4,980 | 17 passed |
-| Luna + Flatcode | 3,240 | 1,864 | 5,104 | Type mismatch |
-| Terra | 2,099 | 431 | 2,530 | 17 passed |
-| Terra + Flatcode | 1,964 | 514 | 2,478 | 17 passed |
+> Describe the whole operation, including the rules that distinguish a fit. If a result falls short, retry with the missing behavior or inspect an alternative.
 
-Luna wrote 12.4% less implementation code with Flatcode and added three more tests. All nine passed, but the app defined its own `PlanError`. The independent tests expected the host’s type and could not compile. Importing that type in a separate copy made all 17 checks pass. The original submission stays failed.
+All four found and used the combined component without being given its name.
 
-An Astra reviewer preferred plain Luna’s cached plan, descriptive names and actionable errors. Assisted Luna had the strongest responsive layout. The reviewer saw the imports but had no model labels or token counts.
+## How much Rust did they write?
 
-## What the planner reused
+Each cell shows **implementation tokens / total source tokens** across the two tasks. Total source includes caller tests.
 
-Gallery schedules installation tasks in parallel rounds. The standard CLI guide mentioned `dependency_layers` in an example. Luna’s search ranked it first. Terra picked it from the alternatives. This tests selection and integration with the guide available.
+| Hosted model | Plain Rust | 256 modules | 506 modules | 506 with revised brief |
+| --- | ---: | ---: | ---: | ---: |
+| Luna, max | 742 / 1,927 | 497 / 2,013 | 482 / 2,352 | 386 / 2,157 |
+| Terra, medium | 608 / 1,523 | 478 / 1,439 | 508 / 1,470 | 357 / 1,346 |
 
-Here’s part of plain Luna’s loop for finding the next round.
+**All 16 submissions passed their ten hidden behavior checks, formatting and strict Clippy.** Fifteen also supplied the requested caller tests. Plain Luna omitted the Calendar tests. We kept that incomplete submission in the totals. Eleven of twelve assisted submissions imported components. All eleven libraries replayed successfully.
+
+With the revised brief, Luna wrote 48% less implementation code than in plain Rust and 12% more total source, with ten tests versus seven. Terra wrote 41% less implementation code and 12% less total source, with five tests in both runs.
+
+**We saw no overall cost saving.** Counting source and manifest additions at build snapshots, CLI commands and responses, estimated cost rose 56–61% for Luna and 19–23% for Terra at output prices of 5–10 times input. Luna spent 745 tokens on CLI commands and received 925. Terra spent 136 and received 520. Retries count. Reasoning, file reads, other tool traffic, edits between builds and actual bills are unmeasured.
+
+## What changed in Dispatch?
+
+When revisions tie, the later update wins. Here is Terra’s plain Rust loop for that step.
 
 ```rust
-for task_index in ready {
-    for dependent in &dependents[task_index] {
-        remaining_prerequisites[*dependent] -= 1;
-        if remaining_prerequisites[*dependent] == 0 {
-            next_ready.push(*dependent);
-        }
-    }
+let mut latest: HashMap<u64, &DispatchUpdate> = HashMap::new();
+for update in updates {
+    latest
+        .entry(update.job_id)
+        .and_modify(|current| {
+            if update.revision >= current.revision {
+                *current = update;
+            }
+        })
+        .or_insert(update);
 }
 ```
 
-Assisted Luna delegated every round to [dependency layers](../catalog/rust/data/graphs/planning/dependency_layers.rs) after validating the graph.
+With the revised brief, [one composition](../catalog/rust/data/records/resolution/latest_ranked_slice.rs) also checks for overflow, filters the winners, ranks them and slices the page. The caller still decides which jobs qualify and how urgency and due time affect priority.
 
 ```rust
-Ok(dependency_layers(&requirements).expect("validated prerequisites form an acyclic graph"))
+let page = latest_ranked_slice(
+    updates,
+    |update| update.job_id,
+    |update| update.revision,
+    eligible,
+    |update| (update.urgency, Reverse(update.due_minute)),
+    offset,
+    limit,
+)
+.map_err(|_| DispatchError::PageRangeOverflow)?;
 ```
 
-The component reports every task blocked by a cycle. If two technicians wait for each other and a third waits for both, Gallery must flag only the first two. Both assisted apps still wrote that logic. Both assembled libraries replayed with six local tests each. This component has no formal proof.
+## Did the larger catalog hurt search?
 
-## Where reuse stopped
+On [87 saved searches](../tests/fixtures/discovery.tsv), first-place hits rose from 82 to 83. All 87 stayed in the top three. Median release CLI time including startup rose from 7.8 to 11.5 ms on one Apple Silicon Mac over three rounds. The same 87 single-query `--find` responses grew from 12,971 to 12,992 tokens in total.
 
-Both agents wrote the editor themselves. The existing [collection editor](../catalog/rust/ui/egui/results/collection_editor.rs) moves items in the full list. Gallery swaps visible neighbors while keeping hidden works in place. These captures show the same filter and selection in a shared scrolling window.
+On [36 design cases](../tests/fixtures/coverage.tsv), the catalog covered 6 before and 32 after. All 32 ranked first. We used those cases during development. On 24 fresh queries worded independently by Terra, the expanded catalog covered all 24 but ranked the target first only 16 times and in the top three 21 times. The misses concerned cycle members, stale heartbeats and duplicate IDs.
+
+## What the earlier UI trial showed
+
+In [Gallery](https://github.com/SharurTrading/flatcode-rs/blob/55a6675fd6775d82fcf355998af8ff8c824e2b10/docs/proof-of-concept.md), both agents built the editor themselves. The list component moved hidden records, too. The catalog now offers [moving a visible row while preserving hidden positions](../catalog/rust/data/records/ordering/move_visible.rs). These are the original Gallery captures.
 
 | Luna with plain Rust | Luna with Flatcode |
 | --- | --- |
 | ![Plain exhibit inspector filtered to West](../.github/assets/gallery-plain.png) | ![Assisted exhibit inspector with the same filter and selection](../.github/assets/gallery-flatcode.png) |
 
-## What the experiment measured
-
-An independent author wrote 15 hidden tests. Two additional checks covered 320 moves across five works and all 65,536 directed four-task graphs. Every build passed formatting, strict feature Clippy and its own tests, and ran at 500 and 1,050 points. Two separate click tests passed on all four after we adjusted the button lookup to recognize both “Remove” and “Request removal.”
-
-We ran one pair per hosted model, `gpt-6-luna` at max and `gpt-6.1-terra` at medium, with up to six non-format builds each. Counts use `o200k_base` on final feature source. The shared host and types add 1,802 tokens per build. Generated libraries are excluded.
-
-Luna made eight CLI calls and received 1,517 tokens. Terra made four and received 719. Counting source and manifest additions at build snapshots, CLI commands and responses at output-to-input prices of 5–10×, **the estimated cost rose 9.8–12.9% for Luna and 4.4–7.2% for Terra**. This estimate misses reasoning, file reads, other tools and edits between builds. Actual billing and [local inference](design/evaluation.md) remain unmeasured.
-
-[Earlier Studio trial with preselected architectures](https://github.com/SharurTrading/flatcode-rs/blob/12dcbd905ecf3c4ee5404effed75568e7abe5c00/docs/proof-of-concept.md)
+We ran each condition once per task with hosted `gpt-6-luna` and `gpt-6.1-terra`, identical caller types and up to five non-format builds. Counts use `o200k_base` on final feature files, excluding the shared host and assembled libraries. We added the revised brief after observing search misses. These exploratory runs establish neither local-model performance nor registry certification.

@@ -1,0 +1,36 @@
+data.latest_ranked_slice	last wins revision ties filter rank offset limit
+data.latest_ranked_slice	paginate latest records with arbitrary offset including zero limit
+data.latest_ranked_slice	select highest revision per job later occurrence wins apply predicate then rank with total
+data.last_revision	last write wins equal revisions per id
+data.ranked_offset	stable descending ranking by score with offset and limit
+data.offset_window	reject overflowing offset plus limit before pagination
+data.shared_slots	free time across busy calendars with minimum duration and indexed errors
+data.shared_slots	first reversed busy calendar interval and maximal gaps
+data.calendar_intervals	flatten busy calendars report first invalid interval index
+data.clip_intervals	clip half-open intervals to a window
+data.clip_intervals	trim overlapping ranges to bounds independently in input order
+data.common_availability,data.shared_slots	multiple calendar availability
+data.availability,data.available_slots,data.common_availability,data.shared_slots	gaps between meetings
+data.strong_components	find strongly connected components in a directed graph
+data.cycle_members	which nodes belong to cycles excluding downstream consumers
+data.cycle_plan	dependency waves or exact cycle members
+data.cycle_witness	show a path back to the same task in a dependency cycle
+data.move_visible	move a selected row up past hidden records
+data.move_visible,data.reorder_visible	reorder only visible items in a filtered list
+search.match_fields	case insensitive substring across separate fields
+search.match_fields	search committed title or description without crossing field boundaries
+search.substring_spans	highlight case insensitive matches in original UTF8 text
+search.record_index,search.term_postings,search.trigram_index	in memory document index
+data.keyset_page	cursor pagination with stable tie breaker
+data.edit_session	edit a draft without changing the saved record until commit
+data.dependency_layers,data.cycle_plan	parallel dependency planning with missing prerequisites
+data.prefix_range,search.suggest_terms	starts with prefix in sorted dictionary
+search.trigram_index	accelerate substring search by indexing trigrams
+data.conflict_pairs	identify overlapping bookings by original row number
+data.assign_rooms	minimum meeting rooms with deterministic allocation
+data.capacity_windows	free windows below a concurrency limit
+data.grid_slots	schedule fixed length slots aligned to a grid
+-	repeat weekly across daylight saving transitions
+-	phonetic name search by sound
+-	optimize staff assignments subject to fairness constraints
+-	nearest neighbors using embedding cosine distance

@@ -1,0 +1,92 @@
+modules! {
+    "storage.read_set_validation@0.1.0" => "read_set_validation.rs" {
+        binding: stringify!(use app_components::read_set_validation::read_set_validation;),
+        interface: "read_set_validation(current: &BTreeMap<K,u64>, reads: &BTreeMap<K,Option<u64>>) -> Option<&K>",
+        name: "Optimistic transaction read validation",
+        purpose: "Check each observed key revision including expected absences before committing.",
+        assumption: "Caller holds a stable revision snapshot during validation and commit; key revisions never repeat after updates.",
+        example: "Identify the first observed key changed by a concurrent transaction.",
+        requires: &[],
+        aliases: &["optimistic concurrency control", "transaction read set"],
+    }
+    "storage.unique_claims@0.1.0" => "unique_claims.rs" {
+        binding: stringify!(use app_components::unique_claims::UniqueClaims;),
+        interface: "UniqueClaims<K,O>::new(), replace(&owner, claims), owner(&key)",
+        name: "Unique secondary key ownership",
+        purpose: "Atomically update ownership claims while forbidding collisions and allowing one owner multiple claims.",
+        assumption: "Caller serializes access; claim replacement is a complete set for one owner.",
+        example: "Enforce unique names or alternate identifiers across records.",
+        requires: &[],
+        aliases: &["unique index", "unique alias ownership"],
+    }
+    "storage.record_rename@0.1.0" => "record_rename.rs" {
+        binding: stringify!(use app_components::record_rename::record_rename;),
+        interface: "record_rename(records: &mut BTreeMap<K,V>, old: &K, new: K) -> Result<(), RenameError<K>>",
+        name: "Collision-safe record rename",
+        purpose: "Move an owned record to another key without silently overwriting existing data.",
+        assumption: "Exclusive mutable access; keys compare exactly under their ordering.",
+        example: "Rename a record whose identity is stored as a map key.",
+        requires: &[],
+        aliases: &["rename key", "move record"],
+    }
+    "storage.atomic_adjustments@0.1.0" => "atomic_adjustments.rs" {
+        binding: stringify!(use app_components::atomic_adjustments::atomic_adjustments;),
+        interface: "atomic_adjustments(records: &mut BTreeMap<K,u64>, changes: &[(K,i64)]) -> Result<(),AdjustmentError>",
+        name: "Atomic multi-record balance adjustments",
+        purpose: "Validate all cumulative changes against numeric bounds before applying any account adjustment.",
+        assumption: "All accounts exist; signed i64 adjustments are applied in input order, balances are unsigned. Exclusive access.",
+        example: "Apply transfers and inventory adjustments without partial mutation.",
+        requires: &[],
+        aliases: &["atomic increments", "balance transaction"],
+    }
+    "storage.keyed_write_set@0.1.0" => "keyed_write_set.rs" {
+        binding: stringify!(use app_components::keyed_write_set::KeyedWriteSet;),
+        interface: "KeyedWriteSet<K,V>::new(), stage(key, Option<V>), merge(other), into_changes()",
+        name: "Disjoint transaction write-set merge",
+        purpose: "Combine staged writes from disjoint transactions and retain the rejected write set when keys overlap.",
+        assumption: "Keys are exact ordered identities; None represents deletion and conflicts just like a write.",
+        example: "Merge independent batch updates before application.",
+        requires: &[],
+        aliases: &["write set conflict", "merge transactions"],
+    }
+    "storage.indexed_record_store@0.1.0" => "indexed_record_store.rs" {
+        binding: stringify!(use app_components::indexed_record_store::IndexedRecordStore;),
+        interface: "IndexedRecordStore<K,A,V>::new(), put(key,value,aliases), get_by_alias(&alias), remove(&key)",
+        name: "In-memory records with unique aliases",
+        purpose: "Compose unique secondary key claims with record storage so collision rejection leaves old values and lookups intact.",
+        assumption: "Single mutable owner; alias sets are complete on each replacement; caller owns persistence.",
+        example: "Maintain a collection of records addressable by unique alternate names.",
+        requires: &["storage.unique_claims@0.1.0"],
+        aliases: &["indexed record collection", "unique secondary lookup"],
+    }
+    "storage.versioned_scan@0.1.0" => "versioned_scan.rs" {
+        binding: stringify!(use app_components::versioned_scan::versioned_scan;),
+        interface: "versioned_scan(records, revision, after: Option<(u64,&K)>, limit: NonZeroUsize) -> Option<Vec<(&K,&V)>>",
+        name: "Revision-bound keyset scan",
+        purpose: "Read pages from an ordered map and reject continuation from a changed snapshot revision.",
+        assumption: "Caller supplies immutable snapshot identity; each page carries same revision and last key.",
+        example: "Resume a stable snapshot scan without skipping or repeating the cursor item.",
+        requires: &[],
+        aliases: &["snapshot pagination", "revision cursor"],
+    }
+    "storage.transaction_lock_order@0.1.0" => "transaction_lock_order.rs" {
+        binding: stringify!(use app_components::transaction_lock_order::transaction_lock_order;),
+        interface: "transaction_lock_order(requests: &[(K,bool)]) -> BTreeMap<&K,bool>",
+        name: "Canonical transaction key acquisition plan",
+        purpose: "Normalize requested lock keys, promoting shared requests to exclusive when both occur.",
+        assumption: "All transactions acquiring overlapping record locks must follow the same ordered key plan. No lock implementation.",
+        example: "Plan ordered record acquisitions, with true denoting exclusive access.",
+        requires: &[],
+        aliases: &["canonical lock ordering", "transaction lock escalation"],
+    }
+    "storage.conditional_write_plan@0.1.0" => "conditional_write_plan.rs" {
+        binding: stringify!(use app_components::conditional_write_plan::conditional_write_plan;),
+        interface: "conditional_write_plan(current,reads,writes) -> Result<BTreeMap<K,Option<V>>, (WritePlanError,BTreeMap<K,Option<V>>)>",
+        name: "Validated optimistic write plan",
+        purpose: "Compose read-set validation with checks that every staged write was conditioned on a prior observation.",
+        assumption: "Caller validates and applies under one stable snapshot lock; absence observations assert current absence, not historical nonexistence.",
+        example: "Reject blind writes and stale observed revisions before persisting a staged transaction.",
+        requires: &["storage.read_set_validation@0.1.0"],
+        aliases: &["conditional write planning", "optimistic read write validation"],
+    }
+}

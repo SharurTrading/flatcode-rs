@@ -1,0 +1,82 @@
+modules! {
+    "backend.workflow_transitions@0.1.0" => "workflow_transitions.rs" {
+        binding: stringify!(use app_components::workflow_transitions::WorkflowTransitions;),
+        interface: "WorkflowTransitions<S>::new(state, allowed), transition(&expected,next), state()",
+        name: "Explicit directed workflow transitions",
+        purpose: "Apply only declared state transitions, using expected current state to reject stale commands.",
+        assumption: "States have total order. Registry of legal edges is fixed at construction; caller serializes updates.",
+        example: "Apply guarded state transitions for a job or approval lifecycle.",
+        requires: &[],
+        aliases: &["transition table", "workflow state machine"],
+    }
+    "backend.compensation_stack@0.1.0" => "compensation_stack.rs" {
+        binding: stringify!(use app_components::compensation_stack::CompensationStack;),
+        interface: "CompensationStack<K,T>::new(), record(key,action), next_action(), acknowledge(&key)",
+        name: "Reverse-order compensation tracking",
+        purpose: "Track actions for completed forward steps and remove the latest only on matching successful compensation.",
+        assumption: "Single owner; compensation identity is unique among pending steps and not reused across late completions; caller executes effects.",
+        example: "Resume failed rollback from the last uncompensated action.",
+        requires: &[],
+        aliases: &["saga compensation", "rollback stack"],
+    }
+    "backend.step_dependencies@0.1.0" => "step_dependencies.rs" {
+        binding: stringify!(use app_components::step_dependencies::StepDependencies;),
+        interface: "StepDependencies<K>::new(prerequisites), ready(), complete(&key)",
+        name: "Incremental prerequisites for workflow steps",
+        purpose: "Track explicit predecessor completion and release only steps whose complete prerequisite sets have succeeded.",
+        assumption: "Fixed DAG of ordered step IDs; external caller handles failures. Rejects unknown predecessors and cycles.",
+        example: "Find newly runnable workflow steps after each successful completion.",
+        requires: &[],
+        aliases: &["workflow prerequisites", "dependency readiness"],
+    }
+    "backend.approval_quorum@0.1.0" => "approval_quorum.rs" {
+        binding: stringify!(use app_components::approval_quorum::ApprovalQuorum;),
+        interface: "ApprovalQuorum<K>::new(roster,required), vote(key,approved), outcome()",
+        name: "Fixed roster threshold approval",
+        purpose: "Determine whether enough distinct eligible reviewers approved or remaining votes cannot achieve approval.",
+        assumption: "Roster and threshold fixed. Each eligible reviewer may record one immutable yes/no decision.",
+        example: "Track multi-reviewer approval with an explicit impossible outcome.",
+        requires: &[],
+        aliases: &["multi party approval", "approval threshold"],
+    }
+    "backend.command_result_replay@0.1.0" => "command_result_replay.rs" {
+        binding: stringify!(use app_components::command_result_replay::CommandResultReplay;),
+        interface: "CommandResultReplay<K,Q,R>::new(capacity), lookup(&key,&request), record(key,request,result), forget(&key)",
+        name: "Bounded replay of stable command outcomes",
+        purpose: "Retain immutable outcomes by request identity, distinguish mismatched payload identity, and reject full table without evicting prior results.",
+        assumption: "Single mutable owner. Caller supplies equality-comparable request content, and records only completed outcomes. Explicit forget only after retry window ends.",
+        example: "Replay original result when a client retries a completed command.",
+        requires: &[],
+        aliases: &["idempotent command replay", "request mismatch detection"],
+    }
+    "backend.progress_milestones@0.1.0" => "progress_milestones.rs" {
+        binding: stringify!(use app_components::progress_milestones::ProgressMilestones;),
+        interface: "ProgressMilestones::new(thresholds), advance(progress) -> Option<Vec<u64>>",
+        name: "One-time progress milestone notification",
+        purpose: "Emit newly crossed progress thresholds in order, refusing regressions and duplicates.",
+        assumption: "Progress and milestones use common unsigned units. Duplicate thresholds are collapsed at construction.",
+        example: "Emit milestone notifications exactly once in a monotone operation.",
+        requires: &[],
+        aliases: &["progress threshold", "milestone notifications"],
+    }
+    "backend.workflow_retry_state@0.1.0" => "workflow_retry_state.rs" {
+        binding: stringify!(use app_components::workflow_retry_state::WorkflowRetryState;),
+        interface: "WorkflowRetryState::new(maximum), begin(), finish(attempt,success), outcome()",
+        name: "Generation-aware manual step retry",
+        purpose: "Track one step's attempt count and terminal outcome with stale-attempt rejection.",
+        assumption: "Single owner; unique attempt numbers local to one step; positive lifetime attempt cap.",
+        example: "Handle failed step retries without accepting late completion from an earlier attempt.",
+        requires: &[],
+        aliases: &["workflow attempts", "late result rejection"],
+    }
+    "backend.compensating_workflow@0.1.0" => "compensating_workflow.rs" {
+        binding: stringify!(use app_components::compensating_workflow::CompensatingWorkflow;),
+        interface: "CompensatingWorkflow<K,T>::new(), completed(key,compensation), fail(), next_compensation(), compensate(&key), recovered()",
+        name: "Compensating workflow lifecycle",
+        purpose: "Stop forward work after failure and compensate completed steps in reverse, retaining failed rollback actions.",
+        assumption: "Single mutable owner; callers record only completed forward effects and acknowledge only successful compensation. Step IDs unique.",
+        example: "Drive a resumable rollback after a multi-step process fails.",
+        requires: &["backend.compensation_stack@0.1.0"],
+        aliases: &["saga rollback", "compensating operations"],
+    }
+}

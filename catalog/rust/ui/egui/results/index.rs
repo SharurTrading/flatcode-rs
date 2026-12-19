@@ -54,4 +54,24 @@ modules! {
             "egui search pagination",
         ],
     }
+    "ui.egui.query_revision@0.1.0" => "query_revision.rs" {
+        binding: stringify!(use app_components::query_revision::QueryRevision;),
+        interface: "QueryRevision<T>::start, complete, current",
+        name: "Revision-scoped asynchronous query results",
+        purpose: "Accept only the latest requested query's response, rejecting stale and duplicate completions.",
+        assumption: "Caller submits fresh monotonically increasing query revisions and handles worker errors.",
+        example: "Avoid stale asynchronous search results after a filter changes.",
+        requires: &[],
+        aliases: &["latest search results", "stale request guard"],
+    }
+    "ui.egui.search_result_groups@0.1.0" => "search_result_groups.rs" {
+        binding: stringify!(use app_components::search_result_groups::search_result_groups;),
+        interface: "search_result_groups(ui, &[SearchResultGroup]) -> Option<u64>",
+        name: "Grouped searchable results presentation",
+        purpose: "Render source-grouped result matches with labelled excerpts and emit a selected match identity.",
+        assumption: "Caller owns ranked result computation; supply unique match IDs across groups.",
+        example: "Browse document search matches grouped by file.",
+        requires: &[],
+        aliases: &["grouped search", "file matches", "search excerpts"],
+    }
 }

@@ -10,7 +10,7 @@ Flatcode helps small coding models build software with fewer output tokens. The 
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — See what Luna and Terra found on their own, which builds passed and how much Rust each wrote with and without Flatcode.
+**[See the proof of concept](docs/proof-of-concept.md)** — How much Rust did Luna and Terra write with no library, 256 modules and 506 modules?
 
 ## What we are trying to achieve
 
@@ -195,14 +195,14 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 Give the coding agent one starting instruction.
 
-> Read the caller’s types and signatures. Run `flatcode --find` with a quoted programming operation from the task. Repeat `--find` for other operations in the same command. Check assumptions, assemble only what fits and write the business rules in the caller. Search silently and summarize once.
+> Read the caller’s types and signatures. Use `flatcode --find` with the whole operation and the rules that distinguish a fit. If a result falls short, retry with the missing behavior or inspect an alternative. Repeat `--find` for independent operations. Check assumptions, assemble only what fits and write the business rules in the caller. Search silently and summarize once.
 
 ```sh
 flatcode --find "current records" --find "ranked page"
 flatcode assemble data.current_ranked_page parts
 ```
 
-Each numbered match gives a pinned interface and its assumptions. Flatcode can suggest one module whose dependency graph contains the first choices. Check what it exposes before choosing it. Here the [combined function](catalog/rust/data/records/revisions/current_ranked_page.rs) keeps the first update on a revision tie and accepts a zero-based page number. If your caller needs different rules, choose a smaller piece or use Rust directly.
+Each numbered match gives a pinned interface and its assumptions. Flatcode can suggest one module whose dependency graph contains the first choices. Check what it exposes before choosing it. Here the [combined function](catalog/rust/data/records/revisions/current_ranked_page.rs) keeps the first update on a revision tie and accepts a zero-based page number. For a later update winning a tie and an arbitrary starting position, try `flatcode --find "latest revisions last wins rank offset limit"`. The [offset variant](catalog/rust/data/records/resolution/latest_ranked_slice.rs) accepts zero limits and checks overflow before filtering. Use smaller pieces or plain Rust when neither fits.
 
 Use `flatcode guide` for the folder map. For a shortlist, `flatcode search "I need a fast search"` returns up to three choices. “Fast” is a hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector.
 
@@ -313,7 +313,7 @@ The template checks an inclusive interval on one clock. [Two callers](tests/scen
 
 A Rust alias leaves the checked source unchanged. For a custom implementation, edit a copy and run fresh checks. The original evidence covers only the original mechanism.
 
-For a repeatable search measurement, build with `cargo build --locked --release` and run `python3 tools/benchmark_search.py target/release/flatcode`. It reports how often the expected module appeared first or in the top three on saved queries, plus CLI latency including startup.
+For a repeatable search measurement, build with `cargo build --locked --release` and run `python3 tools/benchmark_search.py target/release/flatcode`. It reports first and top-three hits on saved queries and CLI latency including startup. Add `--corpus tests/fixtures/coverage.tsv` to score alternative designs. Each row lists acceptable IDs or `-` for a known gap. A missing capability and a missed search result count separately.
 
 An optional [Graphify experiment](tools/graphify_search.py) finds the module that defines a public Rust type. Run `graphify update .` in a scratch copy of `catalog/rust` with [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.131. From the repo, try `python3 tools/graphify_search.py target/release/flatcode /path/to/graphify-out/graph.json ActionEmphasis`. The tool checks the declaration against `preview`. Plain phrases and ambiguous names use regular search.
 

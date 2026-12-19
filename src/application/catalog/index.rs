@@ -235,6 +235,17 @@ pub(super) fn query_words(query: &str) -> BTreeSet<&str> {
     words(query).collect()
 }
 
+fn contains_phrase(text: &str, phrase: &str) -> bool {
+    let suffixes = text
+        .match_indices(' ')
+        .map(|(i, _)| &text[i.saturating_add(1)..]);
+    std::iter::once(text).chain(suffixes).any(|suffix| {
+        suffix
+            .strip_prefix(phrase)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    })
+}
+
 impl SearchTerms {
     pub(super) fn names(&self, word: &str) -> bool {
         self.weights.get(word) == Some(&PRIMARY_WEIGHT)
@@ -246,7 +257,12 @@ impl SearchTerms {
         }
         let phrase: usize = if self.primary.iter().any(|field| field == query) {
             100
-        } else if query.contains(' ') && self.primary.iter().any(|field| field.contains(query)) {
+        } else if query.contains(' ')
+            && self
+                .primary
+                .iter()
+                .any(|field| contains_phrase(field, query))
+        {
             32
         } else {
             0
@@ -255,5 +271,18 @@ impl SearchTerms {
             .iter()
             .filter_map(|term| self.weights.get(*term))
             .fold(phrase, |score, weight| score.saturating_add(*weight))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::contains_phrase;
+
+    #[test]
+    fn phrase_bonus_requires_complete_words_at_both_ends() {
+        assert!(!contains_phrase("fast planned jobs", "planned job"));
+        assert!(!contains_phrase("restart job", "start job"));
+        assert!(contains_phrase("restart start start", "start start"));
+        assert!(contains_phrase("café sort keys daily", "sort keys"));
     }
 }

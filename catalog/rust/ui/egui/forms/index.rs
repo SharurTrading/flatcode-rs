@@ -69,4 +69,65 @@ modules! {
         requires: &[],
         aliases: &["text input", "field validation", "labelled input"],
     }
+    "ui.egui.conditional_fields@0.1.0" => "conditional_fields.rs" {
+        binding: stringify!(use app_components::conditional_fields::conditional_fields;),
+        interface: "conditional_fields(ui, &[ConditionalField]) -> Option<u64>",
+        name: "Conditional form review",
+        purpose: "Show which configuration fields are active or ignored and emit a request to inspect the relevant field.",
+        assumption: "Caller evaluates conditions and provides explanatory text.",
+        example: "Review effective settings before saving a configuration.",
+        requires: &[],
+        aliases: &["conditional configuration", "inactive settings"],
+    }
+    "ui.egui.field_mapping_editor@0.1.0" => "field_mapping_editor.rs" {
+        binding: stringify!(use app_components::field_mapping_editor::field_mapping_editor;),
+        interface: "field_mapping_editor(ui, &[MappingTarget], &[MappingSource], &mut BTreeMap<u64,u64>)",
+        name: "Field mapping editor",
+        purpose: "Maintain one-to-one field mapping and show available unmapped source columns for each target.",
+        assumption: "Supply stable unique target and source IDs. Host validates required field coverage.",
+        example: "Map imported columns onto a target schema.",
+        requires: &[],
+        aliases: &["column mapping", "schema mapper", "import setup"],
+    }
+    "ui.egui.shortcut_capture@0.1.0" => "shortcut_capture.rs" {
+        binding: stringify!(use app_components::shortcut_capture::ShortcutCapture;),
+        interface: "ShortcutCapture::default().show(ui, id, current) -> Option<KeyboardShortcut>",
+        name: "Keyboard shortcut recording field",
+        purpose: "Capture one non-Escape keyboard shortcut only while the explicit recorder owns focus; Escape cancels.",
+        assumption: "Caller validates availability and updates the binding when a candidate is emitted.",
+        example: "Rebind a workspace keyboard action.",
+        requires: &[],
+        aliases: &["record shortcut", "keyboard binding editor"],
+    }
+    "ui.egui.validation_gate@0.1.0" => "validation_gate.rs" {
+        binding: stringify!(use app_components::validation_gate::validation_gate;),
+        interface: "validation_gate(ui, &[ValidationMessage]) -> bool",
+        name: "Validation gate summary",
+        purpose: "Distinguish blocking validation errors from nonblocking warnings and show actionable messages to the user.",
+        assumption: "Caller validates current draft and uses returned readiness to guard submission.",
+        example: "Review required setup checks before continuing.",
+        requires: &[],
+        aliases: &["blocking validation", "warning summary", "form readiness"],
+    }
+    "ui.egui.wizard_controls@0.1.0" => "wizard_controls.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::wizard_controls::wizard_controls;),
+        interface: "wizard_controls(ui, &mut WizardProgress, valid) -> WizardEvent",
+        name: "Validated wizard controls",
+        purpose: "Expose sequential progress and a next or finish action enabled only when the active step validates.",
+        assumption: "Host renders step fields and determines current validation status.",
+        example: "Navigate a multi-step import form.",
+        requires: &["ui.egui.wizard_progress@0.1.0"],
+        aliases: &["wizard footer", "step navigation"],
+    }
+    "ui.egui.wizard_progress@0.1.0" => "wizard_progress.rs" {
+        binding: stringify!(use app_components::wizard_progress::WizardProgress;),
+        interface: "WizardProgress::new, advance, retreat, index",
+        name: "Sequential form progress",
+        purpose: "Track positive step count with explicit next validation and reversible backward navigation.",
+        assumption: "Call advance only with the current step's validation result. Host retains field drafts.",
+        example: "Guide an import or setup flow through validated steps.",
+        requires: &[],
+        aliases: &["wizard steps", "multi-step form"],
+    }
 }

@@ -69,4 +69,14 @@ modules! {
         requires: &["ui.egui.table_columns@0.1.0", "ui.egui.table_selection@0.1.0", "ui.egui.table_sort@0.1.0"],
         aliases: &["data grid", "virtual rows", "database table"],
     }
+    "ui.egui.column_visibility@0.1.0" => "column_visibility.rs" {
+        binding: stringify!(use app_components::column_visibility::column_visibility;),
+        interface: "column_visibility(ui, &[ColumnChoice], &mut BTreeSet<u64>)",
+        name: "Table visible column selection",
+        purpose: "Reconcile available column IDs and lock required identity columns visible while allowing optional columns to be hidden.",
+        assumption: "Supply unique complete column definitions and initialize visible optional columns as desired.",
+        example: "Customize the columns visible in a record browser.",
+        requires: &[],
+        aliases: &["column chooser", "table preferences"],
+    }
 }

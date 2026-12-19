@@ -31,6 +31,7 @@ modules! {
         aliases: &["resume task graph", "ready queue", "dependency concurrency"],
     }
     "data.rebuild_plan@0.1.0" => "rebuild_plan.rs" {
+        architecture: true,
         binding: stringify!(use app_components::rebuild_plan::rebuild_plan;),
         interface: "rebuild_plan<K: Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>, changes:impl IntoIterator<Item=K>)->Result<Vec<Vec<K>>,PlanError<K>>",
         name: "Incremental rebuild planner",

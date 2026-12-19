@@ -1,7 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
-    Catalog, Compatibility, Item, SearchReport, SearchRequest, SearchResult, index, library,
+    Catalog, Compatibility, Item, PackageKind, SearchReport, SearchRequest, SearchResult, index,
+    library,
 };
 
 impl Item {
@@ -55,8 +56,17 @@ impl Catalog {
             .includes
             .insert((selected.package.pin.clone(), selected.variant.name.clone()));
         parents.offset = 0;
-        parents.limit = 4;
-        self.search(&parents).results
+        parents.limit = usize::MAX;
+        let mut matches = self.search(&parents).results;
+        // Prefer direct users and reusable architectures in the small advisory list.
+        matches.sort_by_key(|hit| {
+            let direct = hit.variant.required_children.iter().any(|child| {
+                child.pin == selected.package.pin && child.variant == selected.variant.name
+            });
+            (!direct, hit.package.kind != PackageKind::Shape)
+        });
+        matches.truncate(4);
+        matches
     }
 
     /// Suggest a unique smallest graph containing all first choices.

@@ -193,3 +193,25 @@ fn slot_search_keeps_compatible_candidates_outside_a_same_named_folder() {
         assert_eq!(first.compatibility, Compatibility::Rejected);
     }
 }
+
+#[test]
+fn covered_operations_keep_at_least_one_acceptable_design_on_the_shortlist() {
+    let catalog = Catalog::pilot().expect("valid development catalog");
+    for line in include_str!("fixtures/coverage.tsv").lines() {
+        let (designs, query) = line.split_once('\t').expect("accepted IDs and query");
+        if designs == "-" {
+            continue;
+        }
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        request.limit = 3;
+        let report = catalog.search(&request);
+        assert!(
+            report
+                .results
+                .iter()
+                .any(|hit| designs.split(',').any(|id| id == hit.package.pin.id)),
+            "expected one of {designs} for {query}"
+        );
+    }
+}

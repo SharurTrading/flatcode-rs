@@ -40,4 +40,14 @@ modules! {
         requires: &[],
         aliases: &["status pill", "state label", "status indicator"],
     }
+    "ui.egui.workflow_steps@0.1.0" => "workflow_steps.rs" {
+        binding: stringify!(use app_components::workflow_steps::workflow_steps;),
+        interface: "workflow_steps(ui, &[WorkflowStep])",
+        name: "Ordered workflow phase monitor",
+        purpose: "Present each explicit phase state, explanatory text, and an aggregate completed count without implying failed work succeeded.",
+        assumption: "Caller determines phase state and ordering.",
+        example: "Monitor upload, processing and export workflow phases.",
+        requires: &[],
+        aliases: &["step progress", "task pipeline", "workflow status"],
+    }
 }

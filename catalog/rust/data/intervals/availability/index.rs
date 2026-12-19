@@ -36,6 +36,7 @@ modules! {
             "calendar intersection",
             "shared availability",
             "free gaps across calendars",
+            "half open intervals",
             "shared free interval",
             "busy intervals",
             "overlapping schedules",

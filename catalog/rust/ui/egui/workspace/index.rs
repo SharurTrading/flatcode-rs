@@ -61,4 +61,67 @@ modules! {
         requires: &["ui.egui.window_chrome@0.1.0", "storage.save_session@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
         aliases: &["save workspace", "egui editor with background save", "offline desktop editor", "persistent document editor"],
     }
+    "ui.egui.diagnostics_workspace@0.1.0" => "diagnostics_workspace.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::diagnostics_workspace::DiagnosticsWorkspace;),
+        interface: "DiagnosticsWorkspace::default().show(ui, id, diagnostics, output, open, main) -> DiagnosticsResponse<R>",
+        name: "Desktop diagnostics drawer workspace",
+        purpose: "Compose a resizable drawer with diagnostics and tool output slots, preserving primary editor rendering and selected tool.",
+        assumption: "Use stable diagnostic and drawer IDs. The caller owns logs and handles activation requests.",
+        example: "Inspect build diagnostics without leaving an editor.",
+        requires: &["ui.egui.diagnostic_browser@0.1.0", "ui.egui.pane_switcher@0.1.0", "ui.egui.tool_console@0.1.0", "ui.egui.tool_drawer@0.1.0"],
+        aliases: &["problems and output", "build workspace", "diagnostics drawer"],
+    }
+    "ui.egui.filtered_console@0.1.0" => "filtered_console.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::filtered_console::FilteredConsole;),
+        interface: "FilteredConsole::default().show(ui, id, &[ConsoleLine])",
+        name: "Filterable output console",
+        purpose: "Search caller-provided console entries by source and message and retain tail-follow preference.",
+        assumption: "Host owns bounded ordered output. Use a stable scroll ID.",
+        example: "Inspect errors from a long-running desktop task.",
+        requires: &["ui.egui.tool_console@0.1.0"],
+        aliases: &["log filtering", "output search", "follow tail"],
+    }
+    "ui.egui.pane_switcher@0.1.0" => "pane_switcher.rs" {
+        binding: stringify!(use app_components::pane_switcher::pane_switcher;),
+        interface: "pane_switcher(ui, &[PaneChoice], &mut Option<u64>)",
+        name: "Context pane switcher",
+        purpose: "Reconcile the selected pane with caller-supplied enabled panes and render compact selector tabs.",
+        assumption: "Pane IDs are unique. The caller owns each pane's content and uses the reconciled selection.",
+        example: "Switch between output and problems panels.",
+        requires: &[],
+        aliases: &["panel tabs", "context views", "pane selector"],
+    }
+    "ui.egui.tool_console@0.1.0" => "tool_console.rs" {
+        binding: stringify!(use app_components::tool_console::tool_console;),
+        interface: "tool_console(ui, id, &[ConsoleLine], follow_tail)",
+        name: "Read-only tool console",
+        purpose: "Present ordered log lines with semantic emphasis, selectable text and optional tail following.",
+        assumption: "The host owns the bounded log buffer and formats source timestamps.",
+        example: "Display background build or import output.",
+        requires: &[],
+        aliases: &["build output", "log panel", "task console"],
+    }
+    "ui.egui.tool_drawer@0.1.0" => "tool_drawer.rs" {
+        binding: stringify!(use app_components::tool_drawer::tool_drawer;),
+        interface: "tool_drawer(ui, id, open, drawer, main) -> DrawerResponse",
+        name: "Resizable bottom tool drawer",
+        purpose: "Mount a persistent resizable bottom panel only while open, keeping primary content present.",
+        assumption: "Use a stable ID and provide renderer closures for drawer and main content.",
+        example: "Show problems, output or tasks beneath an editor.",
+        requires: &[],
+        aliases: &["bottom panel", "tool drawer"],
+    }
+    "ui.egui.workspace_history_bar@0.1.0" => "workspace_history_bar.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::workspace_history_bar::workspace_history_bar;),
+        interface: "workspace_history_bar(ui, &mut LocationHistory<T>, label) -> Option<&T>",
+        name: "Workspace history chrome",
+        purpose: "Render backward and forward navigation actions and report the destination only after successful movement.",
+        assumption: "Place controls in caller chrome; use a stable location history and label formatter.",
+        example: "Navigate previous and next workspace locations.",
+        requires: &["ui.egui.location_history@0.1.0"],
+        aliases: &["history toolbar", "back forward controls"],
+    }
 }

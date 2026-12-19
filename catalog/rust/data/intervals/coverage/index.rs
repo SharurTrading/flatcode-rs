@@ -27,6 +27,7 @@ modules! {
         aliases: &[
             "merge intervals",
             "interval union",
+            "merge reservation ranges",
             "range merge",
             "coalesce ranges",
             "overlapping time intervals",

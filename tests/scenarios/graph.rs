@@ -1,5 +1,6 @@
 use crate::{
-    affected_consumers::affected_consumers, dependency_layers::dependency_layers,
+    affected_consumers::affected_consumers, condensation::condensation,
+    cycle_members::cycle_members, cycle_plan::cycle_plan, dependency_layers::dependency_layers,
     rebuild_plan::rebuild_plan,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,7 +28,11 @@ fn all_four_node_directed_graphs_without_self_edges_match_transitive_closure() {
             }
         }
         let cycle = (0..4).any(|node| reachable[node][node]);
+        let cyclic = (0..4).filter(|&node| reachable[node][node]).collect();
+        assert_eq!(cycle_members(&requires), cyclic, "{requires:?}");
+        assert!(dependency_layers(&condensation(&requires)).is_ok());
         let layers = dependency_layers(&requires);
+        assert_eq!(cycle_plan(&requires).as_ref().ok(), layers.as_ref().ok());
         assert_eq!(layers.is_err(), cycle, "{requires:?}");
         if let Ok(waves) = layers {
             let levels: BTreeMap<_, _> = waves

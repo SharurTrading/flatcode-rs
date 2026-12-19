@@ -16,6 +16,8 @@ modules! {
             "pagination",
             "deduplicate sort paginate",
             "current revisions",
+            "latest revision pagination",
+            "paginated score ranking",
             "highest score",
         ],
     }
@@ -51,6 +53,9 @@ modules! {
             "last version",
             "most recent events",
             "latest state per device",
+            "device registry",
+            "first wins revision ties",
+            "earliest event",
         ],
     }
     "data.current_top_by_group@0.1.0" => "current_top_by_group.rs" {
