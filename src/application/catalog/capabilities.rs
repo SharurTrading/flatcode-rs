@@ -21,12 +21,6 @@ impl Item {
         matches.next().is_none().then_some(first)
     }
 
-    pub(crate) fn proof_targets() -> impl Iterator<Item = &'static str> {
-        library::items()
-            .filter(|item| item.proof.is_some())
-            .map(Self::id)
-    }
-
     pub(crate) fn map() -> BTreeMap<&'static str, BTreeSet<&'static str>> {
         let mut branches = BTreeMap::<_, BTreeSet<_>>::new();
         for (folder, _) in library::FOLDERS {

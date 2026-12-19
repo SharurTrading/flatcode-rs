@@ -66,7 +66,7 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
         "proof_available":item.proof_available(),
         "kind":format!("{:?}",item.package.kind),
         "completion":item.variant.facts.iter().find_map(|fact| match fact {
-            Constraint::Completion(mode) => Some(navigation::completion(*mode)),
+            Constraint::Completion(mode) => Some(mode.as_str()),
             _ => None,
         }),
         "executors":values(Attribute::Executor),
@@ -96,7 +96,7 @@ fn find(
     report: &SearchReport<'_>,
 ) -> Result<String, String> {
     let Some((first, alternatives)) = report.results.split_first() else {
-        return Ok("No matching module. Try a different description or use Rust directly.".into());
+        return Ok("No matching module".into());
     };
     if route(first) != "module" {
         return Ok(report.to_string());
@@ -111,10 +111,10 @@ fn find(
         .filter(|item| {
             route(item) == "module" && !related.iter().any(|r| r.id() == item.package.pin.id)
         })
-        .map(|item| format!("{} ({})", item.package.pin, item.package.name))
+        .map(|item| item.package.pin.to_string())
         .collect::<Vec<_>>();
     if !pins.is_empty() {
-        brief.push_str("\nOther matches for flatcode brief: ");
+        brief.push_str("\nOther matches ");
         brief.push_str(&pins.join(", "));
     }
     Ok(brief)
@@ -257,7 +257,7 @@ fn set_folder(request: &mut SearchRequest, value: &str) -> Result<(), String> {
 
 pub(super) fn guide(args: &[String]) -> Result<String, String> {
     let Some((flag, queries)) = args.split_first() else {
-        return Ok(navigation::guide());
+        return Ok(format!("{}\n{}", navigation::GUIDE, navigation::map(false)));
     };
     if flag != "--find" {
         return Err("expected guide [--find [FILTERS] QUERY]...".into());
@@ -284,18 +284,17 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
 fn task_match(catalog: &Catalog, request: &SearchRequest) -> Result<String, String> {
     let report = catalog.search(request);
     let Some((first, others)) = report.results.split_first() else {
-        return Ok("No matching module. Try flatcode search with another concept.".into());
+        return Ok("No matching module".into());
     };
     if route(first) != "module" || !first.open_slots.is_empty() {
         return Ok(report.to_string());
     }
     let item = Item::lookup(&first.package.pin.to_string()).ok_or("missing module metadata")?;
     let mut result = format!(
-        "{} [{}]\n{}\n{} {}",
+        "{} [{}]\n{}\n{}",
         item.pin,
         navigation::summary(item),
         item.interface,
-        item.purpose,
         item.assumption
     );
     let parents = catalog.compositions(first, request);
@@ -309,7 +308,7 @@ fn task_match(catalog: &Catalog, request: &SearchRequest) -> Result<String, Stri
         .take(3)
         .collect::<Vec<_>>();
     if !alternatives.is_empty() {
-        result.push_str("\nMore via flatcode brief · ");
+        result.push_str("\nalso ");
         result.push_str(&alternatives.join(", "));
     }
     Ok(result)
@@ -429,7 +428,7 @@ fn explore(catalog: &Catalog, request: &SearchRequest, structured: bool) -> Stri
     }
     let next = request.offset.saturating_add(request.limit);
     if next < matches.total_matches {
-        lines.push(format!("More results with --offset {next}"));
+        lines.push(format!("--offset {next}"));
     }
     lines.join("\n")
 }
@@ -474,7 +473,7 @@ fn select(
                         "pin":part.pin,
                         "interface":part.interface,
                 "assumption":part.assumption,
-                        "completion":navigation::completion(part.completion),
+                        "completion":part.completion.as_str(),
                         "boundary":part.boundary.map(navigation::boundary),
                         "overflow":part.overflow.map(navigation::overflow),
                         "proof_available":part.proof
@@ -523,53 +522,52 @@ fn render(
         return report.to_string();
     }
     let count = report.total_matches;
-    let label = if count == 1 { "match" } else { "matches" };
-    let mut rows = vec![format!("{count} {label} · local, unpublished")];
+    let next = offset.saturating_add(report.results.len());
+    let mut header = if next < count {
+        format!("local unpublished total={count} --offset {next}")
+    } else {
+        format!("local unpublished total={count}")
+    };
     let phrase = request.query.contains(char::is_whitespace);
-    let mut offer_preview = false;
-    for item in &report.results {
-        if request.modules_only {
-            rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
+    if phrase && !request.modules_only {
+        header.push_str(" | flatcode preview ID");
+    }
+    let mut rows = vec![header];
+    for (rank, hit) in report.results.iter().enumerate() {
+        let pin = &hit.package.pin;
+        let Some(module) = Item::lookup(&pin.to_string())
+            .filter(|_| hit.compatibility == Compatibility::Compatible)
+        else {
+            rows.push(format!(
+                "{pin}\t{}\t{:?}\t{}\t{}",
+                hit.variant.name,
+                hit.compatibility,
+                route(hit),
+                hit.package.name
+            ));
             continue;
-        }
-        if route(item) == "module" {
-            if phrase {
-                offer_preview = true;
-                rows.push(format!("{} · {}", item.package.pin, item.package.purpose));
-                continue;
-            }
-            let children = item
+        };
+        let description = if request.modules_only || (phrase && rank == 0) {
+            &hit.package.purpose
+        } else {
+            &hit.package.name
+        };
+        let mut row = format!("{pin}\t{}\t{description}", module.completion.as_str());
+        if !request.modules_only
+            && !phrase
+            && report.total_matches > 1
+            && !hit.variant.required_children.is_empty()
+        {
+            let children = hit
                 .variant
                 .required_children
                 .iter()
                 .map(|part| part.pin.id.as_str())
                 .collect::<Vec<_>>();
-            let includes = if children.is_empty() {
-                String::new()
-            } else {
-                format!(" · uses {}", children.join(", "))
-            };
-            rows.push(format!(
-                "{} · {}{includes}",
-                item.package.pin, item.package.name
-            ));
-            continue;
+            row.push_str(" uses ");
+            row.push_str(&children.join(", "));
         }
-        rows.push(format!(
-            "{} [{}]  {} · {:?} · {}",
-            item.package.pin,
-            item.variant.name,
-            item.package.name,
-            item.compatibility,
-            route(item)
-        ));
-    }
-    let next = offset.saturating_add(report.results.len());
-    if next < report.total_matches {
-        rows.push(format!("More results with --offset {next}"));
-    }
-    if offer_preview {
-        rows.push("flatcode brief ID · assumptions | flatcode preview ID · code".into());
+        rows.push(row);
     }
     rows.join("\n")
 }

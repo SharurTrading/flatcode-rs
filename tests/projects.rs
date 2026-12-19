@@ -1491,3 +1491,31 @@ fn feature_agents_receive_only_their_assigned_interfaces_from_one_library() {
     assert_eq!(stale.stdout, b"");
     assert!(String::from_utf8_lossy(&stale.stderr).contains("stale project"));
 }
+
+#[test]
+fn search_keeps_execution_mode_with_each_pin_and_defers_source_details() {
+    for (query, pin, mode) in [
+        ("egui export queue", "ui.egui.job_monitor@0.1.0", "sync"),
+        (
+            "runtime.latest_pipeline",
+            "runtime.latest_pipeline@0.1.0",
+            "async",
+        ),
+    ] {
+        let answer = success(&flatcode(&["search", query]));
+        let mut lines = answer.lines();
+        let header = lines.next().unwrap();
+        assert!(header.contains("unpublished"));
+        let mut fields = lines.next().unwrap().split('\t');
+        assert_eq!(fields.next(), Some(pin));
+        assert_eq!(fields.next(), Some(mode));
+        assert!(
+            fields
+                .next()
+                .is_some_and(|description| !description.is_empty())
+        );
+        assert!(!answer.contains("use app_components"));
+        assert!(!answer.contains("required_checks"));
+        assert!(!answer.contains("uses "));
+    }
+}

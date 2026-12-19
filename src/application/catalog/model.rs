@@ -56,6 +56,17 @@ pub enum Completion {
     Asynchronous,
 }
 
+impl Completion {
+    /// Stable filter value shared by discovery and handoffs.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Synchronous => "sync",
+            Self::Asynchronous => "async",
+        }
+    }
+}
+
 /// Whether equality at the contract's cutoff is included.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Boundary {

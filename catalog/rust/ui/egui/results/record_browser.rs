@@ -4,11 +4,11 @@ use std::{cell::Cell, num::NonZeroUsize};
 
 use eframe::egui::{Atom, Button, Id, ScrollArea, Ui, vec2};
 
+pub use crate::record_index::RecordIndex;
 use crate::{
     empty_state::empty_state,
     inspector_panel::inspector_panel,
     page_controls::page_controls,
-    record_index::RecordIndex,
     record_split_view::{RecordPane, record_split_view},
     search_field::search_field,
 };

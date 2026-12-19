@@ -213,6 +213,10 @@ pub mod inspector_panel;
 pub mod intersect_sorted;
 #[path = "../catalog/rust/backend/scheduling/policy/jittered_delay.rs"]
 pub mod jittered_delay;
+#[path = "../catalog/rust/backend/scheduling/dispatch/job_board.rs"]
+pub mod job_board;
+#[path = "../catalog/rust/ui/egui/feedback/job_monitor.rs"]
+pub mod job_monitor;
 #[path = "../catalog/rust/storage/journal/files/journal_file.rs"]
 pub mod journal_file;
 #[path = "../catalog/rust/ui/egui/forms/key_value_editor.rs"]

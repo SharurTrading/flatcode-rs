@@ -1,4 +1,15 @@
 modules! {
+    "backend.job_board@0.1.0" => "job_board.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::job_board::JobBoard;),
+        interface: "JobBoard<K,T,P,R,E>::start(waiting: NonZeroUsize, process) · submit(key, input), status(&key), cancel(&key), iter(), forget(&key), shutdown()",
+        name: "Keyed background job queue",
+        purpose: "Track FIFO jobs by key, reject duplicates and keep outcomes until dismissed.",
+        assumption: "Ordered keys. Waiting limit excludes active. In-memory history grows until forget. Snapshots are per job. Join waits for callbacks.",
+        example: "board.submit(id, task).map_err(|e| e.into_parts())",
+        requires: &["backend.tracked_worker@0.1.0"],
+        aliases: &["job history", "keyed job tracking", "track jobs by id", "deduplicate background jobs"],
+    }
     "backend.serial_worker@0.1.0" => "serial_worker.rs" {
         architecture: true,
         binding: stringify!(use app_components::serial_worker::SerialWorker;),

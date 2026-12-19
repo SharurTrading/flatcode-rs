@@ -1,4 +1,15 @@
 modules! {
+    "ui.egui.job_monitor@0.1.0" => "job_monitor.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::job_monitor::job_monitor;),
+        interface: "Same module exports WorkStatus and JobBoard<K,T,P,R,E>::start(NonZeroUsize, process)? · submit(key,input), cancel(&key), status(&key) -> Option<Arc<WorkStatus>>, shutdown()",
+        name: "Live job monitor",
+        purpose: "Show progress and outcomes and cancel waiting jobs by key.",
+        assumption: "Small history. Unique Ord + Hash + Debug keys until forget. Waiting limit excludes active. Display results/errors. Join waits for callbacks.",
+        example: "job_monitor(ui, &board, title, percent) -> Option<T> returns cancelled input. Recover rejections with error.into_parts().",
+        requires: &["backend.job_board@0.1.0", "ui.egui.status_badge@0.1.0", "ui.egui.progress_track@0.1.0", "ui.egui.empty_state@0.1.0"],
+        aliases: &["egui background jobs", "job progress panel", "egui export queue", "live job monitor"],
+    }
     "ui.egui.empty_state@0.1.0" => "empty_state.rs" {
         binding: stringify!(use app_components::empty_state::empty_state;),
         interface: "empty_state(ui, heading, detail, action_label)",

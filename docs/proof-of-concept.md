@@ -1,79 +1,60 @@
-# Workshop · three desktop features built two ways
+# Can a smaller model write less code and still pass the same tests?
 
-Luna and Terra each built a parts editor, a background job monitor and a searchable log viewer with and without Flatcode. **Luna used 41.9% fewer feature source tokens with Flatcode. Terra used 36.6% fewer.** All four builds passed 10 of 11 independent checks.
+Luna and Terra built an audio export queue and a searchable field guide. **All four builds passed the same 15 independent checks.** With Flatcode, Luna wrote **39.2% fewer feature source tokens** and Terra wrote **43.4% fewer**.
 
-| Model and build | Inventory | Jobs | Logs | Feature total | Including host |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Luna | 2,065 | 1,527 | 1,597 | 5,189 | 7,883 |
-| Luna + Flatcode | 1,217 | 1,098 | 698 | **3,013** | 5,707 |
-| Terra | 1,266 | 983 | 904 | 3,153 | 5,847 |
-| Terra + Flatcode | 972 | 632 | 396 | **2,000** | 4,694 |
+| Hosted build | Exports | Field guide | Feature total | Including shared host |
+| --- | ---: | ---: | ---: | ---: |
+| Luna | 1,933 | 1,882 | 3,815 | 5,918 |
+| Luna + Flatcode | 1,231 | 1,090 | **2,321** | 4,424 |
+| Terra | 1,100 | 1,296 | 2,396 | 4,499 |
+| Terra + Flatcode | 630 | 727 | **1,357** | 3,460 |
 
-Including the identical window host, types and persistence code, the reductions were **27.6% for Luna** and **19.7% for Terra**. Assisted Luna used 4.4% less feature code than unassisted Terra. One run per build gives us a reason to test again.
+Assisted Luna wrote 3.1% less feature code than unassisted Terra. Including the identical host and data types, the within-model reductions were 25.2% for Luna and 23.1% for Terra.
 
-| Luna with plain Rust and egui | Luna with Flatcode |
+| Terra with plain Rust and egui | Terra with Flatcode |
 | --- | --- |
-| ![Plain Rust inventory with stacked edit fields](../.github/assets/workshop-rust.png) | ![Flatcode inventory with scrollable rows and a draft inspector](../.github/assets/workshop-flatcode.png) |
+| ![Plain queue with inline status text](../.github/assets/mixes-plain.png) | ![Queue with distinct states, progress and cancellation](../.github/assets/mixes-flatcode.png) |
 
-## What Luna wrote to remove a part
-
-Deleting a part should select its successor, fall back to the previous part at the end and protect pending edits. Both versions keep the inventory rules in the app.
+## What Terra wrote to cancel a waiting mix
 
 ### Plain Rust
 
 ```rust
-pub fn remove(&mut self) -> bool {
-    if self.dirty() {
-        return false;
-    }
-    let Some(id) = self.selected else {
-        return false;
-    };
-    let Some(index) = self.parts.iter().position(|part| part.id == id) else {
-        return false;
-    };
-    self.parts.remove(index);
-    self.selected = self
-        .parts
-        .get(index)
-        .or_else(|| {
-            index
-                .checked_sub(1)
-                .and_then(|previous| self.parts.get(previous))
-        })
-        .map(|part| part.id);
-    self.draft = None;
-    self.confirm_remove = false;
-    true
+pub fn cancel(&mut self, id: u64) -> Option<Mix> {
+    let mut state = self.shared.0.lock().unwrap();
+    let index = state.queue.iter().position(|mix| mix.id == id)?;
+    let mix = state.queue.remove(index)?;
+    state.rows.get_mut(&id).unwrap().1 = Stage::Cancelled;
+    Some(mix)
 }
 ```
 
 ### With Flatcode
 
 ```rust
-pub fn remove(&mut self) -> bool {
-    self.editor.session.remove(&mut self.parts).is_some()
+pub fn cancel(&mut self, id: u64) -> Option<Mix> {
+    self.board.cancel(&id)
 }
 ```
 
-The [editor](../catalog/rust/ui/egui/results/collection_editor.rs) delegates those transitions to the [edit session](../catalog/rust/data/records/editing/edit_session.rs). Its tests include 6,561 sequences of four actions. The app supplies the fields and decides which names and quantities are valid.
+The [job board](../catalog/rust/backend/scheduling/dispatch/job_board.rs) retains the outcome. The [monitor](../catalog/rust/ui/egui/feedback/job_monitor.rs) shows progress and lets users cancel queued work. The app decides which titles and track counts are valid. In the field guide, the app indexes names and habitats, keeps notes out of search and owns bookmarks.
 
-## What the checks caught
+## What the experiment checked
 
-All four passed formatting, strict feature Clippy, their own unit tests and independent scenarios covering draft safety, persistence, cancellation during a stalled job and ranked search over 10,000 entries. All missed the same rule. The brief said “trimmed” and the check required rejecting names with surrounding spaces. Some implementations trimmed them instead.
+An independent author wrote the cases before coding. They check cancellation during a stalled render, recovery after failure, shutdown, Unicode ranking, stale index entries and bookmark lifetime. All builds also passed formatting, feature Clippy with warnings denied and their own tests. Two additional click tests exercised cancellation and bookmarking at 500 and 1,050 points on every build.
 
-Code review caught a risk the eleven checks missed. Terra built its own controls around the lower-level session. In that assisted build, selecting another part before confirming removal could delete the wrong part. The reusable editor cancels confirmation if the selection or record changes.
+An Astra reviewer preferred assisted Luna’s caller code for its documented API, named limits and synchronized tests. The reviewer also found that plain Terra could leave an idle worker running if the caller skipped explicit shutdown. Library imports were visible during review.
 
-In a separate follow-up we made rejection explicit and directed Terra to the complete editor. The new inventory module used 797 source tokens and the build passed 11/11. Both instructions changed, so we cannot attribute the result to either alone.
+We ran one pair per model with hosted `gpt-6-luna` at max and `gpt-6.1-terra` at medium. Each agent had six non-format build attempts. Assisted agents received a 267-token handoff for two preselected architectures. The library passed 54 separate local tests. The demo simulates rendering.
 
-Visual review also caught a wide layout showing only two rows. We added a failing layout test, fixed the height and checked both themes. This later build is outside the comparison.
+Counts use `o200k_base` on final feature source including tests, excluding libraries, prompts and reasoning. Counting additions at build snapshots including failed attempts gave reductions of 36.7% and 46.3% respectively. Billing, speed and [local inference](design/evaluation.md) remain unmeasured.
 
-![Revised native inventory showing ten rows beside the inspector](../.github/assets/workshop-inventory.png)
+## Can agents still choose with less context?
 
-## Measurement
+Across [85 existing queries](https://github.com/SharurTrading/flatcode-rs/blob/fdc38088bada69d0374e20697e45112a03bf83dd/tests/fixtures/discovery.tsv), search output fell from 9,466 to 6,844 tokens. Both versions returned the expected module first 80 times and within the top three all 85 times. In a separate 12-task selection check, one fresh Luna agent per format chose all 12 intended components. Eight choices were below first place.
 
-We used hosted `gpt-6-luna` at max and `gpt-6.1-terra` at medium, with six non-format build attempts available to each agent. We preselected the library and froze the same eleven checks before coding. Its 59 local component tests are separate from the app results.
+The separate macOS demo uses Terra’s assisted features with Flatcode window controls and styling.
 
-The table counts final Rust source including feature tests with `o200k_base`, excluding libraries, prompts and reasoning. Counting additions between build snapshots, including failed attempts, gave estimated feature reductions of 42.2% and 36.4% respectively. Billing, speed and [local model performance](design/evaluation.md) remain unmeasured.
+![Native demo showing a completed mix, a failed mix, active progress and waiting mixes](../.github/assets/mixes-native.png)
 
-[Previous Soundcheck trial](https://github.com/SharurTrading/flatcode-rs/blob/eb906bbd5444e5e5ba01f069dbc0243abe7b3ff6/docs/proof-of-concept.md)
+[Previous Workshop comparison](https://github.com/SharurTrading/flatcode-rs/blob/fdc38088bada69d0374e20697e45112a03bf83dd/docs/proof-of-concept.md)

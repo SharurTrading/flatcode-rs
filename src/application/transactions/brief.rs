@@ -13,10 +13,7 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
             let includes = if inherited.is_empty() {
                 String::new()
             } else {
-                format!(
-                    "\nIncludes source and local tests: {}",
-                    inherited.join(", ")
-                )
+                format!("\nincludes {}", inherited.join(" "))
             };
             let proof = item.proof.map_or_else(String::new, |claim| {
                 format!(
@@ -25,13 +22,12 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
                 )
             });
             return Ok(format!(
-                "{} · {} (local, unpublished)\n{} {}\n{}\nInterface: {}\nExample: {}{includes}{proof}",
+                "{} [{}] local unpublished\n{}\n{}\n{}\n{}{includes}{proof}",
                 item.pin,
-                item.name,
-                item.purpose,
-                item.assumption,
+                item.completion.as_str(),
                 item.binding,
                 item.interface,
+                item.assumption,
                 item.example
             ));
         }

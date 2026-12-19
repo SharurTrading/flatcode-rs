@@ -83,3 +83,5 @@ storage.save_session	save edits in the background
 ui.egui.save_workspace	egui editor with background save
 ui.egui.collection_editor	edit a list
 data.edit_session	validate a draft and reorder records
+backend.job_board	track jobs by id
+ui.egui.job_monitor	egui export queue

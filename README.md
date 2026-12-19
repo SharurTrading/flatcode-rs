@@ -10,7 +10,7 @@ Flatcode helps small coding models build software with fewer output tokens. The 
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — Compare the code, screenshots and test results from Luna and Terra building the same three desktop features with and without Flatcode.
+**[See the proof of concept](docs/proof-of-concept.md)** — Compare the code, screenshots and test results from Luna and Terra building the same two desktop features with and without Flatcode.
 
 ## What we are trying to achieve
 
@@ -201,9 +201,9 @@ flatcode brief search.record_index
 flatcode preview search.record_index
 ```
 
-A plain search lists up to three choices with a short description. Use `brief` for assumptions and `preview` for the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
+A plain search returns up to three choices. Module rows give the pinned ID, sync or async mode and a short description, separated by tabs. Use `--json` for structured contracts and compatibility. Use `brief` for assumptions and `preview` for the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
 
-Use `flatcode guide` for the map. For a whole task, ask for one mechanism per phrase. Each result gives a candidate interface and its assumptions. For example, a print studio might need a [serial worker](catalog/rust/backend/scheduling/dispatch/serial_worker.rs), [safe file replacement](catalog/rust/storage/records/snapshots/publish_bytes.rs) and an [egui theme](catalog/rust/ui/egui/theme/workbench_style.rs).
+Use `flatcode guide` once for agent instructions and the folder map. For a whole task, ask for one mechanism per phrase. Each result gives a candidate interface and its assumptions. For example, a print studio might need a [serial worker](catalog/rust/backend/scheduling/dispatch/serial_worker.rs), [safe file replacement](catalog/rust/storage/records/snapshots/publish_bytes.rs) and an [egui theme](catalog/rust/ui/egui/theme/workbench_style.rs).
 
 ```sh
 flatcode guide --find "single background worker" --find "atomic file write" --find "workbench style"
@@ -259,6 +259,17 @@ flatcode handoff ../parts data.page_range
 The dispatch agent decides which parcels to accept. The [tracked worker](catalog/rust/backend/scheduling/dispatch/tracked_worker.rs) handles queueing and cancellation and keeps the latest progress or outcome in memory. A second agent decides which parcels belong on the manifest and uses the page boundaries. The architect checks that a failed delivery label never takes a place on a page.
 
 `handoff` checks the library against its lock and prints only the requested selections. It neither assigns permissions nor reruns tests. Give each agent the [shared contract and its own assignment](docs/design/development-lifecycle.md#slots-and-scheduling), then replay the library and test the combined application.
+
+### Show a queue or search results
+
+```sh
+flatcode assemble ui.egui.job_monitor ../parts --with ui.egui.record_browser
+flatcode handoff ../parts ui.egui.job_monitor ui.egui.record_browser
+```
+
+Hand off the selected features together. The [monitor](catalog/rust/ui/egui/feedback/job_monitor.rs) exports the [job board](catalog/rust/backend/scheduling/dispatch/job_board.rs) and its status type. Choose keys, validation, progress units and a policy for retiring completed jobs in the caller. The waiting limit excludes the active job. History grows until the caller forgets terminal entries.
+
+The [browser](catalog/rust/ui/egui/results/record_browser.rs) exports its index. The caller chooses which fields to index and handles actions on the selected record.
 
 ### Edit an ordered collection
 
