@@ -30,7 +30,7 @@ modules! {
         assumption: "In memory. Latest value per handle, no atomic view across jobs. Caller owns IDs, progress units and persistence. Shutdown waits for callbacks.",
         example: "Recover rejected input with error.into_item(). Map handle.status().as_ref() once for live and final views. WorkStatus variants: Queued, Running(Option<P>), Succeeded(R), Failed(E), Cancelled, Interrupted.",
         requires: &["backend.serial_worker@0.1.0", "backend.fence_counter@0.1.0"],
-        aliases: &["tracked worker", "job status", "background task progress", "monitor queued jobs", "worker lifecycle"],
+        aliases: &["tracked worker", "job status", "background task progress", "monitor queued jobs", "worker lifecycle", "cancellable queued jobs"],
     }
     "backend.fair_dispatch@0.1.0" => "fair_dispatch.rs" {
         binding: stringify!(use app_components::fair_dispatch::FairDispatch;),

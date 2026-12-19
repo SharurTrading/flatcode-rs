@@ -7,7 +7,7 @@ use crate::application::transactions::ProjectTools;
 
 const USAGE: &str = "USAGE:
     flatcode get 'fast search' --out src/search.rs
-    Describe a feature or name a pattern, algorithm, type or function.
+    Ask for all the results you need together, or name one pattern, algorithm, type or function.
     Omit --out to print Rust. Helpers and tests are included.
     --version";
 

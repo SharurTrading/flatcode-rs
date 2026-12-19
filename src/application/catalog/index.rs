@@ -286,6 +286,15 @@ impl SearchTerms {
         self.weights.get(word) == Some(&PRIMARY_WEIGHT)
     }
 
+    // One extra word can be incidental. Two can move a workflow up in suggestions only.
+    pub(super) fn names_extra_work(&self, helper: &Self, terms: &BTreeSet<&str>) -> bool {
+        terms
+            .iter()
+            .filter(|term| self.names(term) && !helper.names(term))
+            .count()
+            >= 2
+    }
+
     pub(super) fn supports_query(&self, terms: &BTreeSet<&str>, brief: bool, lead: usize) -> bool {
         let named = terms.iter().filter(|word| self.names(word)).count();
         // Prose may include unrelated application terms. Require three direct

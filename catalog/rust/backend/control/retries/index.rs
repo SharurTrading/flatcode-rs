@@ -60,7 +60,7 @@ modules! {
         assumption: "Use a single tick unit. The budget is inclusive. Zero delays preserve repeated timestamps. The original attempt is excluded.",
         example: "retry_times(100, 3, 5, 4, 13) yields 103, 108, 113.",
         requires: &["backend.retry_plan@0.1.0"],
-        aliases: &["absolute retry times", "schedule retries from origin", "retry timestamps with overflow"],
+        aliases: &["absolute retry times", "exponential backoff timestamps", "schedule retries from origin", "retry timestamps with overflow"],
     }
     "backend.unblocked_retries@0.1.0" => "unblocked_retries.rs" {
         binding: stringify!(use app_components::unblocked_retries::unblocked_retries;),
@@ -73,6 +73,7 @@ modules! {
         aliases: &[
             "retry schedule excluding blackout intervals",
             "retries outside quiet hours",
+            "exponential backoff with quiet periods",
             "skip blocked time ranges",
             "maintenance windows",
             "retry timestamps with exclusions",

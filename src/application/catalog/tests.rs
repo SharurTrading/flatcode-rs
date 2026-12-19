@@ -567,3 +567,66 @@ fn engineering_names_do_not_override_ambiguity_or_requirements() {
     request.completion = Some(Completion::Asynchronous);
     assert!(catalog.addition(&request).is_err());
 }
+
+#[test]
+fn requested_outcomes_distinguish_a_workflow_from_its_helpers() {
+    let catalog = pilot_catalog();
+    for (query, expected) in [
+        ("inverted index", "search.term_postings"),
+        (
+            "inverted index with ranked search and pagination",
+            "search.record_index",
+        ),
+        (
+            "faceted search and filter tagged records with counts",
+            "search.faceted_record_index",
+        ),
+        ("exponential backoff", "backend.backoff"),
+        ("exponential backoff timestamps", "backend.retry_times"),
+        (
+            "retry timestamps with exponential backoff and quiet periods",
+            "backend.unblocked_retries",
+        ),
+        (
+            "cancellable background worker with job progress",
+            "backend.tracked_worker",
+        ),
+        ("strong_components()", "data.strong_components"),
+        (
+            "dependency graph missing references cycle groups blocked dependents",
+            "data.dependency_issues",
+        ),
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        assert_eq!(
+            catalog.addition(&request).map(super::Item::id),
+            Ok(expected),
+            "{query}"
+        );
+    }
+}
+
+#[test]
+fn unrelated_compositions_do_not_compete_with_a_search_index() {
+    let catalog = pilot_catalog();
+    let mut request =
+        SearchRequest::new("ranked record search with pagination for a customer directory");
+    request.modules_only = true;
+    let advice = catalog.addition(&request).unwrap_err();
+    assert!(advice.contains("search.record_index"), "{advice}");
+    assert!(!advice.contains("ui.egui"), "{advice}");
+}
+
+#[test]
+fn a_filtered_out_workflow_cannot_return_as_a_suggestion() {
+    let catalog = pilot_catalog();
+    let mut request = SearchRequest::new("strongly connected components and missing dependencies");
+    request.modules_only = true;
+    let advice = catalog.addition(&request).unwrap_err();
+    assert!(advice.contains("data.dependency_issues"), "{advice}");
+    request.folder = Some("data/graphs/cycles".into());
+    let filtered = catalog.addition(&request).unwrap_err();
+    assert!(filtered.contains("data.strong_components"), "{filtered}");
+    assert!(!filtered.contains("data.dependency_issues"), "{filtered}");
+}

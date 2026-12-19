@@ -75,23 +75,45 @@ impl Catalog {
             entry.matches_name(query) || entry.supports_query(&terms, brief, lead)
         });
         if !exact && (!supported || first.relevance <= 1 || lead == 0) {
-            let mut advice = format!("Retry with an ID.\n{} · {}", item.id(), item.purpose);
-            // Show a second scope only when it resolves a real ambiguity.
-            if let Some(other) = others.iter().find(|hit| {
-                hit.compatibility == Compatibility::Compatible
-                    && hit.open_slots.is_empty()
-                    && (hit.relevance == first.relevance
-                        || hit.requires(&first.package.pin, &first.variant.name)
-                        || first.requires(&hit.package.pin, &hit.variant.name))
-            }) {
-                advice.push('\n');
-                advice.push_str(&other.package.pin.id);
-                advice.push_str(" · ");
-                advice.push_str(&other.package.purpose);
-            }
-            return Err(advice);
+            return Err(self.suggestions(first, others, &terms));
         }
         Ok(item)
+    }
+
+    fn suggestions(
+        &self,
+        first: &SearchResult<'_>,
+        others: &[SearchResult<'_>],
+        terms: &BTreeSet<&str>,
+    ) -> String {
+        let mut compatible = others.iter().filter(|hit| {
+            hit.compatibility == Compatibility::Compatible && hit.open_slots.is_empty()
+        });
+        let helper = self.terms.get(&first.package.pin);
+        let combined = compatible.clone().find(|hit| {
+            hit.requires(&first.package.pin, &first.variant.name)
+                && self
+                    .terms
+                    .get(&hit.package.pin)
+                    .zip(helper)
+                    .is_some_and(|(parent, helper)| parent.names_extra_work(helper, terms))
+        });
+        let (primary, alternative) = if let Some(parent) = combined {
+            (parent, Some(first))
+        } else {
+            (
+                first,
+                compatible.find(|hit| hit.relevance == first.relevance),
+            )
+        };
+        let mut advice = String::from("Retry with an ID.");
+        for hit in std::iter::once(primary).chain(alternative) {
+            advice.push('\n');
+            advice.push_str(&hit.package.pin.id);
+            advice.push_str(" · ");
+            advice.push_str(&hit.package.purpose);
+        }
+        advice
     }
 
     /// Find up to four optional compositions that require this exact selection.

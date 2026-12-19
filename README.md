@@ -32,7 +32,7 @@ fn main() {
 
 ## What to tell your coding agent
 
-> Use `flatcode get "feature" --out src/name.rs`. Describe the feature or name the pattern, algorithm, type or function directly (`factory method`, `Kosaraju`, `RecordIndex`, `strong_components`). Choose a new file and names that fit the business. Check the assumptions, write the application rules and test them. Run Cargo’s tests and Clippy. Search silently and summarize once.
+> Use `flatcode get "feature" --out src/name.rs`. Ask for the whole reusable operation first. Name the results you need. If offered choices, pick the one that covers them. For a single helper, name its pattern, algorithm, type or function. Choose a new file and names that fit the business. Check the assumptions, write the application rules and test them. Run Cargo’s tests and Clippy. Search silently and summarize once.
 
 If several features fit, Flatcode suggests IDs and leaves the project untouched. Retry the same command with the best ID. Some snippets use third-party crates. Flatcode lists those dependencies and leaves your manifest alone.
 

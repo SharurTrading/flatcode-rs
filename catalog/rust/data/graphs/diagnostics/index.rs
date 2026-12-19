@@ -37,7 +37,7 @@ modules! {
         assumption: "Declare leaves as keys. Edges point to inputs. Missing maps to direct users. Dependents exclude cycle members and missing IDs.",
         example: "dependency_issues(&requires)",
         requires: &["data.strong_components@0.1.0", "data.missing_dependencies@0.1.0", "data.affected_consumers@0.1.0"],
-        aliases: &["dependency issues", "diagnose dependencies", "missing dependencies and cycles", "broken dependency graph", "dependency failure propagation", "dependency blockage", "transitively blocked dependents"],
+        aliases: &["dependency issues", "diagnose dependencies", "missing dependencies and cycles", "broken dependency graph", "dependency failure propagation", "dependency blockage", "transitively blocked dependents", "missing references and cycle groups", "cycles and blocked nodes"],
     }
     "data.root_blockers@0.1.0" => "root_blockers.rs" {
         binding: stringify!(use app_components::root_blockers::root_blockers;),

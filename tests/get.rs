@@ -352,7 +352,7 @@ fn assert_graph_choices(query: &str, workflow: &str) {
         .lines()
         .filter_map(|line| line.split_once(" · ").map(|(id, _)| id))
         .collect::<Vec<_>>();
-    assert_eq!(suggestions, ["data.strong_components", workflow]);
+    assert_eq!(suggestions, [workflow, "data.strong_components"]);
     assert_entries(project.path(), &[]);
 }
 
