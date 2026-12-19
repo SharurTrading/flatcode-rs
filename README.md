@@ -10,7 +10,7 @@ Flatcode helps small coding models build software with fewer output tokens. The 
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — Compare the Rust code, screenshots and test results from two builds of the same desktop app, with and without Flatcode.
+**[See the proof of concept](docs/proof-of-concept.md)** — Compare the code, screenshots and test results from Luna and Terra building the same three desktop features with and without Flatcode.
 
 ## What we are trying to achieve
 
@@ -259,6 +259,17 @@ flatcode handoff ../parts data.page_range
 The dispatch agent decides which parcels to accept. The [tracked worker](catalog/rust/backend/scheduling/dispatch/tracked_worker.rs) handles queueing and cancellation and keeps the latest progress or outcome in memory. A second agent decides which parcels belong on the manifest and uses the page boundaries. The architect checks that a failed delivery label never takes a place on a page.
 
 `handoff` checks the library against its lock and prints only the requested selections. It neither assigns permissions nor reruns tests. Give each agent the [shared contract and its own assignment](docs/design/development-lifecycle.md#slots-and-scheduling), then replay the library and test the combined application.
+
+### Edit an ordered collection
+
+```sh
+flatcode assemble ui.egui.collection_editor ../inventory-parts
+flatcode handoff ../inventory-parts ui.egui.collection_editor
+```
+
+Give the UI agent the complete [collection editor](catalog/rust/ui/egui/results/collection_editor.rs). It brings the filter, draft inspector, reorder controls and removal confirmation. Use its `session` directly for model actions. Choose [the session alone](catalog/rust/data/records/editing/edit_session.rs) for a headless client.
+
+Use your own record names, fields and validation. Say whether to reject or normalize input. Validate before inserting, persist committed rows and check for an unapplied draft before closing.
 
 ### Save edits without blocking the editor
 

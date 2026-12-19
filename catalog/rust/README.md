@@ -9,7 +9,7 @@ These are the unpublished modules built into Flatcode. Open a folder’s `index.
 | Storage | [Journal](storage/journal/), [snapshots](storage/records/snapshots/), [events](storage/events/), [synchronization](storage/sync/) |
 | Data processing | [Import](data/import/), [export](data/export/), [validation](data/validation/), [graphs](data/graphs/), [measurements](data/measurements/) |
 | Time ranges | [Coverage](data/intervals/coverage/), [availability](data/intervals/availability/) |
-| Records | [Revisions](data/records/revisions/), [ranking](data/ranking/selection/), [pagination](data/ranking/pages/) |
+| Records | [Editing](data/records/editing/), [revisions](data/records/revisions/), [ranking](data/ranking/selection/), [pagination](data/ranking/pages/) |
 | Collections | [Grouping](data/collections/grouping/), [sorted inputs](data/collections/sorted/), [windows](data/windows/partitioning/), [rolling totals](data/windows/aggregation/) |
 | Search | [Indexed records](search/records/indexing/), [sorted slices](search/sorted_slice/bounds/), [text prefixes](search/text/prefix/), [indexing](search/text/indexing/), [excerpts](search/text/excerpts/) |
 | Desktop | [Workbench](ui/egui/workspace/), [chrome](ui/egui/chrome/), [navigation](ui/egui/navigation/), [forms](ui/egui/forms/), [tables](ui/egui/tables/), [visuals](ui/egui/visuals/), [overlays](ui/egui/overlays/) |

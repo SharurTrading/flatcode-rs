@@ -30,6 +30,7 @@ folders! {
     "data/measurements/series",
     "data/ranking/pages",
     "data/ranking/selection",
+    "data/records/editing",
     "data/records/revisions",
     "data/validation/cells",
     "data/validation/records",

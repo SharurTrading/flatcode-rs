@@ -1,4 +1,15 @@
 modules! {
+    "ui.egui.collection_editor@0.1.0" => "collection_editor.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::collection_editor::CollectionEditor;),
+        interface: "CollectionEditor<T> · show(ui, &mut rows, name, fields, validate) -> bool · editor.session: EditSession<T>",
+        name: "Editable collection with draft inspector",
+        purpose: "Filter, select, validate edits, reorder and confirm removal in a responsive list and detail view.",
+        assumption: "Implement EditableRecord::id() -> u64 with unique stable IDs. Clone independent snapshots. PartialEq must be reflexive and cover every field apply replaces. Provide fields(ui, draft) and pure validate(row) -> Result<(), String>. Validate before insert. Check session.dirty() before closing.",
+        example: "Use editor.show(ui, &mut parts, |p| &p.name, fields, validate_part) for the complete list and inspector. Use editor.session for model actions.",
+        requires: &["data.edit_session@0.1.0", "ui.egui.search_field@0.1.0", "ui.egui.empty_state@0.1.0", "ui.egui.status_badge@0.1.0", "ui.egui.confirm_dialog@0.1.0", "ui.egui.form_dialog@0.1.0", "ui.egui.workbench_style@0.1.0", "ui.egui.workbench_palette@0.1.0"],
+        aliases: &["editable list", "editable collection", "edit records", "list and detail editor", "editable inventory"],
+    }
     "ui.egui.page_controls@0.1.0" => "page_controls.rs" {
         binding: stringify!(use app_components::page_controls::page_controls;),
         interface: "page_controls(ui, item_count, page_size: NonZeroUsize, &mut page_index) -> PageControlsResponse",

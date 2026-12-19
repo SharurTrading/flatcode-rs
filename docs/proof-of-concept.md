@@ -1,71 +1,79 @@
-# Soundcheck · a desktop app built two ways
+# Workshop · three desktop features built two ways
 
-Two teams built a radio rundown editor for the same 23-minute show. **The Flatcode build used 57% fewer source tokens for the window and save logic, and 7% fewer across the app.** The custom timeline and cue editor grew from 5,045 to 6,221 tokens, offsetting part of that saving.
+Luna and Terra each built a parts editor, a background job monitor and a searchable log viewer with and without Flatcode. **Luna used 41.9% fewer feature source tokens with Flatcode. Terra used 36.6% fewer.** All four builds passed 10 of 11 independent checks.
 
-| Plain Rust and egui | Rust and egui with Flatcode |
+| Model and build | Inventory | Jobs | Logs | Feature total | Including host |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Luna | 2,065 | 1,527 | 1,597 | 5,189 | 7,883 |
+| Luna + Flatcode | 1,217 | 1,098 | 698 | **3,013** | 5,707 |
+| Terra | 1,266 | 983 | 904 | 3,153 | 5,847 |
+| Terra + Flatcode | 972 | 632 | 396 | **2,000** | 4,694 |
+
+Including the identical window host, types and persistence code, the reductions were **27.6% for Luna** and **19.7% for Terra**. Assisted Luna used 4.4% less feature code than unassisted Terra. One run per build gives us a reason to test again.
+
+| Luna with plain Rust and egui | Luna with Flatcode |
 | --- | --- |
-| [![Soundcheck in plain Rust showing the running order and cue editor](../.github/assets/soundcheck-rust.png)](../.github/assets/soundcheck-rust.png) | [![Soundcheck with Flatcode showing the running order and cue editor](../.github/assets/soundcheck-flatcode.png)](../.github/assets/soundcheck-flatcode.png) |
+| ![Plain Rust inventory with stacked edit fields](../.github/assets/workshop-rust.png) | ![Flatcode inventory with scrollable rows and a draft inspector](../.github/assets/workshop-flatcode.png) |
 
-## Results
+## What Luna wrote to remove a part
 
-| Measure | Plain Rust | With Flatcode |
-| --- | ---: | ---: |
-| Independent app checks | 7/9 | **9/9** |
-| Team-written tests | 6/6 | 6/6 |
-| Strict Clippy | Passed | Failed on one nested `if` |
-| Timing, editor and desktop source tokens | 9,953 | 9,158 |
-| Final app source tokens | 11,359 | 10,564 |
-| Of those, desktop shell and saving | 3,613 | 1,540 |
-| Source tokens including observed edits | 13,309 | 11,029 |
-
-**Both misses involved Save.** The plain Rust build missed the keyboard shortcut after Add cue and during a same-frame edit. A follow-up replay isolated the difference. Both saved with Command held. When Command was released in the same frame, only Flatcode saved. It reads the shortcut from the key event.
-
-## Closing while a save is running
-
-The app must wait for the submitted version and flag any later edits as unsaved. These are the two complete `Desk::finish` methods.
+Deleting a part should select its successor, fall back to the previous part at the end and protect pending edits. Both versions keep the inventory rules in the app.
 
 ### Plain Rust
 
 ```rust
-pub fn finish(mut self) -> State {
-    if let Some(pending) = self.pending.take() {
-        match pending.receiver.recv() {
-            Ok(result) => {
-                let _ = pending.worker.join();
-                self.complete_save(
-                    pending.submitted_revision,
-                    pending.confirmed_revision,
-                    result,
-                );
-            }
-            Err(_) => {
-                let _ = pending.worker.join();
-                self.interrupted = true;
-            }
-        }
+pub fn remove(&mut self) -> bool {
+    if self.dirty() {
+        return false;
     }
-    self.current_state()
+    let Some(id) = self.selected else {
+        return false;
+    };
+    let Some(index) = self.parts.iter().position(|part| part.id == id) else {
+        return false;
+    };
+    self.parts.remove(index);
+    self.selected = self
+        .parts
+        .get(index)
+        .or_else(|| {
+            index
+                .checked_sub(1)
+                .and_then(|previous| self.parts.get(previous))
+        })
+        .map(|part| part.id);
+    self.draft = None;
+    self.confirm_remove = false;
+    true
 }
 ```
 
 ### With Flatcode
 
 ```rust
-pub fn finish(self) -> State {
-    state_from_status(self.session.finish())
+pub fn remove(&mut self) -> bool {
+    self.editor.session.remove(&mut self.parts).is_some()
 }
 ```
 
-[SaveSession](../catalog/rust/storage/journal/files/save_session.rs) tracks the write and any later edits. [SaveWorkspace](../catalog/rust/ui/egui/workspace/save_workspace.rs) connects the editor to Save, keyboard shortcuts and status feedback. The team still wrote the timing rules, timeline and cue editor.
+The [editor](../catalog/rust/ui/egui/results/collection_editor.rs) delegates those transitions to the [edit session](../catalog/rust/data/records/editing/edit_session.rs). Its tests include 6,561 sequences of four actions. The app supplies the fields and decides which names and quantities are valid.
 
-## After the trial
+## What the checks caught
 
-We moved Add cue and Save into the macOS title bar and fixed the nested `if`. This revised Flatcode build passed strict Clippy and all nine checks. It is excluded from the comparison above.
+All four passed formatting, strict feature Clippy, their own unit tests and independent scenarios covering draft safety, persistence, cancellation during a stalled job and ranked search over 10,000 entries. All missed the same rule. The brief said “trimmed” and the check required rejecting names with surrounding spaces. Some implementations trimmed them instead.
 
-![Revised Soundcheck window with native controls, Add cue, appearance and Save in one row](../.github/assets/soundcheck-chrome.png)
+Code review caught a risk the eleven checks missed. Terra built its own controls around the lower-level session. In that assisted build, selecting another part before confirming removal could delete the wrong part. The reusable editor cancels confirmation if the selection or record changes.
 
-## Trial scope
+In a separate follow-up we made rejection explicit and directed Terra to the complete editor. The new inventory module used 797 source tokens and the build passed 11/11. Both instructions changed, so we cannot attribute the result to either alone.
 
-One hosted trial at [Flatcode 26f4026](https://github.com/SharurTrading/flatcode-rs/commit/26f402625288025c75f42ae5adf6c14ed53900fd). One Astra architect (`gpt-6.3-astra`, high) coordinated three fresh `gpt-6-luna` agents (max) per build. Both had two repair rounds. We withheld the same nine checks from both teams. The preselected Flatcode library passed 35 separate local tests across 18 modules.
+Visual review also caught a wide layout showing only two rows. We added a failing layout test, fixed the height and checked both themes. This later build is outside the comparison.
 
-We counted each Rust file with `o200k_base`. App totals include feature tests, shared types and the same native host. The edit estimate starts with each file’s first snapshot and adds new lines between builds, including failed attempts. Counts exclude libraries, prompts and reasoning. Billing and [local model performance](design/evaluation.md) remain unmeasured.
+![Revised native inventory showing ten rows beside the inspector](../.github/assets/workshop-inventory.png)
+
+## Measurement
+
+We used hosted `gpt-6-luna` at max and `gpt-6.1-terra` at medium, with six non-format build attempts available to each agent. We preselected the library and froze the same eleven checks before coding. Its 59 local component tests are separate from the app results.
+
+The table counts final Rust source including feature tests with `o200k_base`, excluding libraries, prompts and reasoning. Counting additions between build snapshots, including failed attempts, gave estimated feature reductions of 42.2% and 36.4% respectively. Billing, speed and [local model performance](design/evaluation.md) remain unmeasured.
+
+[Previous Soundcheck trial](https://github.com/SharurTrading/flatcode-rs/blob/eb906bbd5444e5e5ba01f069dbc0243abe7b3ff6/docs/proof-of-concept.md)

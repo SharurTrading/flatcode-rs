@@ -55,6 +55,8 @@ pub mod coalesce_mutations;
 pub mod coalescing_queue;
 #[path = "../catalog/rust/backend/coordination/lifecycle/coalescing_work.rs"]
 pub mod coalescing_work;
+#[path = "../catalog/rust/ui/egui/results/collection_editor.rs"]
+pub mod collection_editor;
 #[path = "../catalog/rust/data/validation/records/column_profile.rs"]
 pub mod column_profile;
 #[path = "../catalog/rust/ui/egui/chrome/command_launcher.rs"]
@@ -129,6 +131,8 @@ pub mod dependency_slice;
 pub mod document_tabs;
 #[path = "../catalog/rust/data/validation/records/duplicate_keys.rs"]
 pub mod duplicate_keys;
+#[path = "../catalog/rust/data/records/editing/edit_session.rs"]
+pub mod edit_session;
 #[path = "../catalog/rust/ui/egui/feedback/empty_state.rs"]
 pub mod empty_state;
 #[path = "../catalog/rust/data/export/csv/encode_csv_record.rs"]
