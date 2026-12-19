@@ -249,3 +249,14 @@ fn planning_shortlists_include_the_workflow_alongside_explicit_graph_operations(
         assert!(shortlist.contains(&operation), "{query}: {shortlist:?}");
     }
 }
+
+#[test]
+fn the_record_entry_point_keeps_map_inputs_and_timing_outputs_discoverable() {
+    let catalog = Catalog::pilot().unwrap();
+    for name in ["BTreeMap", "BTreeSet", "Vec", "u64", "Schedule", "TaskTime"] {
+        let mut request = SearchRequest::new("data.change_schedule");
+        request.modules_only = true;
+        request.interface_name = Some(name.into());
+        assert_eq!(catalog.search(&request).total_matches, 1, "{name}");
+    }
+}
