@@ -1,9 +1,7 @@
 //! Shared calendar gaps by minimum duration.
 
-use crate::{
-    available_slots::available_slots,
-    calendar_intervals::{ReversedInterval, calendar_intervals},
-};
+pub use crate::calendar_intervals::ReversedInterval;
+use crate::{available_slots::available_slots, calendar_intervals::calendar_intervals};
 use std::{fmt, num::NonZeroU64, ops::Range};
 /// Invalid input to a shared schedule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

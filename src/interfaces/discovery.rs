@@ -326,13 +326,7 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         && let Some((first, others)) = report.results.split_first()
         && let Some(item) = resolved_module(first)
     {
-        let mut result = format!(
-            "Local unpublished. Search and filter silently. Reuse caller types and signatures.\n[{}] {}\n{}\nIf it fits, create parts/ with\nflatcode assemble {}",
-            navigation::summary(item),
-            item.interface,
-            item.assumption,
-            item.pin
-        );
+        let mut result = navigation::candidate(item);
         append_alternatives(&mut result, others, &first_match, None);
         return Ok(result);
     }

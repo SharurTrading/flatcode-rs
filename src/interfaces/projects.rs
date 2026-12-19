@@ -101,7 +101,8 @@ fn assemble(args: &[String], projects: &impl ProjectTools) -> Result<String, Str
     };
     let mut message = if directory == "parts" {
         format!(
-            "Checked {pin} in parts/. Keep unchanged for replay.\nMerge into Cargo.toml\n[dependencies]\napp_components = {{ path = \"parts\" }}\nIf nested, merge into parent [workspace]\nexclude = [\"parts\"]"
+            "Checked {pin} in parts/. Keep unchanged for replay.\n{}",
+            super::navigation::PARTS_SETUP
         )
     } else {
         format!(

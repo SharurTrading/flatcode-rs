@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
     Catalog, Compatibility, Item, PackageKind, SearchReport, SearchRequest, SearchResult, index,
-    library,
+    library, lookup::Lookup,
 };
 
 impl Item {
@@ -136,6 +136,11 @@ impl Catalog {
         if selected.compatibility != Compatibility::Compatible || request.target().is_some() {
             return Vec::new();
         }
+        // Only task text can describe extra work. A version or type name cannot.
+        let normalized = index::normalize(&request.query);
+        let Lookup::Text(_, mut remaining) = Lookup::new(self, request, &normalized) else {
+            return Vec::new();
+        };
         let covered = std::iter::once(&selected.package.pin)
             .chain(
                 selected
@@ -144,8 +149,6 @@ impl Catalog {
                     .map(|part| &part.child.pin),
             )
             .collect::<BTreeSet<_>>();
-        let normalized = index::normalize(&request.query);
-        let mut remaining = index::query_words(&normalized);
         for pin in &covered {
             if let Some(terms) = self.terms.get(pin) {
                 remaining.retain(|word| !terms.names(word));

@@ -5,9 +5,12 @@ These are the unpublished modules built into Flatcode. Open a folder’s `index.
 | Looking for | Start here |
 | --- | --- |
 | Backend | [Queues](backend/buffering/queues/), [caches](backend/caching/eviction/), [factories](backend/construction/factories/), [limits](backend/control/limits/), [retries](backend/control/retries/), [state updates](backend/state/updates/), [timers](backend/time/events/) |
+| Construction | [Staged builders](backend/construction/builders/), [initialization](backend/construction/initialization/), [resource leases](backend/coordination/ownership/), [shared objects](backend/caching/sharing/) |
+| Request handling | [Handler chains](backend/delivery/handlers/), [strategies](backend/control/strategies/), [messages](backend/delivery/messaging/), [typed dispatch](backend/coordination/mediation/) |
 | Services | [Workers](runtime/service/workers/), [background work](runtime/background/latest/), [scheduling](backend/scheduling/), [coordination](backend/coordination/), [delivery](backend/delivery/) |
 | Storage | [Journal](storage/journal/), [snapshots](storage/records/snapshots/), [events](storage/events/), [synchronization](storage/sync/) |
 | Data processing | [Import](data/import/), [export](data/export/), [validation](data/validation/), [graphs](data/graphs/), [measurements](data/measurements/) |
+| Optimization | [Weighted routes](data/graphs/routing/), [spanning trees and clustering](data/graphs/spanning/), [budgeted selection](data/optimization/selection/), [sequence comparison](data/optimization/sequences/), [matrix planning](data/optimization/planning/) |
 | Time ranges | [Coverage](data/intervals/coverage/), [availability](data/intervals/availability/) |
 | Records | [Editing](data/records/editing/), [revisions](data/records/revisions/), [ranking](data/ranking/selection/), [pagination](data/ranking/pages/) |
 | Collections | [Grouping](data/collections/grouping/), [sorted inputs](data/collections/sorted/), [windows](data/windows/partitioning/), [rolling totals](data/windows/aggregation/) |

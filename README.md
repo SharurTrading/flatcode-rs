@@ -6,11 +6,11 @@
 
 [![On-demand CI on main](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
 
-Flatcode helps small coding models build software with fewer output tokens. The agent chooses reusable Rust components and Flatcode assembles them with their dependencies and checks. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
+Flatcode aims to help small coding models build correct software with fewer output tokens. The agent chooses reusable Rust components and Flatcode assembles them with their dependencies and checks. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — How much work did Luna and Terra save by searching with the original brief?
+**[See the proof of concept](docs/proof-of-concept.md)** — How much code did Luna and Terra write, and what did the full agent runs cost?
 
 ## What we are trying to achieve
 
@@ -195,9 +195,16 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 Give the coding agent one starting instruction.
 
-> Read the caller’s types and signatures. For one operation, run `flatcode --find - < brief.md` or quote the operation and its rules. Check the interface and assumptions before using the suggested command. If it falls short, search for the missing behavior or use Rust directly. Keep business names and rules in the caller. Test boundaries, ordering and integration. Run Clippy. Search silently and summarize once.
+> Read the brief, caller types, manifest and search result together. Check the behavior and assumptions before assembling. If the match falls short, search for the missing behavior or use Rust directly. Keep business names and rules in the caller. Test boundaries, ordering and integration. Run Clippy. Search silently and summarize once.
 
-Search reads a brief as text and leaves the project untouched. A single match includes a pinned assembly command. For modules, `assemble` defaults to a new `parts/` directory. Merge the printed dependency into the caller’s `Cargo.toml`. If the library is inside a workspace, add its path to the workspace root’s `exclude` list. Keep the library unchanged for replay.
+A harness can give the agent the following output in its first read. Substitute the relevant caller files.
+
+```sh
+cat brief.md src/lib.rs Cargo.toml
+flatcode --find - < brief.md
+```
+
+For a single operation, the top compatible match includes the import, Cargo settings and pinned assembly command. Search leaves the project untouched. If the component fits, run that command and merge the settings into the existing tables. The module library defaults to a new `parts/` directory. Use a path relative to the workspace root for its `exclude` entry. Keep the library unchanged for replay.
 
 For independent operations, repeat `--find` in one call.
 
@@ -255,7 +262,7 @@ Replay checks the locked contract, source, tests and attached proof specificatio
 
 ### Hand off a feature
 
-For a larger project, the architect can assemble one library and give each agent a short brief from it.
+For a larger project, the architect can assemble one library, wire it into the project and give each agent its handoff alongside the task and caller types. Check the component’s behavior against the business rules before writing the caller.
 
 ```sh
 flatcode assemble backend.tracked_worker ../parts --with data.page_range

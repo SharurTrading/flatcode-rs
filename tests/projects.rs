@@ -1003,6 +1003,17 @@ fn discovery_map_tracks_folders_and_offers_pinned_choices() {
 }
 
 #[test]
+fn version_numbers_do_not_suggest_unrelated_algorithms() {
+    let pinned = success(&flatcode(&["brief", "data.merge_ranges@0.1.0"]));
+    assert_eq!(pinned, success(&flatcode(&["brief", "data.merge_ranges"])));
+    assert!(!pinned.contains("Related (optional)"));
+    assert!(
+        success(&flatcode(&["--find", "0/1 knapsack"]))
+            .contains("flatcode assemble data.knapsack_selection@0.1.0")
+    );
+}
+
+#[test]
 fn recommendations_are_not_inherited_checks_or_assembly_inputs() {
     let task = "paginate latest records by score and calculate recurring deadlines using an inclusive time window";
     let pin = "data.current_ranked_page";
@@ -1268,7 +1279,9 @@ fn a_piped_brief_is_one_query_and_never_supplies_cli_options() {
     assert!(report.contains("1. No matching module"));
     assert!(report.contains("2. data.page_range@0.1.0"));
     let miss = run_in_caller(caller.path(), &["--find", "-"], b"data.page_range@9\n");
-    assert!(!success(&miss).contains("assemble"));
+    let message = success(&miss);
+    assert!(!message.contains("assemble"));
+    assert!(!message.contains("app_components"));
 }
 
 #[test]
@@ -1302,7 +1315,9 @@ fn suggested_command_builds_replayable_parts_without_editing_the_caller() {
     let brief = b"data.page_range@0.1.0\n";
     let report = success(&run_in_caller(caller, &["--find", "--proof", "-"], brief));
     assert!(report.contains("proof available"));
+    assert!(report.contains("Select one zero-based page"));
     assert!(report.contains("Positive page size"));
+    assert!(!report.contains("Checked "));
     assert!(!caller.join("parts").exists());
     let command = report
         .lines()
@@ -1311,9 +1326,14 @@ fn suggested_command_builds_replayable_parts_without_editing_the_caller() {
     assert_eq!(command, "assemble data.page_range@0.1.0");
     let args = command.split_whitespace().collect::<Vec<_>>();
     let instructions = success(&run_in_caller(caller, &args, brief));
-    assert!(instructions.contains("app_components = { path = \"parts\" }"));
-    assert!(instructions.contains("exclude = [\"parts\"]"));
-    assert!(instructions.contains("use app_components::page_range::page_range;"));
+    for line in [
+        r#"app_components = { path = "parts" }"#,
+        r#"exclude = ["parts"]"#,
+        "use app_components::page_range::page_range;",
+    ] {
+        assert!(report.lines().any(|entry| entry == line), "{line}");
+        assert!(instructions.lines().any(|entry| entry == line), "{line}");
+    }
     assert_eq!(fs::read_to_string(manifest).unwrap(), original);
     assert!(!run_in_caller(caller, &args, brief).status.success());
     success(&run_in_caller(caller, &["replay", "parts"], brief));
@@ -1708,6 +1728,7 @@ fn feature_agents_receive_only_their_assigned_interfaces_from_one_library() {
 
     let station_brief = success(&flatcode(&["handoff", directory, station]));
     assert!(station_brief.contains("backend.tracked_worker@0.1.0 [sync]"));
+    assert!(station_brief.contains("Run one job at a time."));
     assert!(station_brief.contains("use app_components::tracked_worker::TrackedWorker;"));
     assert!(station_brief.contains("handle.status()"));
     assert!(station_brief.contains("error.into_item()"));

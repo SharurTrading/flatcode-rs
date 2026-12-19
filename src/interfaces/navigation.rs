@@ -28,6 +28,7 @@ pub(super) fn handoff(
     ];
     for item in selected {
         lines.push(format!("{} [{}]", item.pin, summary(item)));
+        lines.push(item.purpose.to_owned());
         lines.push(item.binding.to_owned());
         lines.push(item.interface.to_owned());
         lines.push(item.assumption.to_owned());
@@ -36,8 +37,26 @@ pub(super) fn handoff(
     Ok(lines.join("\n"))
 }
 
+pub(super) const PARTS_SETUP: &str = r#"Merge into Cargo.toml
+[dependencies]
+app_components = { path = "parts" }
+If nested, merge into parent [workspace]
+exclude = ["parts"]"#;
+
+pub(super) fn candidate(item: &Item) -> String {
+    format!(
+        "Local unpublished [{}]. Search silently.\n{}\n{}\n{}\nIf it fits, reuse caller types and signatures.\nflatcode assemble {}\n{}\n{PARTS_SETUP}",
+        summary(item),
+        item.purpose,
+        item.interface,
+        item.assumption,
+        item.pin,
+        item.binding
+    )
+}
+
 pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
-Search by programming concept or exact type. Prefer a fitting composition. Use Rust for basics.
+Read caller types and the search result together. Search by programming concept or exact type. Prefer a fitting composition. Use Rust for basics.
   flatcode --find - < brief.md
   flatcode guide --find 'merge intervals' --find 'page boundaries'
   flatcode search --modules --type Range intervals

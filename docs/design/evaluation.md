@@ -4,7 +4,11 @@
 
 The [Rust pilot](../scope.md#rust-mvp) tests feasibility. Hosted trials guide design. The local comparison below remains a separate experiment. [Performance](performance.md) covers runtime budgets for the software it produces.
 
-Count discovery, assembly, actual imports and accepted work separately. A model can find a worker and still handwrite the entire queue. Charge unsuccessful attempts and repairs to the condition that incurred them. Label source-token estimates separately from measured usage.
+Score correctness first. Save the caller at its first build and at the agreed cutoff. Run the same independent checks on both. Report first-pass behavior, first-pass success including lint and caller tests, repairs and final acceptance separately. A failed solution still costs tokens. Include failed attempts and repairs in the cost per accepted task. If none pass, report the spend and zero acceptances.
+
+Count discovery, assembly, actual imports and accepted work separately. A model can find a worker and still handwrite the entire queue. Label source-token estimates separately from measured usage.
+
+Use the agent’s final usage counters for each run. Report input, its cached portion and total output separately. Count reasoning once when it is already in output. Price each request at the model’s applicable API rates for uncached input, cached input, writes and output. Link the rate card and distinguish estimates from invoices. When usage is unavailable, mark it unknown. Source length measures code written.
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 

@@ -30,6 +30,33 @@ data.conflict_pairs	identify overlapping bookings by original row number
 data.assign_rooms	minimum meeting rooms with deterministic allocation
 data.capacity_windows	free windows below a concurrency limit
 data.grid_slots	schedule fixed length slots aligned to a grid
+backend.handler_chain	chain of responsibility
+backend.middleware_stack	onion middleware
+backend.stage_pipeline	fallible pipeline with recoverable input
+backend.first_success	try fallback strategies until one succeeds
+backend.best_success	highest scoring successful strategy
+backend.event_observers	notify subscribed observers
+backend.message_cascade	process follow up messages with a limit
+backend.request_mediator	mediator for typed requests and replies
+backend.request_service_builder	typestate builder for a request service
+backend.component_family	abstract factory
+backend.active_resource	reconfigure a live resource without losing the current one on failure
+backend.deferred_resource	lazy initialization with retry
+backend.revision_initialization	cache a construction failure until the revision changes
+backend.reusable_pool	lease an object from a fixed size pool
+backend.scoped_override	temporarily change a value and restore on drop
+backend.weak_interner	flyweight
+backend.projection_memo	cache a derived view by snapshot identity
+data.minimum_spanning_forest	Kruskal minimum spanning tree
+data.disjoint_sets	union find
+data.single_link_clusters	single linkage clustering
+data.heuristic_route	A* pathfinding
+data.weighted_route	weighted shortest path
+data.all_pairs_costs	Floyd Warshall
+data.knapsack_selection	0/1 knapsack
+data.lcs_matches	longest common subsequence matching pairs
+data.sequence_diff	minimal diff insert and remove
+data.matrix_chain_plan	matrix chain multiplication
 -	repeat weekly across daylight saving transitions
 -	phonetic name search by sound
 -	optimize staff assignments subject to fairness constraints
