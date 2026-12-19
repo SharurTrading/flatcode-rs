@@ -6,9 +6,20 @@ modules! {
         name: "Single background worker with a bounded FIFO job queue",
         purpose: "Queue work in memory on one dedicated thread. Cancel waiting work by ticket and drain on shutdown.",
         assumption: "Small in-memory queue. Tasks must return for shutdown to finish. Tickets are local to one worker. Caller owns persistence, results and task errors.",
-        example: "Submit an export and keep its ticket to withdraw it before processing starts.",
+        example: "Keep the ticket to withdraw a waiting export. Recover rejected input with error.into_item().",
         requires: &["backend.coalescing_queue@0.1.0", "backend.fence_counter@0.1.0"],
         aliases: &["serial executor", "worker thread", "queued job cancellation", "cancellable background work"],
+    }
+    "backend.tracked_worker@0.1.0" => "tracked_worker.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::tracked_worker::TrackedWorker;),
+        interface: "TrackedWorker<T,P,R,E>::start(waiting: NonZeroUsize, process: FnMut(T, &dyn Fn(P)) -> Result<R,E>) -> io::Result<Self>, try_submit(T) -> Result<WorkHandle<P,R,E>, WorkerRejection<T>>, cancel(&handle) -> Option<T>, shutdown(self) -> thread::Result<()>",
+        name: "Background queue with progress and per-job results",
+        purpose: "Run one job at a time. Keep a handle to read live status, cancel waiting work and observe failure or completion.",
+        assumption: "In memory. Latest value per handle, no atomic view across jobs. Caller owns IDs, progress units and persistence. Shutdown waits for callbacks.",
+        example: "Recover rejected input with error.into_item(). Map handle.status().as_ref() once for live and final views. WorkStatus variants: Queued, Running(Option<P>), Succeeded(R), Failed(E), Cancelled, Interrupted.",
+        requires: &["backend.serial_worker@0.1.0", "backend.fence_counter@0.1.0"],
+        aliases: &["tracked worker", "job status", "background task progress", "monitor queued jobs", "worker lifecycle"],
     }
     "backend.fair_dispatch@0.1.0" => "fair_dispatch.rs" {
         binding: stringify!(use app_components::fair_dispatch::FairDispatch;),

@@ -64,6 +64,14 @@ An architecture slot is filled by a child architecture. An implementation slot i
 
 A ready slot has all prerequisites satisfied. Independent ready slots can be assigned in parallel, each with its own isolated transaction; see [Semantic editing](semantic-editing.md). A slot that cannot be resolved becomes a missing capability or an escalation, not an invented implementation.
 
+For a large project, a lead architect such as Astra can coordinate several coding agents today.
+
+1. **Agree on the boundaries.** The architect names the business concepts, decides who owns shared state, fixes the interfaces and assembles the shared library once. Define acceptance cases independently of the implementation.
+2. **Divide by feature.** Start each agent from the same revision with its assigned files, acceptance criteria and `flatcode handoff DIRECTORY MODULE…` output. Run independent features in parallel. Summarize once when done. Return contract conflicts to the architect before changing a shared interface.
+3. **Check the whole flow.** The architect reviews the combined changes, replays the library and runs application tests across the feature boundaries. A passing component check covers only that component.
+
+The client chooses and schedules agents. The engine supplies the selected interfaces and checks the assembled code.
+
 ## Completeness gates
 
 The engine distinguishes a skeleton from a finished feature and a finished feature from a release.

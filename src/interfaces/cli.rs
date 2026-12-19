@@ -16,6 +16,7 @@ USAGE:
     flatcode search [--modules] [FILTERS] [--details | --json] [--slot TARGET] [--limit N] [--offset N] QUERY
     flatcode search [FILTERS] [--json] --uses MODULE [MODULE...]
     flatcode brief PACKAGE
+    flatcode handoff DIRECTORY MODULE [MODULE...]
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry reuse PACKAGE RELEASE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
@@ -84,6 +85,7 @@ pub fn run(
                 | "catalog"
                 | "search"
                 | "brief"
+                | "handoff"
                 | "assemble"
                 | "replay"
                 | "fix"

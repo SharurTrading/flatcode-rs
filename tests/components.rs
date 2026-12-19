@@ -463,6 +463,8 @@ pub mod toast_stack;
 pub mod top_k;
 #[path = "../catalog/rust/data/ranking/selection/top_k_by_group.rs"]
 pub mod top_k_by_group;
+#[path = "../catalog/rust/backend/scheduling/dispatch/tracked_worker.rs"]
+pub mod tracked_worker;
 #[path = "../catalog/rust/ui/egui/visuals/trend_chart.rs"]
 pub mod trend_chart;
 #[path = "../catalog/rust/backend/control/retries/unblocked_retries.rs"]

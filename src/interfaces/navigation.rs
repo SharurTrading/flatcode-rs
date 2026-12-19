@@ -19,6 +19,25 @@ pub(super) fn map(structured: bool) -> String {
         .join("\n")
 }
 
+pub(super) fn handoff(
+    build: &crate::application::transactions::Build,
+    modules: &[String],
+) -> Result<String, String> {
+    let selected = crate::application::context::feature_modules(build, modules)?;
+    let mut lines = vec![
+        "Feature interfaces · local, unpublished · checks not rerun".to_owned(),
+        "Edit only assigned caller files. Keep shared contracts and parts unchanged. Report mismatches to the architect. Test feature behavior and failures.".to_owned(),
+    ];
+    for item in selected {
+        lines.push(format!("{} [{}]", item.pin, summary(item)));
+        lines.push(item.binding.to_owned());
+        lines.push(item.interface.to_owned());
+        lines.push(item.assumption.to_owned());
+        lines.push(item.example.to_owned());
+    }
+    Ok(lines.join("\n"))
+}
+
 pub(super) fn guide() -> String {
     let targets = Item::proof_targets().take(6).collect::<Vec<_>>().join(" ");
 
@@ -47,6 +66,9 @@ Read source with preview if needed. Before --with, check for a fitting compositi
 Filter with --completion sync|async, --boundary, --overflow or --proof. Run flatcode prove with Verus for evidence.
 Add app_components as a Cargo path dependency. Keep assembled files unchanged for replay.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
+
+For a team, the architect assembles once. Give each agent its files, acceptance cases and assigned interfaces.
+  flatcode handoff ../components data.page_range
 
 Assembly prints imports. Name them in the caller, e.g. use app_components::merge_ranges::merge_ranges as merge_shifts;
 Keep inputs, units, business rules and outputs in the caller. Test decisions, boundaries and integration. Reuse the module checks instead of copying them. Edited copies need fresh checks. Run cargo test and cargo clippy. Fix failures or report them.",map(false))

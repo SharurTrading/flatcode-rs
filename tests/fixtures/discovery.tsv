@@ -78,3 +78,4 @@ backend.serial_worker	persistent job queue worker
 backend.serial_worker	single background worker processes a FIFO job queue and supports cancellation
 storage.snapshot_file	persist a job ledger safely with recoverable records
 ui.egui.workbench	egui UI layout for a polished desktop dashboard
+backend.tracked_worker	background worker with live progress

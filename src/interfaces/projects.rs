@@ -39,6 +39,13 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
             },
             _ => Err("expected brief PACKAGE".into()),
         },
+        "handoff" => match args {
+            [directory, modules @ ..] if !modules.is_empty() => projects
+                .load(directory)
+                .map_err(|error| error.to_string())
+                .and_then(|build| super::navigation::handoff(&build, modules)),
+            _ => Err("expected handoff DIRECTORY MODULE [MODULE...]".into()),
+        },
         "assemble" => match args {
             [pin, directory, parameters @ ..] => Build::select(pin, parameters)
                 .map_err(|e| e.to_string())

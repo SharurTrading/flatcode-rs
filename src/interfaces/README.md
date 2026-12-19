@@ -6,7 +6,7 @@ The `interfaces` layer is the inbound side of Flatcode: entry points that drive 
 
 ## What it owns
 
-- The [CLI](cli.rs) for discovery, parameter briefs, project assembly, replay and evidence checks
+- The [CLI](cli.rs) for discovery, parameter briefs, project assembly, feature handoffs, replay and evidence checks
 
 ## What it does not own
 

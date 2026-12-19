@@ -1,6 +1,7 @@
 //! Discover components, bind a project and coordinate local validation.
 
 pub mod catalog;
+pub(crate) mod context;
 mod pages;
 pub mod receipts;
 pub mod transactions;

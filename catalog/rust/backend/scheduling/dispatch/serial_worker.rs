@@ -19,6 +19,16 @@ pub enum WorkerRejection<T> {
     Exhausted(T),
 }
 
+impl<T> WorkerRejection<T> {
+    /// Recover the original item when every rejection has the same caller policy.
+    #[must_use]
+    pub fn into_item(self) -> T {
+        match self {
+            Self::Full(item) | Self::Stopped(item) | Self::Exhausted(item) => item,
+        }
+    }
+}
+
 impl<T> fmt::Display for WorkerRejection<T> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
@@ -168,6 +178,20 @@ mod tests {
     use std::{sync::mpsc, time::Duration};
 
     const TIMEOUT: Duration = Duration::from_secs(5);
+
+    #[test]
+    fn every_rejection_returns_the_owned_input() {
+        struct PrintJob(String);
+
+        for reject in [
+            WorkerRejection::Full,
+            WorkerRejection::Stopped,
+            WorkerRejection::Exhausted,
+        ] {
+            let label = PrintJob(String::from("shipping label"));
+            assert_eq!(reject(label).into_item().0, "shipping label");
+        }
+    }
 
     #[test]
     fn cancelling_waiting_work_frees_capacity_while_the_processor_is_busy() {

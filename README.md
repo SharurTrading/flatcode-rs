@@ -244,6 +244,20 @@ cargo run --locked -- replay ../orders
 
 Replay checks the locked contract, source, tests and attached proof specification of every module. Assembly and replay accept `.flatcode/snippets.lock` files up to 512 MiB. Reassemble older module libraries that lack these fingerprints in a fresh directory.
 
+### Hand off a feature
+
+For a larger project, the architect can assemble one library and give each agent a short brief from it.
+
+```sh
+flatcode assemble backend.tracked_worker ../parts --with data.page_range
+flatcode handoff ../parts backend.tracked_worker
+flatcode handoff ../parts data.page_range
+```
+
+The dispatch agent decides which parcels to accept. The [tracked worker](catalog/rust/backend/scheduling/dispatch/tracked_worker.rs) handles queueing and cancellation and keeps the latest progress or outcome in memory. A second agent decides which parcels belong on the manifest and uses the page boundaries. The architect checks that a failed delivery label never takes a place on a page.
+
+`handoff` checks the library against its lock and prints only the requested selections. It neither assigns permissions nor reruns tests. Give each agent the [shared contract and its own assignment](docs/design/development-lifecycle.md#slots-and-scheduling), then replay the library and test the combined application.
+
 ### Keep business rules in the caller
 
 `flatcode preview backend.time_window` prints ordinary Rust and tests. To reuse the checked library, run `flatcode assemble backend.time_window ../components`. Give the import a business name in your own code.

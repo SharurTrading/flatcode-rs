@@ -1446,3 +1446,48 @@ app_components = { path = "parts" }
     success(&check);
     success(&flatcode(&["replay", parts.to_str().unwrap()]));
 }
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn feature_agents_receive_only_their_assigned_interfaces_from_one_library() {
+    let parent = tempfile::tempdir().unwrap();
+    let parts = parent.path().join("parts");
+    let directory = parts.to_str().unwrap();
+    let station = "backend.tracked_worker";
+    let manifest = "data.page_range";
+    success(&flatcode(&[
+        "assemble", station, directory, "--with", manifest,
+    ]));
+
+    let station_brief = success(&flatcode(&["handoff", directory, station]));
+    assert!(station_brief.contains("backend.tracked_worker@0.1.0 [sync]"));
+    assert!(station_brief.contains("use app_components::tracked_worker::TrackedWorker;"));
+    assert!(station_brief.contains("handle.status()"));
+    assert!(station_brief.contains("error.into_item()"));
+    assert!(station_brief.contains("Caller owns IDs"));
+    assert!(station_brief.contains("checks not rerun"));
+    assert!(!station_brief.contains("page_range"));
+    assert!(!station_brief.contains("serial_worker"));
+
+    let manifest_brief = success(&flatcode(&["handoff", directory, "data.page_range@0.1.0"]));
+    assert!(manifest_brief.contains("page_range(item_count: usize"));
+    assert!(manifest_brief.contains("Positive page size"));
+    assert!(!manifest_brief.contains("tracked_worker"));
+
+    for request in [
+        vec!["handoff", directory],
+        vec!["handoff", directory, station, "backend.serial_worker"],
+        vec!["handoff", directory, manifest, "data.page_range@0.1.0"],
+        vec!["handoff", directory, "data.page_range@9"],
+        vec!["handoff", directory, "storage.publish_bytes"],
+    ] {
+        let rejected = flatcode(&request);
+        assert!(!rejected.status.success(), "{request:?}");
+        assert_eq!(rejected.stdout, b"", "{request:?}");
+    }
+    fs::write(parts.join("src/serial_worker.rs"), "changed child").unwrap();
+    let stale = flatcode(&["handoff", directory, station]);
+    assert!(!stale.status.success());
+    assert_eq!(stale.stdout, b"");
+    assert!(String::from_utf8_lossy(&stale.stderr).contains("stale project"));
+}
