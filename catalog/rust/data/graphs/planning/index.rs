@@ -1,4 +1,16 @@
 modules! {
+    "data.change_schedule@0.1.0" => "change_schedule.rs" {
+        overflow: Reject,
+        architecture: true,
+        binding: stringify!(use app_components::change_schedule::change_schedule;),
+        interface: "change_schedule<K:Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>, durations:&BTreeMap<K,u64>, changes:&BTreeSet<K>)->Result<Schedule<K>,ChangeScheduleError<K>>. Same module exports Schedule{layers:Vec<Vec<K>>,times:BTreeMap<K,TaskTime>,finish:u64}, TaskTime{start,finish,slack} in u64 ticks.",
+        name: "Incremental dependency schedule",
+        purpose: "Plan exactly the changed nodes and their transitive consumers, with dependency layers, earliest task windows, total slack and critical path duration for that work.",
+        assumption: "Unlimited workers, tick zero, unaffected inputs cached. Affected layers sorted by key. Unused durations ignored. Empty finish zero. Errors in order are global Undefined(BTreeMap<K,BTreeSet<K>> missing inputs to consumers), Cycles(BTreeSet<K> exact members), UnknownChanges(BTreeSet<K>), then Missing(K) or Overflow(K) by induced layer and key.",
+        example: "let plan = change_schedule(&requires, &durations, &changes)?;",
+        requires: &["data.cycle_plan@0.1.0", "data.affected_consumers@0.1.0", "data.task_schedule@0.1.0"],
+        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings"],
+    }
     "data.critical_path@0.1.0" => "critical_path.rs" {
         overflow: Reject,
         binding: stringify!(use app_components::critical_path::critical_path;),

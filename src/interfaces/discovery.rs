@@ -279,18 +279,28 @@ fn resolved_module(hit: &SearchResult<'_>) -> Option<&'static Item> {
     Item::lookup(&hit.package.pin.to_string())
 }
 
-pub(super) fn addition(args: &[String]) -> Result<&'static Item, String> {
+pub(super) fn additions(args: &[String]) -> Result<Vec<&'static Item>, String> {
+    let catalog = Catalog::pilot().map_err(|error| error.to_string())?;
+    args.split(|word| word == "--and")
+        .map(|clause| catalog.addition(&addition_request(clause)?))
+        .collect()
+}
+
+fn addition_request(args: &[String]) -> Result<SearchRequest, String> {
     let Options {
         mut request, words, ..
     } = options("find", args)?;
-    if words.is_empty() || words.iter().any(|word| word.starts_with('-')) {
+    if words.is_empty()
+        || words.iter().any(|word| word.starts_with('-'))
+        || args
+            .iter()
+            .any(|word| matches!(word.as_str(), "--offset" | "--limit"))
+    {
         return Err("expected flatcode add [FILTERS] QUERY".into());
     }
     request.query = words.join(" ");
     request.limit = 3;
-    Catalog::pilot()
-        .map_err(|error| error.to_string())?
-        .addition(&request)
+    Ok(request)
 }
 
 pub(super) fn guide(args: &[String]) -> Result<String, String> {

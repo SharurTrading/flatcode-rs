@@ -99,6 +99,8 @@ pub mod capacity_calendar;
 pub mod capacity_windows;
 #[path = "../catalog/rust/ui/egui/inspector/change_review.rs"]
 pub mod change_review;
+#[path = "../catalog/rust/data/graphs/planning/change_schedule.rs"]
+pub mod change_schedule;
 #[path = "../catalog/rust/storage/events/checkpoints/checkpointed_projection.rs"]
 pub mod checkpointed_projection;
 #[path = "../catalog/rust/data/windows/partitioning/chunk_ranges.rs"]
@@ -321,6 +323,8 @@ pub mod facet_filter;
 pub mod facet_index;
 #[path = "../catalog/rust/search/text/facets/facet_totals.rs"]
 pub mod facet_totals;
+#[path = "../catalog/rust/search/records/indexing/faceted_record_index.rs"]
+pub mod faceted_record_index;
 #[path = "../catalog/rust/search/text/facets/faceted_search.rs"]
 pub mod faceted_search;
 #[path = "../catalog/rust/backend/construction/factories/factory_batch.rs"]
@@ -1110,6 +1114,9 @@ mod callers;
 
 #[path = "scenarios/capacity.rs"]
 mod capacity;
+
+#[path = "scenarios/change_schedule.rs"]
+mod change_schedule_scenario;
 
 #[path = "scenarios/graph.rs"]
 mod graph;

@@ -5,13 +5,7 @@ use crate::application::transactions::{self, Build, ProjectTools};
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
-        "add" => super::discovery::addition(args).and_then(|item| {
-            transactions::add(projects, item)?;
-            Ok(format!(
-                "Local checks passed. Use this API directly. Test integration.\n{}\n{}\n{}",
-                item.binding, item.interface, item.assumption
-            ))
-        }),
+        "add" => add(args, projects),
         "guide" => super::discovery::guide(args),
         "explore" | "select" | "find" | "search" | "catalog" => {
             super::discovery::search(action, args)
@@ -77,6 +71,18 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
         };
     }
     print_result(outcome)
+}
+
+fn add(args: &[String], projects: &impl ProjectTools) -> Result<String, String> {
+    let items = super::discovery::additions(args)?;
+    let selected = transactions::add(projects, &items)?;
+    let mut lines = vec!["Local checks passed. Use this API directly. Test integration."];
+    lines.extend(
+        selected
+            .into_iter()
+            .flat_map(|item| [item.binding, item.interface, item.assumption]),
+    );
+    Ok(lines.join("\n"))
 }
 
 const ASSEMBLE_USAGE: &str = "flatcode assemble MODULE [NEW_DIRECTORY] [--with MODULE]... (default parts/) or flatcode assemble PACKAGE NEW_DIRECTORY [OPTIONS]";

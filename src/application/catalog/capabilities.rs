@@ -64,14 +64,20 @@ impl Catalog {
                     .first()
                     .is_some_and(|other| other.relevance == first.relevance))
         {
-            let names = report
+            let choices = report
                 .results
                 .iter()
+                .filter(|hit| {
+                    hit.compatibility == Compatibility::Compatible && hit.open_slots.is_empty()
+                })
                 .take(3)
-                .map(|hit| hit.package.pin.id.as_str())
+                .map(|hit| format!("{} · {}", hit.package.pin.id, hit.package.purpose))
                 .collect::<Vec<_>>()
-                .join(", ");
-            return Err(format!("narrow the request or name a module from {names}"));
+                .join("\n");
+            return Err(format!(
+                "No clear match for {:?}. Narrow the request or use a matching ID.\n{choices}",
+                request.query
+            ));
         }
         Ok(item)
     }
