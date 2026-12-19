@@ -5,6 +5,7 @@ use std::{
     process::Command,
 };
 
+use serde::Deserialize;
 use tempfile::NamedTempFile;
 use toml_edit::{Array, DocumentMut, InlineTable, Item, Table, Value};
 
@@ -21,24 +22,58 @@ struct Manifest {
     document: DocumentMut,
 }
 
-// Cargo requires one source across build kinds and targets. Rust imports
-// also treat a hyphenated dependency name as its underscored spelling.
-fn conflicts(scope: &Item, target_specific: bool) -> bool {
-    [
-        "dependencies",
-        "dev-dependencies",
-        "build-dependencies",
-        "dev_dependencies",
-        "build_dependencies",
-    ]
-    .iter()
-    .any(|&section| {
-        scope.get(section).is_some_and(|dependencies| {
-            dependencies.get("app-components").is_some()
-                || ((target_specific || section != "dependencies")
-                    && dependencies.get(CRATE).is_some())
-        })
-    })
+#[derive(Deserialize)]
+struct Workspace {
+    workspace_root: PathBuf,
+    packages: Vec<Package>,
+}
+
+#[derive(Deserialize)]
+struct Package {
+    name: String,
+    manifest_path: PathBuf,
+    dependencies: Vec<Dependency>,
+}
+
+#[derive(Deserialize)]
+struct Dependency {
+    name: String,
+    rename: Option<String>,
+    path: Option<PathBuf>,
+}
+
+impl Workspace {
+    fn discover(current: &Path) -> io::Result<PathBuf> {
+        // Ask Cargo to expand inherited dependencies and aliases without resolving
+        // or downloading the caller's dependency graph.
+        let metadata = run(Command::new("cargo").args([
+            "metadata",
+            "--offline",
+            "--no-deps",
+            "--format-version",
+            "1",
+        ]))?;
+        let workspace: Self = serde_json::from_str(&metadata)?;
+        let library = workspace.workspace_root.join(PARTS);
+        let manifest = current.join(MANIFEST);
+        for package in workspace.packages {
+            if package.name == CRATE {
+                return Err(invalid("app_components is already defined by the caller"));
+            }
+            for dependency in package.dependencies {
+                let binding = dependency.rename.as_deref().unwrap_or(&dependency.name);
+                let import_conflict = package.manifest_path == manifest
+                    && matches!(binding, CRATE | "app-components");
+                // Cargo cannot distinguish same-version path packages in one lockfile.
+                let path_conflict = dependency.name == CRATE && dependency.path.is_some();
+                if (import_conflict || path_conflict) && dependency.path.as_ref() != Some(&library)
+                {
+                    return Err(invalid("app_components is already defined by the caller"));
+                }
+            }
+        }
+        Ok(workspace.workspace_root)
+    }
 }
 
 impl Manifest {
@@ -56,14 +91,6 @@ impl Manifest {
     }
 
     fn dependency(&mut self, path: &str) -> io::Result<bool> {
-        let target_conflict = self
-            .document
-            .get("target")
-            .and_then(Item::as_table_like)
-            .is_some_and(|targets| targets.iter().any(|(_, target)| conflicts(target, true)));
-        if target_conflict || conflicts(self.document.as_item(), false) {
-            return Err(invalid("app_components is already defined by the caller"));
-        }
         let deps = self
             .document
             .entry("dependencies")
@@ -146,19 +173,10 @@ impl Link {
         {
             return Err(invalid("run flatcode add from a Rust package"));
         }
-        let workspace = run(Command::new("cargo").args([
-            "locate-project",
-            "--offline",
-            "--workspace",
-            "--message-format",
-            "plain",
-        ]))?;
-        let path = PathBuf::from(workspace.trim_end());
-        let root = path
-            .parent()
-            .ok_or_else(|| invalid("missing workspace root"))?;
+        let root = Workspace::discover(&current)?;
+        let path = root.join(MANIFEST);
         let depth = current
-            .strip_prefix(root)
+            .strip_prefix(&root)
             .map_err(|_| invalid("package outside workspace"))?
             .components()
             .count();

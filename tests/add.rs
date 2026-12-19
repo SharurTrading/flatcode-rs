@@ -128,6 +128,7 @@ fn a_caller_dependency_cannot_be_taken_over() {
     for dependency in [
         "app_components",
         "app-components",
+        "[dev-dependencies]\nlegacy",
         "[dev-dependencies]\napp_components",
         "[build-dependencies]\napp_components",
         "[target.'cfg(unix)'.dependencies]\napp_components",
@@ -217,6 +218,52 @@ fn nested_members_share_a_single_library_excluded_from_the_parent_workspace() {
         root.join("flatcode_parts/src/capacity_calendar.rs")
             .is_file()
     );
+    success(
+        &Command::new("cargo")
+            .current_dir(root)
+            .env("CARGO_TARGET_DIR", root.join("target"))
+            .args(["check", "--workspace", "--offline"])
+            .output()
+            .unwrap(),
+    );
+}
+
+#[test]
+fn another_members_inherited_path_dependency_keeps_its_lockfile_identity() {
+    let workspace = tempfile::tempdir().unwrap();
+    let root = workspace.path();
+    let manifest = "[workspace]\nmembers = ['ui', 'service']\nexclude = ['old']\nresolver = '3'\n[workspace.dependencies]\nlegacy = { package = 'app_components', path = 'old' }\n";
+    fs::write(root.join("Cargo.toml"), manifest).unwrap();
+    for (directory, package, dependencies) in [
+        ("old", "app_components", ""),
+        ("ui", "ui", ""),
+        (
+            "service",
+            "service",
+            "[dependencies]\nlegacy.workspace = true",
+        ),
+    ] {
+        let member = root.join(directory);
+        fs::create_dir_all(member.join("src")).unwrap();
+        fs::write(member.join("src/lib.rs"), "").unwrap();
+        fs::write(
+            member.join("Cargo.toml"),
+            format!("[package]\nname='{package}'\nversion='0.1.0'\nedition='2024'\n{dependencies}"),
+        )
+        .unwrap();
+    }
+    let ui = root.join("ui");
+    let before = fs::read(ui.join("Cargo.toml")).unwrap();
+    let output = request(&ui, "fast search");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("already defined"));
+    assert_eq!(fs::read(ui.join("Cargo.toml")).unwrap(), before);
+    assert_eq!(
+        fs::read_to_string(root.join("Cargo.toml")).unwrap(),
+        manifest
+    );
+    assert!(!root.join("flatcode_parts").exists());
+    assert!(!root.join("Cargo.lock").exists());
     success(
         &Command::new("cargo")
             .current_dir(root)
