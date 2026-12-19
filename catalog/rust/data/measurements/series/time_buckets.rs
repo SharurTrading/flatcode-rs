@@ -8,7 +8,7 @@
 //! let buckets = time_buckets(&samples, origin_tick, width_ticks).ok_or("pre-origin sample")?;
 //! assert_eq!(buckets, std::collections::BTreeMap::from([(13, vec![&'b', &'c']), (23, vec![&'a'])]));
 //! let indices: Vec<_> = buckets.keys()
-//!     .map(|start| (start - origin_tick) / width_ticks.get()).collect();
+//!     .map(|start| (start - origin_tick) / width_ticks).collect();
 //! assert_eq!(indices, [0, 2]);
 //! Ok::<(), &str>(())
 //! ```
@@ -17,7 +17,7 @@ use std::{collections::BTreeMap, num::NonZeroU64};
 /// Groups `(timestamp, value)` samples into nonempty half-open buckets aligned to `origin_tick`.
 /// All times and widths use the same tick unit.
 /// Keys are bucket start ticks in ascending order. Their zero-based indices are
-/// `(start_tick - origin_tick) / width_ticks.get()`.
+/// `(start_tick - origin_tick) / width_ticks`.
 /// Sample order may be arbitrary and is preserved within each bucket, including ties.
 /// Returns `None` if any sample predates the origin.
 /// For `n` samples and `b` occupied buckets, time is O(n log(b + 1)) and space is O(n + b).

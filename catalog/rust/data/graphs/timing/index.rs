@@ -1,20 +1,22 @@
 modules! {
     "data.task_slack@0.1.0" => "task_slack.rs" {
+        overflow: Reject,
         binding: stringify!(use app_components::task_slack::task_slack;),
-        interface: "task_slack(requires: &BTreeMap<K, BTreeSet<K>>, ticks: &BTreeMap<K, u64>) -> Result<BTreeMap<K, u64>, TimingError<K>>",
+        interface: "task_slack<K: Ord + Copy>(requires: &BTreeMap<K, BTreeSet<K>>, ticks: &BTreeMap<K, u64>) -> Result<BTreeMap<K, u64>, TimingError<K>>",
         name: "Total scheduling slack",
         purpose: "Calculate how far each task can slip without delaying the project finish.",
-        assumption: "All tasks start as early as possible with unlimited workers and fixed durations. Zero slack identifies critical tasks.",
+        assumption: "Unlimited workers, fixed durations. Zero slack identifies critical tasks. app_components::critical_path::TimingError reports Plan first, then the first Missing(id) or Overflow(id) by dependency layer and ascending ID within each layer.",
         example: "task_slack(&requires, &duration)",
         requires: &["data.critical_path@0.1.0", "data.reverse_dependencies@0.1.0"],
         aliases: &["critical path slack", "float time", "scheduling flexibility"],
     }
     "data.task_windows@0.1.0" => "task_windows.rs" {
+        overflow: Reject,
         binding: stringify!(use app_components::task_windows::task_windows;),
-        interface: "task_windows(requires: &BTreeMap<K, BTreeSet<K>>, ticks: &BTreeMap<K, u64>) -> Result<BTreeMap<K, Range<u64>>, TimingError<K>>",
+        interface: "task_windows<K: Ord + Copy>(requires: &BTreeMap<K, BTreeSet<K>>, ticks: &BTreeMap<K, u64>) -> Result<BTreeMap<K, Range<u64>>, TimingError<K>>",
         name: "Earliest task start and finish",
         purpose: "Compute a half-open execution window per task using the longest prerequisite time.",
-        assumption: "Tick zero origin and unlimited workers. Zero duration gives an empty window.",
+        assumption: "Tick zero origin, unlimited workers. Zero duration gives an empty window. app_components::critical_path::TimingError reports Plan first, then the first Missing(id) or Overflow(id) by dependency layer and ascending ID within each layer.",
         example: "task_windows(&edges, &ticks)",
         requires: &["data.critical_path@0.1.0"],
         aliases: &["gantt intervals", "earliest schedule", "dependency timeline"],

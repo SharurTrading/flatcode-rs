@@ -61,7 +61,7 @@ modules! {
     }
     "data.time_buckets@0.1.0" => "time_buckets.rs" {
         binding: stringify!(use app_components::time_buckets::time_buckets;),
-        interface: "time_buckets<T>(samples: &[(u64,T)], origin_tick: u64, width_ticks: NonZeroU64) -> Option<BTreeMap<u64,Vec<&T>>>; keys are bucket start ticks, indices = (start_tick - origin_tick) / width_ticks.get().",
+        interface: "time_buckets<T>(samples: &[(u64,T)], origin_tick: u64, width_ticks: NonZeroU64) -> Option<BTreeMap<u64,Vec<&T>>>; keys are bucket start ticks, indices = (start_tick - origin_tick) / width_ticks.",
         name: "Sparse timeline buckets",
         purpose: "Group unordered (timestamp, value) observations into sparse fixed-width buckets. Return occupied bucket starts in ascending order, each with its observations.",
         assumption: "Same units for timestamps, origin and width. Half-open buckets. Pre-origin samples return None. Input order is preserved within each bucket. O(n log(b + 1)) time and O(n + b) space for n samples and b occupied buckets.",

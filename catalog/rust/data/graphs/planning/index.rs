@@ -5,7 +5,7 @@ modules! {
         interface: "critical_path<K:Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>,ticks:&BTreeMap<K,u64>)->Result<BTreeMap<K,u64>,TimingError<K>>",
         name: "Critical path duration",
         purpose: "Compute the earliest finish of each task with unlimited parallelism and explicit durations.",
-        assumption: "Durations are nonnegative ticks. A missing duration or overflow rejects the calculation. Extra duration keys are ignored.",
+        assumption: "Nonnegative ticks. Extra durations ignored. app_components::critical_path::TimingError reports Plan first, then the first Missing(id) or Overflow(id) by dependency layer and ascending ID within each layer.",
         example: "critical_path(&requires, &duration_ticks)?",
         requires: &["data.dependency_layers@0.1.0"],
         aliases: &["longest path in dag", "earliest completion", "project makespan", "task completion times", "dependency graph scheduling"],

@@ -5,7 +5,7 @@
 //! let origin_tick = 13;
 //! let width_ticks = std::num::NonZeroU64::new(5).ok_or("width must be positive")?;
 //! let samples = [(12, 7), (13, 10), (14, 11), (23, 2), (27, 4)];
-//! assert_eq!((23 - origin_tick) / width_ticks.get(), 2);
+//! assert_eq!((23 - origin_tick) / width_ticks, 2);
 //! assert_eq!(counter_periods(&samples, origin_tick, width_ticks), Ok(vec![
 //!     app_components::period_counter_totals::CounterPeriod {
 //!         period_index: 0, total_increase: 4, reset_count: 0,
@@ -50,7 +50,7 @@ pub struct CounterPeriod {
 /// containing its ending timestamp. Periods without interval endpoints are omitted, even when
 /// crossed by a counter interval. A period with an observed zero increment is retained.
 /// Unobserved resets and increment timing within an interval cannot be inferred.
-/// The zero-based period index for a key is `(start_tick - origin) / width.get()`.
+/// The zero-based period index for a key is `(start_tick - origin) / width`.
 /// For `n` samples and `b` occupied periods, time is O(n log(b + 1)) and space is O(n + b).
 ///
 /// # Errors

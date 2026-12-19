@@ -9,7 +9,8 @@ use std::{
 /// Tick zero origin and unlimited workers. Zero duration gives an empty window.
 ///
 /// # Errors
-/// Propagates invalid graphs, missing durations and time overflow.
+/// Graph errors take precedence. The first missing duration or overflow is
+/// reported in dependency layer order, then by ascending task ID within a layer.
 pub fn task_windows<K: Ord + Copy>(
     requires: &BTreeMap<K, BTreeSet<K>>,
     ticks: &BTreeMap<K, u64>,
@@ -45,6 +46,22 @@ mod tests {
         assert_eq!(
             task_windows(&edges, &BTreeMap::from([(1, u64::MAX), (2, 1)])),
             Err(TimingError::Overflow(2))
+        );
+    }
+
+    #[test]
+    fn reports_the_first_overflow_by_layer_then_task_id() {
+        let requires = BTreeMap::from([
+            (10, BTreeSet::new()),
+            (20, BTreeSet::from([10])),
+            (30, BTreeSet::from([10])),
+            (40, BTreeSet::from([10])),
+            (1, BTreeSet::from([20])),
+        ]);
+        let ticks = BTreeMap::from([(10, u64::MAX), (20, 0), (30, 1), (40, 1), (1, 1)]);
+        assert_eq!(
+            task_windows(&requires, &ticks),
+            Err(TimingError::Overflow(30))
         );
     }
 }

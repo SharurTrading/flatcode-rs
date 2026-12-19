@@ -1400,6 +1400,17 @@ fn path_requests_distinguish_one_destination_one_source_and_every_pair() {
 }
 
 #[test]
+fn timing_search_exposes_error_type_and_deterministic_failure_order() {
+    for module in ["data.critical_path", "data.task_windows", "data.task_slack"] {
+        let answer = success(&flatcode(&["--find", "--overflow", "reject", module]));
+        assert!(answer.contains(&format!("flatcode assemble {module}@")));
+        assert!(answer.contains("app_components::critical_path::TimingError"));
+        assert!(answer.contains("first Missing(id) or Overflow(id)"));
+        assert!(answer.contains("dependency layer and ascending ID within each layer"));
+    }
+}
+
+#[test]
 fn all_pairs_search_describes_the_signed_cost_matrix() {
     let answer = success(&flatcode(&["--find", "all pairs shortest paths"]));
     assert!(answer.contains("matrix of minimum signed costs for every ordered pair"));
@@ -1765,11 +1776,8 @@ fn a_type_finds_its_definition_while_the_type_filter_finds_its_users() {
     );
 }
 
-#[test]
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn nested_parts_compile_without_joining_the_callers_workspace() {
-    let client = tempfile::tempdir().unwrap();
-    let root = client.path();
+fn create_caller_workspace(root: &Path) {
     fs::create_dir(root.join("src")).unwrap();
     fs::write(
         root.join("Cargo.toml"),
@@ -1786,6 +1794,14 @@ app_components = { path = "parts" }
 "#,
     )
     .unwrap();
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn nested_parts_compile_without_joining_the_callers_workspace() {
+    let client = tempfile::tempdir().unwrap();
+    let root = client.path();
+    create_caller_workspace(root);
     fs::write(
         root.join("src/lib.rs"),
         "pub use app_components::serial_worker::SerialWorker as ProofPress;",
@@ -1815,6 +1831,9 @@ app_components = { path = "parts" }
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn caller_examples_in_search_and_handoffs_run_in_the_assembled_library() {
     let parent = tempfile::tempdir().unwrap();
+    create_caller_workspace(parent.path());
+    let callers = parent.path().join("src/bin");
+    fs::create_dir(&callers).unwrap();
     let parts = parent.path().join("parts");
     let directory = parts.to_str().unwrap();
     let modules = [
@@ -1839,6 +1858,12 @@ fn caller_examples_in_search_and_handoffs_run_in_the_assembled_library() {
         let example = source.split_once("//! ```rust\n").unwrap().1;
         let code = example.split_once("//! ```").unwrap().0;
         let rust = code.replace("//! ", "");
+        // Clippy normally skips doctests. Compile each handoff as its own caller.
+        fs::write(
+            callers.join(format!("{name}.rs")),
+            format!("fn main() -> impl std::process::Termination {{\n{rust}}}\n"),
+        )
+        .unwrap();
         let (binding, body) = rust.split_once('\n').unwrap();
         for output in [
             success(&flatcode(&["--find", pin])),
@@ -1851,6 +1876,13 @@ fn caller_examples_in_search_and_handoffs_run_in_the_assembled_library() {
         let case = format!("src/{name}.rs - {name} (line ");
         assert!(report.lines().any(|line| line.starts_with(&case)));
     }
+    let lint = Command::new(env!("CARGO"))
+        .current_dir(parent.path())
+        .env("CARGO_TARGET_DIR", parent.path().join("target"))
+        .args(["clippy", "--bins", "--offline", "--", "-D", "warnings"])
+        .output()
+        .unwrap();
+    success(&lint);
     success(&flatcode(&["replay", directory]));
 }
 

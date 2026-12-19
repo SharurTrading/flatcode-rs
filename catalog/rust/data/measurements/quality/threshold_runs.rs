@@ -9,7 +9,9 @@
 //! });
 //! assert_eq!(runs, [&samples[..2], &samples[2..]]);
 //! let dense_minimum = std::num::NonZeroUsize::new(2).ok_or("minimum must be positive")?;
-//! assert_eq!(threshold_runs(&[6, 8, 7, 9], &5, dense_minimum), [0..4]);
+//! let dense = threshold_runs(&[6, 8, 7, 9], &5, dense_minimum);
+//! assert_eq!(dense.len(), 1);
+//! assert_eq!(dense[0], 0..4);
 //! Ok::<(), &str>(())
 //! ```
 
