@@ -475,3 +475,28 @@ fn only_required_operations_in_a_complete_architecture_boost_a_combined_request(
     assert!(relevance(&ranking, &page, combined) < required);
     assert_eq!(relevance(&ranking, &page, "clipped boundaries"), single);
 }
+
+#[test]
+fn saved_briefs_select_the_expected_component_or_ask_for_clarification() {
+    let catalog = pilot_catalog();
+    let mut selected = 0;
+    let mut wrong = Vec::new();
+    for line in include_str!("../../../tests/fixtures/discovery.tsv").lines() {
+        let (expected, query) = line.split_once('\t').expect("target and query");
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        request.limit = 3;
+        if let Ok(item) = catalog.select_brief(&request) {
+            if item.id() == expected {
+                selected += 1;
+            } else {
+                wrong.push((expected, item.id(), query));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{selected} selected correctly, {wrong:#?}"
+    );
+    assert!(selected >= 61, "{selected} selected");
+}

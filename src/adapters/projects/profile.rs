@@ -298,7 +298,10 @@ fn record_verus(
     Ok(())
 }
 
-fn collect(root: &Path, proofs: bool) -> io::Result<Manifest> {
+const IMPACT_CHECKS: &str = "cargo fmt --all --check; cargo test --frozen --all-targets --jobs 3 -- --format=pretty; cargo test --frozen --doc --jobs 3 -- --format=pretty; warnings and unsafe code forbidden, overflow checks enabled";
+const EXPORT_CHECKS: &str = "cargo fmt --all; cargo test --frozen --all-targets --jobs 3 -- --format=pretty; cargo test --frozen --doc --jobs 3 -- --format=pretty; warnings and unsafe code forbidden, overflow checks enabled";
+
+pub(super) fn execution_path() -> io::Result<std::ffi::OsString> {
     for key in [
         "CARGO_BUILD_RUSTC",
         "CARGO_BUILD_RUSTC_WRAPPER",
@@ -333,7 +336,16 @@ fn collect(root: &Path, proofs: bool) -> io::Result<Manifest> {
     if env::split_paths(&path).any(|entry| !entry.is_absolute()) {
         return Err(invalid("relative executable search path"));
     }
-    let tools = Toolchain::open(root)?;
+    Ok(path)
+}
+
+fn collect(
+    root: &Path,
+    tools: &Toolchain<'_>,
+    proofs: bool,
+    checks: &str,
+    path: &OsStr,
+) -> io::Result<Manifest> {
     let compiler = run(tools.command("rustc").arg("-Vv"))?;
     let host = compiler
         .lines()
@@ -343,32 +355,54 @@ fn collect(root: &Path, proofs: bool) -> io::Result<Manifest> {
         ("os".into(), env::consts::OS.into()),
         ("arch".into(), env::consts::ARCH.into()),
         ("profile".into(), tools.profile()?),
-        ("checks".into(), "cargo fmt --all --check; cargo test --frozen --all-targets --jobs 3 -- --format=pretty; cargo test --frozen --doc --jobs 3 -- --format=pretty; warnings and unsafe code forbidden, overflow checks enabled".into()),
+        ("checks".into(), checks.into()),
     ]);
     let mut manifest = Manifest {
         content,
         locations: BTreeMap::from([("path".into(), digest(path.as_encoded_bytes())?)]),
     };
-    record_toolchain(&mut manifest, &tools, host)?;
-    record_dependencies(&mut manifest, &tools, root, host)?;
-    record_platform(&mut manifest, &tools)?;
+    record_toolchain(&mut manifest, tools, host)?;
+    record_dependencies(&mut manifest, tools, root, host)?;
+    record_platform(&mut manifest, tools)?;
     if proofs {
-        record_verus(&mut manifest, &tools, &path, host)?;
+        record_verus(&mut manifest, tools, path, host)?;
     }
     Ok(manifest)
 }
 
-pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
+fn local(manifest: Manifest) -> io::Result<String> {
     let Manifest {
         mut content,
         locations,
-    } = collect(root, proofs)?;
+    } = manifest;
     content.extend(locations);
     manifest_digest(&content)
 }
 
+pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
+    let path = execution_path()?;
+    local(collect(
+        root,
+        &Toolchain::open(root)?,
+        proofs,
+        IMPACT_CHECKS,
+        &path,
+    )?)
+}
+
+pub(super) fn export(root: &Path, tools: &Toolchain<'_>) -> io::Result<String> {
+    local(collect(
+        root,
+        tools,
+        false,
+        EXPORT_CHECKS,
+        &execution_path()?,
+    )?)
+}
+
 pub(super) fn registry(root: &Path, proofs: bool) -> io::Result<BTreeMap<String, String>> {
-    Ok(collect(root, proofs)?.content)
+    let path = execution_path()?;
+    Ok(collect(root, &Toolchain::open(root)?, proofs, IMPACT_CHECKS, &path)?.content)
 }
 
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]

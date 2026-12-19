@@ -6,7 +6,10 @@ use crate::{
     cycle_plan::{GraphFault, cycle_plan},
     task_schedule::{ScheduleError, task_schedule},
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    borrow::Borrow,
+    collections::{BTreeMap, BTreeSet, btree_map::Entry},
+};
 
 /// The first obstacle to planning the affected work.
 #[derive(Debug, PartialEq, Eq)]
@@ -25,6 +28,29 @@ pub enum ChangeScheduleError<K> {
     Overflow(K),
 }
 
+/// Plan directly from (task ID, prerequisite IDs) rows without durations.
+/// Returns parallel layers of the changes and all their transitive consumers,
+/// in ascending key order within each layer. Cached prerequisites do not
+/// constrain the layers. Repeated prerequisites and changes count once. No
+/// changes yields empty layers.
+///
+/// # Errors
+/// Reports all duplicate record IDs first, then undefined inputs or exact cycle
+/// members anywhere in the graph, then all unknown changes.
+pub fn plan_records<K, Inputs>(
+    records: impl IntoIterator<Item = (K, Inputs)>,
+    changes: impl IntoIterator<Item = K>,
+) -> Result<Vec<Vec<K>>, ChangeScheduleError<K>>
+where
+    K: Ord + Copy,
+    Inputs: IntoIterator,
+    Inputs::Item: Borrow<K>,
+{
+    let requires = record_graph(records)?;
+    let affected = affected_graph(&requires, &changes.into_iter().collect())?;
+    cycle_plan(&affected).map_err(graph_error)
+}
+
 /// Plan directly from (task ID, prerequisite IDs, duration) rows.
 /// The caller chooses the changes. Repeated prerequisites and changes count once.
 /// Cached tasks have no timing cost. Durations use one common unit.
@@ -39,27 +65,40 @@ pub fn schedule_records<K, Inputs>(
 where
     K: Ord + Copy,
     Inputs: IntoIterator,
-    Inputs::Item: std::borrow::Borrow<K>,
+    Inputs::Item: Borrow<K>,
 {
-    use std::borrow::Borrow;
-
-    let mut requires = BTreeMap::new();
     let mut durations = BTreeMap::new();
+    let requires = record_graph(records.into_iter().map(|(id, inputs, duration)| {
+        durations.insert(id, duration);
+        (id, inputs)
+    }))?;
+    change_schedule(&requires, &durations, &changes.into_iter().collect())
+}
+
+fn record_graph<K, Inputs>(
+    records: impl IntoIterator<Item = (K, Inputs)>,
+) -> Result<BTreeMap<K, BTreeSet<K>>, ChangeScheduleError<K>>
+where
+    K: Ord + Copy,
+    Inputs: IntoIterator,
+    Inputs::Item: Borrow<K>,
+{
+    let mut requires = BTreeMap::new();
     let mut duplicates = BTreeSet::new();
-    for (id, inputs, duration) in records {
-        if durations.insert(id, duration).is_some() {
-            duplicates.insert(id);
-        } else {
-            requires.insert(
-                id,
-                inputs.into_iter().map(|input| *input.borrow()).collect(),
-            );
+    for (id, inputs) in records {
+        match requires.entry(id) {
+            Entry::Occupied(_) => {
+                duplicates.insert(id);
+            }
+            Entry::Vacant(entry) => {
+                entry.insert(inputs.into_iter().map(|input| *input.borrow()).collect());
+            }
         }
     }
     if !duplicates.is_empty() {
         return Err(ChangeScheduleError::Duplicates(duplicates));
     }
-    change_schedule(&requires, &durations, &changes.into_iter().collect())
+    Ok(requires)
 }
 
 /// Schedule the changes and all transitive consumers from tick zero, with
@@ -77,10 +116,30 @@ pub fn change_schedule<K: Ord + Copy>(
     durations: &BTreeMap<K, u64>,
     changes: &BTreeSet<K>,
 ) -> Result<Schedule<K>, ChangeScheduleError<K>> {
-    cycle_plan(requires).map_err(|fault| match fault {
+    let affected = affected_graph(requires, changes)?;
+    task_schedule(&affected, durations).map_err(|fault| match fault {
+        ScheduleError::Undefined(inputs) => ChangeScheduleError::Undefined(inputs),
+        ScheduleError::Cycles(tasks) => ChangeScheduleError::Cycles(tasks),
+        ScheduleError::Missing(task) => ChangeScheduleError::Missing(task),
+        ScheduleError::Overflow(task) => ChangeScheduleError::Overflow(task),
+    })
+}
+
+fn graph_error<K>(fault: GraphFault<K>) -> ChangeScheduleError<K> {
+    match fault {
         GraphFault::Missing(inputs) => ChangeScheduleError::Undefined(inputs),
         GraphFault::Cycles(tasks) => ChangeScheduleError::Cycles(tasks),
-    })?;
+    }
+}
+
+fn affected_graph<K: Ord + Copy>(
+    requires: &BTreeMap<K, BTreeSet<K>>,
+    changes: &BTreeSet<K>,
+) -> Result<BTreeMap<K, BTreeSet<K>>, ChangeScheduleError<K>> {
+    cycle_plan(requires).map_err(graph_error)?;
+    if changes.is_empty() {
+        return Ok(BTreeMap::new());
+    }
     let unknown: BTreeSet<_> = changes
         .iter()
         .copied()
@@ -91,22 +150,87 @@ pub fn change_schedule<K: Ord + Copy>(
     }
 
     let affected = affected_consumers(requires, changes.iter().copied());
-    let affected_graph = requires
+    Ok(affected
         .iter()
-        .filter(|(task, _)| affected.contains(task))
-        .map(|(&task, inputs)| (task, inputs.intersection(&affected).copied().collect()))
-        .collect();
-    task_schedule(&affected_graph, durations).map_err(|fault| match fault {
-        ScheduleError::Undefined(inputs) => ChangeScheduleError::Undefined(inputs),
-        ScheduleError::Cycles(tasks) => ChangeScheduleError::Cycles(tasks),
-        ScheduleError::Missing(task) => ChangeScheduleError::Missing(task),
-        ScheduleError::Overflow(task) => ChangeScheduleError::Overflow(task),
-    })
+        .map(|&task| {
+            (
+                task,
+                requires[&task].intersection(&affected).copied().collect(),
+            )
+        })
+        .collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plan_records_releases_changed_tasks_without_waiting_for_cached_chains() {
+        let jobs = [
+            ("join", vec!["late", "compile", "compile"]),
+            ("late", vec!["cache-b"]),
+            ("cache-b", vec!["cache-a"]),
+            ("cache-a", vec![]),
+            ("compile", vec!["cache-a", "cache-a"]),
+        ];
+        let rows = jobs.iter().map(|(id, inputs)| (*id, inputs));
+        assert_eq!(
+            plan_records(rows, ["late", "compile", "late"]),
+            Ok(vec![vec!["compile", "late"], vec!["join"]])
+        );
+    }
+
+    #[test]
+    fn plan_records_reports_all_duplicates_before_other_errors() {
+        let tasks = [7, 1, 7, 7, 1].map(|id| (id, [99]));
+        assert_eq!(
+            plan_records(tasks, [8]),
+            Err(ChangeScheduleError::Duplicates(BTreeSet::from([1, 7])))
+        );
+    }
+
+    #[test]
+    fn plan_records_checks_cached_branches_before_unknown_changes() {
+        let mut tasks = vec![
+            (1, vec![]),
+            (2, vec![3, 7]),
+            (3, vec![2, 7]),
+            (4, vec![2]),
+            (5, vec![5]),
+        ];
+        let rows = tasks.iter().map(|(id, inputs)| (*id, inputs));
+        assert_eq!(
+            plan_records(rows, [1, 8]),
+            Err(ChangeScheduleError::Undefined(BTreeMap::from([(
+                7,
+                BTreeSet::from([2, 3])
+            )])))
+        );
+        tasks.push((7, vec![]));
+        let rows = tasks.iter().map(|(id, inputs)| (*id, inputs));
+        assert_eq!(
+            plan_records(rows, []),
+            Err(ChangeScheduleError::Cycles(BTreeSet::from([2, 3, 5])))
+        );
+        let rows = tasks.iter().map(|(id, inputs)| (*id, inputs));
+        assert_eq!(
+            plan_records(rows, [1, 8]),
+            Err(ChangeScheduleError::Cycles(BTreeSet::from([2, 3, 5])))
+        );
+    }
+
+    #[test]
+    fn plan_records_reports_unknown_changes_and_accepts_empty_plans() {
+        let tasks = [(1, Vec::<i32>::new())];
+        assert_eq!(
+            plan_records(tasks.iter().map(|(id, inputs)| (*id, inputs)), [1, 7, 8, 7]),
+            Err(ChangeScheduleError::UnknownChanges(BTreeSet::from([7, 8])))
+        );
+        assert_eq!(plan_records(tasks, []), Ok(vec![]));
+        let empty: [(i32, Vec<i32>); 0] = [];
+        assert_eq!(plan_records(empty, []), Ok(vec![]));
+    }
 
     #[test]
     fn borrowed_rows_skip_cached_cost_and_schedule_shared_consumers_once() {

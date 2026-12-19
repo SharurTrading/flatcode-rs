@@ -70,6 +70,8 @@ modules! {
         requires: &["data.csv_dialect@0.1.0", "data.csv_limits@0.1.0"],
         aliases: &[
             "streaming csv parser",
+            "parse csv byte stream",
+            "quoted csv records",
             "read csv",
             "quoted fields",
             "multiline csv",

@@ -23,6 +23,7 @@ pub(super) fn context() -> io::Result<String> {
         include_str!("../../../check"),
         include_str!("../../../.github/workflows/ci.yml"),
         include_str!("../../../tools/index_catalog.rs"),
+        include_str!("../../../tools/catalog_api.rs"),
         include_str!("../../../tools/check_proofs.py"),
         include_str!("../../application/catalog/library.rs"),
         include_str!("../../application/transactions/library.rs"),

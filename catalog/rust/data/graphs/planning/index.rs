@@ -3,13 +3,13 @@ modules! {
         overflow: Reject,
         architecture: true,
         binding: stringify!(use app_components::change_schedule::change_schedule;),
-        interface: "change_schedule<K:Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>, durations:&BTreeMap<K,u64>, changes:&BTreeSet<K>)->Result<Schedule<K>,ChangeScheduleError<K>>. Or schedule_records(tasks.iter().map(|t| (t.id, &t.inputs, t.ticks)), changed). Same module exports Schedule{layers:Vec<Vec<K>>,times:BTreeMap<K,TaskTime>,finish:u64}, TaskTime{start,finish,slack} in u64 ticks.",
+        interface: "change_schedule<K:Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>, durations:&BTreeMap<K,u64>, changes:&BTreeSet<K>)->Result<Schedule<K>,ChangeScheduleError<K>>. Or schedule_records(tasks.iter().map(|t| (t.id, &t.inputs, t.ticks)), changed). For layers without durations, plan_records(tasks.iter().map(|t| (t.id, &t.inputs)), changed)->Result<Vec<Vec<K>>,ChangeScheduleError<K>>. Same module exports Schedule{layers:Vec<Vec<K>>,times:BTreeMap<K,TaskTime>,finish:u64}, TaskTime{start,finish,slack} in u64 ticks.",
         name: "Incremental dependency schedule",
-        purpose: "Validate the whole dependency graph, then schedule changed tasks and their consumers. Return parallel layers, earliest times, slack and critical path duration.",
-        assumption: "Rows use owned or borrowed inputs and changed yields K. Unlimited workers from tick zero. Cached inputs cost zero. No changes finish at zero. Errors in order: Duplicates (rows), global Undefined, Cycles (exact members), UnknownChanges, then Missing or Overflow by affected layer and ID.",
+        purpose: "Validate the whole dependency graph, then schedule changed tasks and their consumers. Return parallel layers alone or with earliest times, slack and critical path duration.",
+        assumption: "plan_records(rows, changes) returns waves. schedule_records(rows, changes) adds timing for unlimited workers from tick zero. Inputs may be borrowed. Changes yield K. Cached inputs cost zero and do not constrain layers. No changes yields empty layers or finish at zero. Errors in order: Duplicates (rows), global Undefined, Cycles (exact members), UnknownChanges, then for timing only Missing or Overflow by affected layer and ID.",
         example: "let plan = change_schedule(&requires, &durations, &changes)?;",
         requires: &["data.cycle_plan@0.1.0", "data.affected_consumers@0.1.0", "data.task_schedule@0.1.0"],
-        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings", "incremental scheduling", "recheck schedule", "rerun changed tasks", "schedule records"],
+        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings", "incremental scheduling", "recheck schedule", "rerun changed tasks", "schedule records", "plan records", "affected layers without durations"],
     }
     "data.critical_path@0.1.0" => "critical_path.rs" {
         overflow: Reject,

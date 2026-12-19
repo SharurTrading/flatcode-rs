@@ -1,4 +1,4 @@
-use crate::change_schedule::{TaskTime, change_schedule};
+use crate::change_schedule::{TaskTime, change_schedule, plan_records};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
@@ -53,6 +53,10 @@ fn incremental_schedule_matches_all_paths_on_four_ordered_tasks() {
                 })
                 .filter(|layer| !layer.is_empty())
                 .collect();
+
+            let rows = graph.iter().map(|(&id, inputs)| (id, inputs));
+            let planned_layers = plan_records(rows, changes.iter().copied()).unwrap();
+            assert_eq!(planned_layers, layers, "graph {mask}, changes {changed}");
 
             for assignment in 0..3_u64.pow(4) {
                 let durations: BTreeMap<_, _> = affected

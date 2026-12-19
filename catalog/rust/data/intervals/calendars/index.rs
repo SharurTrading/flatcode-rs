@@ -69,6 +69,6 @@ modules! {
         assumption: "Duration and step are independent positive ticks. Validate all ranges even for zero results. Grid origin is zero.",
         example: "appointment_options(&calendars, bounds, duration, step, count)",
         requires: &["data.shared_slots@0.1.0", "data.grid_slots@0.1.0"],
-        aliases: &["meeting suggestions", "appointment times", "aligned shared openings"],
+        aliases: &["meeting suggestions", "appointment times", "aligned shared openings", "appointment slots across calendars"],
     }
 }

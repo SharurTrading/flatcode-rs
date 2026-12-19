@@ -43,6 +43,19 @@ let critical = schedule
 
 The fourth change exposed a limitation. Every job had to wait for the slowest job in the previous wave. Both assisted models passed zero durations to the scheduler to get validated waves, then calculated the actual timing in the caller. The existing [rebuild planner](../catalog/rust/data/graphs/planning/rebuild_plan.rs) ignores unknown requests, which this application must reject.
 
+## What changed after the trial
+
+The harness can now run `flatcode get - --out src/support.rs < brief.md` before starting a model. On the original planner brief it selected the scheduler locally and returned **1,693 bytes** of API and check notes for a **39,802-byte** Rust file. These sizes measure available context. We did not measure how much a model actually read.
+
+The new [planner](../catalog/rust/data/graphs/planning/change_schedule.rs) handles graph validation and ordering independently of timing.
+
+```rust
+let inputs = packages.iter().map(|p| (p.id, &p.requires));
+let waves = support::plan_records(inputs, changes)?;
+```
+
+We adapted copies of both assisted callers to use those waves with their own timing rules. Each passed the original 26 independent cases and Clippy. On [87 saved descriptions](../tests/fixtures/discovery.tsv), the selector picked 61 expected modules, requested clarification on 26 and picked zero wrong modules. These are regression checks on known examples. The cost and review scores above still describe the original trial.
+
 ## How we judged quality
 
 Four independent Sol sessions each read one final project without model or workflow labels. The code structure was visible. Readers answered all five behavior questions correctly and located the wave rule and its test. They scored domain names, ease of finding rules, separation of concerns and focused tests from zero to two each.

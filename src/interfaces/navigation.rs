@@ -59,7 +59,7 @@ pub(super) fn candidate(item: &Item) -> String {
 }
 
 pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
-Use flatcode get 'dependency cycle detection' --out src/scheduling/cycles.rs with your own request and new path. Omit --out for Rust on stdout. Wire the module into your layout. If uncertain, retry with a matching ID.
+Use flatcode get 'dependency cycle detection' --out src/scheduling/cycles.rs with your own request and new path. For a full brief, use flatcode get - --out PATH.rs < brief.md. Retry with an ID if needed. Start with the printed API and assumptions. Read source for missing details. Wire the module into your layout.
 For a shared local library use flatcode add 'fast search'. Combine requests with --and.
 Search by programming concept or exact type. Include the outcome (e.g. rerun changed tasks), even if you know a helper. Check the contract against caller types. Use Rust for basics.
   flatcode --find - < brief.md
@@ -70,7 +70,7 @@ Search by programming concept or exact type. Include the outcome (e.g. rerun cha
   flatcode search --uses data.page_range
   flatcode explore
 Filters: --completion sync|async --boundary --overflow --proof
-Check assumptions. Inspect source via preview. Use flatcode prove only for modules with a specification.
+Check assumptions. Use preview for missing details. Use flatcode prove only for modules with a specification.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
   flatcode handoff ../components data.merge_ranges
 For assemble, use Cargo path app_components. Keep parts unchanged. Edited copies need fresh checks.

@@ -101,7 +101,9 @@ fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> 
                 destination = Some(file.as_str());
             }
             "--verus" if kind == ExportKind::Source => kind = ExportKind::Specification,
-            "--out" | "--verus" => return Err(format!("duplicate option {arg}")),
+            "--reuse" if kind == ExportKind::Source => kind = ExportKind::ReuseSource,
+            "--out" => return Err("duplicate option --out".into()),
+            "--verus" | "--reuse" => return Err("choose either --reuse or --verus once".into()),
             _ => query.push(arg.clone()),
         }
     }

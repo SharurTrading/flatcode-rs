@@ -256,6 +256,13 @@ impl SearchTerms {
         self.weights.get(word) == Some(&PRIMARY_WEIGHT)
     }
 
+    pub(super) fn supports_query(&self, terms: &BTreeSet<&str>, brief: bool, lead: usize) -> bool {
+        let named = terms.iter().filter(|word| self.names(word)).count();
+        // Prose may include unrelated application terms. Require three direct
+        // matches and a lead worth at least one more direct match.
+        (named != 0 && named == terms.len()) || (brief && named >= 3 && lead >= PRIMARY_WEIGHT)
+    }
+
     // Multiple words from required operations can describe a larger workflow.
     // Count each once at description weight, below a name on the module itself.
     pub(super) fn combined_weight(

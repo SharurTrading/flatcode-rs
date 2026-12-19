@@ -41,6 +41,18 @@ impl Item {
 impl Catalog {
     /// Only an unambiguous match on the module's own terms can change a project.
     pub(crate) fn addition(&self, request: &SearchRequest) -> Result<&'static Item, String> {
+        self.resolve_module(request, false)
+    }
+
+    pub(crate) fn select_brief(&self, request: &SearchRequest) -> Result<&'static Item, String> {
+        self.resolve_module(request, true)
+    }
+
+    fn resolve_module(
+        &self,
+        request: &SearchRequest,
+        brief: bool,
+    ) -> Result<&'static Item, String> {
         let report = self.search(request);
         let Some((first, others)) = report.results.split_first() else {
             return Err("no compatible module found".into());
@@ -52,18 +64,16 @@ impl Catalog {
             .ok_or("no compatible module found")?;
         let query = index::normalize(&request.query);
         let terms = index::query_words(&query);
-        let exact = Item::select(request.query.trim()) == Some(item);
-        let matches_name = self
+        let name = request.query.trim();
+        let exact =
+            Item::select(name) == Some(item) || library::declaring_module(name) == Some(item);
+        let runner_up = others.first().map_or(0, |hit| hit.relevance);
+        let lead = first.relevance.saturating_sub(runner_up);
+        let supported = self
             .terms
             .get(&first.package.pin)
-            .is_some_and(|entry| !terms.is_empty() && terms.iter().all(|term| entry.names(term)));
-        if !exact
-            && (!matches_name
-                || first.relevance <= 1
-                || others
-                    .first()
-                    .is_some_and(|other| other.relevance == first.relevance))
-        {
+            .is_some_and(|entry| entry.supports_query(&terms, brief, lead));
+        if !exact && (!supported || first.relevance <= 1 || lead == 0) {
             let mut advice = format!("Retry with an ID.\n{} · {}", item.id(), item.purpose);
             // Show a second scope only when it resolves a real ambiguity.
             if let Some(other) = others.iter().find(|hit| {

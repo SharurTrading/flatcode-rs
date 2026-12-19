@@ -7,10 +7,18 @@ use std::{
     path::Path,
 };
 
-use super::{examples, files, library, proofs, snapshot::invalid, toolchain::Toolchain};
+use serde::{Deserialize, Serialize};
+
+use super::{
+    cache::{Slot, fingerprint},
+    examples, files, impact, library, profile, proofs,
+    snapshot::{invalid, inventory},
+    toolchain::Toolchain,
+};
 use crate::application::{
     catalog::Item,
     transactions::{Export, ExportKind, Library},
+    verification::CheckMode,
 };
 
 type Paths = (&'static str, &'static [(usize, bool)]);
@@ -70,7 +78,7 @@ fn render(library: &Library, root: &str) -> io::Result<(String, BTreeSet<String>
     Ok((source, cases))
 }
 
-fn check(source: &str, dependencies: &str, cases: &BTreeSet<String>) -> io::Result<String> {
+fn stage(source: &str, dependencies: &str) -> io::Result<tempfile::TempDir> {
     let scratch = tempfile::tempdir()?;
     let root = scratch.path();
     fs::write(root.join("rust-toolchain.toml"), files::TOOLCHAIN)?;
@@ -83,12 +91,36 @@ fn check(source: &str, dependencies: &str, cases: &BTreeSet<String>) -> io::Resu
     )?;
     fs::create_dir(root.join("src"))?;
     fs::write(root.join("src/lib.rs"), "pub mod submission;\n")?;
-    let path = root.join("src/submission.rs");
-    fs::write(&path, source)?;
-    let tools = Toolchain::open(root)?;
-    tools.cargo(&["tree", "--offline", "--depth", "0"])?;
-    tools.cargo(&["fmt", "--all"])?;
-    let formatted = fs::read_to_string(&path)?;
+    fs::write(root.join("src/submission.rs"), source)?;
+    Ok(scratch)
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Execution {
+    tests: BTreeSet<String>,
+    doctests: BTreeSet<String>,
+    doc_suite_passed: bool,
+}
+
+impl Execution {
+    fn covers(&self, required: &BTreeSet<String>) -> bool {
+        self.doc_suite_passed && !required.is_empty() && required.is_subset(&self.tests)
+    }
+}
+
+fn passed(tests: &str) -> io::Result<BTreeSet<String>> {
+    if tests.contains(" ... ignored") {
+        return Err(invalid("export ignored a test"));
+    }
+    Ok(tests
+        .lines()
+        .filter_map(|line| line.strip_prefix("test ")?.strip_suffix(" ... ok"))
+        .map(str::to_owned)
+        .collect())
+}
+
+fn check(tools: &Toolchain<'_>, cases: &BTreeSet<String>) -> io::Result<Execution> {
     let tests = tools.cargo(&[
         "test",
         "--frozen",
@@ -98,36 +130,110 @@ fn check(source: &str, dependencies: &str, cases: &BTreeSet<String>) -> io::Resu
         "--",
         "--format=pretty",
     ])?;
-    let passed = tests
-        .lines()
-        .filter_map(|line| line.strip_prefix("test ")?.strip_suffix(" ... ok"))
-        .collect::<BTreeSet<_>>();
-    if cases.is_empty()
-        || tests.contains(" ... ignored")
-        || !cases.iter().all(|case| passed.contains(case.as_str()))
-    {
+    let tests = passed(&tests)?;
+    if cases.is_empty() || !cases.is_subset(&tests) {
         return Err(invalid("export did not run every required test"));
     }
-    tools.cargo(&["test", "--frozen", "--doc", "--jobs", "3"])?;
-    Ok(formatted)
+    let doctests = tools.cargo(&[
+        "test",
+        "--frozen",
+        "--doc",
+        "--jobs",
+        "3",
+        "--",
+        "--format=pretty",
+    ])?;
+    Ok(Execution {
+        tests,
+        doctests: passed(&doctests)?,
+        doc_suite_passed: true,
+    })
 }
 
-fn standalone(library: &Library, pin: &str) -> io::Result<(String, String)> {
+fn validate(
+    library: &Library,
+    pin: &str,
+    root: &Path,
+    cases: &BTreeSet<String>,
+    tools: &Toolchain<'_>,
+    slot: Option<&mut Slot>,
+) -> io::Result<bool> {
+    let Some(slot) = slot else {
+        check(tools, cases)?;
+        return Ok(false);
+    };
+    let observe = || {
+        fingerprint(&(
+            impact::context()?,
+            pin,
+            library::fingerprints(library)?,
+            cases,
+            profile::export(root, tools)?,
+            inventory(root)?,
+        ))
+    };
+    let inputs = observe()?;
+    if let Some(bytes) = slot.load(&inputs)?
+        && let Ok(results) = serde_json::from_slice::<Execution>(&bytes)
+        && results.covers(cases)
+    {
+        slot.commit(&inputs, &bytes)?;
+        return Ok(true);
+    }
+    slot.invalidate();
+    let results = check(tools, cases)?;
+    if observe()? != inputs {
+        return Err(invalid("export inputs changed during validation"));
+    }
+    slot.commit(&inputs, &serde_json::to_vec(&results)?)?;
+    Ok(false)
+}
+
+fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(String, String)> {
+    let pins = library.pins().collect::<BTreeSet<_>>();
+    let selection = fingerprint(&(pin, pins))?;
+    let slot = Slot::open("export-v1", &selection, mode);
+    // Default get also works where the optional development cache is inaccessible.
+    let mut slot = match mode {
+        CheckMode::Fresh => slot.ok().flatten(),
+        CheckMode::Reuse => slot?,
+    };
+    if mode == CheckMode::Reuse {
+        profile::execution_path()?;
+    }
     let (source, cases) = render(library, pin)?;
     let deps = library::dependencies(library)
         .into_iter()
         .collect::<Vec<_>>()
         .join("\n");
-    let formatted = check(&source, &deps, &cases)?;
+    let stage = stage(&source, &deps)?;
+    let root = stage.path();
+    let tools = Toolchain::open(root)?;
+    tools.cargo(&["tree", "--offline", "--depth", "0"])?;
+    tools.cargo(&["fmt", "--all"])?;
+    let formatted = fs::read_to_string(root.join("src/submission.rs"))?;
+    let cache = match mode {
+        CheckMode::Fresh => None,
+        CheckMode::Reuse => Some(
+            slot.as_mut()
+                .ok_or_else(|| invalid("missing export evidence slot"))?,
+        ),
+    };
+    let reused = validate(library, pin, root, &cases, &tools, cache)?;
     let item = Item::lookup(pin).ok_or_else(|| invalid("missing component contract"))?;
     let assumption = item
         .assumption
         .replace(&format!("app_components::{}::", library::module(pin)?), "")
         .replace("app_components::", "");
+    let status = if reused {
+        "reused local evidence"
+    } else {
+        "checked"
+    };
     let mut notes = format!(
-        "{pin} · {} tests passed locally. Recheck after integration or edits.\n{}\n{assumption}",
+        "{pin} · {} required tests passed locally ({status}, formatted, frozen target and doc tests). Recheck after integration or edits.\n{}\n{assumption}",
         cases.len(),
-        item.interface
+        library::caller_api(library, pin)?
     );
     if !deps.is_empty() {
         write!(notes, "\nCargo [dependencies]\n{deps}").map_err(io::Error::other)?;
@@ -172,18 +278,21 @@ pub(super) fn extract(
         .ok_or_else(|| invalid("get requires one component"))?;
     if let Some(path) = path {
         let extension = match kind {
-            ExportKind::Source => "rs",
+            ExportKind::Source | ExportKind::ReuseSource => "rs",
             ExportKind::Specification => "verus",
         };
         if path.extension().is_none_or(|ext| ext != extension) {
             return Err(invalid(format!("expected a new .{extension} file")));
         }
-        if path.try_exists()? {
-            return Err(invalid("destination already exists"));
+        match path.symlink_metadata() {
+            Ok(_) => return Err(invalid("destination already exists")),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
         }
     }
     let (contents, notes) = match kind {
-        ExportKind::Source => standalone(library, pin)?,
+        ExportKind::Source => standalone(library, pin, CheckMode::Fresh)?,
+        ExportKind::ReuseSource => standalone(library, pin, CheckMode::Reuse)?,
         ExportKind::Specification => {
             let spec = library::specification(pin)?
                 .ok_or_else(|| invalid(format!("no formal specification for {pin}")))?;

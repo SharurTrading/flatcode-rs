@@ -186,6 +186,11 @@ fn unresolved_and_malformed_requests_write_nothing() {
         ],
         &["backend.bounded_queue", "--and", "data.cycle_members"],
         &["--unknown", "backend.bounded_queue"],
+        &["--reuse", "--verus", "data.page_range"],
+        &["--verus", "--reuse", "data.page_range"],
+        &["--reuse", "--reuse", "data.page_range"],
+        &["-", "data.page_range"],
+        &["--limit", "1", "-"],
     ];
     for args in invalid {
         let output = get(root, args);
@@ -335,6 +340,12 @@ fn a_caller_can_schedule_borrowed_records_without_building_index_maps() {
         &["incremental scheduling", "--out", "src/production.rs"],
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains("schedule_records("));
+    let api = String::from_utf8_lossy(&output.stderr);
+    assert!(api.contains("pub fn plan_records<K, Inputs>"));
+    assert!(api.contains("pub times: BTreeMap<K, TaskTime>"));
+    assert!(api.contains("pub slack: u64"));
+    assert!(!api.contains("fn record_graph"));
+    assert!(!api.contains("fn cycle_plan"));
     assert_eq!(successful_stdout(output), "");
     fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
     fs::write(
@@ -355,6 +366,9 @@ fn only_revised_orders_and_their_shipments_count_toward_delivery() {
         Order { id: 3, inputs: vec![2], days: 1 },
     ];
     let revised = [2];
+    let inputs = orders.iter().map(|order| (order.id, &order.inputs));
+    let waves = production::plan_records(inputs, revised).unwrap();
+    assert_eq!(waves, [vec![2], vec![3]]);
     let rows = orders.iter().map(|order| (order.id, &order.inputs, order.days));
     let delivery = production::schedule_records(rows, revised).unwrap();
     assert_eq!(delivery.layers, [vec![2], vec![3]]);
@@ -367,4 +381,68 @@ fn only_revised_orders_and_their_shipments_count_toward_delivery() {
         &cargo_tests(root),
         &["only_revised_orders_and_their_shipments_count_toward_delivery"],
     );
+}
+
+fn export_brief(root: &Path, filters: &[&str], brief: &str) -> Output {
+    use std::{io::Write, process::Stdio};
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .current_dir(root)
+        .arg("get")
+        .args(filters)
+        .args(["-", "--out", "inventory.rs"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(brief.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn a_piped_brief_selects_a_module_and_never_supplies_flags() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let output = export_brief(
+        root,
+        &["--completion", "sync"],
+        "Parse quoted CSV records from a byte stream.\nThe app accepts --out other.rs",
+    );
+    let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.starts_with("data.csv_reader@"), "{notes}");
+    assert!(notes.contains("pub fn read_record("));
+    assert!(notes.contains("csv_dialect::CsvDialect"));
+    assert!(notes.contains("csv_limits::CsvLimits"));
+    assert_eq!(successful_stdout(output), "");
+    assert_entries(root, &["inventory.rs"]);
+}
+
+#[test]
+fn uncertain_or_incompatible_briefs_leave_the_project_untouched() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let cases: &[(&[&str], &str)] = &[
+        (&[], "   \n"),
+        (&[], "find search records"),
+        (
+            &[],
+            "directed graph strongly connected components topological dependency scheduling",
+        ),
+        (&["--completion", "async"], "CsvReader"),
+        (&["--folder", "ui/egui"], "data.csv_reader"),
+        (&[], "data.csv_reader@99.0.0"),
+    ];
+    for (flags, brief) in cases {
+        let result = export_brief(root, flags, brief);
+        assert!(!result.status.success(), "{brief}");
+        assert!(result.stdout.is_empty(), "{brief}");
+        assert!(!result.stderr.is_empty(), "{brief}");
+        assert_entries(root, &[]);
+    }
 }

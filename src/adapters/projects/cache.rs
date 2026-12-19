@@ -30,13 +30,13 @@ struct Candidate {
     bytes: Vec<u8>,
 }
 
-struct Slot {
+pub(super) struct Slot {
     _lock: fs::File,
     record: PathBuf,
     prior: Vec<u8>,
 }
 
-fn fingerprint(value: &impl serde::Serialize) -> io::Result<String> {
+pub(super) fn fingerprint(value: &impl serde::Serialize) -> io::Result<String> {
     digest(serde_json::to_vec(value)?.as_slice())
 }
 
@@ -66,7 +66,7 @@ fn observe(build: &Build) -> io::Result<String> {
 impl LocalChecks {
     pub(super) fn open(library: Library, mode: CheckMode) -> io::Result<Self> {
         let pins = library.pins().collect::<std::collections::BTreeSet<_>>();
-        let slot = Slot::open(&fingerprint(&pins)?, mode)?;
+        let slot = Slot::open("impact-v1", &fingerprint(&pins)?, mode)?;
         Ok(Self {
             build: Build::Library(library),
             slot,
@@ -87,14 +87,14 @@ impl CheckSession for LocalChecks {
             inputs,
             bytes: Vec::new(),
         };
-        let previous = slot.load(&mut candidate)?;
+        let previous = slot.load_execution(&mut candidate)?;
         self.candidate = Some(candidate);
         Ok(previous)
     }
 
     fn run(&mut self) -> io::Result<Execution> {
         if let Some(slot) = &mut self.slot {
-            slot.prior.clear();
+            slot.invalidate();
         }
         if let Some(candidate) = &mut self.candidate {
             candidate.bytes.clear();
@@ -111,15 +111,19 @@ impl CheckSession for LocalChecks {
 
     fn finish(self) -> io::Result<()> {
         if let (Some(slot), Some(candidate)) = (self.slot, self.candidate) {
-            slot.commit(&candidate)?;
+            slot.commit(&candidate.inputs, &candidate.bytes)?;
         }
         Ok(())
     }
 }
 
 impl Slot {
-    fn open(selection: &str, mode: CheckMode) -> io::Result<Option<Self>> {
-        let Some(directory) = directory(mode)? else {
+    pub(super) fn open(
+        namespace: &str,
+        selection: &str,
+        mode: CheckMode,
+    ) -> io::Result<Option<Self>> {
+        let Some(directory) = directory(namespace, mode)? else {
             return Ok(None);
         };
         let path = directory.join(selection);
@@ -156,16 +160,23 @@ impl Slot {
         }))
     }
 
-    fn load(&self, candidate: &mut Candidate) -> io::Result<Option<Execution>> {
+    pub(super) fn load(&self, inputs: &str) -> io::Result<Option<Vec<u8>>> {
         if self.prior.len() != 64 {
             return Ok(None);
         }
         let Some(bytes) = read_regular(&self.record)? else {
             return Ok(None);
         };
-        if fingerprint(&(&candidate.inputs, digest(bytes.as_slice())?))?.as_bytes() != self.prior {
+        if fingerprint(&(inputs, digest(bytes.as_slice())?))?.as_bytes() != self.prior {
             return Ok(None);
         }
+        Ok(Some(bytes))
+    }
+
+    fn load_execution(&self, candidate: &mut Candidate) -> io::Result<Option<Execution>> {
+        let Some(bytes) = self.load(&candidate.inputs)? else {
+            return Ok(None);
+        };
         let Ok(results) = serde_json::from_slice::<Execution>(&bytes) else {
             return Ok(None);
         };
@@ -178,13 +189,17 @@ impl Slot {
         Ok(Some(results))
     }
 
-    fn commit(&self, candidate: &Candidate) -> io::Result<()> {
-        if candidate.bytes.is_empty() {
+    pub(super) fn invalidate(&mut self) {
+        self.prior.clear();
+    }
+
+    pub(super) fn commit(&self, inputs: &str, bytes: &[u8]) -> io::Result<()> {
+        if bytes.is_empty() {
             return Err(invalid("no completed local execution"));
         }
-        let stamp = fingerprint(&(&candidate.inputs, digest(candidate.bytes.as_slice())?))?;
+        let stamp = fingerprint(&(inputs, digest(bytes)?))?;
         if stamp.as_bytes() != self.prior {
-            publish(&self.record, &candidate.bytes)?;
+            publish(&self.record, bytes)?;
         }
         publish(&self.record.with_extension("stamp"), stamp.as_bytes())
     }
@@ -218,12 +233,12 @@ fn remove(path: &Path) -> io::Result<()> {
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-fn directory(mode: CheckMode) -> io::Result<Option<PathBuf>> {
+fn directory(namespace: &str, mode: CheckMode) -> io::Result<Option<PathBuf>> {
     use std::os::unix::fs::{DirBuilderExt, MetadataExt};
     let mut path = std::env::home_dir()
         .filter(|path| path.is_absolute())
         .ok_or_else(|| invalid("missing absolute home directory"))?;
-    for part in [".flatcode", "cache", "impact-v1"] {
+    for part in [".flatcode", "cache", namespace] {
         path.push(part);
         if mode == CheckMode::Reuse {
             match fs::DirBuilder::new().mode(0o700).create(&path) {
@@ -248,7 +263,7 @@ fn directory(mode: CheckMode) -> io::Result<Option<PathBuf>> {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn directory(mode: CheckMode) -> io::Result<Option<PathBuf>> {
+fn directory(_namespace: &str, mode: CheckMode) -> io::Result<Option<PathBuf>> {
     match mode {
         CheckMode::Fresh => Ok(None),
         CheckMode::Reuse => Err(invalid("local evidence storage requires Linux or macOS")),

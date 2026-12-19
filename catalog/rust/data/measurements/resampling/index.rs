@@ -37,7 +37,7 @@ modules! {
         assumption: "Source ticks strictly increasing; arbitrary query order; equal distance favors earlier reading.",
         example: "Match telemetry to irregular inspection timestamps.",
         requires: &[],
-        aliases: &["nearest timestamp join", "nearest observation"],
+        aliases: &["nearest timestamp join", "nearest observation", "nearest sample", "time distance limit", "earlier reading on ties"],
     }
     "data.sample_age@0.1.0" => "sample_age.rs" {
         binding: stringify!(use app_components::sample_age::sample_age;),

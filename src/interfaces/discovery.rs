@@ -280,10 +280,15 @@ fn resolved_module(hit: &SearchResult<'_>) -> Option<&'static Item> {
 }
 
 pub(super) fn component(args: &[String]) -> Result<&'static Item, String> {
-    let request = addition_request(args, "get")?;
-    Catalog::pilot()
-        .map_err(|error| error.to_string())?
-        .addition(&request)
+    let mut request = addition_request(args, "get")?;
+    let catalog = Catalog::pilot().map_err(|error| error.to_string())?;
+    if request.query == "-" {
+        read_brief(Some(io::stdin()))?
+            .trim()
+            .clone_into(&mut request.query);
+        return catalog.select_brief(&request);
+    }
+    catalog.addition(&request)
 }
 
 pub(super) fn additions(args: &[String]) -> Result<Vec<&'static Item>, String> {
@@ -297,8 +302,9 @@ fn addition_request(args: &[String], action: &str) -> Result<SearchRequest, Stri
     let Options {
         mut request, words, ..
     } = options("find", args)?;
+    let brief = action == "get" && matches!(words, [word] if word == "-");
     if words.is_empty()
-        || words.iter().any(|word| word.starts_with('-'))
+        || (!brief && words.iter().any(|word| word.starts_with('-')))
         || args
             .iter()
             .any(|word| matches!(word.as_str(), "--offset" | "--limit"))

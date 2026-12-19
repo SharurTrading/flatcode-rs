@@ -82,6 +82,39 @@ pub(super) fn source(pin: &str) -> io::Result<&'static str> {
     Ok(embedded(pin)?.implementation)
 }
 
+struct PublicApi {
+    pin: &'static str,
+    text: &'static str,
+    types: &'static [(&'static str, &'static str)],
+}
+
+fn public_api(pin: &str) -> io::Result<&'static PublicApi> {
+    const APIS: &[PublicApi] = include!(concat!(env!("OUT_DIR"), "/catalog_api.rs"));
+    APIS.binary_search_by_key(&pin, |entry| entry.pin)
+        .ok()
+        .and_then(|index| APIS.get(index))
+        .ok_or_else(|| invalid(format!("missing public API for {pin}")))
+}
+
+// Include the shapes a caller sees across module boundaries, without listing
+// every internal helper or leaking its private state.
+pub(super) fn caller_api(library: &Library, root: &str) -> io::Result<String> {
+    let api = public_api(root)?.text;
+    let words: BTreeSet<_> = api
+        .split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+        .collect();
+    let mut lines = vec![api.to_owned()];
+    for pin in library.pins().filter(|&pin| pin != root) {
+        let path = module(pin)?;
+        for &(name, shape) in public_api(pin)?.types {
+            if words.contains(name) {
+                lines.push(format!("{path}::{name} → {shape}"));
+            }
+        }
+    }
+    Ok(lines.join("\n"))
+}
+
 pub(super) fn specification(pin: &str) -> io::Result<Option<&'static str>> {
     Ok(embedded(pin)?.specification)
 }
@@ -177,6 +210,40 @@ pub(super) fn contract_cases(check: &str) -> io::Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_api_preserves_schedule_signatures_and_error_variants() {
+        let api = public_api("data.change_schedule@0.1.0").unwrap().text;
+        assert!(api.contains(
+            "pub fn schedule_records<K, Inputs>(records: impl IntoIterator<Item = (K, Inputs, u64)>"
+        ));
+        assert!(api.contains("-> Result<Schedule<K>, ChangeScheduleError<K>> where K: Ord + Copy, Inputs: IntoIterator, Inputs::Item: Borrow<K>"));
+        assert!(api.contains("pub enum ChangeScheduleError<K> { Duplicates(BTreeSet<K>), Undefined(BTreeMap<K, BTreeSet<K>>), Cycles(BTreeSet<K>), UnknownChanges(BTreeSet<K>), Missing(K), Overflow(K) }"));
+        assert!(api.contains("reexports: Schedule, TaskTime"));
+        assert!(!api.contains("fn record_graph"));
+        assert!(!api.contains("fn affected_graph"));
+        assert!(!api.contains("borrowed_rows_skip_cached_cost"));
+        assert!(!api.contains("let mut durations"));
+    }
+
+    #[test]
+    fn public_api_exposes_faceted_record_index_methods_and_page_fields() {
+        let api = public_api("search.faceted_record_index@0.1.0")
+            .unwrap()
+            .text;
+        assert!(api.contains("pub struct FacetedRecordIndex<T, K> { .. }"));
+        assert!(api.contains("impl<T, K> Default for FacetedRecordIndex<T, K>"));
+        assert!(api.contains("impl<T, K: Ord> FacetedRecordIndex<T, K>"));
+        assert!(api.contains("pub fn replace(&mut self, id: u64, record: T, text: &str, tags: impl IntoIterator<Item = K>"));
+        assert!(api.contains("pub fn get(&self, id: u64) -> Option<&T>"));
+        assert!(api.contains("pub fn page(&self, query: &str, filters: &[Vec<K>], page: usize, size: NonZeroUsize,) -> FacetedRecordPage<'_, K>"));
+        assert!(api.contains("pub counts: BTreeMap<&'a K, usize>"));
+        assert!(!api.contains("records: BTreeMap"));
+        assert!(!api.contains("terms: TermPostings"));
+        assert!(!api.contains("tags: BTreeMap"));
+        assert!(!api.contains("remove_tags"));
+        assert!(!api.contains("agrees_with_direct_scan"));
+    }
 
     #[test]
     fn changed_contract_code_or_proof_invalidates_a_module() {

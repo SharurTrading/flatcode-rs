@@ -201,20 +201,30 @@ flatcode get "dependency cycle detection" --out src/scheduling/cycles.rs
 
 Flatcode runs the assembled module’s tests locally before writing the file. The file includes the graph helpers and their tests. Declare `mod cycles;` in your scheduling module and call `cycles::cycle_members(&inputs)`. Your code decides what to do about a cycle.
 
-Omit `--out` to print only Rust to stdout. The signature, assumptions and any required Cargo dependencies go to stderr. Flatcode creates missing parent directories and refuses to overwrite a file. It leaves your manifest and module declarations alone.
+Omit `--out` to print only Rust to stdout. The public API, assumptions and required Cargo dependencies go to stderr. Flatcode creates missing parent directories and refuses to overwrite a file. It leaves your manifest and module declarations alone.
 
-Ask for the outcome when several operations belong together. For example, `flatcode get "incremental scheduling" --out src/production.rs` lets a caller pass its own records directly.
+For a small model, the architect or harness can prepare the module before the coding session. Pipe a description of one capability and give the agent the short reply.
+
+```sh
+flatcode get - --out src/production.rs < brief.md
+```
+
+Selection runs locally without a model. A close match can require an explicit ID before anything is written. Use `flatcode --find - < brief.md` to preview. The reply summarizes public Rust declarations from source. Check the file for details such as conditional APIs and macros.
+
+For example, `flatcode get "incremental scheduling" --out src/production.rs` accepts the caller’s records.
 
 ```rust
 let rows = orders.iter().map(|order| (order.id, &order.inputs, order.days));
 let delivery = production::schedule_records(rows, revised_ids)?;
 ```
 
-The caller decides which orders changed. The module checks the graph, follows dependencies and calculates timings for affected orders. Cached inputs finish at zero. For just the cycle detector, request `cycle_members`.
+The caller decides which orders changed. The module checks the graph, follows dependencies and calculates timings for affected orders. Cached inputs finish at zero. When your application sets its own timing rules, call `production::plan_records` with pairs of IDs and inputs to get just the waves.
+
+Use `flatcode get --reuse` to reuse passing export checks on a trusted local account. Matching requires the same formatted code, dependencies, checks, tools and environment. A miss runs the checks. Omit `--reuse` for a fresh run. This covers the exported module’s tests. Proofs and application checks remain separate.
 
 Give the coding agent this instruction.
 
-> Use `flatcode get` for reusable code. Choose the path and names to fit the business. Check the assumptions, wire the module into the app and test your decisions. Rerun tests and Clippy after integration or edits. Search silently and summarize once.
+> Start with the supplied API and assumptions. Use `flatcode get` for missing components. Choose names that fit the business. Read source when details are missing. Wire the module into the app, test your decisions and run tests and Clippy after integration or edits. Search silently and summarize once.
 
 For a component with a formal specification, `flatcode get --verus data.page_range --out checks/pages.verus` exports the verification source. Use `flatcode prove data.page_range` to check the catalog version. An edited copy needs fresh evidence.
 

@@ -57,7 +57,7 @@ modules! {
         assumption: "Start and completion IDs unique within each side; all timestamps use one clock; unmatched starts remain pending.",
         example: "Derive measured request durations without ignoring incomplete requests.",
         requires: &[],
-        aliases: &["request start finish join", "latency pairing"],
+        aliases: &["request start finish join", "latency pairing", "pending requests", "match starts and completions"],
     }
     "data.deadline_outcomes@0.1.0" => "deadline_outcomes.rs" {
         binding: stringify!(use app_components::deadline_outcomes::deadline_outcomes;),

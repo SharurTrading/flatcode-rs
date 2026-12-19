@@ -1,4 +1,6 @@
 //! Index public declarations and required tests in the embedded Rust fixtures once per build.
+mod catalog_api;
+
 use proc_macro2::{TokenStream, TokenTree};
 use std::{
     collections::BTreeMap,
@@ -126,6 +128,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             .map_err(|error| format!("{pin}: {error}"))?;
         let file: syn::File =
             syn::parse2(tokens.clone()).map_err(|error| format!("{pin}: {error}"))?;
+        let public_api = catalog_api::summarize(source, tokens.clone(), &file.items)
+            .map_err(|error| format!("{pin}: {error}"))?;
         let mut offsets = Vec::new();
         crate_paths(tokens, &mut offsets);
         let mut paths = Vec::new();
@@ -145,7 +149,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         let example = caller_example(source).map_err(|error| format!("{pin}: {error}"))?;
         if entries
-            .insert(pin, (names, tests, example, paths))
+            .insert(pin, (names, tests, example, paths, public_api))
             .is_some()
         {
             return Err(format!("duplicate catalog pin {pin}").into());
@@ -154,9 +158,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
     let mut index = BufWriter::new(File::create(out.join("catalog_index.rs"))?);
     let mut imports = BufWriter::new(File::create(out.join("catalog_paths.rs"))?);
+    let mut api = BufWriter::new(File::create(out.join("catalog_api.rs"))?);
     writeln!(imports, "&[")?;
     writeln!(index, "&[")?;
-    for (pin, (names, tests, example, paths)) in entries {
+    writeln!(api, "&[")?;
+    for (pin, (names, tests, example, paths, public_api)) in entries {
         if !paths.is_empty() {
             writeln!(imports, "({pin:?}, &{paths:?}),")?;
         }
@@ -164,10 +170,17 @@ fn main() -> Result<(), Box<dyn Error>> {
             index,
             "SourceInfo {{pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}, caller_example: {example:?}}},"
         )?;
+        writeln!(
+            api,
+            "PublicApi {{ pin: {pin:?}, text: {:?}, types: &{:?} }},",
+            public_api.text, public_api.types
+        )?;
     }
     writeln!(index, "]")?;
     index.flush()?;
     writeln!(imports, "]")?;
     imports.flush()?;
+    writeln!(api, "]")?;
+    api.flush()?;
     Ok(())
 }
