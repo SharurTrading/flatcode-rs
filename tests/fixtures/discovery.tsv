@@ -79,3 +79,5 @@ backend.serial_worker	single background worker processes a FIFO job queue and su
 storage.snapshot_file	persist a job ledger safely with recoverable records
 ui.egui.workbench	egui UI layout for a polished desktop dashboard
 backend.tracked_worker	background worker with live progress
+storage.save_session	save edits in the background
+ui.egui.save_workspace	egui editor with background save

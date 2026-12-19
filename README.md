@@ -258,6 +258,18 @@ The dispatch agent decides which parcels to accept. The [tracked worker](catalog
 
 `handoff` checks the library against its lock and prints only the requested selections. It neither assigns permissions nor reruns tests. Give each agent the [shared contract and its own assignment](docs/design/development-lifecycle.md#slots-and-scheduling), then replay the library and test the combined application.
 
+### Save edits without blocking the editor
+
+```sh
+flatcode assemble ui.egui.save_workspace ../editor-parts --with storage.save_session
+flatcode handoff ../editor-parts storage.save_session
+flatcode handoff ../editor-parts ui.egui.save_workspace
+```
+
+The [save session](catalog/rust/storage/journal/files/save_session.rs) runs one journal commit at a time on a dedicated worker. Open the store and read the draft before starting the session. The [egui workspace](catalog/rust/ui/egui/workspace/save_workspace.rs) supplies the save button, shortcut, retry and status. The caller draws the fields, reports edits and turns its draft into a batch of record changes.
+
+An edit made during a successful save remains unsaved. Keep the draft after a failure. Correct a rejected batch and retry, or reopen the journal if a write left the outcome uncertain. The host decides when to close. Call `finish()` off the UI thread to wait for accepted work and check the result.
+
 ### Keep business rules in the caller
 
 `flatcode preview backend.time_window` prints ordinary Rust and tests. To reuse the checked library, run `flatcode assemble backend.time_window ../components`. Give the import a business name in your own code.

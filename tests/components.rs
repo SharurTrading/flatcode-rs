@@ -377,6 +377,10 @@ pub mod rolling_sums;
 pub mod run_lengths;
 #[path = "../catalog/rust/data/measurements/series/sample_gaps.rs"]
 pub mod sample_gaps;
+#[path = "../catalog/rust/storage/journal/files/save_session.rs"]
+pub mod save_session;
+#[path = "../catalog/rust/ui/egui/workspace/save_workspace.rs"]
+pub mod save_workspace;
 #[path = "../catalog/rust/data/validation/cells/scaled_decimal.rs"]
 pub mod scaled_decimal;
 #[path = "../catalog/rust/backend/scheduling/queues/scheduled_queue.rs"]

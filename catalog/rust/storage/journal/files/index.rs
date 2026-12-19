@@ -33,4 +33,15 @@ modules! {
             "append log architecture",
         ],
     }
+    "storage.save_session@0.1.0" => "save_session.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::save_session::SaveSession;),
+        interface: "SaveSession::start(store: LocalStore) -> io::Result<Self>, changed(), try_save(Vec<Mutation>) -> Result<(), Vec<Mutation>>, status() and finish(self) -> SaveStatus",
+        name: "Background saves for editable local records",
+        purpose: "Commit one journal batch off the caller thread. Keep newer edits dirty after an older save finishes.",
+        assumption: "Read a fresh LocalStore before start. Call changed on every edit. Retain the draft, reopen on uncertain I/O. Finish blocks and never initiates writes.",
+        example: "This module exports LocalStore, Mutation and SaveStatus::{Clean(u64), Modified, Saving, Failed(Arc<StoreError>), Uncertain(Arc<StoreError>), Interrupted}. Submit only when modified or retrying.",
+        requires: &["storage.local_store@0.1.0", "storage.mutation@0.1.0", "backend.tracked_worker@0.1.0"],
+        aliases: &["background save", "save without blocking", "persist edits", "dirty document", "save session"],
+    }
 }

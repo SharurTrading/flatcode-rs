@@ -50,4 +50,15 @@ modules! {
         requires: &["ui.egui.command_palette@0.1.0", "ui.egui.document_tabs@0.1.0", "ui.egui.inspector_panel@0.1.0", "ui.egui.navigation_list@0.1.0", "ui.egui.navigation_rail@0.1.0", "ui.egui.navigation_sidebar@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0", "ui.egui.workbench_titlebar@0.1.0"],
         aliases: &["desktop shell", "app workbench", "workspace architecture", "desktop dashboard layout"],
     }
+    "ui.egui.save_workspace@0.1.0" => "save_workspace.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::save_workspace::SaveWorkspace;),
+        interface: "SaveWorkspace::default().show(ui, title, &mut session, &mut draft, edit: FnOnce(&mut Ui, &mut T) -> bool, encode: FnOnce(&T) -> Vec<Mutation>)",
+        name: "Local document editor with background saves",
+        purpose: "Wrap an egui editor in adaptive chrome with a save shortcut, retry and journal status.",
+        assumption: "Keep one workspace per parent UI. Return true for edits. Keep encoding small and free of I/O. Host owns close policy and calls session.finish() off the UI thread.",
+        example: "LocalStore, SaveSession, SaveStatus and Mutation are re-exported here. Set shortcut_suspended when a modal owns the keyboard.",
+        requires: &["storage.save_session@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["save workspace", "egui editor with background save", "offline desktop editor", "persistent document editor"],
+    }
 }
