@@ -91,7 +91,7 @@ impl Library {
             .collect()
     }
 
-    pub(super) fn composition(&self) -> Resolution {
+    pub(crate) fn composition(&self) -> Resolution {
         Resolution {
             components: self.pins().map(|pin| format!("{pin}#default")).collect(),
             checks: self.pins().map(|pin| format!("{pin}.contract")).collect(),

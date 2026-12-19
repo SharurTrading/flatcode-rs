@@ -4,7 +4,7 @@
 
 The `verification` subarea orchestrates validation for the current claim: deriving obligations from snippet validation requirements and gating the claim on fresh evidence.
 
-The [impact planner](plan.rs) compares the embedded catalog with a prior inventory and uses [the catalog rebuild planner](../../../catalog/rust/data/graphs/planning/rebuild_plan.rs) to order affected checks. It operates on module inputs and the shared build configuration. The [local runner](execution.rs) resolves the selected modules with their prerequisites and checks their test and proof coverage in a disposable project. A plan or local run cannot authorize reuse. [Receipt checks](../receipts/mod.rs) remain separate.
+The [impact planner](plan.rs) compares the embedded catalog with a prior inventory and uses [the catalog rebuild planner](../../../catalog/rust/data/graphs/planning/rebuild_plan.rs) to order affected checks. It operates on module inputs and the shared build configuration. The [local runner](execution.rs) resolves the selected modules with their prerequisites and checks their test and proof coverage in a disposable project. A repeat development run can reuse one complete local result after checking live inputs and exact coverage. [Registry receipts](../receipts/mod.rs) still require independent approval.
 
 ## What it owns
 

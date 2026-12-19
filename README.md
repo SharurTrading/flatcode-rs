@@ -441,7 +441,16 @@ Add `--run` to check the selection locally. For example, `cargo run --locked -- 
 
 Use `--json` to see the exact tests, proof reports, extra prerequisites and pending visual reviews. An empty selection reports `no_work`. A missing verifier, failed check or unsupported benchmark blocks success. The catalog currently declares no module benchmarks.
 
-**Keep running `./check`.** Snapshots describe inputs only. Local runs grant no registry approval and cannot authorize skipping checks.
+For repeated local checks on macOS or Linux, run the built binary directly. Cargo can inject loader paths that the reuse check rejects.
+
+```sh
+cargo build --release --locked
+target/release/flatcode impact --reuse --json backend.bounded_queue
+```
+
+The first run returns `checked`. Repeat it to get `reused` if the entire selected build still matches, including prerequisites, tests, proof obligations, dependency sources, tools and environment. A mismatch runs the suite again. A failed attempt invalidates the previous result. Use `--run` for a fresh check that clears the entry.
+
+The disposable cache in `~/.flatcode/cache/impact-v1` trusts your local account. Keep running `./check`. Local evidence cannot approve a registry release, satisfy application checks or close visual reviews.
 
 ### Repository checks
 

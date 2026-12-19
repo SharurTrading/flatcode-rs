@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, io};
 
 use crate::application::{
     catalog::Item,
-    transactions::{Build, Library, ProjectStore, ProjectTools},
+    transactions::{Build, ProjectStore, ProjectTools},
     verification::Execution,
 };
 
@@ -48,15 +48,17 @@ fn require_tests(required: &[String], executed: &[String]) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn run(projects: &LocalProjects, library: Library) -> io::Result<Execution> {
-    let pins: Vec<_> = library.pins().collect();
-    let mut stage = projects.stage(&Build::Library(library))?;
+pub(super) fn run(build: &Build) -> io::Result<Execution> {
+    let Build::Library(library) = build else {
+        return Err(invalid("expected a catalog library"));
+    };
+    let mut stage = LocalProjects.stage(build)?;
     stage.validate()?;
     let root = stage.checked_root()?;
     let executed = stage.executed_tests()?;
     let mut tests = BTreeMap::new();
     let mut proof_reports = BTreeMap::new();
-    for pin in pins {
+    for pin in library.pins() {
         let item = Item::lookup(pin)
             .filter(|item| item.pin == pin)
             .ok_or_else(|| invalid(format!("missing catalog pin {pin}")))?;
@@ -69,6 +71,7 @@ pub(super) fn run(projects: &LocalProjects, library: Library) -> io::Result<Exec
     }
     stage.checked_root()?;
     Ok(Execution {
+        reused: false,
         tests,
         proofs: proof_reports,
         pending_review: stage.pending_review().iter().cloned().collect(),

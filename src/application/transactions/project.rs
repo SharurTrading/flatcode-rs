@@ -194,6 +194,10 @@ pub trait ProjectStore {
 pub trait ProjectTools {
     /// An isolated project owned by this operation.
     type Stage: ProjectStore;
+    /// Tracks a single local validation attempt.
+    type Checks: crate::application::verification::CheckSession<
+            Failure = <Self::Stage as ProjectStore>::Failure,
+        >;
     /// Inventory current catalog inputs or load a prior advisory inventory.
     ///
     /// # Errors
@@ -203,14 +207,15 @@ pub trait ProjectTools {
         prior: Option<&str>,
     ) -> Result<crate::application::verification::Snapshot, <Self::Stage as ProjectStore>::Failure>;
 
-    /// Execute the resolved library checks in a disposable project.
+    /// Start a check attempt and invalidate the previous entry until completion.
     ///
     /// # Errors
-    /// Rejects unavailable tools, missing obligations and unsuccessful runs.
-    fn run_checks(
+    /// Reports local evidence store failures.
+    fn begin_checks(
         &self,
         library: Library,
-    ) -> Result<crate::application::verification::Execution, <Self::Stage as ProjectStore>::Failure>;
+        mode: crate::application::verification::CheckMode,
+    ) -> Result<Self::Checks, <Self::Stage as ProjectStore>::Failure>;
 
     /// Read the current project's managed dependency, if present.
     ///

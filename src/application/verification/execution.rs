@@ -1,5 +1,9 @@
 //! Check selected modules and their dependencies together in one disposable project.
-use std::collections::{BTreeMap, BTreeSet};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    error::Error,
+};
 
 use crate::application::{
     catalog::Item,
@@ -8,9 +12,46 @@ use crate::application::{
 
 use super::{Plan, Snapshot};
 
-/// Local results only. No registry approval or reuse decision is implied.
-#[derive(Debug, Default)]
+/// Control local evidence reuse for this development run.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CheckMode {
+    /// Always execute the selected checks.
+    Fresh,
+    /// Consult a prior run for the same isolated build.
+    Reuse,
+}
+
+/// A single locked selection. Only a finished session may retain its result.
+pub trait CheckSession {
+    /// Failure observing, executing or persisting a local run.
+    type Failure: Error;
+
+    /// Look up a complete local result against live inputs.
+    ///
+    /// # Errors
+    /// Returns an error if current inputs cannot be established.
+    fn previous(&mut self) -> Result<Option<Execution>, Self::Failure>;
+
+    /// Execute the unfiltered suite in isolation.
+    ///
+    /// # Errors
+    /// Propagates failures of required checks.
+    fn run(&mut self) -> Result<Execution, Self::Failure>;
+
+    /// Retain only the session's own result after the caller checks coverage.
+    ///
+    /// # Errors
+    /// Rejects changed inputs and storage failures.
+    fn finish(self) -> Result<(), Self::Failure>;
+}
+
+/// Local results only. Reuse never grants registry approval.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Execution {
+    /// True only when this invocation avoided execution.
+    #[serde(skip)]
+    pub reused: bool,
     /// Test names matched against successful execution, by exact module pin.
     pub tests: BTreeMap<String, Vec<String>>,
     /// Validated reports in the verifier adapter's format, by pin.
@@ -23,6 +64,7 @@ pub(crate) fn execute(
     plan: &Plan,
     current: &Snapshot,
     projects: &impl ProjectTools,
+    mode: CheckMode,
 ) -> Result<Execution, String> {
     let mut roots = plan.waves.iter().flatten().map(|batch| {
         Item::lookup(&batch.pin)
@@ -44,10 +86,32 @@ pub(crate) fn execute(
             return Err(format!("benchmark execution unsupported for {pin}"));
         }
     }
-    let results = projects
-        .run_checks(library)
+    let pending = library
+        .composition()
+        .pending_review
+        .into_iter()
+        .collect::<Vec<_>>();
+    let complete = |results: &Execution| {
+        check_results(&pins, current, results)?;
+        if results.pending_review != pending {
+            return Err("visual review obligations differ from the selected modules".to_owned());
+        }
+        Ok(())
+    };
+    let mut session = projects
+        .begin_checks(library, mode)
         .map_err(|error| error.to_string())?;
-    check_results(&pins, current, &results)?;
+    if mode == CheckMode::Reuse
+        && let Some(mut previous) = session.previous().map_err(|error| error.to_string())?
+        && complete(&previous).is_ok()
+    {
+        session.finish().map_err(|error| error.to_string())?;
+        previous.reused = true;
+        return Ok(previous);
+    }
+    let results = session.run().map_err(|error| error.to_string())?;
+    complete(&results)?;
+    session.finish().map_err(|error| error.to_string())?;
     Ok(results)
 }
 

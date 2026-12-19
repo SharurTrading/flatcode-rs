@@ -30,7 +30,7 @@ const INJECTION_VARIABLES: &[&str] = &[
     "RUSTFLAGS",
 ];
 
-fn fingerprint(path: &Path) -> Result<String, ReceiptError> {
+pub(in crate::adapters) fn fingerprint(path: &Path) -> Result<String, ReceiptError> {
     let mut file = BufReader::new(fs::File::open(path).map_err(error)?);
     let mut digest = Sha256::new();
     let mut buffer = [0u8; 8192];
@@ -44,7 +44,7 @@ fn fingerprint(path: &Path) -> Result<String, ReceiptError> {
     Ok(hex(&digest.finalize()))
 }
 
-fn tree_fingerprint(path: &Path) -> Result<String, ReceiptError> {
+pub(in crate::adapters) fn tree_fingerprint(path: &Path) -> Result<String, ReceiptError> {
     let mut entries = fs::read_dir(path)
         .map_err(error)?
         .collect::<Result<Vec<_>, _>>()

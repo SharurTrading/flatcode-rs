@@ -1,5 +1,7 @@
 use std::{
-    env, fs, io,
+    env,
+    ffi::OsStr,
+    fs, io,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -85,7 +87,19 @@ impl<'a> Toolchain<'a> {
         Ok(tools)
     }
 
-    pub(super) fn command(&self, tool: &str) -> Command {
+    pub(super) fn bin(&self) -> &Path {
+        &self.bin
+    }
+
+    pub(super) fn path(&self) -> &OsStr {
+        &self.path
+    }
+
+    pub(super) fn registry_sources(&self) -> PathBuf {
+        self.scratch.path().join("registry/src")
+    }
+
+    pub(super) fn command(&self, tool: impl AsRef<Path>) -> Command {
         let mut command = Command::new(self.bin.join(tool));
         command
             .current_dir(self.root)

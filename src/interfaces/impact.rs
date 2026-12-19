@@ -3,11 +3,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::application::{
     catalog::Item,
     transactions::ProjectTools,
-    verification::{Execution, Plan, execute, plan},
+    verification::{CheckMode, Execution, Plan, execute, plan},
 };
 
 const USAGE: &str =
-    "expected impact --snapshot or impact [--since FILE] [--run] [--json] [MODULE...]";
+    "expected impact --snapshot or impact [--since FILE] [--run | --reuse] [--json] [MODULE...]";
 
 pub(super) fn dispatch(args: &[String], projects: &impl ProjectTools) -> Result<String, String> {
     if args == ["--snapshot"] {
@@ -20,11 +20,12 @@ pub(super) fn dispatch(args: &[String], projects: &impl ProjectTools) -> Result<
     let mut args = args.iter();
     let mut since = None;
     let mut structured = false;
-    let mut run = false;
+    let mut mode = None;
     let mut requested = BTreeSet::new();
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--run" if !run => run = true,
+            "--run" if mode.is_none() => mode = Some(CheckMode::Fresh),
+            "--reuse" if mode.is_none() => mode = Some(CheckMode::Reuse),
             "--json" if !structured => structured = true,
             "--since" if since.is_none() => {
                 let file = args
@@ -53,8 +54,8 @@ pub(super) fn dispatch(args: &[String], projects: &impl ProjectTools) -> Result<
         .as_ref()
         .or_else(|| (!requested.is_empty()).then_some(&current));
     let plan = plan(&current, baseline, &requested)?;
-    let execution = run
-        .then(|| execute(&plan, &current, projects))
+    let execution = mode
+        .map(|mode| execute(&plan, &current, projects, mode))
         .transpose()?;
     let support = plan
         .unchanged
@@ -89,7 +90,7 @@ fn report(plan: &Plan, execution: Option<&Execution>, support: &[&str]) -> Resul
             .collect::<Result<BTreeMap<_, _>, _>>()
             .map_err(|error| error.to_string())?;
         output["execution"] = serde_json::json!({
-            "status": if results.tests.is_empty() {"no_work"} else {"checked"},
+            "status": if results.tests.is_empty() {"no_work"} else if results.reused {"reused"} else {"checked"},
             "tests": results.tests,
             "proofs": proofs,
             "pending_review": results.pending_review,
@@ -112,8 +113,13 @@ fn render(plan: &Plan, execution: Option<&Execution>, support: &[&str]) -> Strin
         }
         Some(run) => {
             let passed: usize = run.tests.values().map(Vec::len).sum();
+            let status = if run.reused {
+                "Reused local evidence. No checks ran"
+            } else {
+                "Local checks passed"
+            };
             format!(
-                "Local checks passed · tests {passed} · isolated proofs {} · supporting modules {}. No certification.",
+                "{status} · tests {passed} · isolated proofs {} · supporting modules {}. No certification.",
                 run.proofs.len(),
                 support.len()
             )
@@ -141,7 +147,7 @@ fn render(plan: &Plan, execution: Option<&Execution>, support: &[&str]) -> Strin
         }));
     }
     if !support.is_empty() {
-        lines.push(format!("Also checked {}", support.join(", ")));
+        lines.push(format!("Supporting modules · {}", support.join(", ")));
     }
     if let Some(run) = execution {
         lines.extend(

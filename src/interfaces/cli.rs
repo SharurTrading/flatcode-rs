@@ -8,7 +8,7 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
-    flatcode impact [--since SNAPSHOT] [--run] [--json] [MODULE...]
+    flatcode impact [--since SNAPSHOT] [--run | --reuse] [--json] [MODULE...]
     flatcode impact --snapshot
     flatcode get [FILTERS] QUERY [--out FILE.rs]
     flatcode get --verus MODULE [--out FILE.verus]

@@ -6,8 +6,8 @@ mod plan;
 #[cfg(test)]
 mod tests;
 
-pub use execution::Execution;
 pub(crate) use execution::execute;
+pub use execution::{CheckMode, CheckSession, Execution};
 pub(crate) use inventory::{Batch, Plan, Reason};
 pub use inventory::{Checks, Snapshot};
 pub(crate) use plan::plan;

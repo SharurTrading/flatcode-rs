@@ -1,5 +1,6 @@
 //! Reproducible local projects assembled from embedded, versioned inputs.
 
+mod cache;
 mod checks;
 mod examples;
 mod export;
@@ -10,6 +11,7 @@ mod impact_run;
 mod jobs;
 mod library;
 mod link;
+mod profile;
 mod proofs;
 mod snapshot;
 mod toolchain;

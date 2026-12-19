@@ -14,7 +14,7 @@ use crate::application::{
     verification::{Checks, Snapshot},
 };
 
-fn context() -> io::Result<String> {
+pub(super) fn context() -> io::Result<String> {
     let setup = [
         TOOLCHAIN,
         DEPENDENCIES,
@@ -33,6 +33,9 @@ fn context() -> io::Result<String> {
         include_str!("examples.rs"),
         include_str!("impact.rs"),
         include_str!("impact_run.rs"),
+        include_str!("profile.rs"),
+        include_str!("../receipts/profile.rs"),
+        include_str!("cache.rs"),
         include_str!("../../application/verification/execution.rs"),
         include_str!("library.rs"),
         include_str!("proofs.rs"),

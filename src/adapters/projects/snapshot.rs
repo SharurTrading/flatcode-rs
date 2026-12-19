@@ -136,7 +136,7 @@ fn module_inputs(build: &Build) -> io::Result<BTreeMap<String, String>> {
     }
 }
 
-fn inventory(root: &Path) -> io::Result<BTreeMap<String, String>> {
+pub(super) fn inventory(root: &Path) -> io::Result<BTreeMap<String, String>> {
     let mut files = BTreeMap::new();
     collect(root, root, &mut files)?;
     Ok(files)
@@ -169,11 +169,14 @@ impl ProjectTools for LocalProjects {
         }
     }
 
-    fn run_checks(
+    type Checks = super::cache::LocalChecks;
+
+    fn begin_checks(
         &self,
         library: Library,
-    ) -> io::Result<crate::application::verification::Execution> {
-        super::impact_run::run(self, library)
+        mode: crate::application::verification::CheckMode,
+    ) -> io::Result<Self::Checks> {
+        Self::Checks::open(library, mode)
     }
 
     fn attached(&self) -> io::Result<Option<Build>> {

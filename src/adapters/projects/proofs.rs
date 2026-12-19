@@ -10,8 +10,8 @@ use std::{
     time::Duration,
 };
 
-const VERSION: &str = "0.2026.12.13.c2ee748";
-const COMMIT: &str = "c2ee7483d80a0141c54b29955b53c1b4f8774bf6";
+pub(super) const VERSION: &str = "0.2026.12.13.c2ee748";
+pub(super) const COMMIT: &str = "c2ee7483d80a0141c54b29955b53c1b4f8774bf6";
 const FLAGS: [&str; 5] = [
     "--no-cheating",
     "--output-json",
@@ -76,7 +76,14 @@ fn verify(path: &Path, file: &str) -> io::Result<Value> {
 }
 
 fn validate(report: &Value, target: &str) -> io::Result<()> {
-    let tool = &report["verus"];
+    validate_outcome(&report["verus"], &report["verification-results"])?;
+    if report["func-details"][target]["failed_proof_notes"] != json!([]) {
+        return Err(invalid("missing or incomplete Verus target"));
+    }
+    Ok(())
+}
+
+fn validate_outcome(tool: &Value, results: &Value) -> io::Result<()> {
     if tool["version"] != VERSION
         || tool["commit"] != COMMIT
         || tool["profile"] != "release"
@@ -90,14 +97,12 @@ fn validate(report: &Value, target: &str) -> io::Result<()> {
             "expected the native release of Verus {VERSION} with Rust 1.100.1"
         )));
     }
-    let results = &report["verification-results"];
     if results["success"] != true
         || results["verified"] != 1
         || results["errors"] != 0
         || results["encountered-error"] != false
         || results["encountered-vir-error"] != false
         || results["is-verifying-entire-crate"] != true
-        || report["func-details"][target]["failed_proof_notes"] != json!([])
     {
         return Err(invalid("incomplete Verus verification"));
     }
@@ -110,54 +115,123 @@ fn hash(bytes: &str) -> String {
         .join("")
 }
 
+struct Obligation<'a> {
+    pin: &'a str,
+    target: String,
+    implementation: &'static str,
+    specification: &'static str,
+    verification: String,
+}
+
+impl<'a> Obligation<'a> {
+    fn load(pin: &'a str) -> io::Result<Self> {
+        let name = library::module(pin)?;
+        let implementation = library::source(pin)?;
+        let specification = library::specification(pin)?
+            .ok_or_else(|| invalid(format!("no formal specification for {pin}")))?;
+        let verification = unit(implementation, specification)?;
+        let function = implementation
+            .split_once("pub fn ")
+            .and_then(|(_, body)| body.split_once('('))
+            .map(|(function, _)| function)
+            .ok_or_else(|| invalid("missing function"))?;
+        Ok(Self {
+            pin,
+            target: format!("{name}::{function}"),
+            implementation,
+            specification,
+            verification,
+        })
+    }
+
+    fn report(&self, tool: &Value, results: &Value) -> Value {
+        json!({
+            "module":self.pin, "function":self.target, "status":"proven",
+            "scope":"Isolated function under Verus and vstd semantics on the reported target",
+            "postconditions":self.specification, "source_sha256":hash(self.implementation),
+            "unit_sha256":hash(&self.verification), "flags":FLAGS, "verus":tool, "results":results
+        })
+    }
+}
+
 pub(super) fn prove(pin: &str, directory: Option<&Path>) -> io::Result<String> {
+    let obligation = Obligation::load(pin)?;
     let name = library::module(pin)?;
-    let implementation = library::source(pin)?;
-    let specification = library::specification(pin)?
-        .ok_or_else(|| invalid(format!("no formal specification for {pin}")))?;
-    let verification = unit(implementation, specification)?;
     let file = format!("{name}.rs");
     if let Some(root) = directory
-        && (fs::read(root.join("src").join(&file))? != implementation.as_bytes()
+        && (fs::read(root.join("src").join(&file))? != obligation.implementation.as_bytes()
             || fs::read(root.join(".flatcode/proofs").join(format!("{name}.verus")))?
-                != verification.as_bytes())
+                != obligation.verification.as_bytes())
     {
         return Err(invalid("stale implementation or verification unit"));
     }
-    let function = implementation
-        .split_once("pub fn ")
-        .and_then(|(_, body)| body.split_once('('))
-        .map(|(function, _)| function)
-        .ok_or_else(|| invalid("missing function"))?;
-    let target = format!("{name}::{function}");
     let workspace = tempfile::tempdir()?;
-    fs::write(workspace.path().join(&file), &verification)?;
+    fs::write(workspace.path().join(&file), &obligation.verification)?;
     let report = verify(workspace.path(), &file)?;
-    validate(&report, &target)?;
-    Ok(json!({
-        "module":pin, "function":target, "status":"proven",
-        "scope":"Isolated function under Verus and vstd semantics on the reported target",
-        "postconditions":specification, "source_sha256":hash(implementation),
-        "unit_sha256":hash(&verification), "flags":FLAGS, "verus":report["verus"],
-        "results":report["verification-results"]
-    })
-    .to_string())
+    validate(&report, &obligation.target)?;
+    Ok(obligation
+        .report(&report["verus"], &report["verification-results"])
+        .to_string())
+}
+
+pub(super) fn matches_report(pin: &str, report: &str) -> io::Result<bool> {
+    let Ok(stored) = serde_json::from_str::<Value>(report) else {
+        return Ok(false);
+    };
+    let tool = &stored["verus"];
+    let results = &stored["results"];
+    Ok(validate_outcome(tool, results).is_ok()
+        && stored == Obligation::load(pin)?.report(tool, results))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn require_complete_native_verification_of_the_named_function() {
+    fn page_range_report() -> Value {
         let target = "page_range::page_range";
-        let report = json!({
+        json!({
             "verus":{"version":VERSION, "commit":COMMIT, "profile":"release",
                 "toolchain":"1.100.1-test", "platform":{"os":std::env::consts::OS,"arch":std::env::consts::ARCH}},
             "verification-results":{"success":true, "errors":0, "verified":1,
                 "encountered-error":false, "encountered-vir-error":false, "is-verifying-entire-crate":true},
             "func-details":{(target):{"failed_proof_notes":[]}}
-        });
+        })
+    }
+
+    #[test]
+    fn cached_proof_must_match_the_exact_obligation_and_verified_scope() {
+        let pin = "data.page_range@0.1.0";
+        let raw = page_range_report();
+        let report = Obligation::load(pin)
+            .unwrap()
+            .report(&raw["verus"], &raw["verification-results"]);
+        assert!(matches_report(pin, &report.to_string()).unwrap());
+        for path in [
+            "/status",
+            "/module",
+            "/function",
+            "/unit_sha256",
+            "/source_sha256",
+            "/postconditions",
+            "/scope",
+            "/flags",
+            "/verus/commit",
+            "/results/verified",
+        ] {
+            let mut changed = report.clone();
+            *changed.pointer_mut(path).unwrap() = Value::Null;
+            assert!(
+                !matches_report(pin, &changed.to_string()).unwrap(),
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn require_complete_native_verification_of_the_named_function() {
+        let report = page_range_report();
+        let target = "page_range::page_range";
         validate(&report, target).unwrap();
         assert!(validate(&report, "other::function").is_err());
         for (pointer, value) in [

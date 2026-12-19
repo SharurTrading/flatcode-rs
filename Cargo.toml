@@ -16,7 +16,7 @@ tempfile = "3.27"
 toml_edit = "0.25"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
-rustix = { version = "1", features = ["fs"] }
+rustix = { version = "1", features = ["fs", "process"] }
 
 [build-dependencies]
 proc-macro2 = { version = "1", features = ["span-locations"] }
