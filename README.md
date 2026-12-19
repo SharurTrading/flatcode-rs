@@ -10,7 +10,7 @@ Flatcode aims to help small coding models build correct software with fewer outp
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — How much code did Luna and Terra write, and what did the full agent runs cost?
+**[See the proof of concept](docs/proof-of-concept.md)** — How often did Luna, Terra and Sol pass the same registry task, and what did each run cost?
 
 ## What we are trying to achieve
 
@@ -199,13 +199,21 @@ From a Rust package on macOS or Linux, ask for the capability in one command.
 flatcode add "I need a fast search"
 ```
 
-Flatcode checks the record index and its dependencies, links them through Cargo and returns the import and usage contract. The agent can use `RecordIndex` immediately. Another request such as `flatcode add "booking availability"` adds a `CapacityCalendar` to the same library.
+Flatcode checks the record index and its dependencies, links them through Cargo and returns the import and usage contract. The agent can use `RecordIndex` immediately.
+
+For several operations, ask once. Flatcode resolves every request before changing the package, then checks the combined library with shared dependencies included once.
+
+```sh
+flatcode add "faceted records" --and "change impact schedule"
+```
+
+A catalog tool can use [FacetedRecordIndex](catalog/rust/search/records/indexing/faceted_record_index.rs) to search by text and tags, and [change_schedule](catalog/rust/data/graphs/planning/change_schedule.rs) to schedule changed items and their dependents. The application decides which items changed and which previous results are still valid.
 
 Give the coding agent this instruction.
 
 > Use `flatcode add` for a reusable operation. Read the returned contract. Keep the application's vocabulary and decisions in your code. Test integration and run Clippy. Work silently during lookup and summarize once.
 
-The command keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. If the request is ambiguous or the library was edited, the command stops without replacing it.
+The command keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. An ambiguous request leaves the package untouched and offers up to three IDs with their purposes. Retry with a suitable ID. Flatcode also stops if the installed library was edited.
 
 ### Inspect or assemble separately
 

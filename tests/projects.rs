@@ -1056,7 +1056,8 @@ fn search_narrows_a_concept_to_interfaces_and_callable_names() {
     };
     let graphs = read(&["search", "--json", "graphs"]);
     assert_eq!(graphs, read(&["search", "--json", "data/graphs"]));
-    assert_eq!(graphs["results"][0]["pin"], "data.rebuild_plan@0.1.0");
+    assert_eq!(graphs["results"][0]["pin"], "data.change_schedule@0.1.0");
+    assert_eq!(graphs["results"][1]["pin"], "data.rebuild_plan@0.1.0");
     assert!(
         graphs["results"]
             .as_array()
@@ -1144,8 +1145,19 @@ fn optional_compositions_cover_every_requested_part_before_paging() {
         "dependency_layers",
         "data.affected_consumers@0.1.0",
     ]);
-    assert_eq!(pair["total"], 1);
+    assert_eq!(pair["total"], 2);
     assert_eq!(pair["results"][0]["pin"], parent);
+    assert_eq!(pair["results"][1]["pin"], "data.change_schedule@0.1.0");
+    let timed = read(&[
+        "search",
+        "--json",
+        "--uses",
+        "dependency_layers",
+        "affected_consumers",
+        "task_schedule",
+    ]);
+    assert_eq!(timed["total"], 1);
+    assert_eq!(timed["results"][0], pair["results"][1]);
     assert_eq!(
         pair,
         read(&[

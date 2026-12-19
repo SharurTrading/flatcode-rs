@@ -477,3 +477,40 @@ fn a_partial_match_offers_a_short_actionable_list_without_installing() {
     let answer = success(&request(root, "search.record_index"));
     assert!(answer.contains("RecordIndex"));
 }
+
+#[test]
+fn catalog_tool_can_page_and_schedule_records_using_only_the_two_root_imports() {
+    let project = package();
+    let root = project.path();
+    let response = success(&requests(
+        root,
+        &["faceted records", "--and", "change impact schedule"],
+    ));
+    assert!(response.contains("use app_components::faceted_record_index::FacetedRecordIndex;"));
+    assert!(response.contains("use app_components::change_schedule::change_schedule;"));
+    fs::write(root.join("src/main.rs"),r#"
+use app_components::faceted_record_index::FacetedRecordIndex;
+use app_components::change_schedule::change_schedule;
+use std::{collections::{BTreeMap,BTreeSet},num::NonZeroUsize};
+fn main(){
+    let mut catalog = FacetedRecordIndex::default();
+    catalog.replace(2,"index","record index",["search"]);
+    catalog.replace(3,"browser","record browser",["desktop"]);
+    let results = catalog.page("record",&[vec!["search"]],0,NonZeroUsize::MIN);
+    let changed = results.ids.into_iter().collect();
+    let inputs = BTreeMap::from([(1,BTreeSet::new()),(2,BTreeSet::from([1])),(3,BTreeSet::from([2]))]);
+    let estimates = BTreeMap::from([(2,4),(3,6)]);
+    let plan = change_schedule(&inputs,&estimates,&changed).unwrap();
+    assert_eq!(plan.layers,vec![vec![2],vec![3]]);
+    assert_eq!(plan.finish,10);
+}
+"#).unwrap();
+    success(
+        &Command::new("cargo")
+            .current_dir(root)
+            .env("CARGO_TARGET_DIR", root.join("target"))
+            .args(["run", "--offline", "--quiet"])
+            .output()
+            .unwrap(),
+    );
+}

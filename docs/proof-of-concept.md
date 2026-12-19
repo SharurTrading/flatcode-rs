@@ -1,75 +1,66 @@
-# Can a small model ask for a snippet and use it?
+# Can agents find the right Rust components on their own?
 
-```sh
-flatcode add "booking availability"
-```
+**Recommendation — pause catalog expansion.** Three models each built the same registry tool in plain Rust and with Flatcode. [Earlier runs](https://github.com/SharurTrading/flatcode-rs/blob/1f2467190cc23b31bacd0bdbc26899a79d7f0220/docs/proof-of-concept.md) supplied components or a search phrase. This time agents chose their own words.
 
-This request installs a checked [capacity calendar](../catalog/rust/data/intervals/calendars/capacity_calendar.rs) and connects it to the Rust package. The agent gets the import and a short contract. It owns the equipment names, validation order and decisions about which bookings to offer.
+The planner decides which checks to rerun after a change, explains why and estimates completion time. We chose a task relevant to the new scheduler and withheld the fixtures and component names from the agents. Two hidden tests used all 540 modules and 383 direct dependencies from the starting catalog with synthetic timings and receipts. We independently enumerated paths to calculate the expected schedules. Other tests covered invalid references, exact cycle membership, cached inputs, overflow and an 8,192-node chain.
 
-**Across four pairs of Festival runs, agents with a prepared library used 27.8% fewer output tokens and passed 4/4 submissions, against 3/4 with plain Rust.** We tested the one-command setup separately.
+## Results
 
-## What did the coding agents spend?
+| Run | Hidden | Builds | Caller lines | Uncached input | Cached input | Output | Est. USD | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Luna · plain | 15/15 | 2 | 263 | 20,173 | 185,698 | 13,656 | $0.010702 | 267s |
+| Luna · Flatcode | 13/15 | 2 | 161 | 24,256 | 267,016 | 14,931 | $0.012561 | 301s |
+| Terra · plain | 15/15 | 1 | 215 | 7,643 | 64,797 | 2,514 | $0.023453 | 57s |
+| Terra · Flatcode | 15/15 | 2 | 164 | 8,415 | 129,360 | 2,529 | $0.027528 | 62s |
+| Sol · plain | 15/15 | 1 | 215 | 14,440 | 110,572 | 8,612 | $0.126057 | 183s |
+| Sol · Flatcode | 15/15 | 1 | 161 | 13,676 | 202,564 | 5,705 | $0.104658 | 134s |
 
-Festival asks for an equipment reservation report. Bookings use different quantities, some overlap and some fall outside the requested window. Agents must detect overloads, report peak use and suggest feasible times.
+**Plain Rust passed 3/3 submissions. Flatcode passed 2/3.** Only Sol improved on both output (33.8% less) and estimated cost (17.0% less) while passing on its first build. Flatcode cost 17.4% more for each of Luna and Terra. Assisted callers wrote 29.9% fewer implementation lines overall and used 6.5% fewer output tokens. After including the failed submission, estimated spend per accepted solution rose 35.5% from $0.0534 to $0.0724.
 
-| Two runs per row | Accepted | First clean | Caller lines | Uncached input | Cached input | Output | Est. USD |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Luna · plain Rust | 2/2 | 0/2 | 604 | 64,570 | 438,797 | 33,043 | $0.027366 |
-| Luna · prepared | 2/2 | 0/2 | 269 | 38,570 | 268,590 | 23,842 | $0.018464 |
-| Terra · plain Rust | 1/2 | 1/2 | 350 | 15,990 | 92,660 | 4,763 | $0.044438 |
-| Terra · prepared | 2/2 | 2/2 | 205 | 24,851 | 66,668 | 3,437 | $0.045369 |
+Both conditions set before launch failed. Assisted Luna had to use a component, pass hidden tests on its first build, finish cleanly in no more builds than plain Terra and cost at least 25% less. We also required two of three models to improve with Flatcode without reducing overall acceptance. An improvement meant an accepted solution using a component that either rescued a failed run or cost less with no extra builds.
 
-The assisted projects included `weighted_occupancy` and `grid_availability` before the agents started. All four assisted callers used both. Across models, estimated spend fell 11.1%. Cost per accepted submission fell from $0.023935 to $0.015958, including the failed run. Terra spent 2.1% more in total with Flatcode. Its additional uncached input outweighed the output savings.
+## Why the result changed
 
-All four assisted and three plain callers passed the independent tests on their first build. Luna needed repairs for lint or caller tests in every run. A plain Terra caller passed its own tests but counted reservations ending at the window start toward the peak. It failed three independent tests. We introduced six faults per accepted submission. Caller tests caught 22/24 with Flatcode and 13/18 with plain Rust. The independent tests caught all 42.
+None of the first three suggestions shown to each model included [the combined scheduler](../catalog/rust/data/graphs/planning/change_schedule.rs). It ranked fourth for Luna, 32nd for Terra and 14th for Sol. Luna chose the general task scheduler, Terra chose cycle detection and Sol chose strongly connected components. Each implemented part of the scheduling logic itself.
 
-## What happens when agents run the command?
+Luna used a general scheduler on the whole catalog before filtering it to the work actually due. Two cases reported overflow from cached work. All 13 of Luna’s own tests passed, including one that explicitly expected that behavior. The brief required global validation and described cached work as complete at time zero. This wording left room for confusion. The hidden tests applied timing overflow only to jobs due to run.
 
-We gave each model the command above in a fresh package, once with the original response and once after adding explicit error variants and result fields. All four used `CapacityCalendar` and read some installed source. Three passed every check on their first build, including both runs with the revised response. One needed a repair.
-
-| Setup included | Accepted | Uncached input | Cached input | Output | Est. USD |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Luna | 2/2 | 49,831 | 416,951 | 27,478 | $0.022892 |
-| Terra | 2/2 | 20,610 | 185,740 | 3,807 | $0.048932 |
-
-With setup, agents used 31,285 output tokens against 37,806 in the plain runs. **Estimated spend was essentially level** ($0.071824 vs $0.071804). These four extra runs tested integration with a supplied phrase. Independent discovery and consistent end-to-end savings remain unproven.
-
-## What code changed?
-
-In an accepted plain Rust submission, Terra built a map of releases and acquisitions. This loop checked for overloads.
+Terra’s plain implementation included this traversal to identify cycle members. It also performed a redundant first traversal, which inflates the line comparison.
 
 ```rust
-let mut occupied = 0u128;
-for (at, (released, acquired)) in events {
-    occupied -= released;
-    occupied += acquired;
-    if occupied > u128::from(resource.capacity) {
-        return Err(OverCapacity {
-            resource_index: i,
-            at,
-        });
-    }
+        let mut component = Vec::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            component.push(id);
+            for &next in &consumers[&id] {
+                if seen.insert(next) {
+                    stack.push(next);
+                }
+            }
+        }
+        if component.len() > 1 || inputs[&root].contains(&root) {
+            cyclic.extend(component);
+        }
+```
+
+Terra with Flatcode used [one checked operation](../catalog/rust/data/graphs/cycles/cycle_members.rs). Its extra build fixed an ambiguous integer type in its own timing code.
+
+```rust
+let cycles = app_components::cycle_members::cycle_members(&inputs);
+if !cycles.is_empty() {
+    return Err(Problem::Cycle(cycles.into_iter().collect()));
 }
 ```
 
-With the command, Terra passed each pool to the calendar. The same operation checked the timeline, found the peak and retained the availability constraints.
+As a separate diagnostic, we injected six faults per accepted submission. Both Sol suites and plain Luna caught all six. Each Terra suite caught four. The independent tests caught all 30. These samples say nothing about defects outside those cases.
 
-```rust
-let peak = calendar
-    .include(resource.capacity, demands[resource_index], bookings)
-    .map_err(|error| match error {
-        CapacityError::Exceeded(at) => ReportError::OverCapacity { resource_index, at },
-        _ => unreachable!("window and bookings were validated"),
-    })?;
-```
+## What the numbers cover
 
-## What does this establish?
+One hosted run per cell used `gpt-6-luna` at max effort, `gpt-6.1-terra` at medium and `gpt-6.2-sol` at high. Each had an isolated project and up to three builds with no hidden feedback. Acceptance required formatting, caller tests, strict Clippy, all 15 hidden checks and replay of installed libraries. Lines exclude dependencies, tests, comments and blanks.
 
-These are small development experiments on a known task. The [earlier Shipyard trial](https://github.com/SharurTrading/flatcode-rs/blob/5e9da56278aaf872f20d5281326c1da94a29bca2/docs/proof-of-concept.md) also found savings after combining related operations. Results can change with the workload, model and cache.
+The context and verification scripts lacked execute permission in all six projects. Agents inspected the public context wrapper despite instructions to leave wrappers alone. They could use a shell for verification. The totals include recovery overhead. Up to three sessions ran concurrently. Cache state varied. This small trial measures one task and cannot establish repeatability.
 
-Hosted `gpt-6-luna` (max) and `gpt-6.1-terra` (medium) used fresh sandboxed projects outside Flatcode. The paired runs reversed launch order. Plain projects had no dependencies. Agents could run up to three builds. Acceptance required formatting, caller tests, strict Clippy, 20 independently authored hidden tests and, where applicable, library tests and replay. We separately checked the weighted sweep against tick-by-tick counts in 28,224 small cases.
-
-Lines exclude dependencies, blanks, comments and tests. Final usage includes repairs and counts reasoning once in output. [Standard API estimates](https://developers.openai.com/api/docs/pricing) use $0.10, $0.01 and $0.50 per million uncached input, cached input and output tokens for Luna and $1, $0.05 and $5 for Terra. Prices exclude study design, grading and review. Cache state varied.
+[Standard short-context API estimates](https://developers.openai.com/api/docs/pricing) count uncached input, cached input and output once, including repairs and reasoning. Rates per million in that order were $0.10/$0.01/$0.50 for Luna, $1/$0.05/$5 for Terra and $2/$0.10/$10 for Sol. Estimates exclude catalog development, grading and review.
 
 ## What the earlier UI trial showed
 
