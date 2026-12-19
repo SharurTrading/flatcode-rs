@@ -13,6 +13,7 @@ mod library;
 mod link;
 mod profile;
 mod proofs;
+mod registry;
 mod snapshot;
 mod toolchain;
 

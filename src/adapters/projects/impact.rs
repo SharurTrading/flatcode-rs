@@ -39,6 +39,8 @@ pub(super) fn context() -> io::Result<String> {
         include_str!("../../application/verification/execution.rs"),
         include_str!("library.rs"),
         include_str!("proofs.rs"),
+        include_str!("registry.rs"),
+        include_str!("../../application/receipts/catalog.rs"),
         include_str!("snapshot.rs"),
         include_str!("toolchain.rs"),
     ];

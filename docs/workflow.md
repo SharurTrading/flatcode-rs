@@ -115,9 +115,26 @@ Submit the [batch manifest and packages](../registry/batches/README.md) in one P
 
 ## Registry CI/CD and consumer choice
 
-Before publication, check the two-way guarantee and validator mapping. Run protected checks and applicable benchmarks against the same bindings in isolated workers. The deterministic engine produces [scoped receipts](design/provenance.md#evidence-records). Include them before independent frontier review of the final head. Publish only the reviewed, attested package. This [post-M1 pipeline](https://github.com/SharurTrading/flatcode-rs/issues/4) does not exist yet.
+Before publication, check the two-way guarantee and validator mapping. Run protected checks and applicable benchmarks against the same bindings in isolated workers. The deterministic engine produces [scoped receipts](design/provenance.md#evidence-records). Include them before independent frontier review of the final head. Publish only the reviewed, attested package. The [hosted publication pipeline](https://github.com/SharurTrading/flatcode-rs/issues/4) is still pending.
 
 Consumers can [trust matching receipts or import and run protected checks](design/verification.md#registry-cicd-and-downstream-evidence-reuse) per obligation. Both paths leave instantiation, composition, project acceptance and target budgets with the consumer.
+
+For a catalog module, build the producer from the clean revision under review. The producer runs the complete suite without the development cache. The revision is a producer declaration that the reviewer must check against the source and build.
+
+```sh
+flatcode registry candidate data.page_range pages.json --revision "$(git rev-parse HEAD)"
+ssh-keygen -Y sign -f "$PRODUCER_KEY" -n flatcode-registry-producer-v1 pages.json
+mv pages.json.sig pages.json.producer.sig
+```
+
+After independently reviewing the commit, checks and exact receipt, the reviewer signs the same bytes on their own machine. Keep the [frontier review record](#frontier-review) separate.
+
+```sh
+ssh-keygen -Y sign -f "$REVIEWER_KEY" -n flatcode-registry-reviewer-v1 pages.json
+mv pages.json.sig pages.json.reviewer.sig
+```
+
+Distribute the receipt and both signatures together. The trusted builder embeds distinct Ed25519 **public** key lines in the consumer binary via `FLATCODE_REGISTRY_PRODUCER_KEY` and `FLATCODE_REGISTRY_REVIEWER_KEY` at compile time. Set `FLATCODE_REVOKED_RECEIPTS` to the whitespace-separated SHA-256 digests of withdrawn files. Distribute a new trusted binary for key rotations or withdrawals. Existing offline copies retain their embedded policy. Never use keys supplied by the consuming project. Verification uses `/usr/bin/ssh-keygen`.
 
 ## Scope and follow-ups
 

@@ -24,6 +24,7 @@ USAGE:
     flatcode search [FILTERS] [--json] --uses MODULE [MODULE...]
     flatcode brief PACKAGE
     flatcode handoff DIRECTORY MODULE [MODULE...]
+    flatcode registry candidate MODULE OUT --revision COMMIT
     flatcode registry candidate PACKAGE OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry rerun PACKAGE IN OUT [FUNCTION DIVIDEND DIVISOR QUOTIENT]
     flatcode registry reuse PACKAGE RELEASE [FUNCTION DIVIDEND DIVISOR QUOTIENT]
@@ -51,7 +52,7 @@ PACKAGE:
     Preview prints Rust and tests. Assemble adds dependencies and prints caller imports.
     Modules default to a new parts/ directory. Use --with MODULE to add another module.
     Supply application data in your own code.
-    Verify a library module or numeric.floor_div. Registry commands apply to numeric.floor_div.
+    Verify a library module or numeric.floor_div. Registry commands accept modules or numeric.floor_div.
 
 OPTIONS:
     -h, --help       Print this help
@@ -64,9 +65,13 @@ OPTIONS:
 pub fn run(
     args: impl IntoIterator<Item = String>,
     tools: &dyn PageTools,
-    projects: &impl crate::application::transactions::ProjectTools,
+    projects: &(
+         impl crate::application::transactions::ProjectTools + crate::application::receipts::CatalogTools
+     ),
     receipts: &impl crate::application::receipts::ReceiptTools,
-    trust: &impl crate::application::receipts::ReceiptTrust,
+    trust: &(
+         impl crate::application::receipts::ReceiptTrust + crate::application::receipts::CatalogTrust
+     ),
 ) -> ExitCode {
     let mut args: Vec<_> = args.into_iter().collect();
     match super::inputs::normalize(&mut args) {
@@ -90,7 +95,9 @@ pub fn run(
     if let [action, rest @ ..] = args.as_slice()
         && action == "registry"
     {
-        return super::projects::print_result(super::registry::dispatch(rest, receipts, trust));
+        return super::projects::print_result(super::registry::dispatch(
+            rest, projects, receipts, trust,
+        ));
     }
     if let Some((action, rest)) = args.split_first()
         && matches!(

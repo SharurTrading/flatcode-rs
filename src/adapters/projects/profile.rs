@@ -35,6 +35,15 @@ fn tree_digest(root: &Path) -> io::Result<String> {
     tree_fingerprint(root).map_err(io::Error::other)
 }
 
+fn check_access(path: &Path) -> io::Result<()> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        use rustix::fs::{Access, AtFlags, CWD, accessat};
+        accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS)?;
+    }
+    path.metadata().map(|_| ())
+}
+
 fn executable(name: &str, path: &OsStr) -> io::Result<PathBuf> {
     let name = format!("{name}{}", env::consts::EXE_SUFFIX);
     for directory in env::split_paths(path) {
@@ -42,12 +51,8 @@ fn executable(name: &str, path: &OsStr) -> io::Result<PathBuf> {
         if let Ok(metadata) = candidate.metadata()
             && metadata.is_file()
         {
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            {
-                use rustix::fs::{Access, AtFlags, CWD, accessat};
-                if accessat(CWD, &candidate, Access::EXEC_OK, AtFlags::EACCESS).is_err() {
-                    continue;
-                }
+            if check_access(&candidate).is_err() {
+                continue;
             }
             return candidate.canonicalize();
         }
@@ -55,18 +60,53 @@ fn executable(name: &str, path: &OsStr) -> io::Result<PathBuf> {
     Err(invalid(format!("missing executable {name}")))
 }
 
-fn record_file(manifest: &mut BTreeMap<String, String>, name: &str, path: &Path) -> io::Result<()> {
-    let real = path.canonicalize()?;
-    manifest.insert(format!("{name}.path"), real.to_string_lossy().into_owned());
-    manifest.insert(format!("{name}.sha256"), file_digest(&real)?);
-    Ok(())
+struct Manifest {
+    content: BTreeMap<String, String>,
+    locations: BTreeMap<String, String>,
 }
 
-fn record_toolchain(
-    manifest: &mut BTreeMap<String, String>,
-    tools: &Toolchain<'_>,
-    host: &str,
-) -> io::Result<()> {
+impl Manifest {
+    fn record_path(&mut self, name: &str, path: &Path) -> io::Result<()> {
+        self.locations
+            .insert(name.into(), digest(path.as_os_str().as_encoded_bytes())?);
+        Ok(())
+    }
+
+    fn record_file(&mut self, name: &str, path: &Path) -> io::Result<()> {
+        let real = path.canonicalize()?;
+        self.record_path(&format!("{name}.path"), &real)?;
+        self.content
+            .insert(format!("{name}.sha256"), file_digest(&real)?);
+        Ok(())
+    }
+
+    fn record_package(&mut self, package: &Value, directory: &Path) -> io::Result<()> {
+        let source = package["source"]
+            .as_str()
+            .filter(|source| {
+                source.starts_with("registry+https://") || source.starts_with("registry+http://")
+            })
+            .ok_or_else(|| invalid("unsupported dependency source"))?;
+        let name = package["name"]
+            .as_str()
+            .ok_or_else(|| invalid("missing Cargo package name"))?;
+        let version = package["version"]
+            .as_str()
+            .ok_or_else(|| invalid("missing Cargo package version"))?;
+        let identity = format!("dependency.{source}#{name}@{version}");
+        self.record_path(&format!("{identity}.path"), directory)?;
+        if self
+            .content
+            .insert(identity, tree_digest(directory)?)
+            .is_some()
+        {
+            return Err(invalid("duplicate registry package identity"));
+        }
+        Ok(())
+    }
+}
+
+fn record_toolchain(manifest: &mut Manifest, tools: &Toolchain<'_>, host: &str) -> io::Result<()> {
     let bin = tools.bin();
     let sysroot = bin
         .parent()
@@ -77,11 +117,10 @@ fn record_toolchain(
     for name in ["rustc", "rustdoc", "cargo", "cargo-fmt", "rustfmt"] {
         executable(name, bin.as_os_str())?;
     }
-    manifest.insert(
-        "toolchain.root".into(),
-        sysroot.to_string_lossy().into_owned(),
-    );
-    manifest.insert("toolchain.bin".into(), tree_digest(bin)?);
+    manifest.record_path("toolchain.root", sysroot)?;
+    manifest
+        .content
+        .insert("toolchain.bin".into(), tree_digest(bin)?);
     let lib = sysroot.join("lib");
     for entry in fs::read_dir(&lib)? {
         let entry = entry?;
@@ -98,9 +137,11 @@ fn record_toolchain(
         } else {
             file_digest(&path)?
         };
-        manifest.insert(format!("toolchain.lib.{name}"), hash);
+        manifest
+            .content
+            .insert(format!("toolchain.lib.{name}"), hash);
     }
-    manifest.insert(
+    manifest.content.insert(
         "toolchain.host".into(),
         tree_digest(&lib.join("rustlib").join(host))?,
     );
@@ -108,7 +149,7 @@ fn record_toolchain(
 }
 
 fn record_dependencies(
-    manifest: &mut BTreeMap<String, String>,
+    manifest: &mut Manifest,
     tools: &Toolchain<'_>,
     root: &Path,
     host: &str,
@@ -145,55 +186,50 @@ fn record_dependencies(
         if package["source"].is_null() && directory.canonicalize()? == root.canonicalize()? {
             continue;
         }
-        if !package["source"]
-            .as_str()
-            .is_some_and(|source| source.starts_with("registry+"))
-            || !directory.starts_with(tools.registry_sources())
-        {
+        if !directory.starts_with(tools.registry_sources()) {
             return Err(invalid("unsupported dependency source"));
         }
         let real = directory.canonicalize()?;
         if !real.starts_with(tools.registry_sources().canonicalize()?) {
             return Err(invalid("dependency source outside the Cargo registry"));
         }
-        manifest.insert(format!("dependency.{id}"), tree_digest(&real)?);
+        manifest.record_package(package, &real)?;
     }
     Ok(())
 }
 
-fn record_platform(
-    manifest: &mut BTreeMap<String, String>,
-    tools: &Toolchain<'_>,
-) -> io::Result<()> {
+fn record_platform(manifest: &mut Manifest, tools: &Toolchain<'_>) -> io::Result<()> {
     let uname = executable("uname", tools.path())?;
-    manifest.insert(
+    manifest.record_file("uname", &uname)?;
+    manifest.content.insert(
         "platform.uname".into(),
         run(tools.command(&uname).args(["-srm"]))?,
     );
     for name in ["cc", "ld"] {
-        record_file(manifest, name, &executable(name, tools.path())?)?;
+        manifest.record_file(name, &executable(name, tools.path())?)?;
     }
     if env::consts::OS == "macos" {
         let xcrun = executable("xcrun", tools.path())?;
-        record_file(manifest, "xcrun", &xcrun)?;
+        manifest.record_file("xcrun", &xcrun)?;
         for name in ["clang", "ld"] {
             let path = run(tools.command(&xcrun).args(["--find", name]))?;
-            record_file(manifest, &format!("xcode.{name}"), Path::new(path.trim()))?;
+            let native = Path::new(path.trim());
+            check_access(native)?;
+            manifest.record_file(&format!("xcode.{name}"), native)?;
         }
         let sdk = run(tools.command(&xcrun).arg("--show-sdk-path"))?;
-        record_file(
-            manifest,
-            "xcode.sdk",
-            &Path::new(sdk.trim()).join("SDKSettings.json"),
-        )?;
+        manifest.record_file("xcode.sdk", &Path::new(sdk.trim()).join("SDKSettings.json"))?;
         let sw_vers = executable("sw_vers", tools.path())?;
-        manifest.insert("platform.build".into(), run(&mut tools.command(sw_vers))?);
+        manifest.record_file("sw_vers", &sw_vers)?;
+        manifest
+            .content
+            .insert("platform.build".into(), run(&mut tools.command(sw_vers))?);
     }
     Ok(())
 }
 
 fn record_verus(
-    manifest: &mut BTreeMap<String, String>,
+    manifest: &mut Manifest,
     tools: &Toolchain<'_>,
     path: &OsStr,
     host: &str,
@@ -239,13 +275,12 @@ fn record_verus(
             return Err(invalid("incomplete Verus release"));
         }
     }
-    manifest.insert(
-        "verus.root".into(),
-        directory.to_string_lossy().into_owned(),
-    );
-    manifest.insert("verus.release".into(), tree_digest(directory)?);
+    manifest.record_path("verus.root", directory)?;
+    manifest
+        .content
+        .insert("verus.release".into(), tree_digest(directory)?);
     let rustup = executable("rustup", path)?;
-    record_file(manifest, "verus.rustup", &rustup)?;
+    manifest.record_file("verus.rustup", &rustup)?;
     let mut command = Command::new(rustup);
     command
         .env_clear()
@@ -263,7 +298,7 @@ fn record_verus(
     Ok(())
 }
 
-pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
+fn collect(root: &Path, proofs: bool) -> io::Result<Manifest> {
     for key in [
         "CARGO_BUILD_RUSTC",
         "CARGO_BUILD_RUSTC_WRAPPER",
@@ -304,26 +339,80 @@ pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
         .lines()
         .find_map(|line| line.strip_prefix("host: "))
         .ok_or_else(|| invalid("missing Rust host"))?;
-    let mut manifest = BTreeMap::from([
+    let content = BTreeMap::from([
         ("os".into(), env::consts::OS.into()),
         ("arch".into(), env::consts::ARCH.into()),
-        ("path".into(), digest(path.as_encoded_bytes())?),
         ("profile".into(), tools.profile()?),
         ("checks".into(), "cargo fmt --all --check; cargo test --frozen --all-targets --jobs 3 -- --format=pretty; cargo test --frozen --doc --jobs 3 -- --format=pretty; warnings and unsafe code forbidden, overflow checks enabled".into()),
     ]);
+    let mut manifest = Manifest {
+        content,
+        locations: BTreeMap::from([("path".into(), digest(path.as_encoded_bytes())?)]),
+    };
     record_toolchain(&mut manifest, &tools, host)?;
     record_dependencies(&mut manifest, &tools, root, host)?;
     record_platform(&mut manifest, &tools)?;
     if proofs {
         record_verus(&mut manifest, &tools, &path, host)?;
     }
-    manifest_digest(&manifest)
+    Ok(manifest)
+}
+
+pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
+    let Manifest {
+        mut content,
+        locations,
+    } = collect(root, proofs)?;
+    content.extend(locations);
+    manifest_digest(&content)
+}
+
+pub(super) fn registry(root: &Path, proofs: bool) -> io::Result<BTreeMap<String, String>> {
+    Ok(collect(root, proofs)?.content)
 }
 
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn registry_profile_matches_relocated_inputs_and_detects_content_changes() -> io::Result<()> {
+        let producer = tempfile::tempdir()?;
+        let consumer = tempfile::tempdir()?;
+        for root in [producer.path(), consumer.path()] {
+            fs::write(root.join("validator"), b"validator")?;
+            fs::set_permissions(root.join("validator"), fs::Permissions::from_mode(0o755))?;
+            fs::create_dir(root.join("package"))?;
+            fs::write(root.join("package/lib.rs"), b"dependency")?;
+        }
+        let collect = |root: &Path| -> io::Result<Manifest> {
+            let mut manifest = Manifest {
+                content: BTreeMap::new(),
+                locations: BTreeMap::new(),
+            };
+            let package = serde_json::json!({
+                "id": root.join("package"),
+                "source": "registry+https://github.com/rust-lang/crates.io-index",
+                "name": "sample",
+                "version": "1.2.3",
+            });
+            manifest.record_file("validator", &executable("validator", root.as_os_str())?)?;
+            manifest.record_package(&package, &root.join("package").canonicalize()?)?;
+            Ok(manifest)
+        };
+        let original = collect(producer.path())?;
+        let relocated = collect(consumer.path())?;
+        assert_eq!(original.content, relocated.content);
+        assert_ne!(original.locations, relocated.locations);
+
+        fs::write(consumer.path().join("package/lib.rs"), b"changed")?;
+        let changed = collect(consumer.path())?;
+        assert_ne!(original.content, changed.content);
+        fs::write(consumer.path().join("validator"), b"changed")?;
+        assert_ne!(changed.content, collect(consumer.path())?.content);
+        Ok(())
+    }
 
     #[test]
     fn lookup_requires_execute_access_for_the_current_user() {

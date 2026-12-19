@@ -425,6 +425,20 @@ cargo run --locked -- registry rerun numeric.floor_div ../candidate.json ../reru
 
 The last two commands record a local candidate and a fresh consumer run. `registry reuse` requires the exact independently approved release. A normal development build has no approval and rejects reuse. See [evidence and remaining project checks](docs/design/verification.md#registry-cicd-and-downstream-evidence-reuse).
 
+### Share registry checks
+
+A trusted Flatcode build can reuse a signed receipt for one catalog module and its prerequisites. Keep the two signature files beside the receipt. Run the built binary directly on macOS or Linux.
+
+```sh
+flatcode registry reuse data.page_range pages.json
+# Or run the embedded checks yourself and keep a separate receipt.
+flatcode registry rerun data.page_range pages.json local.json
+```
+
+Reuse verifies both signatures and matches the embedded code, contracts, examples, dependencies, build settings, platform and installed tools. Installation paths can differ. You still need compatible tools, including Verus for a declared proof. A mismatch blocks reuse. Your app owns its bindings, integration, acceptance tests and visual reviews.
+
+[Preparing a signed receipt](docs/workflow.md#registry-cicd-and-consumer-choice) requires separate producer and reviewer keys. Default development builds can produce candidates and rerun checks. They have no signing authorities configured.
+
 ### Plan catalog checks
 
 `cargo run --locked -- impact data.page_range` previews a change to one module. Each wave groups checks that can run together. For actual edits, save the embedded catalog inputs before editing and rebuild to compare.

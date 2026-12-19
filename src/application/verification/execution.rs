@@ -115,7 +115,7 @@ pub(crate) fn execute(
     Ok(results)
 }
 
-fn check_results(
+pub(crate) fn check_results(
     pins: &BTreeSet<&str>,
     current: &Snapshot,
     results: &Execution,
@@ -129,7 +129,10 @@ fn check_results(
         return Err("validation scope differs from the selected modules".into());
     }
     for pin in pins {
-        let expected = &current.modules[*pin];
+        let expected = current
+            .modules
+            .get(*pin)
+            .ok_or_else(|| format!("missing validation inputs for {pin}"))?;
         if expected.tests.is_empty() || results.tests.get(*pin) != Some(&expected.tests) {
             return Err(format!("incomplete test execution for {pin}"));
         }

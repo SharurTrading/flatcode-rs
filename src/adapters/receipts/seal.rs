@@ -3,7 +3,12 @@ use std::{fs, io::Write, path::Path};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::application::receipts::{ApprovedRelease, Receipt, ReceiptError, ReceiptTrust};
+use crate::application::receipts::{
+    ApprovedRelease, CatalogRecord, CatalogRelease, CatalogTrust, Receipt, ReceiptError,
+    ReceiptTrust,
+};
+
+const CATALOG: &str = "flatcode.catalog-evidence.v1";
 
 const SCHEMA: &str = "flatcode.registry-evidence.v1";
 
@@ -66,10 +71,19 @@ fn check_seal(seal: &Seal<Receipt>) -> Result<(), ReceiptError> {
 }
 
 pub(super) fn write(path: &str, receipt: &Receipt) -> Result<(), ReceiptError> {
+    write_seal(path, SCHEMA, &receipt.inputs, receipt).map(|_| ())
+}
+
+fn write_seal(
+    path: &str,
+    schema: &str,
+    inputs: &impl Serialize,
+    receipt: &impl Serialize,
+) -> Result<String, ReceiptError> {
     let seal = Seal {
-        schema: SCHEMA.to_owned(),
+        schema: schema.to_owned(),
         stage: "registry".to_owned(),
-        package_input_digest: canonical_digest(&receipt.inputs)?,
+        package_input_digest: canonical_digest(inputs)?,
         receipt_digest: canonical_digest(receipt)?,
         receipt,
     };
@@ -79,11 +93,55 @@ pub(super) fn write(path: &str, receipt: &Receipt) -> Result<(), ReceiptError> {
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let mut file = tempfile::NamedTempFile::new_in(parent).map_err(error)?;
-    serde_json::to_writer_pretty(file.as_file_mut(), &seal).map_err(error)?;
-    file.write_all(b"\n").map_err(error)?;
+    let mut bytes = serde_json::to_vec_pretty(&seal).map_err(error)?;
+    bytes.push(b'\n');
+    file.write_all(&bytes).map_err(error)?;
     file.as_file().sync_all().map_err(error)?;
     file.persist_noclobber(path).map_err(error)?;
-    Ok(())
+    Ok(digest(&bytes))
+}
+
+pub(in crate::adapters) fn write_catalog(
+    path: &str,
+    record: &CatalogRecord,
+) -> Result<String, ReceiptError> {
+    write_seal(path, CATALOG, &record.inputs, record)
+}
+
+fn decode_catalog(bytes: &[u8]) -> Result<CatalogRecord, ReceiptError> {
+    let seal: Seal<CatalogRecord> = serde_json::from_slice(bytes).map_err(error)?;
+    if seal.schema != CATALOG
+        || seal.stage != "registry"
+        || seal.package_input_digest != canonical_digest(&seal.receipt.inputs)?
+        || seal.receipt_digest != canonical_digest(&seal.receipt)?
+    {
+        return Err(ReceiptError::ChangedInputs);
+    }
+    Ok(seal.receipt)
+}
+
+pub(in crate::adapters) fn read_catalog(path: &str) -> Result<CatalogRecord, ReceiptError> {
+    decode_catalog(&fs::read(path).map_err(error)?)
+}
+
+impl CatalogTrust for ReleaseTrust {
+    fn authenticate(&self, path: &str) -> Result<CatalogRelease, ReceiptError> {
+        let bytes = fs::read(path).map_err(error)?;
+        let (producer, reviewer) = super::attestation::verify(path, &bytes)?;
+        let digest = digest(&bytes);
+        if option_env!("FLATCODE_REVOKED_RECEIPTS").is_some_and(|list| {
+            list.split_whitespace()
+                .any(|entry| entry.eq_ignore_ascii_case(&digest))
+        }) {
+            return Err(ReceiptError::Untrusted("withdrawn registry receipt".into()));
+        }
+        Ok(CatalogRelease {
+            producer,
+            reviewer,
+            digest,
+            record: decode_catalog(&bytes)?,
+        })
+    }
 }
 
 pub(super) fn read(path: &str) -> Result<Receipt, ReceiptError> {
