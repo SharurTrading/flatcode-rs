@@ -8,6 +8,7 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode --find [FILTERS] QUERY [--find [FILTERS] QUERY]...
     flatcode guide [--find [FILTERS] QUERY]...
     flatcode explore [FILTERS] [--json] [FOLDER]
     flatcode select [FILTERS] [--json] MODULE [TASK]
@@ -68,6 +69,9 @@ pub fn run(
             let _ = writeln!(io::stderr().lock(), "flatcode: {hint}");
             return ExitCode::from(2);
         }
+    }
+    if args.first().is_some_and(|flag| flag == "--find") {
+        return super::projects::print_result(super::discovery::guide(&args));
     }
     if let [action, rest @ ..] = args.as_slice()
         && action == "registry"

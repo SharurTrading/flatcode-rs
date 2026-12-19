@@ -56,7 +56,7 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
                                 format!("Created {} in {directory} at {revision}", build.pin());
                             if let Build::Library(library) = &build {
                                 message.push_str(
-                                    ". For a nested path dependency, add this directory to the parent [workspace] exclude list.",
+                                    ". Cargo path dependency: app_components. If nested, add the directory to the parent [workspace] exclude list.",
                                 );
                                 for import in library.imports() {
                                     message.push('\n');

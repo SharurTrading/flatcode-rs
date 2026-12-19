@@ -24,7 +24,7 @@ pub(super) fn handoff(
     let selected = crate::application::context::feature_modules(build, modules)?;
     let mut lines = vec![
         "Local unpublished · checks not rerun".to_owned(),
-        "Edit assigned caller files only. Test behavior and failures. Report mismatches to architect.".to_owned(),
+        "Edit assigned caller files only. Reuse caller types and signatures. Test behavior and failures. Lint all targets. Report mismatches to architect.".to_owned(),
     ];
     for item in selected {
         lines.push(format!("{} [{}]", item.pin, summary(item)));
@@ -42,20 +42,20 @@ Search by programming concept or exact type. Prefer a fitting composition. Use R
   flatcode search --modules --type Range intervals
   flatcode find 'merge overlapping intervals'
   flatcode brief data.merge_ranges@0.1.0
-  flatcode search --uses dependency_layers affected_consumers
+  flatcode search --uses data.page_range
   flatcode explore
 Filters: --completion sync|async --boundary --overflow --proof
-Check assumptions. Inspect source via preview. Run flatcode prove for evidence.
+Check assumptions. Inspect source via preview. Use flatcode prove only for modules with a specification.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
   flatcode handoff ../components data.merge_ranges
 Cargo path app_components. Keep parts unchanged. Edited copies need fresh checks.
-Caller owns rules and names, e.g. merge_ranges as merge_shifts.
-Reuse the module checks. Test decisions, boundaries and integration. Run cargo test and cargo clippy.";
+Reuse caller types and signatures. Caller owns rules and names, e.g. merge_ranges as merge_shifts.
+Reuse the module checks. Test decisions, boundaries and integration. Run cargo test and cargo clippy --all-targets -- -D warnings.";
 
-pub(super) const TASK_GUIDE: &str = "Search and filter silently. Summarize once. Local unpublished. Check assumptions.
-Prefer fitting compositions. Use Rust for basics. Keep business rules in caller.
-flatcode assemble ID parts [--with ID]... | Cargo path app_components | exclude nested parts from workspace.
-Keep parts unchanged for replay. Test integration and failures. Run cargo test and cargo clippy.";
+pub(super) const TASK_GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once.
+Check fit. Reuse caller types and signatures.
+flatcode assemble ID parts [--with ID]...
+Keep parts unchanged for replay. Run cargo test and cargo clippy --all-targets -- -D warnings.";
 
 pub(super) fn boundary(value: Boundary) -> &'static str {
     match value {

@@ -208,12 +208,14 @@ impl SearchResult<'_> {
     pub(super) fn covers(&self, parts: &BTreeSet<(PackagePin, String)>) -> bool {
         self.compatibility == Compatibility::Compatible
             && self.open_slots.is_empty()
-            && parts.iter().all(|(pin, variant)| {
-                self.required_children.iter().any(|part| {
-                    part.child.pin == *pin
-                        && part.child.variant == *variant
-                        && part.variant.is_some()
-                })
-            })
+            && parts
+                .iter()
+                .all(|(pin, variant)| self.requires(pin, variant))
+    }
+
+    pub(super) fn requires(&self, pin: &PackagePin, variant: &str) -> bool {
+        self.required_children.iter().any(|part| {
+            part.child.pin == *pin && part.child.variant == variant && part.variant.is_some()
+        })
     }
 }

@@ -193,20 +193,23 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 ### Find and combine modules
 
-Start with a short request. Search and filter silently, then summarize the completed task once.
+Give the coding agent one starting instruction.
+
+> Read the caller’s types and signatures. Run `flatcode --find` with a quoted programming operation from the task. Repeat `--find` for other operations in the same command. Check assumptions, assemble only what fits and write the business rules in the caller. Search silently and summarize once.
 
 ```sh
-flatcode search "I need a fast search"
-flatcode brief search.record_index
-flatcode preview search.record_index
+flatcode --find "current records" --find "ranked page"
+flatcode assemble data.current_ranked_page parts
 ```
 
-A plain search returns up to three choices. Module rows give the pinned ID, sync or async mode and a short description, separated by tabs. Use `--json` for structured contracts and compatibility. Use `brief` for assumptions and `preview` for the Rust and tests. “Fast” is a search hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector. The caller chooses which text to index and how to present each record.
+Each numbered match gives a pinned interface and its assumptions. Flatcode can suggest one module whose dependency graph contains the first choices. Check what it exposes before choosing it. Here the [combined function](catalog/rust/data/records/revisions/current_ranked_page.rs) keeps the first update on a revision tie and accepts a zero-based page number. If your caller needs different rules, choose a smaller piece or use Rust directly.
 
-Use `flatcode guide` once for agent instructions and the folder map. For a whole task, ask for one mechanism per phrase. Each result gives a candidate interface and its assumptions. For example, a print studio might need a [serial worker](catalog/rust/backend/scheduling/dispatch/serial_worker.rs), [safe file replacement](catalog/rust/storage/records/snapshots/publish_bytes.rs) and an [egui theme](catalog/rust/ui/egui/theme/workbench_style.rs).
+Use `flatcode guide` for the folder map. For a shortlist, `flatcode search "I need a fast search"` returns up to three choices. “Fast” is a hint. Measure performance with your data. The [record index](catalog/rust/search/records/indexing/record_index.rs) ranks keyword matches. The [egui browser](catalog/rust/ui/egui/results/record_browser.rs) adds paging and an inspector.
+
+For example, a print studio might need a [serial worker](catalog/rust/backend/scheduling/dispatch/serial_worker.rs), [safe file replacement](catalog/rust/storage/records/snapshots/publish_bytes.rs) and an [egui theme](catalog/rust/ui/egui/theme/workbench_style.rs).
 
 ```sh
-flatcode guide --find "single background worker" --find "atomic file write" --find "workbench style"
+flatcode --find "single background worker" --find "atomic file write" --find "workbench style"
 ```
 
 The worker handles admission, waiting-job cancellation and shutdown. The studio decides what a proof contains, how to report progress and what to recover after a restart. A worker ticket belongs to one running worker. Give each proof its own durable ID.

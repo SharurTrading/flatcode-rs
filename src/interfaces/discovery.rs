@@ -1,8 +1,10 @@
+use std::collections::BTreeMap;
+
 use super::navigation;
 use crate::application::{
     catalog::{
         Attribute, Boundary, Catalog, Compatibility, Completion, Constraint, Item, Overflow,
-        Parameter, ParameterKind, Recipe, SearchReport, SearchRequest, SearchResult,
+        PackagePin, Parameter, ParameterKind, Recipe, SearchReport, SearchRequest, SearchResult,
     },
     transactions::{self, Build},
 };
@@ -263,7 +265,7 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         return Err("expected guide [--find [FILTERS] QUERY]...".into());
     }
     let catalog = Catalog::pilot().map_err(|err| err.to_string())?;
-    let mut sections = vec![navigation::TASK_GUIDE.to_owned()];
+    let mut tasks = Vec::new();
     for query in queries.split(|word| word == "--find") {
         let Options {
             mut request, words, ..
@@ -275,14 +277,55 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
         if request.query.trim().is_empty() && request.interface_name.is_none() {
             return Err("expected a programming concept after --find".into());
         }
-        let result = task_match(&catalog, &request)?;
-        sections.push(format!("{}. {result}", sections.len()));
+        let report = catalog.search(&request);
+        tasks.push((request, report));
+    }
+    let shared = catalog.shared_module(&tasks);
+    let header = if tasks.iter().all(|(_, report)| report.results.is_empty()) {
+        "Local unpublished. Search and filter silently. Retry --find with a specific programming operation or type. Keep constraints. Use Rust for gaps."
+    } else {
+        navigation::TASK_GUIDE
+    };
+    let mut first_match = BTreeMap::new();
+    for (number, (_, report)) in (1..).zip(&tasks) {
+        if let Some(hit) = report.results.first()
+            && hit.compatibility == Compatibility::Compatible
+            && hit.open_slots.is_empty()
+        {
+            first_match.entry(&hit.package.pin).or_insert(number);
+        }
+    }
+    let mut sections = vec![header.to_owned()];
+    for (_, report) in &tasks {
+        let number = sections.len();
+        let result = task_match(report, shared, &first_match, number)?;
+        sections.push(format!("{number}. {result}"));
+    }
+    if let Some(item) = shared {
+        let combined = first_match
+            .get(&item.package_pin())
+            .map_or_else(|| task_contract(item), |index| format!("#{index}"));
+        sections.push(format!("Optional composition (check API): {combined}"));
     }
     Ok(sections.join("\n"))
 }
 
-fn task_match(catalog: &Catalog, request: &SearchRequest) -> Result<String, String> {
-    let report = catalog.search(request);
+fn task_contract(item: &Item) -> String {
+    format!(
+        "{} [{}]\n{}\n{}",
+        item.pin,
+        navigation::summary(item),
+        item.interface,
+        item.assumption
+    )
+}
+
+fn task_match(
+    report: &SearchReport<'_>,
+    shared: Option<&Item>,
+    first_match: &BTreeMap<&PackagePin, usize>,
+    number: usize,
+) -> Result<String, String> {
     let Some((first, others)) = report.results.split_first() else {
         return Ok("No matching module".into());
     };
@@ -290,22 +333,24 @@ fn task_match(catalog: &Catalog, request: &SearchRequest) -> Result<String, Stri
         return Ok(report.to_string());
     }
     let item = Item::lookup(&first.package.pin.to_string()).ok_or("missing module metadata")?;
-    let mut result = format!(
-        "{} [{}]\n{}\n{}",
-        item.pin,
-        navigation::summary(item),
-        item.interface,
-        item.assumption
-    );
-    let parents = catalog.compositions(first, request);
-    let mut seen = std::collections::BTreeSet::new();
-    let alternatives = parents
+    let original = first_match
+        .get(&first.package.pin)
+        .copied()
+        .unwrap_or(number);
+    let mut result = if original == number {
+        task_contract(item)
+    } else {
+        format!("same as #{original}")
+    };
+    let alternatives = others
         .iter()
-        .chain(others)
-        .filter(|hit| route(hit) == "module" && hit.open_slots.is_empty())
+        .filter(|hit| {
+            !first_match.contains_key(&hit.package.pin)
+                && route(hit) == "module"
+                && hit.open_slots.is_empty()
+        })
         .map(|hit| hit.package.pin.id.as_str())
-        .filter(|id| seen.insert(*id))
-        .take(3)
+        .filter(|id| shared.is_none_or(|module| module.id() != *id))
         .collect::<Vec<_>>();
     if !alternatives.is_empty() {
         result.push_str("\nalso ");

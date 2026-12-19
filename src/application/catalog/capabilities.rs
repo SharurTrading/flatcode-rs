@@ -1,6 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Catalog, Compatibility, Item, SearchRequest, SearchResult, index, library};
+use super::{
+    Catalog, Compatibility, Item, SearchReport, SearchRequest, SearchResult, index, library,
+};
 
 impl Item {
     pub(crate) fn select(name: &str) -> Option<&'static Self> {
@@ -55,6 +57,62 @@ impl Catalog {
         parents.offset = 0;
         parents.limit = 4;
         self.search(&parents).results
+    }
+
+    /// Suggest a unique smallest graph containing all first choices.
+    /// Internal dependencies need not be exposed by the public interface.
+    pub(crate) fn shared_module(
+        &self,
+        tasks: &[(SearchRequest, SearchReport<'_>)],
+    ) -> Option<&'static Item> {
+        if tasks.len() < 2 {
+            return None;
+        }
+        let mut combined = SearchRequest::new("");
+        combined.modules_only = true;
+        for (_, report) in tasks {
+            let hit = report.results.first()?;
+            if hit.compatibility != Compatibility::Compatible || !hit.open_slots.is_empty() {
+                return None;
+            }
+            combined
+                .includes
+                .insert((hit.package.pin.clone(), hit.variant.name.clone()));
+        }
+        if combined.includes.len() < 2 {
+            return None;
+        }
+
+        let allowed = |hit: &SearchResult<'_>| {
+            tasks.iter().all(|(request, _)| {
+                request.accepts_package(hit.package)
+                    && request.accepts_variant(&hit.package.pin, hit.variant)
+            })
+        };
+        // An exact hit can already contain the other selections.
+        for (_, report) in tasks {
+            let hit = report.results.first()?;
+            if allowed(hit)
+                && combined.includes.iter().all(|(pin, variant)| {
+                    (hit.package.pin == *pin && hit.variant.name == *variant)
+                        || hit.requires(pin, variant)
+                })
+            {
+                return Item::lookup(&hit.package.pin.to_string());
+            }
+        }
+
+        combined.limit = usize::MAX;
+        let report = self.search(&combined);
+        let mut candidates = report.results.iter().filter(|hit| allowed(hit));
+        let nearest = candidates.next()?;
+        if candidates
+            .next()
+            .is_some_and(|other| other.required_children.len() == nearest.required_children.len())
+        {
+            return None;
+        }
+        Item::lookup(&nearest.package.pin.to_string())
     }
 
     /// Suggest up to two complementary modules for parts of the task not named

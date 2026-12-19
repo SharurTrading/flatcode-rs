@@ -66,9 +66,9 @@ A ready slot has all prerequisites satisfied. Independent ready slots can be ass
 
 For a large project, a lead architect such as Astra can coordinate several coding agents today.
 
-1. **Agree on the boundaries.** The architect names the business concepts, decides who owns shared state, fixes the interfaces and assembles the shared library once. Define acceptance cases independently of the implementation.
+1. **Agree on the boundaries.** The architect names the business concepts, decides who owns shared state, fixes the interfaces and assembles the shared library once. Define acceptance cases independently of the implementation. In Rust, give shared functions a caller-owned function pointer type and check it with a declaration such as `const _: SelectPage = dispatch::select_page;`. A duplicate error type then fails at compile time.
 2. **Divide by feature.** Start each agent from the same revision with its assigned files, acceptance criteria and `flatcode handoff DIRECTORY MODULE…` output. Run independent features in parallel. Summarize once when done. Return contract conflicts to the architect before changing a shared interface.
-3. **Check the whole flow.** The architect reviews the combined changes, replays the library and runs application tests across the feature boundaries. A passing component check covers only that component.
+3. **Check the whole flow.** The architect reviews the combined changes, replays the library and runs application tests across the feature boundaries. In Rust, run `cargo test` and `cargo clippy --all-targets -- -D warnings` to include caller tests. A passing component check covers only that component.
 
 The client chooses and schedules agents. The engine supplies the selected interfaces and checks the assembled code.
 

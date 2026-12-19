@@ -1213,6 +1213,126 @@ fn optional_compositions_cover_every_requested_part_before_paging() {
 }
 
 #[test]
+fn direct_discovery_uses_the_same_filters_and_fails_atomically() {
+    let queries = ["--find", "--proof", "page_range", "--find", "time buckets"];
+    let direct = success(&flatcode(&queries));
+    assert_eq!(
+        direct,
+        success(&flatcode(&[&["guide"][..], &queries].concat()))
+    );
+    let invalid = flatcode(&[
+        "--find",
+        "time buckets",
+        "--find",
+        "--completion",
+        "unknown",
+        "jobs",
+    ]);
+    assert!(!invalid.status.success());
+    assert_eq!(invalid.stdout, b"");
+}
+
+#[test]
+fn task_guide_shows_one_combined_contract_for_related_operations() {
+    let guide = success(&flatcode(&[
+        "guide",
+        "--find",
+        "data.latest_by_key",
+        "--find",
+        "data.ranked_page",
+    ]));
+    assert!(guide.contains("1. data.latest_by_key@"));
+    assert!(guide.contains("2. data.ranked_page@"));
+    assert!(guide.contains("Optional composition (check API): data.current_ranked_page@0.1.0"));
+    assert!(guide.contains("First wins highest revision ties"));
+    assert!(guide.contains("Reuse caller types and signatures"));
+}
+
+#[test]
+fn task_guide_references_existing_contracts_without_repeating_them() {
+    let guide = success(&flatcode(&[
+        "guide",
+        "--find",
+        "backend.tracked_worker",
+        "--find",
+        "ui.egui.job_monitor",
+        "--find",
+        "backend.tracked_worker@0.1.0",
+    ]));
+    assert_eq!(guide.matches("TrackedWorker<T").count(), 1);
+    assert!(guide.contains("3. same as #1"));
+    assert!(
+        guide
+            .trim_end()
+            .ends_with("Optional composition (check API): #2")
+    );
+}
+
+#[test]
+fn equally_small_dependency_graphs_leave_the_choice_open() {
+    let guide = success(&flatcode(&[
+        "--find",
+        "data.reachable_nodes",
+        "--find",
+        "data.reverse_dependencies",
+    ]));
+    assert!(guide.contains("1. data.reachable_nodes@"));
+    assert!(guide.contains("2. data.reverse_dependencies@"));
+    assert!(!guide.contains("Optional composition"), "{guide}");
+}
+
+#[test]
+fn task_guide_never_combines_a_partial_or_incompatible_selection() {
+    for args in [
+        &[
+            "--find",
+            "data.current_records",
+            "--find",
+            "data.ranked_page",
+            "--find",
+            "data.page_range@9",
+        ][..],
+        &[
+            "--find",
+            "data.current_records",
+            "--find",
+            "--folder",
+            "data/ranking",
+            "data.ranked_page",
+        ],
+        &[
+            "--find",
+            "--proof",
+            "data.page_range",
+            "--find",
+            "search.record_index",
+        ],
+        &["--find", "data.page_range", "--find", "data.merge_ranges"],
+        &["--find", "data.page_range", "--find", "data.page_range"],
+    ] {
+        let guide = success(&flatcode(&[&["guide"][..], args].concat()));
+        assert!(guide.contains("1. data."));
+        assert!(!guide.contains("2. No matching module"));
+        assert!(!guide.contains("Optional composition"), "{guide}");
+    }
+}
+
+#[test]
+fn task_guide_offers_a_retry_instead_of_assembly_when_nothing_matches() {
+    let guide = success(&flatcode(&[
+        "guide",
+        "--find",
+        "unknown.module",
+        "--find",
+        "data.page_range@9",
+    ]));
+    assert!(guide.contains("Retry --find"));
+    assert!(guide.contains("1. No matching module"));
+    assert!(guide.contains("2. No matching module"));
+    assert!(!guide.contains("assemble"));
+}
+
+#[test]
 fn task_guide_includes_interfaces_and_assumptions_in_query_order() {
     let guide = success(&flatcode(&[
         "guide",
@@ -1434,6 +1554,7 @@ app_components = { path = "parts" }
         "backend.serial_worker",
         parts.to_str().unwrap(),
     ]));
+    assert!(assembly.contains("Cargo path dependency: app_components"));
     assert!(assembly.contains("[workspace]"));
     assert!(assembly.contains("exclude"));
     assert!(assembly.contains("use app_components::serial_worker::SerialWorker;"));
