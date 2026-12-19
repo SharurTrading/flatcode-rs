@@ -1400,6 +1400,17 @@ fn path_requests_distinguish_one_destination_one_source_and_every_pair() {
 }
 
 #[test]
+fn one_schedule_answers_a_request_for_both_layers_and_slack() {
+    let answer = success(&flatcode(&["--find", "dependency layers and slack"]));
+    assert!(answer.contains("flatcode assemble data.task_schedule@"));
+    assert!(answer.contains("use app_components::task_schedule::task_schedule;"));
+    assert!(answer.contains("app_components::task_schedule::ScheduleError"));
+    assert!(answer.contains("TaskTime { start, finish, slack }"));
+    assert!(answer.contains("Cycles(exact members as BTreeSet)"));
+    assert!(answer.contains("Missing(id) or Overflow(id) in layer order"));
+}
+
+#[test]
 fn timing_search_exposes_error_type_and_deterministic_failure_order() {
     for module in ["data.critical_path", "data.task_windows", "data.task_slack"] {
         let answer = success(&flatcode(&["--find", "--overflow", "reject", module]));
@@ -1899,6 +1910,7 @@ fn feature_agents_receive_only_their_assigned_interfaces_from_one_library() {
     ]));
 
     let station_brief = success(&flatcode(&["handoff", directory, station]));
+    assert!(station_brief.contains("Skip listings and source reads unless a detail is missing"));
     assert!(station_brief.contains("backend.tracked_worker@0.1.0 [sync]"));
     assert!(station_brief.contains("Run one job at a time."));
     assert!(station_brief.contains("use app_components::tracked_worker::TrackedWorker;"));

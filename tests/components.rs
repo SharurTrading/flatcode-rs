@@ -945,6 +945,8 @@ pub mod target_plan;
 pub mod task_grace_period;
 #[path = "../catalog/rust/data/graphs/diagnostics/task_plan.rs"]
 pub mod task_plan;
+#[path = "../catalog/rust/data/graphs/timing/task_schedule.rs"]
+pub mod task_schedule;
 #[path = "../catalog/rust/data/graphs/timing/task_slack.rs"]
 pub mod task_slack;
 #[path = "../catalog/rust/runtime/tasks/lifecycle/task_supervisor.rs"]

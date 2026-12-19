@@ -66,3 +66,38 @@ fn all_four_node_directed_graphs_without_self_edges_match_transitive_closure() {
         }
     }
 }
+
+#[test]
+fn combined_schedule_matches_individual_operations_on_four_ordered_tasks() {
+    use crate::{task_schedule::task_schedule, task_slack::task_slack, task_windows::task_windows};
+
+    let possible_edges = [(1, 0), (2, 0), (2, 1), (3, 0), (3, 1), (3, 2)];
+    for mask in 0..64 {
+        let mut graph: BTreeMap<_, _> = (0..4).map(|id| (id, BTreeSet::new())).collect();
+        for (bit, (task, input)) in possible_edges.into_iter().enumerate() {
+            if mask & (1 << bit) != 0 {
+                graph.entry(task).or_default().insert(input);
+            }
+        }
+        let layers = dependency_layers(&graph).unwrap();
+        // Base three covers every assignment of zero, one or two ticks per task.
+        for assignment in 0..3_u64.pow(4) {
+            let durations = (0..4)
+                .map(|id| (id, assignment / 3_u64.pow(id) % 3))
+                .collect();
+            let schedule = task_schedule(&graph, &durations).unwrap();
+            let windows = task_windows(&graph, &durations).unwrap();
+            let slack = task_slack(&graph, &durations).unwrap();
+            assert_eq!(schedule.layers, layers);
+            assert_eq!(
+                schedule.finish,
+                windows.values().map(|w| w.end).max().unwrap()
+            );
+            assert_eq!(schedule.times.len(), graph.len());
+            for (task, time) in schedule.times {
+                assert_eq!(time.start..time.finish, windows[&task]);
+                assert_eq!(time.slack, slack[&task]);
+            }
+        }
+    }
+}

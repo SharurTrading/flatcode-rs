@@ -1,4 +1,15 @@
 modules! {
+    "data.task_schedule@0.1.0" => "task_schedule.rs" {
+        overflow: Reject,
+        binding: stringify!(use app_components::task_schedule::task_schedule;),
+        interface: "task_schedule<K: Ord + Copy>(requires: &BTreeMap<K, BTreeSet<K>>, durations: &BTreeMap<K, u64>) -> Result<Schedule<K>, ScheduleError<K>>. Fields: layers: Vec<Vec<K>>, times: BTreeMap<K, TaskTime>, finish: u64. TaskTime { start, finish, slack } in u64 ticks.",
+        name: "Parallel task schedule",
+        purpose: "Get dependency layers, earliest windows and slack in one plan. Tasks wait only for their own prerequisites.",
+        assumption: "Unlimited workers from tick zero. Empty finish is zero. app_components::task_schedule::ScheduleError reports Undefined(inputs to consumers) before Cycles(exact members as BTreeSet), then Missing(id) or Overflow(id) in layer order, ascending key within each layer. Extra durations ignored.",
+        example: "let plan = task_schedule(&requires, &durations)?;",
+        requires: &["data.cycle_plan@0.1.0"],
+        aliases: &["critical path schedule", "dependency layers and slack", "parallel project schedule", "earliest task times"],
+    }
     "data.task_slack@0.1.0" => "task_slack.rs" {
         overflow: Reject,
         binding: stringify!(use app_components::task_slack::task_slack;),

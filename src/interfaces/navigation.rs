@@ -24,7 +24,7 @@ pub(super) fn handoff(
     let selected = crate::application::context::feature_modules(build, modules)?;
     let mut lines = vec![
         "Local unpublished · checks not rerun".to_owned(),
-        "Edit assigned caller files only. Reuse caller types and signatures. Check units, workload and errors before coding. Call fitting operations directly. Keep policy in the caller. Test boundaries and failures. Lint all targets. Report mismatches to architect.".to_owned(),
+        "Code directly from the imports and contracts below. Skip listings and source reads unless a detail is missing. Edit only assigned callers. Preserve types, signatures and policy. Test boundaries and errors. Lint all targets. Report gaps.".to_owned(),
     ];
     for item in selected {
         lines.push(format!("{} [{}]", item.pin, summary(item)));

@@ -1,42 +1,34 @@
-# Can small coding models reuse Rust components on unfamiliar tasks?
+# Can a simpler API make small coding models cheaper?
 
-**All eight assisted submissions combined components. The agents wrote 29.6% less caller code, but used 3.9% more output tokens.** Flatcode passed every check on 5 of 8 first builds against 3 of 8 with plain Rust. By the cutoff, 7 of 8 assisted submissions passed against all 8 plain submissions. Estimated cost per acceptance rose 29.0%.
+**On Shipyard, two operations cut output by 28.2% and estimated coding cost by 17.7% against plain Rust.** All four assisted callers and all four controls passed. This is one task with two runs per model. The broader two-task trial still cost more with Flatcode.
 
-**Shipyard** plans a refit, finds cycles, calculates slack and picks a critical chain. **Festival** checks equipment capacity, finds shared availability and suggests booking times. Independent authors wrote the briefs and hidden tests. An architect searched the existing catalog and prepared each library before coding. Agents could use any of the supplied operations.
+## What changed?
 
-## What passed without a repair?
+Shipyard asks an agent to plan repairs, identify cycles, calculate available time and choose a critical chain. The original Flatcode library exposed five operations. The new version [selects the requested work](../catalog/rust/data/graphs/dependencies/dependency_slice.rs) and [calculates layers, timings and slack together](../catalog/rust/data/graphs/timing/task_schedule.rs).
 
-| Model and workflow | First build passed hidden tests | First build passed all checks | Accepted | Faults caught by caller tests |
-| --- | ---: | ---: | ---: | ---: |
-| Luna · plain Rust | 3/4 | 0/4 | 4/4 | 22/24 |
-| Luna · Flatcode | 2/4 | 2/4 | 3/4 | 16/18 |
-| Terra · plain Rust | 3/4 | 3/4 | 4/4 | 16/24 |
-| Terra · Flatcode | 3/4 | 3/4 | 4/4 | 19/24 |
+| Shipyard workflow | First build clean | Accepted | Caller lines | Output tokens | Estimated USD |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain Rust | 1/4 | 4/4 | 859 | 32,004 | $0.062267 |
+| Five operations | 2/4 | 4/4 | 529 | 30,241 | $0.067734 |
+| Five with revised handoff | 0/4 | 4/4 | 553 | 25,289 | $0.070436 |
+| Two with revised handoff | 2/4 | 4/4 | 495 | 22,980 | $0.051240 |
 
-Each agent could run up to three builds. We replayed every saved build in isolation, checking formatting, caller tests, strict Clippy and independent tests (17 for Shipyard, 20 for Festival). Each assisted library also had to pass its own checks and replay. We introduced six faults per accepted submission. The independent tests caught all 90.
+The revised handoff tells agents to use the supplied contracts and open source when a detail is missing. It also specifies timing error order. With five operations, the agents still issued 14 commands to inspect dependencies. With two they issued two. All four callers used both operations.
 
-The missed cutoff came down to one test. Luna’s Festival implementation passed all 20 hidden tests, but its own test left out a valid slot from 0 to 2. Luna changed the expectation after its third build. A separate check confirmed the fix. The run stays in the costs and counts as a failure.
+## What did each model spend?
 
-Sol reviewed the visible commands, code changes and diagnostics. Four of Luna’s eight runs had incorrect test expectations. In one Shipyard run, Luna’s own tests also exposed a real bug when the requested work was empty.
+| Shipyard runs | Uncached input | Cached input | Output | Estimated USD | Caller tests caught |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Luna · plain Rust | 48,274 | 272,868 | 27,542 | $0.021327 | 12/12 faults |
+| Luna · two operations | 33,175 | 251,459 | 19,556 | $0.015610 | 12/12 faults |
+| Terra · plain Rust | 14,195 | 88,693 | 4,462 | $0.040940 | 8/12 faults |
+| Terra · two operations | 14,750 | 75,192 | 3,424 | $0.035630 | 9/12 faults |
 
-## What did the coding agents spend?
+Both Terra callers using two operations passed on their first build. Both Luna callers needed a second build. One fixed a test that accidentally defined the missing prerequisite. The other added explicit types for duplicate detection. The independent tests caught every injected fault in these eight programs.
 
-| Model and workflow | Caller lines | Uncached input | Cached input | Output | Est. USD | Per acceptance |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Luna · plain Rust | 1,098 | 87,785 | 503,496 | 56,631 | $0.042129 | $0.010532 |
-| Luna · Flatcode | 756 | 105,762 | 923,011 | 60,201 | $0.049907 | $0.016636 |
-| Terra · plain Rust | 714 | 28,409 | 160,917 | 9,281 | $0.082860 | $0.020715 |
-| Terra · Flatcode | 520 | 36,095 | 273,988 | 8,284 | $0.091214 | $0.022804 |
+## What did the agent write?
 
-Terra used **10.7% fewer output tokens** with Flatcode. Its extra cached input alone cost an estimated $0.00565, more than the $0.00499 saved on output. Luna used **6.3% more output**. Luna with Flatcode cost 19.7% less per acceptance than plain Terra, with one fewer accepted submission.
-
-Seven assisted agents ran 26 commands to list or read dependency files. The eighth reported implementing timing locally because the handoff omitted the order of overflow errors. The [trial catalog](https://github.com/SharurTrading/flatcode-rs/tree/80786ca622360f79b03061be2c0968aa56909c21/catalog) stayed fixed. We’ve since documented and tested that order. The counters measure whole runs, so we can’t assign an exact cost to source inspection.
-
-Each row totals four runs including retries. Lines exclude tests, comments, blank lines and dependencies. Final CLI counters separate cached input from the rest. Output includes reasoning once. [Standard short-context API rates](https://developers.openai.com/api/docs/pricing) per million uncached input, cached input and output tokens were $0.10, $0.01 and $0.50 for Luna and $1, $0.05 and $5 for Terra. Estimates exclude setup, discovery, assembly, grading and review.
-
-## What did Flatcode replace?
-
-Terra’s first Shipyard pair passed all 17 hidden tests immediately. Both had to find every prerequisite for the requested repairs. The plain implementation used a stack and a set of visited tasks.
+Terra used a stack and a set to select work in plain Rust.
 
 ```rust
 let mut closure = BTreeSet::new();
@@ -48,26 +40,30 @@ while let Some(id) = stack.pop() {
 }
 ```
 
-With Flatcode, Terra called [dependency_slice](../catalog/rust/data/graphs/dependencies/dependency_slice.rs) after validating the catalog.
+With Flatcode, Terra validated the catalog and called the supplied function.
 
 ```rust
-let graph =
-    dependency_slice(&requires, requested.iter().copied()).expect("validated references");
+let selected = dependency_slice(&requires, requested.iter().copied())
+    .expect("catalog references validated");
 ```
 
-The caller still chose the critical chain and applied the deadline rule. Using five components cut the implementation from 175 to 115 lines. The agent also read library source. Its full run used 2,078 output tokens against 2,065 with plain Rust.
+The caller supplied durations, translated scheduling errors, chose a critical chain and applied the deadline. This pair went from 175 to 114 implementation lines and from 2,065 to 1,698 output tokens.
 
-### How fast was the finished planner?
+## How fast was the finished planner?
 
-On a chain of 512 one-hour tasks, the four assisted planners took a median **1.39 ms** against **0.43 ms** for plain Rust. Three assisted planners requested layers, windows and slack separately. Those operations repeat graph traversals. On a 512-task cycle the medians were closer at 0.294 ms and 0.265 ms respectively.
+On a chain of 512 one-hour tasks, median runtime fell from 1.384 ms with the original five operations to 0.504 ms with two. Plain Rust took 0.425 ms. On a 512-task cycle the combined operation was slower at 0.410 ms against 0.300 ms originally and 0.261 ms for plain Rust.
 
-This diagnostic used Rust 1.100.1 release builds on an Apple M2 Max. We checked answers first and took the median of three rounds of nine warmed calls per program, then the median across programs. These timings cover two graph shapes.
+We checked answers before timing Rust 1.100.1 release builds on an Apple M2 Max. We took the median of three rounds of nine warmed calls per program, then the median across four programs per workflow.
 
-## How we kept the runs separate
+## Does it generalize?
 
-Hosted `gpt-6-luna` (max) and `gpt-6.1-terra` (medium) tried each workflow twice per task, reversing launch order. We used fresh Codex CLI processes and projects outside the repository. Before each start, a sandbox check confirmed access to the project brief and denied 22 reads covering Flatcode, session data, hidden tests or sibling projects. Plain projects had no dependencies.
+The [original 16-run comparison](https://github.com/SharurTrading/flatcode-rs/blob/db83e778f00019ec5e632e9e955b901dc59ba9f8/docs/proof-of-concept.md) also included Festival, a booking and equipment capacity problem. Flatcode passed 7/8 against 8/8 for plain Rust and cost 29.0% more per acceptance. Repeating all eight assisted runs with revised handoffs yielded 8/8 passes and 11.7% fewer output tokens than plain Rust. Estimated cost was still 5.4% higher. Only Shipyard got the two-operation experiment.
 
-We restarted all conditions after a shell error and counted five preliminary starts separately. One agent removed a generated lockfile. We recreated it offline from unchanged manifests and verified it matched the other identical projects before grading. The [previous experiment](https://github.com/SharurTrading/flatcode-rs/blob/80786ca622360f79b03061be2c0968aa56909c21/docs/proof-of-concept.md) used different tasks and shared workspace instructions. These 16 runs test prepared libraries on two tasks. They do not establish results for autonomous discovery or local models.
+Independent authors prepared the briefs and hidden tests. An architect selected components before coding. Hosted `gpt-6-luna` (max) and `gpt-6.1-terra` (medium) worked outside the repository in fresh projects. Sandbox probes checked that the repository, other submissions, sessions and hidden tests were inaccessible. Plain projects had no dependencies. The repeats reused the original controls. Cache state varied.
+
+Each run allowed three builds. Acceptance required formatting, caller tests, strict Clippy, independent checks (17 for Shipyard, 20 for Festival) and library tests and replay where applicable. Each accepted caller faced six injected faults. The final catalog reclassified scheduling as a function. We reassembled it and verified unchanged handoffs, sources and caller results.
+
+Totals include repairs. Lines exclude tests, dependencies, comments and blanks. Final CLI counters include reasoning once in output. [Standard API estimates](https://developers.openai.com/api/docs/pricing) use $0.10, $0.01 and $0.50 per million uncached input, cached input and output tokens for Luna and $1, $0.05 and $5 for Terra. They exclude discovery, assembly, grading and review.
 
 ## What the earlier UI trial showed
 
