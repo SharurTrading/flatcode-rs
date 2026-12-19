@@ -1,0 +1,19 @@
+run,task,model,effort,arm,component,first,accepted,builds,hidden_passed,caller_lines,caller_caught,missed,independent_caught,uncached_input,cached_input,output,reasoning_in_output,usd,with_selection_output,with_selection_usd,seconds,cli_commands,support_reads
+r00,plan,gpt-6.2-sol,high,pick,data.change_schedule,,,0,,,,,,4521,66918,251,57,0.0182438,251,0.0182438,15.3,3,0
+r01,search,gpt-6.2-sol,high,pick,search.faceted_record_index,,,0,,,,,,4909,82075,490,212,0.0229255,490,0.0229255,20.0,4,0
+r02,plan,gpt-6-luna,max,handoff,data.change_schedule,True,True,1,12,52,6,,6,28346,60445,7965,5299,0.00742155,8216,0.02566535,152.7,0,1
+r03,search,gpt-6.1-terra,medium,plain,,True,True,1,12,118,6,,6,5234,34540,1901,7,0.016466,1901,0.016466,41.2,0,0
+r04,plan,gpt-6.1-terra,medium,handoff,data.change_schedule,True,True,1,12,37,5,cycle,6,12988,65231,1238,6,0.02243955,1489,0.04068335,32.0,0,1
+r05,plan,gpt-6-luna,max,plain,,True,True,1,12,219,6,,6,15282,56502,12527,8208,0.00835672,12527,0.00835672,233.3,0,0
+r06,plan,gpt-6.1-terra,medium,plain,,True,True,1,12,169,6,,6,5642,34603,2249,53,0.01861715,2249,0.01861715,47.5,0,0
+r07,search,gpt-6.1-terra,medium,handoff,search.faceted_record_index,True,True,1,12,47,5,order,6,10852,60846,1334,6,0.0205643,1824,0.0434898,33.4,0,1
+r08,plan,gpt-6-luna,max,auto,,True,True,1,12,203,6,,6,12752,54024,9441,5378,0.00653594,9441,0.00653594,178.2,0,0
+r09,search,gpt-6.1-terra,medium,auto,,True,True,1,12,123,5,order,6,5258,34650,1888,13,0.0164305,1888,0.0164305,41.5,0,0
+r10,search,gpt-6-luna,max,plain,,True,True,1,12,180,5,order,6,11579,52737,8450,4972,0.00591027,8450,0.00591027,161.2,0,0
+r11,search,gpt-6-luna,max,handoff,search.faceted_record_index,False,True,3,12,52,6,,6,23954,190633,4741,1778,0.00667223,5231,0.02959773,103.5,0,1
+r12,plan,gpt-6.1-terra,medium,auto,,True,True,1,12,181,6,,6,5604,34713,2151,22,0.01809465,2151,0.01809465,45.7,0,0
+r13,search,gpt-6-luna,max,auto,,False,True,2,12,165,5,order,6,19872,81595,7875,4464,0.00674065,7875,0.00674065,152.8,0,0
+r14,plan,gpt-6-luna,max,compact,data.change_schedule,,False,0,,0,,,,4922,21504,1462,1339,0.00143824,1462,0.00143824,32.8,0,0
+r15,search,gpt-6.1-terra,medium,compact,search.faceted_record_index,True,True,1,12,50,4,filters order,6,11624,42777,1178,11,0.01965285,1178,0.01965285,31.4,0,1
+r16,search,gpt-6-luna,max,compact,search.faceted_record_index,False,True,2,12,51,6,,6,28513,236949,7431,3862,0.00893629,7431,0.00893629,155.7,0,1
+r17,plan,gpt-6.1-terra,medium,compact,data.change_schedule,True,True,1,12,45,4,cycle unknown,6,13895,68206,1103,10,0.0228203,1103,0.0228203,31.9,0,1

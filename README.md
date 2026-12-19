@@ -10,7 +10,7 @@ Flatcode aims to help small coding models build correct software with fewer outp
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — How often did Luna, Terra and Sol pass the same registry task, and what did each run cost?
+**[See the proof of concept](docs/proof-of-concept.md)** — Can Luna and Terra deliver a release planner and a searchable catalog with fewer tokens and the same correctness?
 
 ## What we are trying to achieve
 

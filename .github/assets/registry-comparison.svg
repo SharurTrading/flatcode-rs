@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="342" viewBox="0 0 960 342" role="img" aria-labelledby="title desc">
+<title id="title">What two accepted registry features cost</title>
+<desc id="desc">Fewer output tokens with a Sol handoff, but the worker input and selection costs outweigh the savings on both models.</desc>
+<rect width="960" height="342" rx="15" fill="#101720"/>
+<g font-family="ui-sans-serif, system-ui, sans-serif">
+<text x="30" y="39" fill="#edf4f9" font-size="22" font-weight="650" text-anchor="start">Two accepted features per row</text>
+<text x="30" y="67" fill="#b4c4d3" font-size="15" font-weight="500" text-anchor="start">Cost includes repairs and a full Sol selection for each handoff.</text>
+<text x="31" y="108" fill="#bccfda" font-size="14" font-weight="600" text-anchor="start">Workflow</text>
+<text x="227" y="108" fill="#bccfda" font-size="14" font-weight="600" text-anchor="start">Output tokens</text>
+<text x="555" y="108" fill="#bccfda" font-size="14" font-weight="600" text-anchor="start">Estimated API cost (USD)</text>
+<text x="31" y="141" fill="#edf4f9" font-size="16" font-weight="560" text-anchor="start">Luna   /   Rust</text>
+<rect x="227.00" y="128" width="194.79" height="14" fill="#b4c6db"/>
+<text x="494" y="141" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">20,977</text>
+<rect x="555.00" y="128" width="12.02" height="14" fill="#6eb6fc"/>
+<rect x="567.02" y="128" width="33.35" height="14" fill="#73dfbd"/>
+<text x="928" y="141" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">$0.0143</text>
+<text x="31" y="181" fill="#edf4f9" font-size="16" font-weight="560" text-anchor="start">Luna   /   Sol handoff</text>
+<rect x="227.00" y="168" width="124.86" height="14" fill="#b4c6db"/>
+<text x="494" y="181" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">13,447</text>
+<rect x="555.00" y="168" width="24.62" height="14" fill="#6eb6fc"/>
+<rect x="579.62" y="168" width="20.20" height="14" fill="#73dfbd"/>
+<rect x="599.82" y="168" width="130.92" height="14" fill="#f9b96c"/>
+<text x="928" y="181" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">$0.0553</text>
+<text x="31" y="231" fill="#edf4f9" font-size="16" font-weight="560" text-anchor="start">Terra   /   Rust</text>
+<rect x="227.00" y="218" width="38.54" height="14" fill="#b4c6db"/>
+<text x="494" y="231" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">4,150</text>
+<rect x="555.00" y="218" width="45.58" height="14" fill="#6eb6fc"/>
+<rect x="600.58" y="218" width="65.98" height="14" fill="#73dfbd"/>
+<text x="928" y="231" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">$0.0351</text>
+<text x="31" y="271" fill="#edf4f9" font-size="16" font-weight="560" text-anchor="start">Terra   /   Sol handoff</text>
+<rect x="227.00" y="258" width="30.76" height="14" fill="#b4c6db"/>
+<text x="494" y="271" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">3,313</text>
+<rect x="555.00" y="258" width="95.86" height="14" fill="#6eb6fc"/>
+<rect x="650.86" y="258" width="40.89" height="14" fill="#73dfbd"/>
+<rect x="691.75" y="258" width="130.92" height="14" fill="#f9b96c"/>
+<text x="928" y="271" fill="#edf4f9" font-size="16" font-weight="500" text-anchor="end">$0.0842</text>
+<rect x="305.00" y="303" width="12.00" height="12" fill="#6eb6fc"/>
+<text x="325" y="314" fill="#c6d5e1" font-size="14" font-weight="500" text-anchor="start">Worker input</text>
+<rect x="487.00" y="303" width="12.00" height="12" fill="#73dfbd"/>
+<text x="507" y="314" fill="#c6d5e1" font-size="14" font-weight="500" text-anchor="start">Worker output</text>
+<rect x="683.00" y="303" width="12.00" height="12" fill="#f9b96c"/>
+<text x="703" y="314" fill="#c6d5e1" font-size="14" font-weight="500" text-anchor="start">Sol selection</text>
+</g>
+</svg>
