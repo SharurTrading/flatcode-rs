@@ -124,17 +124,28 @@ pub(in crate::adapters) fn read_catalog(path: &str) -> Result<CatalogRecord, Rec
     decode_catalog(&fs::read(path).map_err(error)?)
 }
 
+fn check_withdrawals(digest: &str, list: Option<&str>) -> Result<(), ReceiptError> {
+    let mut withdrawn = false;
+    for entry in list.into_iter().flat_map(str::split_whitespace) {
+        if entry.len() != 64 || !entry.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(ReceiptError::Untrusted(
+                "invalid registry withdrawal list".into(),
+            ));
+        }
+        withdrawn |= entry.eq_ignore_ascii_case(digest);
+    }
+    if withdrawn {
+        return Err(ReceiptError::Untrusted("withdrawn registry receipt".into()));
+    }
+    Ok(())
+}
+
 impl CatalogTrust for ReleaseTrust {
     fn authenticate(&self, path: &str) -> Result<CatalogRelease, ReceiptError> {
         let bytes = fs::read(path).map_err(error)?;
         let (producer, reviewer) = super::attestation::verify(path, &bytes)?;
         let digest = digest(&bytes);
-        if option_env!("FLATCODE_REVOKED_RECEIPTS").is_some_and(|list| {
-            list.split_whitespace()
-                .any(|entry| entry.eq_ignore_ascii_case(&digest))
-        }) {
-            return Err(ReceiptError::Untrusted("withdrawn registry receipt".into()));
-        }
+        check_withdrawals(&digest, option_env!("FLATCODE_REVOKED_RECEIPTS"))?;
         Ok(CatalogRelease {
             producer,
             reviewer,
@@ -197,6 +208,34 @@ impl ReceiptTrust for ReleaseTrust {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn withdrawals_match_whole_digests_regardless_of_case() {
+        let receipt = digest(b"receipt");
+        let other = digest(b"other");
+        for list in [None, Some("  "), Some(other.as_str())] {
+            assert!(check_withdrawals(&receipt, list).is_ok());
+        }
+        let revoked = format!("{other}\n{}\t", receipt.to_ascii_uppercase());
+        assert!(matches!(check_withdrawals(&receipt, Some(&revoked)),
+            Err(ReceiptError::Untrusted(detail)) if detail.contains("withdrawn")));
+    }
+
+    #[test]
+    fn one_malformed_withdrawal_blocks_the_entire_policy() {
+        let receipt = digest(b"receipt");
+        let other = digest(b"other");
+        for invalid in [
+            format!("{receipt},{other}"),
+            receipt[..63].to_owned(),
+            format!("sha256:{receipt}"),
+            format!("{other} {}", "g".repeat(64)),
+            format!("{receipt} malformed"),
+        ] {
+            assert!(matches!(check_withdrawals(&receipt, Some(&invalid)),
+                Err(ReceiptError::Untrusted(detail)) if detail.contains("invalid")));
+        }
+    }
 
     #[test]
     fn independently_approved_seal_opens_and_resealing_changes_approval() -> Result<(), ReceiptError>
