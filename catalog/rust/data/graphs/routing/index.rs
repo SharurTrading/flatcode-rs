@@ -33,7 +33,7 @@ modules! {
         binding: stringify!(use app_components::all_pairs_costs::all_pairs_costs;),
         interface: "all_pairs_costs(adjacency: &[Vec<(usize, i64)>]) -> Result<Vec<Vec<Option<i128>>>, PairCostError>",
         name: "All-pairs signed path costs",
-        purpose: "One source to one target. Return the path vertices and exact total cost.",
+        purpose: "Return a matrix of minimum signed costs for every ordered pair of vertices.",
         assumption: "Every source to every target. Signed weights in one unit. Reject negative cycles. Matrix entries are None if unreachable. O(V²) memory and O(V³ + E) work.",
         example: "Compare minimum transfer costs across every pair of nodes when individual links can apply credits.",
         requires: &[],

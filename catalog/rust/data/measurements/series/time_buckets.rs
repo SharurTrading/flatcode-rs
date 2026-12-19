@@ -2,12 +2,11 @@
 //!
 //! ```rust
 //! use app_components::time_buckets::time_buckets;
-//! use std::{collections::BTreeMap, num::NonZeroU64};
 //! let origin_tick = 13;
-//! let width_ticks = NonZeroU64::new(5).ok_or("width must be positive")?;
+//! let width_ticks = std::num::NonZeroU64::new(5).ok_or("width must be positive")?;
 //! let samples = [(23, 'a'), (17, 'b'), (13, 'c')];
 //! let buckets = time_buckets(&samples, origin_tick, width_ticks).ok_or("pre-origin sample")?;
-//! assert_eq!(buckets, BTreeMap::from([(13, vec![&'b', &'c']), (23, vec![&'a'])]));
+//! assert_eq!(buckets, std::collections::BTreeMap::from([(13, vec![&'b', &'c']), (23, vec![&'a'])]));
 //! let indices: Vec<_> = buckets.keys()
 //!     .map(|start| (start - origin_tick) / width_ticks.get()).collect();
 //! assert_eq!(indices, [0, 2]);

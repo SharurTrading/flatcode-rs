@@ -1400,6 +1400,14 @@ fn path_requests_distinguish_one_destination_one_source_and_every_pair() {
 }
 
 #[test]
+fn all_pairs_search_describes_the_signed_cost_matrix() {
+    let answer = success(&flatcode(&["--find", "all pairs shortest paths"]));
+    assert!(answer.contains("matrix of minimum signed costs for every ordered pair"));
+    assert!(answer.contains("Result<Vec<Vec<Option<i128>>>, PairCostError>"));
+    assert!(answer.contains("Matrix entries are None if unreachable"));
+}
+
+#[test]
 fn a_combined_operation_names_only_the_requests_it_groups() {
     let answer = success(&flatcode(&[
         "--find",

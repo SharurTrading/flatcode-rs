@@ -2,15 +2,17 @@
 //!
 //! ```rust
 //! use app_components::period_counter_totals::counter_periods;
-//! use app_components::period_counter_totals::CounterPeriod;
-//! use std::num::NonZeroU64;
 //! let origin_tick = 13;
-//! let width_ticks = NonZeroU64::new(5).ok_or("width must be positive")?;
+//! let width_ticks = std::num::NonZeroU64::new(5).ok_or("width must be positive")?;
 //! let samples = [(12, 7), (13, 10), (14, 11), (23, 2), (27, 4)];
 //! assert_eq!((23 - origin_tick) / width_ticks.get(), 2);
 //! assert_eq!(counter_periods(&samples, origin_tick, width_ticks), Ok(vec![
-//!     CounterPeriod { period_index: 0, total_increase: 4, reset_count: 0 },
-//!     CounterPeriod { period_index: 2, total_increase: 4, reset_count: 1 },
+//!     app_components::period_counter_totals::CounterPeriod {
+//!         period_index: 0, total_increase: 4, reset_count: 0,
+//!     },
+//!     app_components::period_counter_totals::CounterPeriod {
+//!         period_index: 2, total_increase: 4, reset_count: 1,
+//!     },
 //! ]));
 //! Ok::<(), &str>(())
 //! ```

@@ -6,6 +6,8 @@ We repeated two Rust tasks with fresh agents. **Relief** chooses deliveries unde
 
 These tasks informed the changes. We kept the original briefs, hidden tests and search queries. An architect selected and assembled the libraries before coding. This measures reuse on familiar tasks. Independent discovery, new tasks and local models remain untested in this comparison.
 
+**What could the agents see?** All 16 sessions started in the Flatcode workspace with its `AGENTS.md` instructions. They worked in separate temporary Rust projects on the same machine, without filesystem isolation. The recorded tool calls show no reads of repository examples or catalog files. The eight plain projects had zero dependencies. Only the assisted projects received a library and examples. The [trial revision](https://github.com/SharurTrading/flatcode-rs/tree/4b51903ce175629321791e9be093fbbb97edc93a) predates review fixes to example imports and the all-pairs description.
+
 ## What passed on the first build?
 
 | Model and workflow | Hidden tests on first build | All checks on first build | Accepted by cutoff | Faults caught by caller tests |
@@ -30,7 +32,7 @@ Every Relief planner passed immediately. Every Meter submission needed a repair.
 
 Flatcode reduced output by **8.0% for Luna** and **10.7% for Terra**. The effect depended on the task. Relief used 24.4% fewer output tokens while Meter used 10.2% more. Luna with Flatcode cost 54.1% less per accepted submission than Terra with plain Rust, but used more output tokens and passed fewer first-build behavior checks.
 
-Each row totals four runs including retries. Caller lines exclude tests, dependencies, blank lines and comments. Agent counters separate cached and uncached input. Output includes reasoning once.
+Each row totals four runs including retries. Caller lines exclude tests, dependencies, blank lines and comments. Agent counters separate cached and uncached input. Output includes reasoning once. The extra 38,514 input tokens across assisted runs offset part of the output savings.
 
 [Standard API rates](https://developers.openai.com/api/docs/pricing) per million uncached input, cached input and output tokens were $0.10, $0.01 and $0.50 for Luna and $1, $0.05 and $5 for Terra. All requests used short context with zero cache writes. Estimates exclude design, component selection, assembly, grading and review.
 

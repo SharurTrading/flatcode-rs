@@ -2,13 +2,13 @@
 //!
 //! ```rust
 //! use app_components::threshold_runs::threshold_runs;
-//! use app_components::threshold_runs::consecutive_runs;
-//! use std::num::{NonZeroU64, NonZeroUsize};
 //! let samples = [(10, 6), (11, 8), (13, 7), (14, 9)];
-//! let minimum = NonZeroU64::new(2).ok_or("minimum must be positive")?;
-//! let runs = consecutive_runs(&samples, minimum, |&(index, level)| (level >= 5).then_some(index));
+//! let minimum = std::num::NonZeroU64::new(2).ok_or("minimum must be positive")?;
+//! let runs = app_components::threshold_runs::consecutive_runs(&samples, minimum, |&(index, level)| {
+//!     (level >= 5).then_some(index)
+//! });
 //! assert_eq!(runs, [&samples[..2], &samples[2..]]);
-//! let dense_minimum = NonZeroUsize::new(2).ok_or("minimum must be positive")?;
+//! let dense_minimum = std::num::NonZeroUsize::new(2).ok_or("minimum must be positive")?;
 //! assert_eq!(threshold_runs(&[6, 8, 7, 9], &5, dense_minimum), [0..4]);
 //! Ok::<(), &str>(())
 //! ```
