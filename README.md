@@ -10,7 +10,7 @@ Flatcode aims to help small coding models write Rust that is easier to trust, re
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — What happened when Luna and Terra maintained the same release planner through five changes?
+**[See the proof of concept](docs/proof-of-concept.md)** — How did Luna and Terra handle broken registry dependencies, and what changed when a separate agent chose the code?
 
 ## What we are trying to achieve
 
@@ -203,7 +203,7 @@ Flatcode runs the assembled module’s tests locally before writing the file. Th
 
 Omit `--out` to print only Rust to stdout. The public API, assumptions and required Cargo dependencies go to stderr. Flatcode creates missing parent directories and refuses to overwrite a file. It leaves your manifest and module declarations alone.
 
-For a small model, the architect or harness can prepare the module before the coding session. Pipe a description of one capability and give the agent the short reply.
+For the [three-stage workflow](docs/design/development-lifecycle.md#one-stage-three-roles), give a low-cost agent one capability to source. The harness can fetch the file and pass the checked API to the business agent.
 
 ```sh
 flatcode get - --out src/production.rs < brief.md

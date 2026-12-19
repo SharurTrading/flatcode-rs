@@ -64,13 +64,17 @@ An architecture slot is filled by a child architecture. An implementation slot i
 
 A ready slot has all prerequisites satisfied. Independent ready slots can be assigned in parallel, each with its own isolated transaction; see [Semantic editing](semantic-editing.md). A slot that cannot be resolved becomes a missing capability or an escalation, not an invented implementation.
 
-For a large project, a lead architect such as Astra can coordinate several coding agents today.
+### One stage, three roles
 
-1. **Agree on the boundaries.** The architect names the business concepts, decides who owns shared state, fixes the interfaces and assembles the shared library once. Define acceptance cases independently of the implementation. In Rust, give shared functions a caller-owned function pointer type and check it with a declaration such as `const _: SelectPage = dispatch::select_page;`. A duplicate error type then fails at compile time.
-2. **Divide by feature.** Start each agent from the same revision with its assigned files, acceptance criteria and `flatcode handoff DIRECTORY MODULE…` output. Run independent features in parallel. Summarize once when done. Return contract conflicts to the architect before changing a shared interface.
-3. **Check the whole flow.** The architect reviews the combined changes, replays the library and runs application tests across the feature boundaries. In Rust, run `cargo test` and `cargo clippy --all-targets -- -D warnings` to include caller tests. A passing component check covers only that component.
+The architect or human gives the stage a goal, caller types, constraints and independent acceptance cases. Keep the business brief separate from the short request for a reusable operation. For registry triage, ask for groups of mutually dependent packages. The application decides which groups block a release.
 
-The client chooses and schedules agents. The engine supplies the selected interfaces and checks the assembled code.
+1. **Flatcode agent.** A low-cost model chooses the folder layout and a component for each requested operation. It can return a choice and a new file path, or ask one question when the difference matters. Only the harness writes the selected files and runs their checks. The agent cannot supply code, overwrite files, edit contracts or approve work.
+2. **Business agent.** Give it the brief, files, callable interfaces, assumptions and remaining decisions. It wires the modules into the application, uses domain names and tests its rules. For example, import `strong_components` as `dependency_groups`. Keep validated files intact for reuse. A changed implementation needs fresh checks.
+3. **Architect or human.** Run CI against the combined project, including independent acceptance. Return a wrong component or layout to the Flatcode agent and a failed business rule to the business agent. Include the failing case and expected behavior. Accept only after required checks and review pass.
+
+The client coordinates the roles. A message can carry the request and reply without exposing tool commands to either agent. The [registry trial](../proof-of-concept.md) exercised selection and replayed the integration. The engine supplies code and checks.
+
+For parallel features, fix shared types and state ownership once. Start each agent from the same revision with its own files. For a shared library, send the relevant `flatcode handoff DIRECTORY MODULE…` output. Return interface conflicts to the architect. In Rust, check a shared function with a caller-owned signature such as `const _: SelectPage = dispatch::select_page;` and run `cargo test` and `cargo clippy --all-targets -- -D warnings` across feature boundaries.
 
 ## Completeness gates
 
