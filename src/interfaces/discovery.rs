@@ -279,6 +279,20 @@ fn resolved_module(hit: &SearchResult<'_>) -> Option<&'static Item> {
     Item::lookup(&hit.package.pin.to_string())
 }
 
+pub(super) fn addition(args: &[String]) -> Result<&'static Item, String> {
+    let Options {
+        mut request, words, ..
+    } = options("find", args)?;
+    if words.is_empty() || words.iter().any(|word| word.starts_with('-')) {
+        return Err("expected flatcode add [FILTERS] QUERY".into());
+    }
+    request.query = words.join(" ");
+    request.limit = 3;
+    Catalog::pilot()
+        .map_err(|error| error.to_string())?
+        .addition(&request)
+}
+
 pub(super) fn guide(args: &[String]) -> Result<String, String> {
     let Some((flag, queries)) = args.split_first() else {
         return Ok(format!("{}\n{}", navigation::GUIDE, navigation::map(false)));

@@ -92,6 +92,7 @@ impl<'a> Toolchain<'a> {
             .env_clear()
             .env("PATH", &self.path)
             .env("HOME", self.scratch.path())
+            .env("TMPDIR", self.scratch.path())
             .env("CARGO_HOME", self.scratch.path())
             .env("CARGO_TARGET_DIR", self.scratch.path().join("target"))
             .env("RUSTC", self.bin.join("rustc"))

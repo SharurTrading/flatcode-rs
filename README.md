@@ -191,20 +191,29 @@ cargo run --locked -- assemble runtime.worker_service ../service --with storage.
 
 The first command lists reusable architectures. `--completion` describes how a call returns its result. A synchronous operation can still block. Keep file I/O off the UI thread. The [offline service test](tests/scenarios/offline.rs) connects workers to the store and checks shutdown and recovery.
 
-### Find and combine modules
+### Ask for a snippet
 
-Give the coding agent one starting instruction.
-
-> Read the brief, caller types, manifest and search result together. Check the behavior and assumptions before assembling. If the match falls short, search for the missing behavior or use Rust directly. Keep business names and rules in the caller. Test boundaries, ordering and integration. Run Clippy. Search silently and summarize once.
-
-A harness can give the agent the following output in its first read. Substitute the relevant caller files.
+From a Rust package on macOS or Linux, ask for the capability in one command.
 
 ```sh
-cat brief.md src/lib.rs Cargo.toml
-flatcode --find - < brief.md
+flatcode add "I need a fast search"
 ```
 
-For a single operation, the top compatible match includes the import, Cargo settings and pinned assembly command. Search leaves the project untouched. If the component fits, run that command and merge the settings into the existing tables. The module library defaults to a new `parts/` directory. Use a path relative to the workspace root for its `exclude` entry. Keep the library unchanged for replay.
+Flatcode checks the record index and its dependencies, links them through Cargo and returns the import and usage contract. The agent can use `RecordIndex` immediately. Another request such as `flatcode add "booking availability"` adds a `CapacityCalendar` to the same library.
+
+Give the coding agent this instruction.
+
+> Use `flatcode add` for a reusable operation. Read the returned contract. Keep the application's vocabulary and decisions in your code. Test integration and run Clippy. Work silently during lookup and summarize once.
+
+The command keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. If the request is ambiguous or the library was edited, the command stops without replacing it.
+
+### Inspect or assemble separately
+
+Use `flatcode --find "fast search"` for a read-only preview. An architect can also supply the project brief on standard input.
+
+```sh
+flatcode --find - < brief.md
+```
 
 For several operations, repeat `--find` in one call. Include the workload when it affects the choice. For one path use [weighted route](catalog/rust/data/graphs/routing/weighted_route.rs). For costs from one source to many destinations, call [weighted distances](catalog/rust/data/graphs/routing/weighted_distances.rs) once.
 

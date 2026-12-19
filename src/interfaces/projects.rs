@@ -5,6 +5,13 @@ use crate::application::transactions::{self, Build, ProjectTools};
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     let outcome = match action {
+        "add" => super::discovery::addition(args).and_then(|item| {
+            transactions::add(projects, item)?;
+            Ok(format!(
+                "Local checks passed. Use this API directly. Test integration.\n{}\n{}\n{}",
+                item.binding, item.interface, item.assumption
+            ))
+        }),
         "guide" => super::discovery::guide(args),
         "explore" | "select" | "find" | "search" | "catalog" => {
             super::discovery::search(action, args)

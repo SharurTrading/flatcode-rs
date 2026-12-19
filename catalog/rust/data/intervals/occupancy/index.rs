@@ -1,4 +1,15 @@
 modules! {
+    "data.weighted_occupancy@0.1.0" => "weighted_occupancy.rs" {
+        overflow: Reject,
+        binding: stringify!(use app_components::weighted_occupancy::weighted_occupancy;),
+        interface: "weighted_occupancy(bookings: impl IntoIterator<Item=(Range<u64>, u64)>, window: Range<u64>, capacity: u64, demand: u64) -> Result<WeightedOccupancy, CapacityError>. Fields: peak: u64, first_peak: u64, blocked: Vec<Range<u64>>.",
+        name: "Weighted interval occupancy",
+        purpose: "Sweep quantities to find the earliest peak and maximal spans where additional demand cannot fit inside the window.",
+        assumption: "Half-open, releases first. Idle peak at window start. Zero demand never blocks. app_components::weighted_occupancy::CapacityError order: InvalidWindow (empty or reversed), Reversed(index), Exceeded(tick) at first overload anywhere, even outside window or beyond u64.",
+        example: "weighted_occupancy(loads, shift, capacity, demand)?",
+        requires: &[],
+        aliases: &["weighted sweep line", "quantity over capacity", "concurrent unit usage", "peak load and capacity"],
+    }
     "data.conflict_pairs@0.1.0" => "conflict_pairs.rs" {
         binding: stringify!(use app_components::conflict_pairs::conflict_pairs;),
         interface: "conflict_pairs(ranges: &[Range<u64>]) -> Result<Vec<(usize, usize)>, InvalidRange>",

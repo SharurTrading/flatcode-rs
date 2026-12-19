@@ -93,6 +93,8 @@ pub mod calendar_intervals;
 pub mod cancel_abandoned;
 #[path = "../catalog/rust/data/import/inspection/candidate_cell_types.rs"]
 pub mod candidate_cell_types;
+#[path = "../catalog/rust/data/intervals/calendars/capacity_calendar.rs"]
+pub mod capacity_calendar;
 #[path = "../catalog/rust/data/intervals/occupancy/capacity_windows.rs"]
 pub mod capacity_windows;
 #[path = "../catalog/rust/ui/egui/inspector/change_review.rs"]
@@ -373,6 +375,8 @@ pub mod freshness_transitions;
 pub mod freshness_window;
 #[path = "../catalog/rust/data/collections/relational/full_key_join.rs"]
 pub mod full_key_join;
+#[path = "../catalog/rust/data/intervals/calendars/grid_availability.rs"]
+pub mod grid_availability;
 #[path = "../catalog/rust/data/intervals/calendars/grid_slots.rs"]
 pub mod grid_slots;
 #[path = "../catalog/rust/backend/coordination/admission/group_admission.rs"]
@@ -1037,6 +1041,8 @@ pub mod weighted_eviction;
 pub mod weighted_fifo_cache;
 #[path = "../catalog/rust/data/measurements/statistics/weighted_moments.rs"]
 pub mod weighted_moments;
+#[path = "../catalog/rust/data/intervals/occupancy/weighted_occupancy.rs"]
+pub mod weighted_occupancy;
 #[path = "../catalog/rust/data/measurements/statistics/weighted_quantile.rs"]
 pub mod weighted_quantile;
 #[path = "../catalog/rust/backend/scheduling/queues/weighted_queue.rs"]
@@ -1101,6 +1107,9 @@ include!("../catalog/rust/index.rs");
 
 #[path = "scenarios/callers.rs"]
 mod callers;
+
+#[path = "scenarios/capacity.rs"]
+mod capacity;
 
 #[path = "scenarios/graph.rs"]
 mod graph;

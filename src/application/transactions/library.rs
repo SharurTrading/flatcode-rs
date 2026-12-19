@@ -29,6 +29,13 @@ impl Library {
             }
             additional.push(item);
         }
+        Self::from_items(primary, additional)
+    }
+
+    pub(super) fn from_items(
+        primary: &'static Item,
+        mut additional: Vec<&'static Item>,
+    ) -> Result<Self, SelectionError> {
         additional.sort_unstable_by_key(|item| item.pin);
         let catalog = Catalog::pilot().map_err(|_| SelectionError("invalid catalog"))?;
         let roots = std::iter::once(primary).chain(additional.iter().copied());

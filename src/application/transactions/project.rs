@@ -177,6 +177,31 @@ pub trait ProjectStore {
 pub trait ProjectTools {
     /// An isolated project owned by this operation.
     type Stage: ProjectStore;
+    /// Read the current project's managed dependency, if present.
+    ///
+    /// # Errors
+    /// Rejects unsupported projects, name conflicts and changed managed files.
+    fn attached(&self) -> Result<Option<Build>, <Self::Stage as ProjectStore>::Failure>;
+
+    /// Verify and link an existing selection to the requesting package.
+    ///
+    /// # Errors
+    /// Returns an error if the dependency or evidence has changed.
+    fn reuse_attached(
+        &self,
+        stage: &Self::Stage,
+    ) -> Result<(), <Self::Stage as ProjectStore>::Failure>;
+
+    /// Connect a validated library to the current project.
+    ///
+    /// # Errors
+    /// Rejects changed inputs, occupied paths or failed installation.
+    fn attach(
+        &self,
+        stage: Self::Stage,
+        previous: Option<&Self::Stage>,
+    ) -> Result<(), <Self::Stage as ProjectStore>::Failure>;
+
     /// Return a candidate source with supported machine-applicable edits, without installation.
     ///
     /// # Errors

@@ -1400,6 +1400,20 @@ fn path_requests_distinguish_one_destination_one_source_and_every_pair() {
 }
 
 #[test]
+fn weighted_capacity_and_grid_search_return_the_distinct_operations() {
+    let answer = success(&flatcode(&[
+        "--find",
+        "weighted interval occupancy",
+        "--find",
+        "free gaps and grid slots",
+    ]));
+    assert!(answer.contains("1. data.weighted_occupancy@"));
+    assert!(answer.contains("app_components::weighted_occupancy::CapacityError"));
+    assert!(answer.contains("2. data.grid_availability@"));
+    assert!(answer.contains("gaps, slots"));
+}
+
+#[test]
 fn one_schedule_answers_a_request_for_both_layers_and_slack() {
     let answer = success(&flatcode(&["--find", "dependency layers and slack"]));
     assert!(answer.contains("flatcode assemble data.task_schedule@"));

@@ -59,6 +59,7 @@ pub(super) fn candidate(item: &Item) -> String {
 }
 
 pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
+In a Rust package run flatcode add 'fast search' with your own request. It checks and links the selection.
 Read caller types and the search result together. Search by programming concept or exact type. Prefer a fitting composition. Use Rust for basics.
   flatcode --find - < brief.md
   flatcode guide --find 'merge intervals' --find 'page boundaries'

@@ -39,6 +39,43 @@ impl Item {
 }
 
 impl Catalog {
+    /// Only an unambiguous match on the module's own terms can change a project.
+    pub(crate) fn addition(&self, request: &SearchRequest) -> Result<&'static Item, String> {
+        let report = self.search(request);
+        let Some((first, others)) = report.results.split_first() else {
+            return Err("no compatible module found".into());
+        };
+        let item = Item::lookup(&first.package.pin.to_string())
+            .filter(|_| {
+                first.compatibility == Compatibility::Compatible && first.open_slots.is_empty()
+            })
+            .ok_or("no compatible module found")?;
+        let query = index::normalize(&request.query);
+        let terms = index::query_words(&query);
+        let exact = Item::select(request.query.trim()) == Some(item);
+        let matches_name = self
+            .terms
+            .get(&first.package.pin)
+            .is_some_and(|entry| !terms.is_empty() && terms.iter().all(|term| entry.names(term)));
+        if !exact
+            && (!matches_name
+                || first.relevance <= 1
+                || others
+                    .first()
+                    .is_some_and(|other| other.relevance == first.relevance))
+        {
+            let names = report
+                .results
+                .iter()
+                .take(3)
+                .map(|hit| hit.package.pin.id.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            return Err(format!("narrow the request or name a module from {names}"));
+        }
+        Ok(item)
+    }
+
     /// Find up to four optional compositions that require this exact selection.
     /// The search retains variant and folder filters, independent of the current page.
     #[must_use]

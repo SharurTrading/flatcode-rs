@@ -152,6 +152,18 @@ pub(super) fn run(command: &mut Command) -> io::Result<String> {
 impl ProjectTools for LocalProjects {
     type Stage = StagedProject;
 
+    fn attached(&self) -> io::Result<Option<Build>> {
+        super::link::Link::open()?.attached()
+    }
+
+    fn reuse_attached(&self, stage: &StagedProject) -> io::Result<()> {
+        super::link::Link::open()?.connect(Some(stage), None)
+    }
+
+    fn attach(&self, stage: StagedProject, previous: Option<&StagedProject>) -> io::Result<()> {
+        super::link::Link::open()?.connect(previous, Some(stage))
+    }
+
     fn suggest_fixes(&self, path: &str, modules: Option<&Library>) -> io::Result<String> {
         super::fixes::suggest(path, modules)
     }
@@ -232,6 +244,42 @@ impl ProjectTools for LocalProjects {
             resolution,
             validated: None,
         })
+    }
+}
+
+impl StagedProject {
+    pub(super) fn checked_root(&self) -> io::Result<&Path> {
+        let root = self.source.path();
+        let expected = self
+            .validated
+            .as_ref()
+            .ok_or_else(|| invalid("project has not been checked"))?;
+        if expected != &inventory(root)? {
+            return Err(invalid("staged inputs changed during validation"));
+        }
+        Ok(root)
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    pub(super) fn check_displaced(&self, root: &Path) -> io::Result<()> {
+        if !root.symlink_metadata()?.is_dir() {
+            return Err(invalid("managed library was replaced"));
+        }
+        for ignored in [".git", "target"] {
+            if !matches!(root.join(ignored).symlink_metadata(), Err(e) if e.kind() == io::ErrorKind::NotFound)
+            {
+                return Err(invalid("extra files in managed library"));
+            }
+        }
+        self.compare(
+            root.to_str()
+                .ok_or_else(|| invalid("invalid temporary path"))?,
+        )
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    pub(super) fn preserve(self) -> std::path::PathBuf {
+        self.source.keep()
     }
 }
 
@@ -333,14 +381,7 @@ impl ProjectStore for StagedProject {
 
     fn install(self, directory: &str) -> io::Result<String> {
         let destination = Path::new(directory);
-        let root = self.source.path();
-        let expected = self
-            .validated
-            .as_ref()
-            .ok_or_else(|| invalid("project has not been checked"))?;
-        if expected != &inventory(root)? {
-            return Err(invalid("staged inputs changed during validation"));
-        }
+        let root = self.checked_root()?;
         let git = |args: &[&str]| {
             let mut cmd = Command::new("git");
             cmd.current_dir(root)
@@ -369,14 +410,14 @@ impl ProjectStore for StagedProject {
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn install_new(root: &Path, destination: &Path) -> io::Result<()> {
+pub(super) fn install_new(root: &Path, destination: &Path) -> io::Result<()> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
     renameat_with(CWD, root, CWD, destination, RenameFlags::NOREPLACE)?;
     Ok(())
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn install_new(_root: &Path, _destination: &Path) -> io::Result<()> {
+pub(super) fn install_new(_root: &Path, _destination: &Path) -> io::Result<()> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
         "atomic project creation requires macOS or Linux",

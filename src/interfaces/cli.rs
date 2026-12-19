@@ -8,6 +8,7 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode add [FILTERS] QUERY    Check a module and link it to the current package
     flatcode --find [FILTERS] QUERY [--find [FILTERS] QUERY]...
     flatcode --find [FILTERS] - < brief.md
     flatcode guide [--find [FILTERS] QUERY]...
@@ -84,7 +85,8 @@ pub fn run(
     if let Some((action, rest)) = args.split_first()
         && matches!(
             action.as_str(),
-            "guide"
+            "add"
+                | "guide"
                 | "prove"
                 | "explore"
                 | "select"

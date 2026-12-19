@@ -1,4 +1,26 @@
 modules! {
+    "data.capacity_calendar@0.1.0" => "capacity_calendar.rs" {
+        overflow: Reject,
+        architecture: true,
+        binding: stringify!(use app_components::capacity_calendar::CapacityCalendar;),
+        interface: "CapacityCalendar::new(window)? · include(capacity, demand, bookings)? -> Peak { units, at } · openings(duration, step, limit) -> GridAvailability { gaps, slots }",
+        name: "Shared capacity calendar",
+        purpose: "Find booking times across resources with different quantities and capacities.",
+        assumption: "Bookings: (Range<u64>, u64). Zero demand only measures usage. Duration and step: NonZeroU64, grid from zero. app_components::capacity_calendar::CapacityError: InvalidWindow, Reversed(index), Exceeded(tick) at first overload anywhere.",
+        example: "calendar.include(units, required, reservations)?",
+        requires: &["data.weighted_occupancy@0.1.0", "data.grid_availability@0.1.0"],
+        aliases: &["booking availability", "shared equipment availability", "find booking times across resources", "resource availability"],
+    }
+    "data.grid_availability@0.1.0" => "grid_availability.rs" {
+        binding: stringify!(use app_components::grid_availability::grid_availability;),
+        interface: "grid_availability(busy: &[Range<u64>], bounds: Range<u64>, duration: NonZeroU64, step: NonZeroU64, limit: usize) -> Result<GridAvailability, InvalidRange>. Fields: gaps, slots both Vec<Range<u64>>.",
+        name: "Free intervals and grid slots",
+        purpose: "Return all maximal free gaps and the first grid-aligned slots across them, including overlapping alternatives.",
+        assumption: "Half-open. Zero-based grid. Skip overflowing candidates. The limit bounds slot generation only. Reject reversed ranges even at limit zero.",
+        example: "grid_availability(&blocked, shift, length, step, limit)?",
+        requires: &["data.availability@0.1.0", "data.grid_slots@0.1.0"],
+        aliases: &["free gaps and grid slots", "aligned openings and availability", "booking gaps and suggestions"],
+    }
     "data.calendar_intervals@0.1.0" => "calendar_intervals.rs" {
         binding: stringify!(use app_components::calendar_intervals::calendar_intervals;),
         interface: "calendar_intervals(calendars: &[&[Range<u64>]]) -> Result<Vec<Range<u64>>, ReversedInterval>",
