@@ -23,6 +23,8 @@ Both conditions set before launch failed. Assisted Luna had to use a component, 
 
 None of the first three suggestions shown to each model included [the combined scheduler](../catalog/rust/data/graphs/planning/change_schedule.rs). It ranked fourth for Luna, 32nd for Terra and 14th for Sol. Luna chose the general task scheduler, Terra chose cycle detection and Sol chose strongly connected components. Each implemented part of the scheduling logic itself.
 
+**Since the trial**, a [local replay](../tests/discovery.rs) of those same searches puts the scheduler first for Luna, first for Terra and second for Sol. The [new record API](../README.md#ask-for-a-snippet) also builds the graph from caller records. These are changes to discovery and integration. The six runs above remain the last measurements of cost and correctness.
+
 Luna used a general scheduler on the whole catalog before filtering it to the work actually due. Two cases reported overflow from cached work. All 13 of Luna’s own tests passed, including one that explicitly expected that behavior. The brief required global validation and described cached work as complete at time zero. This wording left room for confusion. The hidden tests applied timing overflow only to jobs due to run.
 
 Terra’s plain implementation included this traversal to identify cycle members. It also performed a redundant first traversal, which inflates the line comparison.

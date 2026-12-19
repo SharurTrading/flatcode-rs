@@ -203,6 +203,15 @@ Flatcode runs the assembled module’s tests locally before writing the file. Th
 
 Omit `--out` to print only Rust to stdout. The signature, assumptions and any required Cargo dependencies go to stderr. Flatcode creates missing parent directories and refuses to overwrite a file. It leaves your manifest and module declarations alone.
 
+Ask for the outcome when several operations belong together. For example, `flatcode get "incremental scheduling" --out src/production.rs` lets a caller pass its own records directly.
+
+```rust
+let rows = orders.iter().map(|order| (order.id, &order.inputs, order.days));
+let delivery = production::schedule_records(rows, revised_ids)?;
+```
+
+The caller decides which orders changed. The module checks the graph, follows dependencies and calculates timings for affected orders. Cached inputs finish at zero. For just the cycle detector, request `cycle_members`.
+
 Give the coding agent this instruction.
 
 > Use `flatcode get` for reusable code. Choose the path and names to fit the business. Check the assumptions, wire the module into the app and test your decisions. Rerun tests and Clippy after integration or edits. Search silently and summarize once.
@@ -221,7 +230,7 @@ flatcode add "faceted records" --and "change impact schedule"
 
 A catalog tool can use [FacetedRecordIndex](catalog/rust/search/records/indexing/faceted_record_index.rs) to search by text and tags, and [change_schedule](catalog/rust/data/graphs/planning/change_schedule.rs) to schedule changed items and their dependents. The application decides which items changed and which previous results are still valid.
 
-`flatcode add` keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. An ambiguous request leaves the package untouched and offers up to three IDs with their purposes. Retry with a suitable ID. Flatcode also stops if the installed library was edited.
+`flatcode add` keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. An ambiguous request leaves the package untouched and suggests a match. A tie or a related broader or narrower operation can add a second choice. Retry with a suitable ID. Flatcode also stops if the installed library was edited.
 
 ### Inspect or assemble separately
 

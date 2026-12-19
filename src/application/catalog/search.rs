@@ -349,7 +349,8 @@ impl Catalog {
                 {
                     continue;
                 }
-                let hit = self.preview(package, variant, relevance, request);
+                let mut hit = self.preview(package, variant, relevance, request);
+                hit.relevance = relevance.saturating_add(lookup.composition_bonus(self, &hit));
                 if request.includes.is_empty() || hit.covers(&request.includes) {
                     results.push(hit);
                 }

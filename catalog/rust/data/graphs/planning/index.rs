@@ -3,13 +3,13 @@ modules! {
         overflow: Reject,
         architecture: true,
         binding: stringify!(use app_components::change_schedule::change_schedule;),
-        interface: "change_schedule<K:Ord+Copy>(requires:&BTreeMap<K,BTreeSet<K>>, durations:&BTreeMap<K,u64>, changes:&BTreeSet<K>)->Result<Schedule<K>,ChangeScheduleError<K>>. Same module exports Schedule{layers:Vec<Vec<K>>,times:BTreeMap<K,TaskTime>,finish:u64}, TaskTime{start,finish,slack} in u64 ticks.",
+        interface: "change_schedule(&requires, &durations, &changes) -> Result<Schedule<K>, ChangeScheduleError<K>>. Same module: schedule_records(tasks.iter().map(|t| (t.id, &t.inputs, t.ticks)), changed). Schedule { layers, times, finish }, TaskTime { start, finish, slack }.",
         name: "Incremental dependency schedule",
-        purpose: "Plan exactly the changed nodes and their transitive consumers, with dependency layers, earliest task windows, total slack and critical path duration for that work.",
-        assumption: "Unlimited workers, tick zero, unaffected inputs cached. Affected layers sorted by key. Unused durations ignored. Empty finish zero. Errors in order are global Undefined(BTreeMap<K,BTreeSet<K>> missing inputs to consumers), Cycles(BTreeSet<K> exact members), UnknownChanges(BTreeSet<K>), then Missing(K) or Overflow(K) by induced layer and key.",
+        purpose: "Validate the whole dependency graph, then schedule changed tasks and their consumers. Return parallel layers, earliest times, slack and critical path duration.",
+        assumption: "K: Ord + Copy. Maps: BTreeMap<K, BTreeSet<K>>, BTreeMap<K, u64>, BTreeSet<K>. Rows: (K, inputs, u64), changed yields K. Unlimited workers. Cached inputs finish at zero. Errors in order: Duplicates (rows), Undefined, Cycles (exact members), UnknownChanges, then Missing or Overflow by affected layer and ID.",
         example: "let plan = change_schedule(&requires, &durations, &changes)?;",
         requires: &["data.cycle_plan@0.1.0", "data.affected_consumers@0.1.0", "data.task_schedule@0.1.0"],
-        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings"],
+        aliases: &["incremental critical path", "affected tasks with timings", "change impact schedule", "incremental parallel dependency plan", "reschedule invalidated work", "incremental build timings", "incremental scheduling", "recheck schedule", "rerun changed tasks", "schedule records"],
     }
     "data.critical_path@0.1.0" => "critical_path.rs" {
         overflow: Reject,

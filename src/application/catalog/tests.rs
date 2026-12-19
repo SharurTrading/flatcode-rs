@@ -441,3 +441,37 @@ fn roots_that_work_in_isolation_must_agree_on_their_shared_dependency() {
     assert!(catalog.module_graph(roots.iter().cloned()).is_none());
     assert!(catalog.module_graph(roots.into_iter().rev()).is_none());
 }
+
+#[test]
+fn only_required_operations_in_a_complete_architecture_boost_a_combined_request() {
+    let mut page = super::Item::lookup("data.page_range").unwrap().package();
+    page.aliases.push("clipped boundaries".into());
+    let mut ranking = super::Item::lookup("data.ranked_page").unwrap().package();
+    ranking.kind = super::PackageKind::Shape;
+    ranking.aliases.push("leaderboard".into());
+
+    let relevance = |package: &super::Package, child: &super::Package, query: &str| {
+        let catalog = Catalog::new(&[package.clone(), child.clone()]).unwrap();
+        catalog
+            .search(&SearchRequest::new(query))
+            .results
+            .iter()
+            .find(|hit| hit.package.pin == package.pin)
+            .unwrap()
+            .relevance
+    };
+    let combined = "leaderboard clipped boundaries";
+    let required = relevance(&ranking, &page, combined);
+    let single = relevance(&ranking, &page, "clipped boundaries");
+
+    let mut unsupported = page.clone();
+    unsupported.variants[0].availability = Availability::Unsupported;
+    assert!(relevance(&ranking, &unsupported, combined) < required);
+
+    let variant = &mut ranking.variants[0];
+    variant
+        .optional_parts
+        .append(&mut variant.required_children);
+    assert!(relevance(&ranking, &page, combined) < required);
+    assert_eq!(relevance(&ranking, &page, "clipped boundaries"), single);
+}

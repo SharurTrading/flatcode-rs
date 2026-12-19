@@ -215,3 +215,37 @@ fn covered_operations_keep_at_least_one_acceptable_design_on_the_shortlist() {
         );
     }
 }
+
+#[test]
+fn planning_shortlists_include_the_workflow_alongside_explicit_graph_operations() {
+    let catalog = Catalog::pilot().unwrap();
+    for (query, operation) in [
+        (
+            "iterative graph algorithms for deterministic DAG validation, recheck scheduling, and critical-path slack",
+            "data.task_schedule",
+        ),
+        (
+            "directed graph cycle detection topological scheduling",
+            "data.cycle_members",
+        ),
+        (
+            "directed graph strongly connected components topological dependency scheduling",
+            "data.strong_components",
+        ),
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        request.limit = 3;
+        let report = catalog.search(&request);
+        let shortlist: Vec<_> = report
+            .results
+            .iter()
+            .map(|hit| hit.package.pin.id.as_str())
+            .collect();
+        assert!(
+            shortlist.contains(&"data.change_schedule"),
+            "{query}: {shortlist:?}"
+        );
+        assert!(shortlist.contains(&operation), "{query}: {shortlist:?}");
+    }
+}

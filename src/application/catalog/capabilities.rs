@@ -64,20 +64,21 @@ impl Catalog {
                     .first()
                     .is_some_and(|other| other.relevance == first.relevance))
         {
-            let choices = report
-                .results
-                .iter()
-                .filter(|hit| {
-                    hit.compatibility == Compatibility::Compatible && hit.open_slots.is_empty()
-                })
-                .take(3)
-                .map(|hit| format!("{} · {}", hit.package.pin.id, hit.package.purpose))
-                .collect::<Vec<_>>()
-                .join("\n");
-            return Err(format!(
-                "No clear match for {:?}. Narrow the request or use a matching ID.\n{choices}",
-                request.query
-            ));
+            let mut advice = format!("Retry with an ID.\n{} · {}", item.id(), item.purpose);
+            // Show a second scope only when it resolves a real ambiguity.
+            if let Some(other) = others.iter().find(|hit| {
+                hit.compatibility == Compatibility::Compatible
+                    && hit.open_slots.is_empty()
+                    && (hit.relevance == first.relevance
+                        || hit.requires(&first.package.pin, &first.variant.name)
+                        || first.requires(&hit.package.pin, &hit.variant.name))
+            }) {
+                advice.push('\n');
+                advice.push_str(&other.package.pin.id);
+                advice.push_str(" · ");
+                advice.push_str(&other.package.purpose);
+            }
+            return Err(advice);
         }
         Ok(item)
     }

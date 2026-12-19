@@ -61,7 +61,7 @@ pub(super) fn candidate(item: &Item) -> String {
 pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
 Use flatcode get 'dependency cycle detection' --out src/scheduling/cycles.rs with your own request and new path. Omit --out for Rust on stdout. Wire the module into your layout. If uncertain, retry with a matching ID.
 For a shared local library use flatcode add 'fast search'. Combine requests with --and.
-Read caller types and the search result together. Search by programming concept or exact type. Prefer a fitting composition. Use Rust for basics.
+Search by programming concept or exact type. Include the outcome (e.g. rerun changed tasks), even if you know a helper. Check the contract against caller types. Use Rust for basics.
   flatcode --find - < brief.md
   flatcode guide --find 'merge intervals' --find 'page boundaries'
   flatcode search --modules --type Range intervals

@@ -129,6 +129,31 @@ impl<'a> Lookup<'a> {
         }
     }
 
+    pub(super) fn composition_bonus(&self, catalog: &Catalog, hit: &SearchResult<'_>) -> usize {
+        let Self::Text(_, terms) = self else {
+            return 0;
+        };
+        if hit.package.kind != PackageKind::Shape
+            || terms.len() < 3
+            || hit.required_children.is_empty()
+            || hit.compatibility != Compatibility::Compatible
+            || !hit.open_slots.is_empty()
+        {
+            return 0;
+        }
+        let Some(root) = catalog.terms.get(&hit.package.pin) else {
+            return 0;
+        };
+        root.combined_weight(terms, |term| {
+            hit.required_children.iter().any(|part| {
+                catalog
+                    .terms
+                    .get(&part.child.pin)
+                    .is_some_and(|child| child.names(term))
+            })
+        })
+    }
+
     // Surface larger building blocks when browsing, then the closest enclosing
     // component once the agent has selected specific parts.
     pub(super) fn compare_scope(

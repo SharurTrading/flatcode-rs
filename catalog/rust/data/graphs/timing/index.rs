@@ -8,7 +8,7 @@ modules! {
         assumption: "Unlimited workers from tick zero. Empty finish is zero. app_components::task_schedule::ScheduleError reports Undefined(inputs to consumers) before Cycles(exact members as BTreeSet), then Missing(id) or Overflow(id) in layer order, ascending key within each layer. Extra durations ignored.",
         example: "let plan = task_schedule(&requires, &durations)?;",
         requires: &["data.cycle_plan@0.1.0"],
-        aliases: &["critical path schedule", "dependency layers and slack", "parallel project schedule", "earliest task times"],
+        aliases: &["critical path schedule", "dependency layers and slack", "parallel project schedule", "earliest task times", "dag scheduling"],
     }
     "data.task_slack@0.1.0" => "task_slack.rs" {
         overflow: Reject,

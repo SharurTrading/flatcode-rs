@@ -155,6 +155,8 @@ fn child_pins(package: &Package) -> impl Iterator<Item = &PackagePin> {
 }
 
 const PRIMARY_WEIGHT: usize = 16;
+const DESCRIPTION_WEIGHT: usize = 8;
+const CHILD_WEIGHT: usize = 2;
 
 fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> SearchTerms {
     let mut primary = Vec::new();
@@ -194,8 +196,11 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
     }
     // Count each term once at its strongest source, even across shared dependencies.
     let mut weights = BTreeMap::new();
-    weights.extend(children.into_iter().map(|word| (word, 2)));
-    for (fields, weight) in [(&descriptions, 8), (&primary, PRIMARY_WEIGHT)] {
+    weights.extend(children.into_iter().map(|word| (word, CHILD_WEIGHT)));
+    for (fields, weight) in [
+        (&descriptions, DESCRIPTION_WEIGHT),
+        (&primary, PRIMARY_WEIGHT),
+    ] {
         for field in fields {
             weights.extend(words(field).map(|word| (word.to_owned(), weight)));
         }
@@ -249,6 +254,27 @@ fn contains_phrase(text: &str, phrase: &str) -> bool {
 impl SearchTerms {
     pub(super) fn names(&self, word: &str) -> bool {
         self.weights.get(word) == Some(&PRIMARY_WEIGHT)
+    }
+
+    // Multiple words from required operations can describe a larger workflow.
+    // Count each once at description weight, below a name on the module itself.
+    pub(super) fn combined_weight(
+        &self,
+        terms: &BTreeSet<&str>,
+        required_names: impl Fn(&str) -> bool,
+    ) -> usize {
+        if !terms.iter().any(|term| self.names(term)) {
+            return 0;
+        }
+        let inherited = terms
+            .iter()
+            .copied()
+            .filter(|term| self.weights.get(*term) == Some(&CHILD_WEIGHT) && required_names(term))
+            .count();
+        if inherited < 2 {
+            return 0;
+        }
+        inherited.saturating_mul(DESCRIPTION_WEIGHT - CHILD_WEIGHT)
     }
 
     pub(super) fn relevance(&self, query: &str, terms: &BTreeSet<&str>) -> usize {

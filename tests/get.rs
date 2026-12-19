@@ -305,3 +305,66 @@ fn separate_features_can_test_their_own_copy_of_the_journal_in_parallel() {
         ],
     );
 }
+
+#[test]
+fn broad_request_suggests_a_workflow_without_installing_it() {
+    let project = tempfile::tempdir().unwrap();
+    let query = "directed graph strongly connected components topological dependency scheduling";
+    let output = get(project.path(), &[query, "--out", "src/plan.rs"]);
+    assert!(!output.status.success());
+    assert_eq!(output.stdout, b"");
+    let advice = String::from_utf8(output.stderr).unwrap();
+    assert!(!advice.contains(query));
+    let suggestions = advice
+        .lines()
+        .filter_map(|line| line.split_once(" · ").map(|(id, _)| id))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        suggestions,
+        ["data.strong_components", "data.change_schedule"]
+    );
+    assert_entries(project.path(), &[]);
+}
+
+#[test]
+fn a_caller_can_schedule_borrowed_records_without_building_index_maps() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let output = get(
+        root,
+        &["incremental scheduling", "--out", "src/production.rs"],
+    );
+    assert!(String::from_utf8_lossy(&output.stderr).contains("schedule_records("));
+    assert_eq!(successful_stdout(output), "");
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        r"
+pub mod production;
+
+#[test]
+fn only_revised_orders_and_their_shipments_count_toward_delivery() {
+    struct Order {
+        id: u32,
+        inputs: Vec<u32>,
+        days: u64,
+    }
+    let orders = [
+        Order { id: 1, inputs: vec![], days: u64::MAX },
+        Order { id: 2, inputs: vec![1], days: 3 },
+        Order { id: 3, inputs: vec![2], days: 1 },
+    ];
+    let revised = [2];
+    let rows = orders.iter().map(|order| (order.id, &order.inputs, order.days));
+    let delivery = production::schedule_records(rows, revised).unwrap();
+    assert_eq!(delivery.layers, [vec![2], vec![3]]);
+    assert_eq!(delivery.finish, 4);
+}
+",
+    )
+    .unwrap();
+    assert_tests_passed(
+        &cargo_tests(root),
+        &["only_revised_orders_and_their_shipments_count_toward_delivery"],
+    );
+}
