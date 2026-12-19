@@ -145,11 +145,15 @@ pub(super) fn contract_cases(check: &str) -> io::Result<Vec<String>> {
         .filter(|item| item.pin == pin && !item.tests().is_empty())
         .ok_or_else(|| invalid(format!("no required tests for {pin}")))?;
     let module = module(pin)?;
-    Ok(item
+    let mut cases: Vec<_> = item
         .tests()
         .iter()
         .map(|test| format!("{module}::tests::{test}"))
-        .collect())
+        .collect();
+    if let Some(line) = item.caller_example_line() {
+        cases.push(format!("src/{module}.rs - {module} (line {line})"));
+    }
+    Ok(cases)
 }
 
 #[cfg(test)]

@@ -28,7 +28,7 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
                 item.binding,
                 item.interface,
                 item.assumption,
-                item.example
+                item.caller_example().unwrap_or(item.example)
             ));
         }
         Build::Pages(_) => {

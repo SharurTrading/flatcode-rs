@@ -1,4 +1,18 @@
 //! Shared calendar gaps by minimum duration.
+//!
+//! ```rust
+//! use app_components::shared_slots::shared_slots;
+//! // Use span(a, b) in tests. Clippy rejects [a..b], vec![a..b] and literal reversed ranges.
+//! let span = |start, end| start..end;
+//! let room = [span(3, 6)];
+//! let staff = [span(1, 2)];
+//! let free = shared_slots(&[&room, &staff], 0..6, std::num::NonZeroU64::MIN);
+//! assert_eq!(free, Ok(vec![span(0, 1), span(2, 3)]));
+//! let bad = [span(6, 3)];
+//! let invalid = shared_slots(&[&room, &bad], 0..6, std::num::NonZeroU64::MIN);
+//! assert!(matches!(invalid, Err(app_components::shared_slots::CalendarError::ReversedBusy(at))
+//!     if at.calendar_index == 1 && at.interval_index == 0));
+//! ```
 
 pub use crate::calendar_intervals::ReversedInterval;
 use crate::{available_slots::available_slots, calendar_intervals::calendar_intervals};

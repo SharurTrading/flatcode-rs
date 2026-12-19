@@ -1,72 +1,79 @@
-# Does Flatcode deliver correct code with fewer retries?
+# Did runnable examples prevent repairs?
 
-**All four full handoff submissions passed by the cutoff. Three of four plain Rust submissions passed.** On the first build, plain Rust passed every check twice and the full handoff once. With two tasks per model we see reuse, but no consistent reduction in retries.
+**Three of four submissions passed every check on the first build with the final examples.** The [original handoff](https://github.com/SharurTrading/flatcode-rs/tree/2da7dad05edc8a88904d1fdf5328cc4dfe3f36d6) passed once, plain Rust zero times. All 20 submissions passed by the five-build cutoff.
 
-Hosted `gpt-6-luna` (max) and `gpt-6.1-terra` (medium) each built a ranked dispatch queue and a shared booking calendar. Each run started fresh with the same brief and caller types. First we compared plain Rust with letting the agent assemble the top match. Then we tried two handoffs. A script assembled that match in an empty project and wired the dependency before the agent started. The agent could decline it.
+Hosted `gpt-6-luna` (max) and `gpt-6.1-terra` (medium) each built a ranked dispatch queue and a shared booking calendar. Each run started fresh with the same brief and caller types. For handoffs, a script assembled the first recommended component and wired it into an empty project. Both agents used the supplied libraries in every assisted submission.
 
-## What passed on the first build?
+## What passed without repairs?
 
-| Workflow | Behavior | All checks | Accepted by cutoff | Faults caught by caller tests |
+| Workflow | First build behavior | First build all checks | Accepted by cutoff | Faults caught by caller tests |
 | --- | ---: | ---: | ---: | ---: |
-| Plain Rust | 3/4 | 2/4 | 3/4 | 18/18 |
-| Agent assembles | 4/4 | 1/4 | 4/4 | 24/24 |
-| Short handoff | 2/4 | 0/4 | 4/4 | 22/24 |
-| Full handoff | 2/4 | 1/4 | 4/4 | 24/24 |
+| Plain Rust | 3/4 | 0/4 | 4/4 | 24/24 |
+| Original handoff | 4/4 | 1/4 | 4/4 | 24/24 |
+| With examples | 4/4 | 3/4 | 4/4 | 24/24 |
+| Direct predicate | 4/4 | 3/4 | 4/4 | 23/24 |
+| Final examples | 4/4 | 3/4 | 4/4 | 24/24 |
 
-Behavior requires ten independent checks on the first saved build. All checks also require formatting, strict Clippy and caller tests. All 12 supplied libraries passed tests and replay. We scored at submission or the fifth non-format build, whichever came first. Luna took eight builds on plain Calendar and six when assembling. Its plain caller missed the first free interval, `0..5`. We charged every attempt.
+Behavior requires ten hidden checks. All checks also require the caller’s tests, formatting and strict Clippy. All 16 libraries passed their tests and replay. We kept every attempt and charged every retry.
 
-We injected six faults per accepted caller. The independent checks caught all 90. The short handoff omitted the ranking direction and both agents initially inverted it. The full handoff added the component’s purpose, including “rank descending”. Terra got the order right immediately. Luna needed repairs. Both search results and the assembled sources stayed identical as the catalog grew from 508 to 535 modules.
+The examples showed [how to rank mixed directions](../catalog/rust/data/records/resolution/latest_ranked_slice.rs) and [how to write range fixtures](../catalog/rust/data/intervals/calendars/shared_slots.rs). After Clippy flagged a redundant closure, we showed how to pass a predicate directly. Only Dispatch changed for that round. We repeated Calendar unchanged.
+
+We injected six faults per submitted caller. Independent checks caught all 120. One Luna test suite missed a caller that ignored the second calendar. We changed the example so each calendar affects the answer and checked that the fault failed the doctest. Both final examples assert on Rust’s `Result` and ran in the assembled library.
+
+Luna’s final Dispatch implementation passed the hidden checks immediately. It needed one repair to the order expected by its own test. Luna also reran Calendar after adding coverage to an already passing submission.
 
 ## What did accepted work cost?
 
-| Model and workflow | Uncached input | Cached input | Output | Accepted | Est. USD | Est. USD per acceptance |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Luna, plain | 18,156 | 376,147 | 12,779 | 1/2 | $0.011967 | $0.011967 |
-| Luna, agent assembles | 27,743 | 405,705 | 18,245 | 2/2 | $0.015954 | $0.007977 |
-| Luna, short handoff | 15,858 | 163,484 | 10,841 | 2/2 | $0.008641 | $0.004321 |
-| Luna, full handoff | 20,992 | 189,244 | 14,673 | 2/2 | $0.011328 | $0.005664 |
-| Terra, plain | 6,675 | 121,538 | 2,293 | 2/2 | $0.024217 | $0.012108 |
-| Terra, agent assembles | 8,930 | 251,673 | 2,813 | 2/2 | $0.035579 | $0.017789 |
-| Terra, short handoff | 7,026 | 140,336 | 2,379 | 2/2 | $0.025938 | $0.012969 |
-| Terra, full handoff | 6,496 | 121,424 | 2,076 | 2/2 | $0.022947 | $0.011474 |
+Each row covers two accepted tasks. Input columns are disjoint. Output includes reasoning once.
 
-The token counts come from each agent’s final usage counters. Output includes reasoning once. We divided all spending, including failures, by accepted tasks. [OpenAI Standard API rates](https://developers.openai.com/api/docs/pricing) per million uncached input, cached input and output tokens were $0.10, $0.01 and $0.50 for Luna and $1, $0.05 and $5 for Terra. All requests used short context with zero cache writes. Estimates exclude setup, grading, catalog development and review. We measured hosted coding agents only.
+| Model and workflow | Uncached input | Cached input | Output | Est. USD | Est. USD per task |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Luna · Plain Rust | 14,264 | 163,473 | 10,075 | $0.008099 | $0.004049 |
+| Luna · Original handoff | 19,183 | 314,188 | 11,925 | $0.011023 | $0.005511 |
+| Luna · With examples | 11,647 | 119,470 | 8,047 | $0.006383 | $0.003191 |
+| Luna · Direct predicate | 12,526 | 158,151 | 8,896 | $0.007282 | $0.003641 |
+| Luna · Final examples | 12,087 | 139,728 | 8,224 | $0.006718 | $0.003359 |
+| Terra · Plain Rust | 7,710 | 140,698 | 2,460 | $0.027045 | $0.013522 |
+| Terra · Original handoff | 6,337 | 121,336 | 2,014 | $0.022474 | $0.011237 |
+| Terra · With examples | 5,130 | 101,814 | 2,001 | $0.020226 | $0.010113 |
+| Terra · Direct predicate | 5,106 | 101,842 | 1,955 | $0.019973 | $0.009987 |
+| Terra · Final examples | 5,209 | 101,890 | 2,007 | $0.020338 | $0.010169 |
 
-**Correction.** The [earlier comparison](https://github.com/SharurTrading/flatcode-rs/tree/c1c6ddd04555b98586866f43cb0075af1e09b554) used edit and CLI counts to estimate savings. We withdraw that estimate. With all agent tokens counted, searching from stdin cost Luna $0.02107 versus $0.01074 plain and Terra $0.03098 versus $0.02269 plain.
+Counts come from agent usage counters. [OpenAI Standard API rates](https://developers.openai.com/api/docs/pricing) per million uncached input, cached input and output tokens were $0.10, $0.01 and $0.50 for Luna and $1, $0.05 and $5 for Terra. All requests used short context with zero cache writes. Estimated charges exclude local setup, grading and review.
 
-## What code did the caller keep?
+These two tasks informed the examples. We ran each condition once per model and task. The results are exploratory and do not establish performance on unseen tasks or local models.
 
-After validating and clipping busy times, Terra’s plain Calendar caller still needed this loop.
+## What code did Terra write?
+
+After validating and clipping busy intervals, Terra’s plain Calendar caller still needed this loop.
 
 ```rust
-    busy.sort_unstable_by_key(|interval| (interval.start, interval.end));
+    occupied.sort_unstable_by_key(|interval| (interval.start, interval.end));
     let mut gaps = Vec::new();
     let mut cursor = window.start;
-    for interval in busy {
-        if interval.start > cursor && interval.start - cursor >= minimum_duration.get() {
+    for interval in occupied {
+        if interval.start > cursor && interval.start - cursor >= minimum.get() {
             gaps.push(cursor..interval.start);
         }
         cursor = cursor.max(interval.end);
     }
-    if window.end - cursor >= minimum_duration.get() {
+    if window.end - cursor >= minimum.get() {
         gaps.push(cursor..window.end);
     }
     Ok(gaps)
 ```
 
-With the full handoff, [shared slots](../catalog/rust/data/intervals/calendars/shared_slots.rs) handled the scheduling. Terra’s entire function body translated errors into clinic terminology.
+With the revised handoff, [shared slots](../catalog/rust/data/intervals/calendars/shared_slots.rs) handled the scheduling. Terra’s entire function body mapped errors to the clinic’s own types.
 
 ```rust
     shared_slots(calendars, window, duration).map_err(|error| match error {
         CalendarError::ReversedWindow => ScheduleError::ReversedWindow,
-        CalendarError::ReversedBusy(interval) => ScheduleError::ReversedBusy {
-            calendar_index: interval.calendar_index,
-            interval_index: interval.interval_index,
+        CalendarError::ReversedBusy(at) => ScheduleError::ReversedBusy {
+            calendar_index: at.calendar_index,
+            interval_index: at.interval_index,
         },
     })
 ```
-
-Luna duplicated validation after an import failed. We then re-exported the interval error type. Its unchanged first draft passed all ten behavior checks with that fix, but still failed Clippy. The recorded scores use the original library.
 
 ## What the earlier UI trial showed
 

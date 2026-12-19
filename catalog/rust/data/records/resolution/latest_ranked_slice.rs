@@ -1,4 +1,15 @@
 //! Rank latest records by offset and limit.
+//!
+//! ```rust
+//! use app_components::latest_ranked_slice::latest_ranked_slice;
+//! // Largest tuple wins. Reverse only the fields where smaller wins.
+//! let offers = [(1, 4, 5), (2, 6, 9), (3, 6, 7)];
+//! let keep = |offer: &(u32, u32, u32)| offer.1 >= 4;
+//! let rank = |&(_, quality, cost): &(u32, u32, u32)| (quality, std::cmp::Reverse(cost));
+//! // Pass the predicate directly. The function checks offset + limit.
+//! let result = latest_ranked_slice(&offers, |r| r.0, |_| 1, keep, rank, 0, 2);
+//! assert!(matches!(result, Ok(page) if page.rows == [&offers[2], &offers[1]] && page.total == 3));
+//! ```
 
 use crate::{
     last_revision::last_revision,

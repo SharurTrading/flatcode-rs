@@ -9,6 +9,7 @@ struct SourceInfo {
     pin: &'static str,
     declarations: &'static [&'static str],
     tests: &'static [&'static str],
+    caller_example: Option<(usize, &'static str)>,
 }
 
 static SOURCES: &[SourceInfo] = include!(concat!(env!("OUT_DIR"), "/catalog_index.rs"));
@@ -45,12 +46,25 @@ pub(crate) struct Item {
 }
 
 impl Item {
-    pub(crate) fn tests(&self) -> &'static [&'static str] {
+    fn source_info(&self) -> Option<&'static SourceInfo> {
         SOURCES
             .binary_search_by_key(&self.pin, |source| source.pin)
             .ok()
             .and_then(|i| SOURCES.get(i))
-            .map_or(&[], |source| source.tests)
+    }
+
+    pub(crate) fn tests(&self) -> &'static [&'static str] {
+        self.source_info().map_or(&[], |source| source.tests)
+    }
+
+    pub(crate) fn caller_example(&self) -> Option<&'static str> {
+        let (_, example) = self.source_info()?.caller_example?;
+        let (binding, body) = example.split_once('\n')?;
+        (binding == self.binding).then_some(body)
+    }
+
+    pub(crate) fn caller_example_line(&self) -> Option<usize> {
+        self.source_info()?.caller_example.map(|(line, _)| line)
     }
 
     pub fn id(&self) -> &'static str {
@@ -242,6 +256,19 @@ mod tests {
         let duplicate = module_index(&[("one", &versions), ("two", &versions)]);
         assert_eq!(duplicate[item.pin], None);
         assert_eq!(duplicate[item.id()], None);
+    }
+
+    #[test]
+    fn caller_examples_start_with_the_catalog_import() {
+        for item in items() {
+            if item.caller_example_line().is_some() {
+                assert!(
+                    item.caller_example().is_some_and(|s| !s.trim().is_empty()),
+                    "{} must show the catalog import and a caller example",
+                    item.pin
+                );
+            }
+        }
     }
 
     #[test]

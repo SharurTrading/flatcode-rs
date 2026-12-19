@@ -262,7 +262,7 @@ Replay checks the locked contract, source, tests and attached proof specificatio
 
 ### Hand off a feature
 
-For a larger project, the architect can assemble one library, wire it into the project and give each agent its handoff alongside the task and caller types. Check the component’s behavior against the business rules before writing the caller.
+For a larger project, the architect can assemble one library, wire it into the project and give each agent its handoff alongside the task and caller types. Some handoffs include a runnable example. Use it to check the calling convention, then test the project’s own rules with data that makes each rule affect the result.
 
 ```sh
 flatcode assemble backend.tracked_worker ../parts --with data.page_range

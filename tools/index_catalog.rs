@@ -30,6 +30,28 @@ fn declaration(item: &Item) -> Option<String> {
     matches!(visibility, Visibility::Public(_)).then(|| name.to_string())
 }
 
+// Only a module's opening example is guidance. Item docs can describe unrelated APIs.
+fn caller_example(source: &str) -> Result<Option<(usize, String)>, &'static str> {
+    let mut docs = source.lines().map_while(|line| line.strip_prefix("//!"));
+    let Some(start) = docs.position(|line| line.trim() == "```rust") else {
+        return Ok(None);
+    };
+    let mut lines = Vec::new();
+    for line in docs {
+        if line.trim() == "```" {
+            if lines.is_empty() {
+                return Err("empty caller example");
+            }
+            return Ok(Some((start.saturating_add(1), lines.join("\n"))));
+        }
+        if line.trim_start().starts_with('#') {
+            return Err("caller examples must show all setup");
+        }
+        lines.push(line.strip_prefix(' ').unwrap_or(line));
+    }
+    Err("unclosed caller example")
+}
+
 fn required_cases(items: &[Item], path: &str, cases: &mut Vec<String>) -> Result<(), String> {
     for item in items {
         if let Item::Mod(module) = item
@@ -87,17 +109,18 @@ fn main() -> Result<(), Box<dyn Error>> {
         if tests.is_empty() {
             return Err(format!("{pin} has no required tests").into());
         }
-        if entries.insert(pin, (names, tests)).is_some() {
+        let example = caller_example(source).map_err(|error| format!("{pin}: {error}"))?;
+        if entries.insert(pin, (names, tests, example)).is_some() {
             return Err(format!("duplicate catalog pin {pin}").into());
         }
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
     let mut index = BufWriter::new(File::create(out.join("catalog_index.rs"))?);
     writeln!(index, "&[")?;
-    for (pin, (names, tests)) in entries {
+    for (pin, (names, tests, example)) in entries {
         writeln!(
             index,
-            "SourceInfo {{pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}}},"
+            "SourceInfo {{pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}, caller_example: {example:?}}},"
         )?;
     }
     writeln!(index, "]")?;

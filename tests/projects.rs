@@ -1716,6 +1716,37 @@ app_components = { path = "parts" }
 
 #[test]
 #[cfg(any(target_os = "macos", target_os = "linux"))]
+fn caller_examples_in_search_and_handoffs_run_in_the_assembled_library() {
+    let parent = tempfile::tempdir().unwrap();
+    let parts = parent.path().join("parts");
+    let directory = parts.to_str().unwrap();
+    let ranks = "data.latest_ranked_slice";
+    let slots = "data.shared_slots";
+    success(&flatcode(&["assemble", ranks, directory, "--with", slots]));
+    let report = fs::read_to_string(parts.join(".flatcode/evidence/local.txt")).unwrap();
+
+    for (pin, name) in [(ranks, "latest_ranked_slice"), (slots, "shared_slots")] {
+        let source = fs::read_to_string(parts.join(format!("src/{name}.rs"))).unwrap();
+        let example = source.split_once("//! ```rust\n").unwrap().1;
+        let code = example.split_once("//! ```").unwrap().0;
+        let rust = code.replace("//! ", "");
+        let (binding, body) = rust.split_once('\n').unwrap();
+        for output in [
+            success(&flatcode(&["--find", pin])),
+            success(&flatcode(&["brief", pin])),
+            success(&flatcode(&["handoff", directory, pin])),
+        ] {
+            assert_eq!(output.matches(binding).count(), 1, "{pin}");
+            assert!(output.contains(body.trim_end()), "{pin}");
+        }
+        let case = format!("src/{name}.rs - {name} (line ");
+        assert!(report.lines().any(|line| line.starts_with(&case)));
+    }
+    success(&flatcode(&["replay", directory]));
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn feature_agents_receive_only_their_assigned_interfaces_from_one_library() {
     let parent = tempfile::tempdir().unwrap();
     let parts = parent.path().join("parts");

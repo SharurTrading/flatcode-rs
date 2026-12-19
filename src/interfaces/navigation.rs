@@ -32,7 +32,7 @@ pub(super) fn handoff(
         lines.push(item.binding.to_owned());
         lines.push(item.interface.to_owned());
         lines.push(item.assumption.to_owned());
-        lines.push(item.example.to_owned());
+        lines.push(item.caller_example().unwrap_or(item.example).to_owned());
     }
     Ok(lines.join("\n"))
 }
@@ -44,8 +44,11 @@ If nested, merge into parent [workspace]
 exclude = ["parts"]"#;
 
 pub(super) fn candidate(item: &Item) -> String {
+    let example = item
+        .caller_example()
+        .map_or_else(String::new, |code| format!("\n{code}"));
     format!(
-        "Local unpublished [{}]. Search silently.\n{}\n{}\n{}\nIf it fits, reuse caller types and signatures.\nflatcode assemble {}\n{}\n{PARTS_SETUP}",
+        "Local unpublished [{}]. Search silently.\n{}\n{}\n{}\nIf it fits, reuse caller types and signatures.\nflatcode assemble {}\n{}{example}\n{PARTS_SETUP}",
         summary(item),
         item.purpose,
         item.interface,

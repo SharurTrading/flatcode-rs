@@ -26,4 +26,6 @@ To add a module, put the file and its entry together, include it in the [test cr
 
 Write each test so a reader can tell what broke from its name. In the [bounded queue](backend/buffering/queues/bounded_queue.rs), `rejects_zero_capacity` stands alone. Rejection and retry belong together because the second step checks ownership of the returned item. Use concrete values, name them in the caller’s terms and make the expected result easy to see. Split unrelated outcomes. Review the assertions alongside the names.
 
+When callers repeatedly get an integration detail wrong, show it once in a short module-level Rust example, as in [mixed sort directions](data/records/resolution/latest_ranked_slice.rs). Start the first `rust` block in the opening `//!` docs with the catalog import. Show all setup and assert an observable result. Flatcode uses the example in single-match guidance and requires its doctest to pass. Keep business policy in the caller.
+
 Put `#[test]` or `#[tokio::test]` functions directly in `#[cfg(test)] mod tests`. The build indexes these names and rejects missing tests, ignored cases and placeholders such as `contract` or `test_1`. Verification requires every indexed case to pass. Run `flatcode verify backend.bounded_queue` to see the behaviors a caller will read.

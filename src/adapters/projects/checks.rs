@@ -99,6 +99,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn passing_unit_tests_cannot_substitute_for_the_caller_example() {
+        use std::fmt::Write;
+
+        let check = "data.shared_slots@0.1.0.contract";
+        let checks = BTreeSet::from([check.to_owned()]);
+        let cases = super::super::library::contract_cases(check).unwrap();
+        let mut log = String::new();
+        for case in cases.iter().filter(|case| case.contains("::tests::")) {
+            writeln!(log, "test {case} ... ok").unwrap();
+        }
+        assert!(evidence(&checks, &log).is_err());
+        let example = cases.iter().find(|s| s.starts_with("src/")).unwrap();
+        assert!(evidence(&checks, &format!("{log}test {example} ... ok\n")).is_ok());
+    }
+
+    #[test]
     fn every_named_queue_behavior_must_run_and_pass() {
         use std::fmt::Write;
 
