@@ -6,11 +6,11 @@
 
 [![On-demand CI on main](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
 
-Flatcode aims to help small coding models write Rust that is easier to trust, read and change at about the same cost as writing it from scratch. The agent asks for a capability and chooses where the Rust goes. [Flatcode can deliver one ordinary source file](#ask-for-a-snippet) with its helpers and tests. The application has no Flatcode dependency. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
+Flatcode aims to help small coding models write correct Rust that people can read, test and change. The agent asks for a capability and chooses where the Rust goes. [Flatcode can deliver one ordinary source file](#ask-for-a-snippet) with its helpers and tests. The application has no Flatcode dependency. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
-**[See the proof of concept](docs/proof-of-concept.md)** — Terra scored 7/8 at 8% lower cost with a separate layout agent. Luna needed two repairs. See all six runs.
+**[Registry proof of concept](docs/proof-of-concept.md)** — All six final solutions passed 11 independent checks. Each application test suite caught all six injected faults. With a separate layout agent, Terra earned a stronger code review and Luna needed two repairs. The trial found no difference in final correctness on these cases.
 
 ## What we are trying to achieve
 

@@ -1,21 +1,36 @@
-# Does a separate Flatcode agent help?
+# Did Flatcode help the models get the rules right?
 
-**Terra passed our quality and cost criteria. Luna did not.** With a separate layout agent, Terra scored 7/8 against 5/8 for plain Rust and cost 8.2% less. Luna matched its plain score but needed two repairs and cost 43.2% more. We’re holding off on catalog expansion until both models meet the [criteria](design/evaluation.md#decide-what-to-change).
+**All six final submissions passed the same 11 independent tests.** Each application's own tests caught all six faults we injected. So did the independent tests. This task showed a difference in code quality for Terra, but no advantage in final correctness on the cases we checked.
 
-We asked each model to diagnose a broken package registry. Which dependencies are missing, which packages form cycles, and which healthy packages can still be checked?
+## Which packages can still run?
 
-| Workflow | Builds | Astra score | Input | Cached portion | Output | Est. cost |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Luna · plain Rust | 1 | 6/8 | 59,518 | 50,108 | 6,207 | $0.00455 |
-| Luna · direct | 1 | 4/8 | 85,981 | 62,020 | 11,773 | $0.00890 |
-| Luna · staged | 3 | 6/8 | 143,292 | 121,669 | 6,260 | $0.00651 |
-| Terra · plain Rust | 1 | 5/8 | 53,100 | 48,245 | 1,633 | $0.01543 |
-| Terra · direct | 2 | 4/8 | 70,945 | 65,077 | 1,837 | $0.01831 |
-| Terra · staged | 1 | 7/8 | 52,879 | 44,285 | 1,575 | $0.01416 |
+We asked each model to diagnose missing dependencies and cycles in a package registry. In one independent case, each arrow means “requires”.
 
-![Estimated input and output charges and independent review scores for all six runs.](../.github/assets/registry-triage.svg)
+```mermaid
+flowchart LR
+    A["5 · blocked"] --> B["3 · blocked"] --> C["2 · cycle"]
+    C <--> D["1 · cycle"]
+    D --> E["4 · ready"]
+```
 
-**All six final submissions passed.** The 11 independent tests included 4,096 small graphs, a 25,000-package chain and a ring of the same size. Each caller suite and the independent suite caught all six injected faults. Staged Luna passed the behavior tests immediately. Its own test tried to clone a report that lacked `Clone`, then strict Clippy flagged `map_or(false, …)`. Direct Terra fixed a set type and a temporary borrow on its second build.
+Packages 1 and 2 require each other. Packages 3 and 5 depend on that cycle. Package 4 stays healthy even though a broken package needs it. Reversing the direction of the dependency check would block the wrong packages.
+
+Flatcode's graph module checks mutual reachability on all 512 directed graphs with three nodes. The application still has to classify the packages correctly. Our independent tests checked 4,096 graphs with three declared packages and a possible missing dependency, plus a 25,000-package chain and a ring of the same size.
+
+## What passed on the first attempt?
+
+| Workflow | First behavior checks | First clean build | Final checks | Faults caught by caller | Code review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Luna · plain Rust | 11/11 | 1 | 11/11 | 6/6 | 6/8 |
+| Luna · direct | 11/11 | 1 | 11/11 | 6/6 | 4/8 |
+| Luna · staged | 11/11 | 3 | 11/11 | 6/6 | 6/8 |
+| Terra · plain Rust | 11/11 | 1 | 11/11 | 6/6 | 5/8 |
+| Terra · direct | Did not compile | 2 | 11/11 | 6/6 | 4/8 |
+| Terra · staged | 11/11 | 1 | 11/11 | 6/6 | 7/8 |
+
+A clean build includes formatting, strict Clippy, caller tests and independent checks. Staged Luna got the behavior right immediately. Its own test tried to clone a report that lacked `Clone`, then Clippy flagged `map_or(false, …)`. Direct Terra fixed a set type and a temporary borrow on its second build.
+
+The injected faults changed duplicate reporting, missing dependencies, self-cycles, cycle order, blocked packages and ready packages. Both staged callers caught the fault that classified blocked packages as cyclic. Neither had a focused test for that rule, so a maintainer would have to untangle a broader scenario.
 
 ## What changed in the code
 
@@ -38,12 +53,18 @@ report.cycles = strong_components(&dependencies)
     .collect();
 ```
 
-The staged callers were 79 lines for Luna and 53 for Terra, down from 137 and 100 for plain Rust, excluding tests, comments and blank lines. The unchanged graph module added 144 lines including tests. Both readers found that the callers grouped too many rules into a single test.
+The staged callers were 79 lines for Luna and 53 for Terra, down from 137 and 100 for plain Rust, excluding tests, comments and blank lines. The unchanged graph module added 144 lines including tests.
 
 ## How to interpret the result
 
-We reused the same requirements, isolated workspaces, independent checks and three-build limit. Each submission had a separate Astra high reader with labels withheld. Readers answered five questions and scored naming, rule placement, separation and tests from zero to two each. Code structure could reveal the condition. Staged Luna cost 57.8% less than plain Terra and scored one point higher, but needed three builds to Terra’s one.
-
-The [run data](../.github/assets/registry-triage.csv) includes repairs and charges each staged run the full shared Luna selection (11,633 input, 8,704 cached, 341 output, $0.00055044). Standard API estimates per million uncached input, cached input and output tokens were $0.10/$0.01/$0.50 for [Luna max](https://developers.openai.com/api/docs/models/gpt-6-luna) and $1/$0.05/$5 for [Terra medium](https://developers.openai.com/api/docs/models/gpt-6.1-terra). Cache writes were zero. Output includes reasoning once. The two new [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) reviews cost an estimated $0.16248 separately. Local compute is excluded.
+We reused the same requirements, isolated workspaces, independent checks and three-build limit. Separate Astra high readers answered five questions and scored naming, rule placement, separation and tests from zero to two each. Labels were withheld, though code structure could reveal the workflow. The scores measure maintainability. They cannot establish correctness.
 
 This was one hosted run per condition on a familiar task. The shorter request also ranked the right component first. We cannot isolate the value of the layout model from the change in wording or predict local-model performance.
+
+## Budget and decision
+
+Terra met the [pilot criteria](design/evaluation.md#decide-what-to-change). It preserved first-pass success and fault detection, earned a stronger review and cost 8.2% less than plain Terra. Staged Luna matched its plain review score, needed two repairs and cost 43.2% more. Catalog expansion remains on hold.
+
+![Estimated input and output charges and independent review scores for all six runs.](../.github/assets/registry-triage.svg)
+
+The [run data](../.github/assets/registry-triage.csv) includes repairs and charges each staged run the full shared Luna selection (11,633 input, 8,704 cached, 341 output, $0.00055044). Standard API estimates per million uncached input, cached input and output tokens were $0.10/$0.01/$0.50 for [Luna max](https://developers.openai.com/api/docs/models/gpt-6-luna) and $1/$0.05/$5 for [Terra medium](https://developers.openai.com/api/docs/models/gpt-6.1-terra). Cache writes were zero. Output includes reasoning once. The two new [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) reviews cost an estimated $0.16248 separately. Local compute is excluded.
