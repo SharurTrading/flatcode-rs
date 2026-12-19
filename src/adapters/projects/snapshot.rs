@@ -15,7 +15,9 @@ use crate::{
     adapters::LocalPages,
     application::{
         Pages,
-        transactions::{Build, Library, ProjectStore, ProjectTools, Resolution},
+        transactions::{
+            Build, Export, ExportKind, Library, ProjectStore, ProjectTools, Resolution,
+        },
     },
 };
 
@@ -181,6 +183,15 @@ impl ProjectTools for LocalProjects {
             }
         }
         super::proofs::prove(pin, directory.map(Path::new))
+    }
+
+    fn export_component(
+        &self,
+        library: &Library,
+        kind: ExportKind,
+        path: Option<&str>,
+    ) -> io::Result<Export> {
+        super::export::extract(library, kind, path.map(Path::new))
     }
 
     fn preview_component(&self, library: &Library) -> io::Result<String> {

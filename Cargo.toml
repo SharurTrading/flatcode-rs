@@ -19,6 +19,7 @@ toml_edit = "0.25"
 rustix = { version = "1", features = ["fs"] }
 
 [build-dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"] }
 syn = { version = "2", features = ["full"] }
 
 [dev-dependencies]

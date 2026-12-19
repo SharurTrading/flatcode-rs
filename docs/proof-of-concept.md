@@ -43,7 +43,7 @@ Terra’s plain implementation included this traversal to identify cycle members
         }
 ```
 
-Terra with Flatcode used [one checked operation](../catalog/rust/data/graphs/cycles/cycle_members.rs). Its extra build fixed an ambiguous integer type in its own timing code.
+Terra with Flatcode used [one checked operation](../catalog/rust/data/graphs/cycles/cycle_members.rs). Its extra build fixed an ambiguous integer type in its own timing code. In this trial, `app_components` was Rust source generated inside the test project. The newer [single-file export](../README.md#ask-for-a-snippet) skips that local crate and was not part of these measurements.
 
 ```rust
 let cycles = app_components::cycle_members::cycle_members(&inputs);

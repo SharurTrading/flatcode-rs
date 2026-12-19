@@ -59,7 +59,8 @@ pub(super) fn candidate(item: &Item) -> String {
 }
 
 pub(super) const GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once when the task is complete.
-In a Rust package run flatcode add 'fast search' with your own request. It checks and links the selection. Combine requests with --and. If uncertain, retry with a matching ID.
+Use flatcode get 'dependency cycle detection' --out src/scheduling/cycles.rs with your own request and new path. Omit --out for Rust on stdout. Wire the module into your layout. If uncertain, retry with a matching ID.
+For a shared local library use flatcode add 'fast search'. Combine requests with --and.
 Read caller types and the search result together. Search by programming concept or exact type. Prefer a fitting composition. Use Rust for basics.
   flatcode --find - < brief.md
   flatcode guide --find 'merge intervals' --find 'page boundaries'
@@ -72,12 +73,13 @@ Filters: --completion sync|async --boundary --overflow --proof
 Check assumptions. Inspect source via preview. Use flatcode prove only for modules with a specification.
   flatcode assemble data.merge_ranges@0.1.0 ../components --with data.page_range@0.1.0
   flatcode handoff ../components data.merge_ranges
-Cargo path app_components. Keep parts unchanged. Edited copies need fresh checks.
+For assemble, use Cargo path app_components. Keep parts unchanged. Edited copies need fresh checks.
 Reuse caller types and signatures. Caller owns rules and names, e.g. merge_ranges as merge_shifts.
 Reuse the module checks. Test decisions, boundaries and integration. Run cargo test and cargo clippy --all-targets -- -D warnings.";
 
 pub(super) const TASK_GUIDE: &str = "Local unpublished. Search and filter silently. Summarize once.
 Check fit. Reuse caller types and signatures.
+flatcode get ID --out PATH.rs for one module in your layout.
 flatcode assemble ID parts [--with ID]...
 Keep parts unchanged for replay. Run cargo test and cargo clippy --all-targets -- -D warnings.";
 

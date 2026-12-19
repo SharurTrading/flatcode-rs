@@ -1,6 +1,8 @@
 //! Reproducible local projects assembled from embedded, versioned inputs.
 
 mod checks;
+mod examples;
+mod export;
 mod files;
 mod fixes;
 mod jobs;

@@ -195,7 +195,11 @@ mod tests {
 
     #[test]
     fn a_rejected_batch_can_be_corrected_and_reopened_at_the_next_revision() {
-        let path = std::env::temp_dir().join(format!("flatcode-session-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "flatcode-session-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::File::create_new(&path).unwrap();
         let limit = NonZeroU32::new(128).unwrap();
         let open = || LocalStore::open(&path, limit).unwrap();

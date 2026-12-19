@@ -6,7 +6,7 @@
 
 [![On-demand CI on main](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/ci.yml) [![PR Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml/badge.svg?event=pull_request_target)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/pr-gate.yml) [![Issue Gate workflow status](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml/badge.svg?event=issues)](https://github.com/SharurTrading/flatcode-rs/actions/workflows/issue-gate.yml)
 
-Flatcode aims to help small coding models build correct software with fewer output tokens. The agent chooses reusable Rust components and Flatcode assembles them with their dependencies and checks. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
+Flatcode aims to help small coding models build correct software with fewer output tokens. The agent asks for a capability and chooses where the Rust goes. [Flatcode can deliver one ordinary source file](#ask-for-a-snippet) with its helpers and tests. The application has no Flatcode dependency. The agent names things in the language of the business, writes the application rules and edits the project as requirements change.
 
 The name comes from flatpack furniture. The parts come with instructions for putting them together. In Flatcode, each part also comes with checks that tell you whether it fits and what it guarantees.
 
@@ -193,13 +193,25 @@ The first command lists reusable architectures. `--completion` describes how a c
 
 ### Ask for a snippet
 
-From a Rust package on macOS or Linux, ask for the capability in one command.
+The architect chooses the module layout. Ask for a capability and give the new file a name that fits the application.
 
 ```sh
-flatcode add "I need a fast search"
+flatcode get "dependency cycle detection" --out src/scheduling/cycles.rs
 ```
 
-Flatcode checks the record index and its dependencies, links them through Cargo and returns the import and usage contract. The agent can use `RecordIndex` immediately.
+Flatcode runs the assembled module’s tests locally before writing the file. The file includes the graph helpers and their tests. Declare `mod cycles;` in your scheduling module and call `cycles::cycle_members(&inputs)`. Your code decides what to do about a cycle.
+
+Omit `--out` to print only Rust to stdout. The signature, assumptions and any required Cargo dependencies go to stderr. Flatcode creates missing parent directories and refuses to overwrite a file. It leaves your manifest and module declarations alone.
+
+Give the coding agent this instruction.
+
+> Use `flatcode get` for reusable code. Choose the path and names to fit the business. Check the assumptions, wire the module into the app and test your decisions. Rerun tests and Clippy after integration or edits. Search silently and summarize once.
+
+For a component with a formal specification, `flatcode get --verus data.page_range --out checks/pages.verus` exports the verification source. Use `flatcode prove data.page_range` to check the catalog version. An edited copy needs fresh evidence.
+
+### Optional shared library
+
+`flatcode add "I need a fast search"` checks the record index and links a local Rust library through Cargo. Choose this workflow for shared helpers and replayable checks across several components.
 
 For several operations, ask once. Flatcode resolves every request before changing the package, then checks the combined library with shared dependencies included once.
 
@@ -209,11 +221,7 @@ flatcode add "faceted records" --and "change impact schedule"
 
 A catalog tool can use [FacetedRecordIndex](catalog/rust/search/records/indexing/faceted_record_index.rs) to search by text and tags, and [change_schedule](catalog/rust/data/graphs/planning/change_schedule.rs) to schedule changed items and their dependents. The application decides which items changed and which previous results are still valid.
 
-Give the coding agent this instruction.
-
-> Use `flatcode add` for a reusable operation. Read the returned contract. Keep the application's vocabulary and decisions in your code. Test integration and run Clippy. Work silently during lookup and summarize once.
-
-The command keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. An ambiguous request leaves the package untouched and offers up to three IDs with their purposes. Retry with a suitable ID. Flatcode also stops if the installed library was edited.
+`flatcode add` keeps checked code and evidence under `flatcode_parts/` at the workspace root. It updates the requesting package's dependencies and the workspace exclusion when needed. It leaves application source alone. Commit the library with the Cargo changes. Repeating a request checks the existing selection. An ambiguous request leaves the package untouched and offers up to three IDs with their purposes. Retry with a suitable ID. Flatcode also stops if the installed library was edited.
 
 ### Inspect or assemble separately
 
@@ -329,10 +337,11 @@ An edit made during a successful save remains unsaved. Keep the draft after a fa
 
 ### Keep business rules in the caller
 
-`flatcode preview backend.time_window` prints ordinary Rust and tests. To reuse the checked library, run `flatcode assemble backend.time_window ../components`. Give the import a business name in your own code.
+Run `flatcode get backend.time_window --out src/inspection.rs`. Declare the module and give the operation a business name.
 
 ```rust
-use app_components::time_window::within_window as inside_inspection_window;
+mod inspection;
+use inspection::within_window as inside_inspection_window;
 
 fn can_assign(scheduled_minute: u64, current_minute: u64, inspector_available: bool) -> bool {
     inspector_available && inside_inspection_window(scheduled_minute, current_minute, 15)

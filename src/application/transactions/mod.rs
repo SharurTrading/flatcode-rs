@@ -12,4 +12,6 @@ pub use library::{Library, verify_module};
 pub use parameters::Application;
 pub(crate) use parameters::Value;
 pub(crate) use project::Resolution;
-pub use project::{Build, ProjectStore, ProjectTools, SelectionError, assemble, replay};
+pub use project::{
+    Build, Export, ExportKind, ProjectStore, ProjectTools, SelectionError, assemble, replay,
+};

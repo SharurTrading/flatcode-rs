@@ -60,8 +60,11 @@ mod tests {
     #[test]
     fn failed_publication_preserves_snapshot_and_successful_publication_replaces_it()
     -> io::Result<()> {
-        let directory =
-            std::env::temp_dir().join(format!("flatcode-snapshot-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!(
+            "flatcode-snapshot-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::create_dir(&directory)?;
         let path = directory.join("snapshot");
         let staging = directory.join("staging");

@@ -1,6 +1,11 @@
 use super::snapshot::invalid;
 use crate::application::transactions::Library;
-use std::{collections::BTreeMap, fs, io, path::Path, sync::LazyLock};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::Path,
+    sync::LazyLock,
+};
 
 #[derive(Clone, Copy)]
 struct Source {
@@ -86,9 +91,21 @@ pub(super) fn module(pin: &str) -> io::Result<&str> {
         .ok_or_else(|| invalid("missing module name"))
 }
 
+pub(super) fn dependencies(library: &Library) -> BTreeSet<&'static str> {
+    let mut dependencies = BTreeSet::new();
+    for pin in library.pins() {
+        if pin.starts_with("ui.egui.") {
+            dependencies.insert(super::files::UI_DEPENDENCY);
+        }
+        if pin.starts_with("runtime.") {
+            dependencies.insert(super::files::TOKIO_DEPENDENCY);
+        }
+    }
+    dependencies
+}
+
 pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
     let mut modules = Vec::new();
-    let mut dependencies = std::collections::BTreeSet::new();
     for pin in library.pins() {
         let name = module(pin)?;
         let implementation = source(pin)?;
@@ -105,12 +122,6 @@ pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
             )?;
         }
         modules.push(name);
-        if pin.starts_with("ui.egui.") {
-            dependencies.insert(super::files::UI_DEPENDENCY);
-        }
-        if pin.starts_with("runtime.") {
-            dependencies.insert(super::files::TOKIO_DEPENDENCY);
-        }
     }
     modules.sort_unstable();
     let declarations = modules
@@ -122,7 +133,10 @@ pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
         src.join("lib.rs"),
         format!("//! Application components.\n\n{declarations}\n"),
     )?;
-    let deps = dependencies.into_iter().collect::<Vec<_>>().join("\n");
+    let deps = dependencies(library)
+        .into_iter()
+        .collect::<Vec<_>>()
+        .join("\n");
     Ok(format!(
         r#"[package]
 name = "app_components"

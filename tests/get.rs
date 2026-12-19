@@ -1,0 +1,307 @@
+//! Check that retrieved components work directly in ordinary Rust modules.
+
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::Path,
+    process::{Command, Output},
+};
+
+const PACKAGE: &str = "[package]\nname = 'sample'\nversion = '0.1.0'\nedition = '2024'\n";
+
+fn get(root: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .current_dir(root)
+        .arg("get")
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn successful_stdout(output: Output) -> String {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn assert_entries(directory: &Path, names: &[&str]) {
+    let actual: BTreeSet<_> = fs::read_dir(directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    let expected: BTreeSet<_> = names.iter().map(|name| (*name).to_owned()).collect();
+    assert_eq!(actual, expected);
+}
+
+fn cargo_tests(root: &Path) -> String {
+    successful_stdout(
+        Command::new("cargo")
+            .current_dir(root)
+            .env("CARGO_TARGET_DIR", root.join("target"))
+            .args(["test", "--offline", "--", "--format", "pretty"])
+            .output()
+            .unwrap(),
+    )
+}
+
+fn assert_tests_passed(output: &str, names: &[&str]) {
+    for name in names {
+        assert!(output.contains(&format!("{name} ... ok")), "{output}");
+    }
+}
+
+#[test]
+fn cycle_detection_is_a_single_nested_rust_module_with_its_dependency_tests() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let destination = "src/scheduling/cycles.rs";
+
+    successful_stdout(get(
+        root,
+        &["dependency cycle detection", "--out", destination],
+    ));
+    let source = fs::read_to_string(root.join(destination)).unwrap();
+    assert!(!source.contains("app_components"));
+    assert_entries(root, &["src"]);
+    assert_entries(&root.join("src"), &["scheduling"]);
+    assert_entries(&root.join("src/scheduling"), &["cycles.rs"]);
+
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(root.join("src/scheduling/mod.rs"), "pub mod cycles;\n").unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        r"
+pub mod scheduling;
+
+#[test]
+fn caller_example() {
+    use scheduling::cycles::cycle_members;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let dependencies = BTreeMap::from([
+        (1, BTreeSet::from([2])),
+        (2, BTreeSet::from([1])),
+        (3, BTreeSet::from([2])),
+    ]);
+    assert_eq!(cycle_members(&dependencies), BTreeSet::from([1, 2]));
+}
+",
+    )
+    .unwrap();
+    assert_tests_passed(
+        &cargo_tests(root),
+        &[
+            "caller_example",
+            "distinguishes_a_cycle_and_self_loop_from_blocked_consumers",
+            "compares_every_three_node_graph_with_mutual_reachability",
+            "reverses_edges_and_recovers_original_graph_when_reversed_again",
+        ],
+    );
+}
+
+#[test]
+fn stdout_is_source_and_file_output_leaves_the_existing_package_untouched() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let existing = "// Existing library.\n";
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(root.join("src/lib.rs"), existing).unwrap();
+
+    let source = successful_stdout(get(
+        root,
+        &["--type", "BoundedQueue", "backend.bounded_queue"],
+    ));
+    assert!(!source.contains("app_components"));
+    assert_entries(root, &["Cargo.toml", "src"]);
+    assert_entries(&root.join("src"), &["lib.rs"]);
+
+    successful_stdout(get(
+        root,
+        &["--out", "src/queue_copy.rs", "backend.bounded_queue"],
+    ));
+    assert_eq!(
+        fs::read_to_string(root.join("Cargo.toml")).unwrap(),
+        PACKAGE
+    );
+    assert_eq!(
+        fs::read_to_string(root.join("src/lib.rs")).unwrap(),
+        existing
+    );
+    assert_entries(root, &["Cargo.toml", "src"]);
+    assert_entries(&root.join("src"), &["lib.rs", "queue_copy.rs"]);
+    assert!(
+        !fs::read_to_string(root.join("src/queue_copy.rs"))
+            .unwrap()
+            .contains("app_components")
+    );
+
+    fs::write(root.join("src/bounded_queue.rs"), source).unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        r"
+pub mod bounded_queue;
+pub mod queue_copy;
+
+#[test]
+fn caller_example() {
+    use bounded_queue::BoundedQueue;
+
+    let mut queue = BoundedQueue::new(1).unwrap();
+    queue.try_push(10).unwrap();
+    assert_eq!(queue.try_push(20).unwrap_err().into_item(), 20);
+    assert_eq!(queue.pop(), Some(10));
+    assert!(queue_copy::BoundedQueue::<i32>::new(1).unwrap().is_empty());
+}
+",
+    )
+    .unwrap();
+    assert_tests_passed(
+        &cargo_tests(root),
+        &[
+            "caller_example",
+            "full_queue_returns_original_owned_item_for_retry",
+        ],
+    );
+}
+
+#[test]
+fn unresolved_and_malformed_requests_write_nothing() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let invalid: &[&[&str]] = &[
+        &["graphs", "--out", "new/module.rs"],
+        &["unfindable987", "--out", "new/module.rs"],
+        &["--out", "new/module.rs"],
+        &["backend.bounded_queue", "--out"],
+        &[
+            "backend.bounded_queue",
+            "--out",
+            "new/module.rs",
+            "--out",
+            "other.rs",
+        ],
+        &["backend.bounded_queue", "--and", "data.cycle_members"],
+        &["--unknown", "backend.bounded_queue"],
+    ];
+    for args in invalid {
+        let output = get(root, args);
+        assert!(!output.status.success(), "{args:?}");
+        assert_eq!(output.stdout, b"", "{args:?}");
+        assert!(!output.stderr.is_empty(), "{args:?}");
+        assert_entries(root, &[]);
+    }
+}
+
+#[test]
+fn refuses_to_overwrite_an_existing_destination() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let existing = "// Existing code.\n";
+    fs::write(root.join("queue.rs"), existing).unwrap();
+
+    let output = get(root, &["backend.bounded_queue", "--out", "queue.rs"]);
+    assert!(!output.status.success());
+    assert_eq!(output.stdout, b"");
+    assert_eq!(fs::read_to_string(root.join("queue.rs")).unwrap(), existing);
+    assert_entries(root, &["queue.rs"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn refuses_existing_and_dangling_destination_symlinks() {
+    use std::os::unix::fs::symlink;
+
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let existing = "// Existing target.\n";
+    fs::write(root.join("existing.rs"), existing).unwrap();
+    for target in ["existing.rs", "missing.rs"] {
+        let link = root.join("queue.rs");
+        symlink(target, &link).unwrap();
+
+        let output = get(root, &["backend.bounded_queue", "--out", "queue.rs"]);
+        assert!(!output.status.success(), "{target}");
+        assert_eq!(output.stdout, b"", "{target}");
+        assert_eq!(fs::read_link(&link).unwrap(), Path::new(target));
+        assert_eq!(
+            fs::read_to_string(root.join("existing.rs")).unwrap(),
+            existing
+        );
+        assert_entries(root, &["existing.rs", "queue.rs"]);
+        fs::remove_file(link).unwrap();
+    }
+}
+
+#[test]
+fn relocated_caller_example_runs_without_a_known_crate_name() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let output = get(root, &["data.shared_slots"]);
+    let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.contains("shared_slots("), "{notes}");
+    assert!(!notes.contains("app_components"));
+    let source = successful_stdout(output);
+    assert!(!source.contains("app_components"));
+    assert!(source.contains("fn caller_example()"));
+    assert!(source.contains("super::CalendarError::ReversedBusy"));
+    assert_entries(root, &[]);
+}
+
+#[test]
+fn verification_source_is_optional_and_never_reported_as_a_proof() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let output = get(root, &["data.page_range"]);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("get --verus data.page_range"));
+    assert!(!successful_stdout(output).contains("verus_spec"));
+    let file = "checks/pages.verus";
+    let proof = get(root, &["--verus", "data.page_range", "--out", file]);
+    assert!(String::from_utf8_lossy(&proof.stderr).contains("Proof not run"));
+    assert_eq!(successful_stdout(proof), "");
+    let source = fs::read_to_string(root.join(file)).unwrap();
+    assert!(source.contains(include_str!(
+        "../catalog/rust/data/ranking/pages/page_range.verus"
+    )));
+    assert!(source.contains("pub fn page_range("));
+    assert_entries(root, &["checks"]);
+
+    let missing = get(
+        root,
+        &["--verus", "backend.bounded_queue", "--out", "queue.verus"],
+    );
+    assert!(!missing.status.success());
+    assert_eq!(missing.stdout, b"");
+    assert_entries(root, &["checks"]);
+}
+
+#[test]
+fn separate_features_can_test_their_own_copy_of_the_journal_in_parallel() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    successful_stdout(get(
+        root,
+        &["storage.journal_file", "--out", "src/audit.rs"],
+    ));
+    successful_stdout(get(
+        root,
+        &["storage.local_store", "--out", "src/inventory.rs"],
+    ));
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        "pub mod audit;\npub mod inventory;\n",
+    )
+    .unwrap();
+    let results = cargo_tests(root);
+    assert_tests_passed(
+        &results,
+        &[
+            "audit::tests::exclusive_open_replays_records_rejects_corruption_and_poisons_failed_writer",
+            "inventory::journal_file::tests::exclusive_open_replays_records_rejects_corruption_and_poisons_failed_writer",
+        ],
+    );
+}

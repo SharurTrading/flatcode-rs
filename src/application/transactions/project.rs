@@ -152,6 +152,23 @@ impl fmt::Display for SelectionError {
 
 impl Error for SelectionError {}
 
+/// File to extract from the selected component.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportKind {
+    /// Implementation, required helpers and local tests.
+    Source,
+    /// Standalone verification unit for a component that supplies one.
+    Specification,
+}
+
+/// Keep guidance out of the source stream.
+pub struct Export {
+    /// Only present when the caller requested standard output.
+    pub source: Option<String>,
+    /// Scope of the checks and any additional project requirements.
+    pub notes: String,
+}
+
 /// Workspace operations for an isolated, disposable project.
 pub trait ProjectStore {
     /// A failure preparing, checking or installing the project.
@@ -222,6 +239,17 @@ pub trait ProjectTools {
         library: &Library,
         directory: Option<&str>,
     ) -> Result<String, <Self::Stage as ProjectStore>::Failure>;
+
+    /// Extract one component for placement in a caller-owned module.
+    ///
+    /// # Errors
+    /// Rejects missing artifacts, failed checks and occupied destinations.
+    fn export_component(
+        &self,
+        library: &Library,
+        kind: ExportKind,
+        path: Option<&str>,
+    ) -> Result<Export, <Self::Stage as ProjectStore>::Failure>;
 
     /// Read one embedded implementation, including its checks, without running it.
     ///

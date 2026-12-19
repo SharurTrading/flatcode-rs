@@ -49,8 +49,11 @@ mod tests {
 
     #[test]
     fn occupied_staging_preserves_both_files_before_a_successful_retry() -> io::Result<()> {
-        let directory =
-            std::env::temp_dir().join(format!("flatcode-publish-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!(
+            "flatcode-publish-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::create_dir(&directory)?;
         let ledger = directory.join("ledger");
         let staging = directory.join("next");

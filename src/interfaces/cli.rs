@@ -8,6 +8,8 @@ use crate::application::{Bindings, PageTools, Pages, PilotError};
 const USAGE: &str = "\
 USAGE:
     flatcode [OPTION]
+    flatcode get [FILTERS] QUERY [--out FILE.rs]
+    flatcode get --verus MODULE [--out FILE.verus]
     flatcode add [FILTERS] QUERY [--and [FILTERS] QUERY]...
     flatcode --find [FILTERS] QUERY [--find [FILTERS] QUERY]...
     flatcode --find [FILTERS] - < brief.md
@@ -43,6 +45,7 @@ PACKAGE:
     Search by concept, folder, function or type. --uses finds compositions requiring every named module.
     Job examples only: brief PACKAGE lists optional --set NAME=VALUE settings.
     Versions may be omitted for local fixtures.
+    Get prints a checked, self-contained module or writes a new file. --verus extracts a .verus specification instead.
     Preview prints Rust and tests. Assemble adds dependencies and prints caller imports.
     Modules default to a new parts/ directory. Use --with MODULE to add another module.
     Supply application data in your own code.
@@ -85,7 +88,8 @@ pub fn run(
     if let Some((action, rest)) = args.split_first()
         && matches!(
             action.as_str(),
-            "add"
+            "get"
+                | "add"
                 | "guide"
                 | "prove"
                 | "explore"

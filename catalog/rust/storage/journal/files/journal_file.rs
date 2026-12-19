@@ -81,7 +81,11 @@ mod tests {
     #[test]
     fn exclusive_open_replays_records_rejects_corruption_and_poisons_failed_writer()
     -> io::Result<()> {
-        let path = std::env::temp_dir().join(format!("flatcode-journal-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "flatcode-journal-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         let file = OpenOptions::new()
             .write(true)
             .create_new(true)

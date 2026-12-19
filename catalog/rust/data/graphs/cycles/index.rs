@@ -17,7 +17,7 @@ modules! {
         assumption: "Count self loops. Missing targets have no outgoing edges.",
         example: "cycle_members(&requires)",
         requires: &["data.strong_components@0.1.0"],
-        aliases: &["cyclic tasks", "exclude blocked dependents", "cycle detection"],
+        aliases: &["cyclic tasks", "exclude blocked dependents", "cycle detection", "dependency cycle detection"],
     }
     "data.cycle_plan@0.1.0" => "cycle_plan.rs" {
         binding: stringify!(use app_components::cycle_plan::cycle_plan;),

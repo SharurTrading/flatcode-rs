@@ -198,7 +198,11 @@ mod tests {
 
     #[test]
     fn shortcut_saves_the_edit_from_the_same_frame() {
-        let path = std::env::temp_dir().join(format!("flatcode-editor-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "flatcode-editor-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::File::create_new(&path).unwrap();
         let open = || LocalStore::open(&path, NonZeroU32::new(256).unwrap()).unwrap();
         let mut session = SaveSession::start(open()).unwrap();
@@ -232,7 +236,11 @@ mod tests {
 
     #[test]
     fn a_chrome_action_reaches_the_editor_and_the_same_save() {
-        let path = std::env::temp_dir().join(format!("flatcode-action-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "flatcode-action-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::File::create_new(&path).unwrap();
         let open = || LocalStore::open(&path, NonZeroU32::new(256).unwrap()).unwrap();
         let mut session = SaveSession::start(open()).unwrap();
@@ -271,7 +279,11 @@ mod tests {
 
     #[test]
     fn a_suspended_shortcut_leaves_the_compact_editor_dirty() {
-        let path = std::env::temp_dir().join(format!("flatcode-compact-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "flatcode-compact-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::File::create_new(&path).unwrap();
         let store = LocalStore::open(&path, NonZeroU32::new(256).unwrap()).unwrap();
         let mut session = SaveSession::start(store).unwrap();

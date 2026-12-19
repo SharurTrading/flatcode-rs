@@ -138,8 +138,11 @@ mod tests {
     #[test]
     fn replays_committed_mutations_and_rejects_invalid_commits_and_corruption()
     -> Result<(), StoreError> {
-        let path =
-            std::env::temp_dir().join(format!("flatcode-local-store-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "flatcode-local-store-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         drop(
             std::fs::OpenOptions::new()
                 .write(true)

@@ -1,4 +1,5 @@
 //! Index public declarations and required tests in the embedded Rust fixtures once per build.
+use proc_macro2::{TokenStream, TokenTree};
 use std::{
     collections::BTreeMap,
     env,
@@ -97,12 +98,45 @@ fn required_cases(items: &[Item], path: &str, cases: &mut Vec<String>) -> Result
     Ok(())
 }
 
+// Byte offsets preserve comments and string literals. Macro arguments can also
+// refer to siblings, so collect paths from the tokens before expanding macros.
+fn crate_paths(tokens: TokenStream, offsets: &mut Vec<usize>) {
+    let mut tokens = tokens.into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        match token {
+            TokenTree::Group(group) => crate_paths(group.stream(), offsets),
+            TokenTree::Ident(name)
+                if name == "crate"
+                    && matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ':') =>
+            {
+                offsets.push(name.span().byte_range().start);
+            }
+            _ => {}
+        }
+    }
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     const SOURCES: &[&[(&str, &str)]] = include!("../catalog/rust/index.rs");
     writeln!(io::stdout(), "cargo::rerun-if-changed=catalog/rust")?;
     let mut entries = BTreeMap::new();
     for &(pin, source) in SOURCES.iter().flat_map(|group| group.iter()) {
-        let file = syn::parse_file(source).map_err(|error| format!("{pin}: {error}"))?;
+        let tokens = source
+            .parse::<TokenStream>()
+            .map_err(|error| format!("{pin}: {error}"))?;
+        let file: syn::File =
+            syn::parse2(tokens.clone()).map_err(|error| format!("{pin}: {error}"))?;
+        let mut offsets = Vec::new();
+        crate_paths(tokens, &mut offsets);
+        let mut paths = Vec::new();
+        for start in offsets {
+            let in_tests = file.items.iter().any(|item| {
+                matches!(item, Item::Mod(m)
+                if m.ident == "tests" && m.content.as_ref().is_some_and(|(braces,_)|
+                    braces.span.join().byte_range().contains(&start)))
+            });
+            paths.push((start, in_tests));
+        }
         let names: Vec<_> = file.items.iter().filter_map(declaration).collect();
         let mut tests = Vec::new();
         required_cases(&file.items, "", &mut tests).map_err(|error| format!("{pin}: {error}"))?;
@@ -110,14 +144,22 @@ fn main() -> Result<(), Box<dyn Error>> {
             return Err(format!("{pin} has no required tests").into());
         }
         let example = caller_example(source).map_err(|error| format!("{pin}: {error}"))?;
-        if entries.insert(pin, (names, tests, example)).is_some() {
+        if entries
+            .insert(pin, (names, tests, example, paths))
+            .is_some()
+        {
             return Err(format!("duplicate catalog pin {pin}").into());
         }
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
     let mut index = BufWriter::new(File::create(out.join("catalog_index.rs"))?);
+    let mut imports = BufWriter::new(File::create(out.join("catalog_paths.rs"))?);
+    writeln!(imports, "&[")?;
     writeln!(index, "&[")?;
-    for (pin, (names, tests, example)) in entries {
+    for (pin, (names, tests, example, paths)) in entries {
+        if !paths.is_empty() {
+            writeln!(imports, "({pin:?}, &{paths:?}),")?;
+        }
         writeln!(
             index,
             "SourceInfo {{pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}, caller_example: {example:?}}},"
@@ -125,5 +167,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     writeln!(index, "]")?;
     index.flush()?;
+    writeln!(imports, "]")?;
+    imports.flush()?;
     Ok(())
 }

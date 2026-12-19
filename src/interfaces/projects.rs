@@ -1,9 +1,22 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use crate::application::transactions::{self, Build, ProjectTools};
+use crate::application::transactions::{self, Build, Export, ExportKind, ProjectTools};
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
+    if action == "get" {
+        return match get(args, projects) {
+            Ok(export) => {
+                let _ = writeln!(io::stderr().lock(), "{}", export.notes);
+                if let Some(source) = export.source {
+                    print_result(Ok(source))
+                } else {
+                    ExitCode::SUCCESS
+                }
+            }
+            Err(error) => print_result(Err(error)),
+        };
+    }
     let outcome = match action {
         "add" => add(args, projects),
         "guide" => super::discovery::guide(args),
@@ -71,6 +84,36 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
         };
     }
     print_result(outcome)
+}
+
+fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> {
+    let mut destination = None;
+    let mut kind = ExportKind::Source;
+    let mut query = Vec::new();
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--out" if destination.is_none() => {
+                let file = args
+                    .next()
+                    .filter(|file| !file.starts_with('-') && !file.is_empty())
+                    .ok_or("expected --out FILE")?;
+                destination = Some(file.as_str());
+            }
+            "--verus" if kind == ExportKind::Source => kind = ExportKind::Specification,
+            "--out" | "--verus" => return Err(format!("duplicate option {arg}")),
+            _ => query.push(arg.clone()),
+        }
+    }
+    let item = super::discovery::component(&query)?;
+    let Build::Library(library) =
+        Build::select(item.pin, &[]).map_err(|error| error.to_string())?
+    else {
+        return Err("expected a library component".into());
+    };
+    projects
+        .export_component(&library, kind, destination)
+        .map_err(|error| error.to_string())
 }
 
 fn add(args: &[String], projects: &impl ProjectTools) -> Result<String, String> {

@@ -279,14 +279,21 @@ fn resolved_module(hit: &SearchResult<'_>) -> Option<&'static Item> {
     Item::lookup(&hit.package.pin.to_string())
 }
 
+pub(super) fn component(args: &[String]) -> Result<&'static Item, String> {
+    let request = addition_request(args, "get")?;
+    Catalog::pilot()
+        .map_err(|error| error.to_string())?
+        .addition(&request)
+}
+
 pub(super) fn additions(args: &[String]) -> Result<Vec<&'static Item>, String> {
     let catalog = Catalog::pilot().map_err(|error| error.to_string())?;
     args.split(|word| word == "--and")
-        .map(|clause| catalog.addition(&addition_request(clause)?))
+        .map(|clause| catalog.addition(&addition_request(clause, "add")?))
         .collect()
 }
 
-fn addition_request(args: &[String]) -> Result<SearchRequest, String> {
+fn addition_request(args: &[String], action: &str) -> Result<SearchRequest, String> {
     let Options {
         mut request, words, ..
     } = options("find", args)?;
@@ -296,7 +303,7 @@ fn addition_request(args: &[String]) -> Result<SearchRequest, String> {
             .iter()
             .any(|word| matches!(word.as_str(), "--offset" | "--limit"))
     {
-        return Err("expected flatcode add [FILTERS] QUERY".into());
+        return Err(format!("expected flatcode {action} [FILTERS] QUERY"));
     }
     request.query = words.join(" ");
     request.limit = 3;
