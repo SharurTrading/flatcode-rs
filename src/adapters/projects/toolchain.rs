@@ -36,11 +36,16 @@ impl<'a> Toolchain<'a> {
             }
         }
         for ancestor in root.canonicalize()?.ancestors() {
-            for name in [".cargo/config.toml", ".cargo/config"] {
+            for name in [
+                ".cargo/config.toml",
+                ".cargo/config",
+                "rustfmt.toml",
+                ".rustfmt.toml",
+            ] {
                 if ancestor.join(name).try_exists()? {
-                    return Err(invalid(
-                        "unsupported Cargo configuration above staging directory",
-                    ));
+                    return Err(invalid(format!(
+                        "unsupported {name} above staging directory"
+                    )));
                 }
             }
         }

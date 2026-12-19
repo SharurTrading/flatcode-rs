@@ -42,10 +42,10 @@ fn executable(name: &str, path: &OsStr) -> io::Result<PathBuf> {
         if let Ok(metadata) = candidate.metadata()
             && metadata.is_file()
         {
-            #[cfg(unix)]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             {
-                use std::os::unix::fs::PermissionsExt;
-                if metadata.permissions().mode() & 0o111 == 0 {
+                use rustix::fs::{Access, AtFlags, CWD, accessat};
+                if accessat(CWD, &candidate, Access::EXEC_OK, AtFlags::EACCESS).is_err() {
                     continue;
                 }
             }
@@ -318,4 +318,30 @@ pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
         record_verus(&mut manifest, &tools, &path, host)?;
     }
     manifest_digest(&manifest)
+}
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn lookup_requires_execute_access_for_the_current_user() {
+        let directory = tempfile::tempdir().unwrap();
+        let tool = directory.path().join("validator");
+        let path = directory.path().as_os_str();
+        fs::write(&tool, b"#!/bin/sh\n").unwrap();
+        fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            executable("validator", path).unwrap(),
+            tool.canonicalize().unwrap()
+        );
+        let restricted = if rustix::process::geteuid().is_root() {
+            0o644
+        } else {
+            0o655
+        };
+        fs::set_permissions(tool, fs::Permissions::from_mode(restricted)).unwrap();
+        assert!(executable("validator", path).is_err());
+    }
 }

@@ -104,10 +104,24 @@ fn reuse_checks_incomplete_evidence_and_invalidates_after_failure_or_fresh_run()
     let changed =
         env::join_paths(std::iter::once(root.to_owned()).chain(env::split_paths(&path))).unwrap();
     assert_eq!(
-        read(impact(root, REUSE_QUEUE).env("PATH", changed)),
+        read(impact(root, REUSE_QUEUE).env("PATH", &changed)),
         checked
     );
 
+    let staging = root.join("staging");
+    fs::create_dir(&staging).unwrap();
+    for config in ["rustfmt.toml", ".rustfmt.toml"] {
+        fs::write(staging.join(config), "hard_tabs = true\n").unwrap();
+        reject(
+            impact(root, REUSE_QUEUE)
+                .env("PATH", &changed)
+                .env("TMPDIR", &staging),
+        );
+        assert!(!record.with_extension("stamp").exists());
+        fs::remove_file(staging.join(config)).unwrap();
+    }
+
+    assert_eq!(read(&mut impact(root, REUSE_QUEUE)), checked);
     reject(impact(root, REUSE_QUEUE).env("RUSTFLAGS", "-C overflow-checks=no"));
     assert!(!record.with_extension("stamp").exists());
     assert_eq!(read(&mut impact(root, REUSE_QUEUE)), checked);
