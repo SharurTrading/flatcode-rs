@@ -173,7 +173,8 @@ pub mod term_postings {
         }
         /// Looks up a lowercase word and returns counts by document ID.
         #[must_use]
-        pub fn counts(&self, word: &str) -> Option<&BTreeMap<u64, usize>> {
+        #[cfg(test)]
+        fn counts(&self, word: &str) -> Option<&BTreeMap<u64, usize>> {
             self.words.get(word)
         }
         /// Enumerates lowercase words matching this exact prefix in lexical order.

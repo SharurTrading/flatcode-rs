@@ -2,7 +2,7 @@
 
 **Luna found, copied and used the right file unchanged on all three tasks.** It wrote 77% fewer lines of application code than plain Luna. The [pilot targets](design/evaluation.md#decide-what-to-change) still require stronger first builds, fault detection and cost per acceptance.
 
-We gave hosted Luna at max effort a [read-only folder](../references/README.md) with 12 existing Rust implementations and their tests. The only addition to the plain Rust prompt was this instruction.
+We gave hosted Luna at max effort a [read-only folder](https://github.com/SharurTrading/flatcode-rs/tree/dd35fa7641d53ceec3cc6404ca984e5ddd67f50d/references) with 12 existing Rust implementations and their tests. The only addition to the plain Rust prompt was this instruction.
 
 > The read-only Rust reference library is in `../references`. Look there for reusable operations using ordinary file tools. If a file fits, copy it unchanged into src under a business name and use it privately. Keep application rules in your own code. Work silently and summarize once.
 
@@ -45,6 +45,8 @@ let requires: BTreeMap<_, BTreeSet<_>> = rows
 Luna fixed two import paths after the first build. Its fallback for an unexpected planning error silently returns no waves. We kept this candidate out of production.
 
 The receipt report fell from 55 to 28 lines and the catalog browser from 161 to 45. Their caller tests missed reversed result order and an unwanted zero-count facet, respectively. The independent checks caught both.
+
+After the trial, a private project compiling all 12 files exposed an unused helper in prefix suggestions. The [current library](../references/README.md) keeps that helper for tests only. None of the three submissions used that file.
 
 ## How much confidence should we have?
 
