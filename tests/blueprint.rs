@@ -249,11 +249,27 @@ fn invalid_blueprints_are_rejected_before_creating_projects() {
         ("prerequisites = \"ids\"", "prerequisites = \"text\""),
         ("capacity = 32", "capacity = 0"),
         ("pattern = \"latest\"", "pattern = \"eventual\""),
+        ("key = \"order_id\"", ""),
+        (
+            "steps.find_orders = {",
+            "steps.find_orders = { key = 'revision',",
+        ),
+        ("outputs = [", "services = ['current_orders']\noutputs = ["),
+        ("[\"find_orders\", \"dispatch_waves\"]", "[]"),
+        ("[\"find_orders\", \"dispatch_waves\"]", "['find_orders']"),
+        (
+            "[\"find_orders\", \"dispatch_waves\"]",
+            "['find_orders', 'unknown']",
+        ),
+        (
+            "[factories.incoming_orders]",
+            "[services.find_orders]\npattern = 'latest'\nrecord = 'WorkOrder'\nkey = 'order_id'\nrevision = 'revision'\n\n[factories.incoming_orders]",
+        ),
         ("[records.WorkOrder]", "[records.\"../Order\"]"),
         ("from = \"current_orders\"", "from = \"dispatch_waves\""),
         (
-            "[services.current_orders]",
-            "[services.current_orders]\nunknown = 123",
+            "steps.current_orders = {",
+            "steps.current_orders = { unknown = 123,",
         ),
         ("[\"title\", \"crew\"]", "[\"title\", \"title\"]"),
     ] {
@@ -264,6 +280,33 @@ fn invalid_blueprints_are_rejected_before_creating_projects() {
         assert!(!output.stderr.is_empty(), "{invalid}");
         assert!(!project.exists(), "{invalid}");
     }
+}
+
+#[test]
+fn fulfillment_reuses_order_services_and_exposes_only_the_requested_results() {
+    let workspace = tempfile::tempdir().unwrap();
+    let design = workspace.path().join("fulfillment.toml");
+    let project = workspace.path().join("fulfillment");
+    fs::write(
+        &design,
+        include_str!("../examples/blueprints/fulfillment.toml"),
+    )
+    .unwrap();
+    let guide = success(apply(&design, &project, false));
+    assert!(guide.contains("result.agreed_quotes"));
+    assert!(guide.contains("agree carrier, fee_cents, accepted"));
+    let dispatch = fs::read_to_string(project.join("src/workflows/plan_dispatch.rs")).unwrap();
+    assert_eq!(
+        dispatch
+            .matches("services::current_orders(records)")
+            .count(),
+        1
+    );
+    assert!(!dispatch.contains("pub current_orders:"));
+    let inquiry = fs::read_to_string(project.join("src/workflows/handle_inquiry.rs")).unwrap();
+    assert!(inquiry.contains("pub current_orders:"));
+    assert!(inquiry.contains("pub find_orders:"));
+    assert!(!inquiry.contains("dispatch_waves"));
 }
 
 #[test]
@@ -285,6 +328,19 @@ fn agreement_checks_travel_with_the_design_and_stale_helpers_are_pruned() {
     }
     let helper = project.join("src/patterns/latest_consensus.rs");
     assert!(helper.exists());
+    let (records, _) = include_str!("../examples/blueprints/receiving.toml")
+        .split_once("[services.reconcile_deliveries]")
+        .unwrap();
+    let grouped = r#"[workflows.review_receipts]
+source = "DeliveryRegister"
+result = "ReceivingReport"
+record = "Delivery"
+key = "delivery_id"
+steps.reconcile_deliveries = { pattern = "consensus", revision = "revision", agree = ["grower", "crates", "accepted"] }
+"#;
+    fs::write(&design, format!("{records}{grouped}")).unwrap();
+    let preview = success(apply(&design, &project, true));
+    assert!(preview.contains("no changes"), "{preview}");
     let business = project.join("src/notes.rs");
     fs::write(&business, "// local notes\n").unwrap();
     fs::write(&design, "project = 'receiving'\narchitecture = 'onion'\ncomponents = ['data.latest_by_key@0.1.0']\n").unwrap();

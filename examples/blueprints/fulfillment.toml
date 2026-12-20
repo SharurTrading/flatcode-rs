@@ -1,0 +1,48 @@
+project = "fulfillment"
+architecture = "onion"
+
+[records.Order]
+order_id = "u64"
+revision = "u64"
+customer = "text"
+reference = "text"
+paid = "bool"
+cancelled = "bool"
+prerequisites = "ids"
+
+[records.CarrierQuote]
+order_id = "u64"
+revision = "u64"
+carrier = "text"
+fee_cents = "u64"
+accepted = "bool"
+
+[workflows.plan_dispatch]
+source = "OrderBook"
+result = "DispatchPlan"
+record = "Order"
+key = "order_id"
+outputs = ["find_orders", "find_releasable_orders", "dispatch_waves"]
+
+steps.current_orders = { pattern = "latest", revision = "revision" }
+steps.find_orders = { pattern = "search", from = "current_orders", text = ["customer", "reference"] }
+steps.find_releasable_orders = { pattern = "search", from = "current_orders", text = ["reference"], policy = "ready_to_ship" }
+steps.dispatch_waves = { pattern = "schedule", from = "current_orders", requires = "prerequisites", policy = "ready_to_ship" }
+
+[workflows.review_freight]
+source = "CarrierQuotes"
+result = "FreightReview"
+record = "CarrierQuote"
+key = "order_id"
+
+steps.agreed_quotes = { pattern = "consensus", revision = "revision", agree = ["carrier", "fee_cents", "accepted"] }
+
+[workflows.handle_inquiry]
+source = "OrderBook"
+result = "OrderInquiry"
+outputs = ["find_orders", "current_orders"]
+
+[factories.incoming_orders]
+pattern = "bounded_queue"
+record = "Order"
+capacity = 128

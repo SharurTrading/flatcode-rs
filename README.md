@@ -17,20 +17,22 @@ flatcode apply --help > blueprint.toml
 flatcode apply blueprint.toml --out .
 ```
 
-The help output is a working [dispatch blueprint](examples/blueprints/dispatch.toml). It selects the current revision of every work order once, then uses that snapshot for both search and scheduling.
+The [dispatch blueprint](examples/blueprints/dispatch.toml) names the input, result and record key once. Each step pairs a business name with an engineering pattern. Both consumers share one selection of the latest orders.
 
 ```toml
-[services.dispatch_waves]
-pattern = "schedule"
-from = "current_orders"
-requires = "prerequisites"
-policy = "ready_for_dispatch"
-
 [workflows.prepare_dispatch]
 source = "OrderBook"
-services = ["find_orders", "dispatch_waves"]
 result = "DispatchBoard"
+record = "WorkOrder"
+key = "order_id"
+outputs = ["find_orders", "dispatch_waves"]
+
+steps.current_orders = { pattern = "latest", revision = "revision" }
+steps.find_orders = { pattern = "search", from = "current_orders", text = ["title", "crew"] }
+steps.dispatch_waves = { pattern = "schedule", from = "current_orders", requires = "prerequisites", policy = "ready_for_dispatch" }
 ```
+
+`outputs` chooses which steps appear on the result. Here the dispatcher gets search and scheduling. The workflow uses `current_orders` internally. Omit the list to return every step.
 
 A dispatcher needs to find cancelled orders without assigning work to them. Put that decision in `src/policies/ready_for_dispatch.rs`. A new policy excludes everything until you fill it in.
 
@@ -42,7 +44,7 @@ pub fn ready_for_dispatch(order: &WorkOrder) -> bool {
 }
 ```
 
-Use the workflow call printed by `apply` and saved in `src/lib.rs`. Keep the source alive while reading results. Wire inputs in `src/main.rs`, keep calculations in business-named modules and write your own application tests. Edit the blueprint to change the architecture. Preview is optional.
+The first apply prints the workflow call and saves it in `src/lib.rs`. Later applies summarize changes. Keep the source alive while reading results. Wire inputs in `src/main.rs`, keep calculations in business-named modules and write your own application tests. Edit the blueprint to change the architecture. Preview is optional.
 
 ```sh
 flatcode apply blueprint.toml --out . --preview
@@ -55,9 +57,9 @@ Keep `.flatcode.json` in Git. Flatcode creates the entry point and policy files 
 
 ## What to tell your coding agent
 
-> Start from `flatcode apply --help`. Sketch the business rules and use the project's vocabulary. Write one TOML blueprint. Keep only the features you need. Share selections using `from`. Apply once and use the printed guide. Fill policies, put business logic in named modules and test it through the public API. Keep generated code and checks intact. Summarize the result and any gaps once.
+> Start from `flatcode apply --help`. Sketch the business rules. Name each workflow’s source, record, key and result. Map its steps to patterns in one TOML blueprint. Use `from` for shared selections and `policy` for business decisions. Apply once and use the printed guide. Fill policies, put business logic in named modules and test it through the public API. Keep generated code and checks intact. Summarize the result and any gaps once.
 
-[Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)
+[Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)
 
 ## What we are trying to achieve
 

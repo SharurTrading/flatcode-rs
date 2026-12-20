@@ -70,7 +70,7 @@ fn workflow(plan: &Blueprint, name: &str, flow: &Workflow, record: &str) -> io::
     let mut selections = String::new();
     let mut processing = String::new();
     let selectors: BTreeSet<_> = flow
-        .services
+        .outputs
         .iter()
         .filter_map(|name| plan.services.get(name)?.from.as_deref())
         .collect();
@@ -81,7 +81,7 @@ fn workflow(plan: &Blueprint, name: &str, flow: &Workflow, record: &str) -> io::
         );
     }
     let mut borrows = false;
-    for service in &flow.services {
+    for service in &flow.outputs {
         let pattern = plan
             .services
             .get(service)

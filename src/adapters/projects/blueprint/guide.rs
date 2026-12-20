@@ -28,15 +28,16 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
     );
     for (name, workflow) in &plan.workflows {
         let source = &workflow.source;
-        let Some(first) = workflow.services.first() else {
+        let result = &workflow.result;
+        let Some(first) = workflow.outputs.first() else {
             continue;
         };
         let record = &plan.services[first].record;
         let _ = write!(
             report,
-            "\nrecords: Vec<{record}>\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source);"
+            "\nrecords: Vec<{record}>\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source); // {result}"
         );
-        for field in &workflow.services {
+        for field in &workflow.outputs {
             let service = &plan.services[field];
             let shape = match service.pattern {
                 Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
@@ -57,6 +58,17 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
             );
             if let Some(from) = &service.from {
                 let _ = write!(report, " | from {from}");
+            } else {
+                let _ = write!(report, " | key {}", service.key);
+            }
+            if let Some(revision) = &service.revision {
+                let _ = write!(report, " | revision {revision}");
+            }
+            if !service.agree.is_empty() {
+                let _ = write!(report, " | agree {}", service.agree.join(", "));
+            }
+            if let Some(requires) = &service.requires {
+                let _ = write!(report, " | requires {requires}");
             }
             if !service.text.is_empty() {
                 let _ = write!(report, " | text {}", service.text.join(", "));

@@ -36,6 +36,17 @@ pub(crate) enum Field {
     Ids,
 }
 
+impl Field {
+    fn spelling(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::U64 => "u64",
+            Self::Bool => "bool",
+            Self::Ids => "ids",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Pattern {
@@ -82,16 +93,80 @@ enum FactoryPattern {
 pub(crate) struct Workflow {
     pub(crate) source: String,
     pub(crate) result: String,
-    pub(crate) services: Vec<String>,
+    record: Option<String>,
+    key: Option<String>,
+    #[serde(default)]
+    steps: BTreeMap<String, Service>,
+    #[serde(default, alias = "services", deserialize_with = "listed_outputs")]
+    pub(crate) outputs: Vec<String>,
+}
+
+// Only omission requests all steps. An explicit empty list must never expose a field.
+fn listed_outputs<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Vec<String>, D::Error> {
+    let names = Vec::<String>::deserialize(input)?;
+    if names.is_empty() {
+        return Err(serde::de::Error::custom("choose at least one output"));
+    }
+    Ok(names)
 }
 
 impl Workflow {
+    fn expand(&mut self, services: &mut BTreeMap<String, Service>) -> Result<(), String> {
+        if self.steps.is_empty() {
+            if self.record.is_some() || self.key.is_some() {
+                return Err("record and key belong to a workflow with steps".into());
+            }
+            return Ok(());
+        }
+        let (Some(record), Some(key)) = (&self.record, &self.key) else {
+            return Err("declare record and key once for the workflow's steps".into());
+        };
+        if record.is_empty() || key.is_empty() {
+            return Err("record and key must both be named".into());
+        }
+        if self.outputs.is_empty() {
+            self.outputs.extend(self.steps.keys().cloned());
+        }
+        let mut used = BTreeSet::new();
+        for output in &self.outputs {
+            let step = self
+                .steps
+                .get(output)
+                .ok_or_else(|| format!("outputs: no step named {output}"))?;
+            used.insert(output);
+            used.extend(step.from.as_ref());
+        }
+        for (name, step) in &self.steps {
+            if !used.contains(name) {
+                return Err(format!(
+                    "steps.{name}: return it in outputs or use it as a source"
+                ));
+            }
+            if services.contains_key(name) {
+                return Err(format!(
+                    "steps.{name}: service names must be unique in the project"
+                ));
+            }
+            if !step.record.is_empty() || !step.key.is_empty() {
+                return Err(format!(
+                    "steps.{name}: set record and key on the workflow only"
+                ));
+            }
+        }
+        for (name, mut step) in std::mem::take(&mut self.steps) {
+            step.record.clone_from(record);
+            step.key.clone_from(key);
+            services.insert(name, step);
+        }
+        Ok(())
+    }
+
     pub(crate) fn input<'a>(&self, plan: &'a Blueprint) -> Result<&'a str, String> {
         let mut names = BTreeSet::new();
         let mut input = None;
-        for name in &self.services {
+        for name in &self.outputs {
             if !names.insert(name) {
-                return Err(format!("duplicate service {name}"));
+                return Err(format!("duplicate output {name}"));
             }
             let service = plan
                 .services
@@ -104,12 +179,17 @@ impl Workflow {
                 return Err("all services must consume the same record type".into());
             }
         }
-        input.ok_or_else(|| "choose at least one service".into())
+        input.ok_or_else(|| "choose at least one output".into())
     }
 }
 
 impl Blueprint {
     pub(crate) fn bind(&mut self) -> Result<(), String> {
+        for (name, workflow) in &mut self.workflows {
+            workflow
+                .expand(&mut self.services)
+                .map_err(|reason| format!("workflows.{name}: {reason}"))?;
+        }
         let selectors: BTreeMap<_, _> = self
             .services
             .iter()
@@ -119,7 +199,7 @@ impl Blueprint {
         for (name, service) in &mut self.services {
             if let Some(from) = &service.from {
                 let (record, key) = selectors.get(from).ok_or_else(|| {
-                    format!("services.{name}: expected a latest service as source, got {from}")
+                    format!("services.{name}.from: expected a latest service, got {from}")
                 })?;
                 if service.record.is_empty() {
                     service.record.clone_from(record);
@@ -207,32 +287,47 @@ impl Blueprint {
 impl Service {
     fn check(&self, fields: &BTreeMap<String, Field>) -> Result<(), String> {
         let require = |field: &str, expected: Field| {
-            if fields.get(field) == Some(&expected) {
-                Ok(())
-            } else {
-                Err(format!(
-                    "expected {}.{field} to be {expected:?}",
-                    self.record
-                ))
+            let Some(&actual) = fields.get(field) else {
+                return Err(format!("unknown field {}.{field}", self.record));
+            };
+            if actual != expected {
+                return Err(format!(
+                    "{}.{field} is {}, expected {}",
+                    self.record,
+                    actual.spelling(),
+                    expected.spelling()
+                ));
             }
+            Ok(())
         };
         require(&self.key, Field::U64)?;
         let revisioned = matches!(self.pattern, Pattern::Latest | Pattern::Consensus);
-        if revisioned != self.revision.is_some()
-            || (revisioned && (self.from.is_some() || self.policy.is_some()))
-            || (self.pattern == Pattern::Schedule) != self.requires.is_some()
-            || (self.pattern == Pattern::Search) == self.text.is_empty()
-            || (self.pattern == Pattern::Consensus) == self.agree.is_empty()
-        {
-            return Err(match self.pattern {
-                Pattern::Latest => "latest needs key and revision",
-                Pattern::Consensus => "consensus needs key, revision and agree",
-                Pattern::Search => "search needs key and text, with optional from and policy",
-                Pattern::Schedule => {
-                    "schedule needs key and requires, with optional from and policy"
-                }
+        if revisioned && (self.from.is_some() || self.policy.is_some()) {
+            return Err("only search and schedule accept from or policy".into());
+        }
+        for (field, required, present) in [
+            ("revision", revisioned, self.revision.is_some()),
+            (
+                "requires",
+                self.pattern == Pattern::Schedule,
+                self.requires.is_some(),
+            ),
+            (
+                "text",
+                self.pattern == Pattern::Search,
+                !self.text.is_empty(),
+            ),
+            (
+                "agree",
+                self.pattern == Pattern::Consensus,
+                !self.agree.is_empty(),
+            ),
+        ] {
+            match (required, present) {
+                (true, false) => return Err(format!("missing {field} for this pattern")),
+                (false, true) => return Err(format!("remove {field} for this pattern")),
+                _ => {}
             }
-            .into());
         }
         if let Some(revision) = &self.revision {
             require(revision, Field::U64)?;

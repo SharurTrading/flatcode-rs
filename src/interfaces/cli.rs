@@ -49,11 +49,12 @@ pub fn run(
             super::projects::print_result(Ok(concat!(
                 "# flatcode apply blueprint.toml --out . [--preview]\n",
                 "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",
-                "# A latest service selects the first winner. For disagreements use consensus\n",
-                "# with agree = [\"title\", \"crew\"] instead. Only latest can feed another service.\n",
+                "# Name each step once per project. Steps share the workflow record and key.\n",
+                "# Use outputs for ordered result fields. Omit it to return all steps by name.\n",
+                "# Set from to the name of a latest step. Highest revision wins, first row breaks ties.\n",
+                "# For disputed IDs use consensus with revision and agree = [\"title\", \"crew\"].\n",
                 "# Search and schedule can share policy = \"ready_for_dispatch\" on the same record.\n",
                 "# --preview shows changed files and exact bindings. Apply saves the guide in src/lib.rs.\n",
-                "# Include the latest service in workflow services to expose selected records.\n",
                 "# Omit unused features. Add a bounded_queue factory only for explicit backpressure.\n",
                 include_str!("../../examples/blueprints/dispatch.toml")
             ).to_owned()))

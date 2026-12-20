@@ -9,29 +9,18 @@ crew = "text"
 prerequisites = "ids"
 cancelled = "bool"
 
-[services.current_orders]
+[workflows.prepare_dispatch]
+source = "OrderBook"
+result = "DispatchBoard"
 record = "WorkOrder"
-pattern = "latest"
 key = "order_id"
-revision = "revision"
+outputs = ["find_orders", "dispatch_waves"]
 
-[services.find_orders]
-pattern = "search"
-from = "current_orders"
-text = ["title", "crew"]
-
-[services.dispatch_waves]
-pattern = "schedule"
-from = "current_orders"
-requires = "prerequisites"
-policy = "ready_for_dispatch"
+steps.current_orders = { pattern = "latest", revision = "revision" }
+steps.find_orders = { pattern = "search", from = "current_orders", text = ["title", "crew"] }
+steps.dispatch_waves = { pattern = "schedule", from = "current_orders", requires = "prerequisites", policy = "ready_for_dispatch" }
 
 [factories.incoming_orders]
 pattern = "bounded_queue"
 record = "WorkOrder"
 capacity = 32
-
-[workflows.prepare_dispatch]
-source = "OrderBook"
-services = ["find_orders", "dispatch_waves"]
-result = "DispatchBoard"

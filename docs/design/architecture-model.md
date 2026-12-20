@@ -8,7 +8,30 @@ The [dispatch blueprint](../../examples/blueprints/dispatch.toml) is the working
 
 Start with `project = "dispatch"` and `architecture = "onion"`. Use PascalCase for types and snake_case for other names. A record is a table such as `[records.WorkOrder]`. Its fields take `text`, `u64`, `bool` or `ids` (a list of unsigned 64-bit IDs).
 
-Each `[services.name]` selects one pattern. Set `record` to a declared type and `key` to a u64 field. Search and schedule can inherit both from a `latest` service by setting `from` instead.
+Start with a workflow for each operation the application calls. Choose a read port (`source`), a result type (`result`), a declared `record` and its `u64` identity field (`key`). Give each step a project-wide business name. Each step inherits the workflow record and key.
+
+```toml
+[workflows.review_receipts]
+source = "DeliveryRegister"
+result = "ReceivingReport"
+record = "Delivery"
+key = "delivery_id"
+
+steps.reconcile_deliveries = { pattern = "consensus", revision = "revision", agree = ["grower", "crates", "accepted"] }
+```
+
+This is the grouped equivalent of the [standalone service declaration](../../examples/blueprints/receiving.toml). Both forms use the same service bindings, generated files and validation.
+
+| Decision | Rule |
+| --- | --- |
+| Which records enter each step? | By default each step reads the original snapshot. Set `from` to a named `latest` service to consume its selected rows. Declaration order has no effect. |
+| Which fields appear on the result? | Omit `outputs` to return all steps in name order. An explicit nonempty list selects local steps in the given order. An omitted step must feed a returned step. |
+| How do workflows share logic? | A workflow without steps lists existing services on one record type in `outputs`. The services can come from another workflow or top-level `[services.name]` tables. Each workflow call reads one snapshot and computes each shared selection once. |
+| What does the architect still decide? | Names, types, patterns, dependencies, agreement fields, policies and result boundaries. Flatcode supplies the port, memory adapter, wiring and checks. The application implements policies and combines results across record types. |
+
+In the [fulfillment example](../../examples/blueprints/fulfillment.toml), dispatch and inquiry both use `find_orders`. Only the narrower search and scheduler apply `ready_to_ship`. The application decides how to combine the dispatch plan with the separate freight review.
+
+For standalone services, declare `record` and `key` on the service. Search and schedule can inherit both through `from`. A step and a standalone service cannot claim the same name. The earlier workflow field `services` remains an alias for `outputs`. Use only one.
 
 | Pattern | Additional fields | Business contract |
 | --- | --- | --- |
@@ -21,13 +44,12 @@ Search returns a read-only `SearchResults` that borrows the original records. Ke
 
 Search and schedule take an optional `policy` name. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked. On success, `plan.blocked` lists missing inputs and cycle members. If 1 and 2 need each other, 3 and 4 need each other and 2 also needs 3, the causes for 1 are all four IDs. The causes for 3 are only 3 and 4. An error means the remaining graph still failed planning after blocked records were removed.
 
-- `[workflows.name]` joins named `services` on one input type. Set `source` to the name of a read port and `result` to the name of the result struct. The generated in-memory adapter implements the port. Each shared selector runs once per workflow call.
 - `[factories.name]` takes `pattern = "bounded_queue"`, a `record` and a positive `capacity`. The queue returns an unaccepted item to its caller when full.
 - Optionally set top-level `components = ["data.page_range@0.1.0"]` for exact catalog bindings outside these recipes. The compiler resolves their dependencies and tests once. Calling an extra component remains application work. External crates need a populated local Cargo cache.
 
 ## Applying a blueprint
 
-Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. For workflows they also print the call, result fields, shared inputs and policy paths. The same guide lives in the generated `src/lib.rs` crate documentation. Unsupported names, incompatible wiring and unknown fields fail before delivery.
+Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. Preview and the first apply print the workflow call, result fields, shared inputs and policy paths. Later applies summarize changes and point to the current guide in `src/lib.rs`. Unsupported names, incompatible wiring and unknown fields fail before delivery.
 
 | Owner | Files | Update behavior |
 | --- | --- | --- |
