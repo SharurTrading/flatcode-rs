@@ -1,0 +1,40 @@
+project = "soundvault"
+architecture = "onion"
+
+[records.Tape]
+id = "u64"
+revision = "u64"
+title = "text"
+collection = "text"
+parts = "ids"
+cleared = "bool"
+damaged = "bool"
+minutes = "u64"
+
+[services.current_tapes]
+record = "Tape"
+pattern = "latest"
+key = "id"
+revision = "revision"
+
+[services.search_tapes]
+pattern = "search"
+from = "current_tapes"
+text = ["title", "collection"]
+
+[services.search_listening_room]
+pattern = "search"
+from = "current_tapes"
+text = ["title"]
+policy = "can_listen"
+
+[services.restoration]
+pattern = "schedule"
+from = "current_tapes"
+requires = "parts"
+policy = "can_restore"
+
+[workflows.inspect_archive]
+source = "TapeArchive"
+services = ["current_tapes", "search_tapes", "search_listening_room", "restoration"]
+result = "DeskSnapshot"
