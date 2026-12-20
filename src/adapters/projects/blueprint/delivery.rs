@@ -9,10 +9,7 @@ use super::{
     render::{self, Project},
     sync,
 };
-use crate::{
-    application::{blueprint::BlueprintStore, transactions::Library},
-    domain::blueprint::Blueprint,
-};
+use crate::application::blueprint::{BlueprintStore, ResolvedBlueprint};
 
 fn stage(project: &mut Project, root: &Path) -> io::Result<()> {
     project.write(root)?;
@@ -58,14 +55,9 @@ fn check(project: &Project, root: &Path) -> io::Result<usize> {
     Ok(tests.len())
 }
 
-fn deliver(
-    plan: &Blueprint,
-    library: &Library,
-    destination: &Path,
-    preview: bool,
-) -> io::Result<String> {
+fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> io::Result<String> {
     let scratch = tempfile::tempdir()?;
-    let mut project = render::render(plan, library)?;
+    let mut project = render::render(resolved)?;
     stage(&mut project, scratch.path())?;
     let changes = sync::apply(destination, &project.managed, &project.seeds, true)?;
     if preview {
@@ -102,7 +94,11 @@ fn deliver(
     {
         report.push_str("\nVerus specifications included. Proofs not run.");
     }
-    if library.pins().any(|pin| pin.starts_with("ui.egui.")) {
+    if resolved
+        .library()
+        .pins()
+        .any(|pin| pin.starts_with("ui.egui."))
+    {
         report.push_str("\nReview appearance in the running application.");
     }
     if project.managed.contains_key("benches/workloads.rs") {
@@ -114,11 +110,10 @@ fn deliver(
 impl BlueprintStore for LocalProjects {
     fn deliver(
         &self,
-        design: &Blueprint,
-        library: &Library,
+        resolved: &ResolvedBlueprint,
         destination: &str,
         preview: bool,
     ) -> Result<String, String> {
-        deliver(design, library, Path::new(destination), preview).map_err(|error| error.to_string())
+        deliver(resolved, Path::new(destination), preview).map_err(|error| error.to_string())
     }
 }

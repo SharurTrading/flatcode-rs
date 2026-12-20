@@ -4,6 +4,36 @@ use super::{catalog::Item, transactions::Library};
 use crate::domain::blueprint::{Blueprint, Pattern};
 use std::collections::BTreeMap;
 
+/// A validated design with exactly the module graph selected by its bindings.
+///
+/// Only the application resolver can construct this pair.
+///
+/// ```compile_fail,E0451
+/// use flatcode::application::{blueprint::ResolvedBlueprint, transactions::Library};
+/// use flatcode::domain::blueprint::Blueprint;
+/// fn substitute(design: Blueprint, library: Library) -> ResolvedBlueprint {
+///     ResolvedBlueprint { design, library }
+/// }
+/// ```
+pub struct ResolvedBlueprint {
+    design: Blueprint,
+    library: Library,
+}
+
+impl ResolvedBlueprint {
+    /// Bound services, records, workflows and factories.
+    #[must_use]
+    pub fn design(&self) -> &Blueprint {
+        &self.design
+    }
+
+    /// The selected roots and their complete set of dependencies.
+    #[must_use]
+    pub fn library(&self) -> &Library {
+        &self.library
+    }
+}
+
 /// Materialize a complete design using the target language and filesystem.
 pub trait BlueprintStore {
     /// Check the staged design before updating any files in the destination.
@@ -12,8 +42,7 @@ pub trait BlueprintStore {
     /// Reject incompatible names, validation failures or local conflicts.
     fn deliver(
         &self,
-        design: &Blueprint,
-        library: &Library,
+        resolved: &ResolvedBlueprint,
         destination: &str,
         preview: bool,
     ) -> Result<String, String>;
@@ -52,5 +81,5 @@ pub fn generate(
     let mut roots = roots.into_values();
     let primary = roots.next().ok_or("no patterns selected")?;
     let library = Library::from_items(primary, roots.collect()).map_err(|e| e.to_string())?;
-    store.deliver(&design, &library, destination, preview)
+    store.deliver(&ResolvedBlueprint { design, library }, destination, preview)
 }

@@ -57,8 +57,17 @@ fn fixture(fields: &BTreeMap<String, Field>, values: &[(&str, &str)]) -> String 
         row.push_str(value);
         row.push_str(", ");
     }
-    if values.len() < fields.len() {
-        row.push_str("..FixtureRecord::default()");
+    for (name, kind) in fields {
+        if values.iter().any(|(field, _)| *field == name) {
+            continue;
+        }
+        let value = match kind {
+            Field::Bool => "false",
+            Field::Text => "String::new()",
+            Field::U64 => "0",
+            Field::Ids => "Vec::new()",
+        };
+        let _ = write!(row, "{name}: {value}, ");
     }
     row.push_str(" }");
     row
@@ -309,18 +318,22 @@ fn factory_checks(
     capacity: usize,
     fields: &BTreeMap<String, Field>,
 ) -> String {
+    let other = fixture(fields, &[]);
     let first = fields.first_key_value().map_or_else(
-        || "FixtureRecord::default()".to_owned(),
+        || INVALID_BINDING.to_owned(),
         |(field, ty)| fixture(fields, &[(field.as_str(), changed(*ty))]),
     );
     let mut output = format!(
         "\n#[test]\nfn {name}_preserves_arrival_order() {{\nuse {project}::domain::FixtureRecord;\nlet mut queue = {project}::factories::{name}().expect(\"positive capacity\");\nassert!(queue.is_empty());\nlet first = {first};\nqueue.try_push(first.clone()).expect(\"first item fits\");\n"
     );
+    if capacity > 1 {
+        let _ = writeln!(output, "let next = {other};");
+    }
     if capacity <= 128 {
         if capacity > 1 {
             let _ = writeln!(
                 output,
-                "for _ in 1..{capacity} {{ queue.try_push(FixtureRecord::default()).expect(\"item fits\"); }}"
+                "for _ in 1..{capacity} {{ queue.try_push(next.clone()).expect(\"item fits\"); }}"
             );
         }
         let _ = writeln!(
@@ -329,16 +342,16 @@ fn factory_checks(
         );
     } else {
         output.push_str(
-            "queue.try_push(FixtureRecord::default()).expect(\"second item fits\");\nassert_eq!(queue.len(), 2);\n",
+            "queue.try_push(next.clone()).expect(\"second item fits\");\nassert_eq!(queue.len(), 2);\n",
         );
     }
     output.push_str("assert_eq!(queue.pop(), Some(first));\n");
     if capacity > 128 {
-        output.push_str("assert_eq!(queue.pop(), Some(FixtureRecord::default()));\n");
+        output.push_str("assert_eq!(queue.pop(), Some(next.clone()));\n");
     } else if capacity > 1 {
         let _ = writeln!(
             output,
-            "for _ in 1..{capacity} {{ assert_eq!(queue.pop(), Some(FixtureRecord::default())); }}"
+            "for _ in 1..{capacity} {{ assert_eq!(queue.pop(), Some(next.clone())); }}"
         );
     }
     output.push_str("assert_eq!(queue.pop(), None);\nassert!(queue.is_empty());\n}\n");

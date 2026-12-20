@@ -253,3 +253,34 @@ fn agreement_checks_travel_with_the_design_and_stale_helpers_are_pruned() {
     assert!(project.join("src/patterns/latest_by_key.rs").exists());
     assert_eq!(fs::read_to_string(business).unwrap(), "// local notes\n");
 }
+
+#[test]
+fn wide_agreement_compares_every_field_without_inventing_domain_defaults() {
+    let workspace = tempfile::tempdir().unwrap();
+    let design = workspace.path().join("measurements.toml");
+    let project = workspace.path().join("measurements");
+    let names = (1..=13)
+        .map(|id| format!("sensor_{id}"))
+        .collect::<Vec<_>>();
+    let fields = names
+        .iter()
+        .map(|name| format!("{name}='u64'"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let compare = names
+        .iter()
+        .map(|name| format!("'{name}'"))
+        .collect::<Vec<_>>()
+        .join(",");
+    fs::write(&design,format!("project='measurements'\narchitecture='onion'\n[records.Reading]\nid='u64'\nrevision='u64'\n{fields}\n[services.review]\npattern='consensus'\nrecord='Reading'\nkey='id'\nrevision='revision'\nagree=[{compare}]\n")).unwrap();
+    success(apply(&design, &project, false));
+    let record = fs::read_to_string(project.join("src/domain/reading.rs")).unwrap();
+    assert!(!record.contains("Default"));
+    let tests = fs::read_to_string(project.join("tests/blueprint.rs")).unwrap();
+    assert_eq!(
+        tests
+            .matches("fn review_disputes_a_change_to_sensor_")
+            .count(),
+        13
+    );
+}

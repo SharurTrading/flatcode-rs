@@ -1,6 +1,6 @@
 use super::super::{examples, export, files, library, proofs, snapshot::invalid};
 use crate::{
-    application::transactions::Library,
+    application::{blueprint::ResolvedBlueprint, transactions::Library},
     domain::blueprint::{Blueprint, Field, Pattern, Service},
 };
 use std::fmt::Write as _;
@@ -170,7 +170,7 @@ pub(super) fn record_module(name: &str) -> String {
 }
 
 fn record_source(name: &str, fields: &BTreeMap<String, Field>) -> String {
-    let mut code = format!("#[derive(Clone,Debug,Default,PartialEq,Eq)]\npub struct {name} {{\n");
+    let mut code = format!("#[derive(Clone,Debug,PartialEq,Eq)]\npub struct {name} {{\n");
     for (field, kind) in fields {
         let ty = match kind {
             Field::Text => "String",
@@ -182,6 +182,27 @@ fn record_source(name: &str, fields: &BTreeMap<String, Field>) -> String {
     }
     code.push_str("}\n");
     code
+}
+
+// Rust implements Eq on tuples up to twelve elements. Nest larger projections.
+fn agreement_payload(fields: &[String]) -> String {
+    if let [field] = fields {
+        return format!("&record.{field}");
+    }
+    if fields.len() > 12 {
+        let (left, right) = fields.split_at(fields.len() / 2);
+        return format!(
+            "({}, {})",
+            agreement_payload(left),
+            agreement_payload(right)
+        );
+    }
+    let fields = fields
+        .iter()
+        .map(|field| format!("&record.{field}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("({fields})")
 }
 
 fn service_source(name: &str, service: &Service) -> io::Result<String> {
@@ -232,11 +253,7 @@ pub fn {name}(records: &[{record}]) -> BTreeMap<u64,&{record}> {{
             revision = rev()?
         ),
         Pattern::Consensus => {
-            let payload = agree
-                .iter()
-                .map(|field| format!("&record.{field}"))
-                .collect::<Vec<_>>()
-                .join(",");
+            let payload = agreement_payload(agree);
             format!(
                 r"
 use crate::patterns::latest_consensus;
@@ -244,7 +261,7 @@ use std::collections::{{BTreeMap,BTreeSet}};
 
 /// Separate disagreements at the latest revision without falling back to older rows.
 pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {{
-    latest_consensus::latest_consensus(records,|record| record.{key}, |record| record.{revision}, |record| ({payload},))
+    latest_consensus::latest_consensus(records,|record| record.{key}, |record| record.{revision}, |record| {payload})
 }}",
                 revision = rev()?
             )
@@ -299,7 +316,9 @@ use std::collections::BTreeMap;
     Ok(format!("use crate::domain::{record};{code}\n"))
 }
 
-pub(super) fn render(plan: &Blueprint, library: &Library) -> io::Result<Project> {
+pub(super) fn render(resolved: &ResolvedBlueprint) -> io::Result<Project> {
+    let plan = resolved.design();
+    let library = resolved.library();
     validate_names(plan)?;
     let mut project = Project::default();
     project.patterns(library)?;
