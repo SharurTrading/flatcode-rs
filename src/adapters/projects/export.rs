@@ -189,7 +189,35 @@ fn validate(
     Ok(false)
 }
 
-fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(String, String)> {
+// Only conventional source paths tell us where a sibling module can import the item.
+fn module_hint(path: &Path, binding: &str) -> Option<String> {
+    let relative = path.strip_prefix("src").ok()?;
+    let parent = relative.parent()?;
+    let module = relative.file_stem()?.to_str()?;
+    if !library::is_module_name(module)
+        || !parent
+            .iter()
+            .all(|part| part.to_str().is_some_and(library::is_module_name))
+    {
+        return None;
+    }
+    let scope = if parent.as_os_str().is_empty() {
+        "crate"
+    } else {
+        "super"
+    };
+    let (_, item) = binding.rsplit_once("::")?;
+    Some(format!(
+        "Parent: mod {module}; (pub mod {module}; only for public API)\nSibling: use {scope}::{module}::{item}\n"
+    ))
+}
+
+fn standalone(
+    library: &Library,
+    pin: &str,
+    mode: CheckMode,
+    path: Option<&Path>,
+) -> io::Result<(String, String)> {
     let pins = library.pins().collect::<BTreeSet<_>>();
     let selection = fingerprint(&(pin, pins))?;
     let slot = Slot::open("export-v1", &selection, mode);
@@ -230,8 +258,11 @@ fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(Stri
     } else {
         "checked"
     };
+    let hint = path
+        .and_then(|path| module_hint(path, item.binding))
+        .unwrap_or_default();
     let mut notes = format!(
-        "{pin} · {status} · {} tests passed. Keep inherited checks intact. Recheck after integration or edits.\n{}\n{assumption}",
+        "{pin} · {status} · {} tests passed. Keep inherited checks intact. Recheck after integration or edits.\n{hint}{}\n{assumption}",
         cases.len(),
         library::caller_api(library, pin)?
     );
@@ -289,8 +320,8 @@ pub(super) fn extract(
         }
     }
     let (contents, notes) = match kind {
-        ExportKind::Source => standalone(library, pin, CheckMode::Fresh)?,
-        ExportKind::ReuseSource => standalone(library, pin, CheckMode::Reuse)?,
+        ExportKind::Source => standalone(library, pin, CheckMode::Fresh, path)?,
+        ExportKind::ReuseSource => standalone(library, pin, CheckMode::Reuse, path)?,
         ExportKind::Specification => {
             let spec = library::specification(pin)?
                 .ok_or_else(|| invalid(format!("no formal specification for {pin}")))?;
@@ -307,4 +338,29 @@ pub(super) fn extract(
         Some(contents)
     };
     Ok(Export { source, notes })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ambiguous_destinations_get_no_import_suggestion() {
+        for path in [
+            "queue.rs",
+            "src/bin/orders.rs",
+            "src/lib.rs",
+            "src/main.rs",
+            "src/async/tasks.rs",
+            "src/sales/mod.rs",
+            "src/../orders.rs",
+            "src/order-items.rs",
+            "src/orders.extra.rs",
+        ] {
+            assert!(
+                module_hint(Path::new(path), "use app_components::queue::Queue;").is_none(),
+                "{path}"
+            );
+        }
+    }
 }

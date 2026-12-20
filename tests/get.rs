@@ -55,6 +55,24 @@ fn cargo_tests(root: &Path) -> String {
     )
 }
 
+fn strict_clippy(root: &Path) {
+    successful_stdout(
+        Command::new("cargo")
+            .current_dir(root)
+            .env("CARGO_TARGET_DIR", root.join("target"))
+            .args([
+                "clippy",
+                "--offline",
+                "--all-targets",
+                "--",
+                "-D",
+                "warnings",
+            ])
+            .output()
+            .unwrap(),
+    );
+}
+
 fn assert_tests_passed(output: &str, names: &[&str]) {
     for name in names {
         assert!(output.contains(&format!("{name} ... ok")), "{output}");
@@ -67,10 +85,14 @@ fn cycle_detection_is_a_single_nested_rust_module_with_its_dependency_tests() {
     let root = project.path();
     let destination = "src/scheduling/cycles.rs";
 
-    successful_stdout(get(
-        root,
-        &["dependency cycle detection", "--out", destination],
-    ));
+    let output = get(root, &["dependency cycle detection", "--out", destination]);
+    let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.contains("Parent: mod cycles;"), "{notes}");
+    assert!(
+        notes.contains("Sibling: use super::cycles::cycle_members;"),
+        "{notes}"
+    );
+    successful_stdout(output);
     let source = fs::read_to_string(root.join(destination)).unwrap();
     assert!(!source.contains("app_components"));
     assert_entries(root, &["src"]);
@@ -78,27 +100,35 @@ fn cycle_detection_is_a_single_nested_rust_module_with_its_dependency_tests() {
     assert_entries(&root.join("src/scheduling"), &["cycles.rs"]);
 
     fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
-    fs::write(root.join("src/scheduling/mod.rs"), "pub mod cycles;\n").unwrap();
+    fs::write(root.join("src/lib.rs"), "pub mod scheduling;\n").unwrap();
     fs::write(
-        root.join("src/lib.rs"),
+        root.join("src/scheduling/mod.rs"),
+        "mod cycles;\npub mod review;\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/scheduling/review.rs"),
         r"
-pub mod scheduling;
+use super::cycles::cycle_members;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub fn cyclic_jobs(dependencies: &BTreeMap<u64, BTreeSet<u64>>) -> BTreeSet<u64> {
+    cycle_members(dependencies)
+}
 
 #[test]
 fn caller_example() {
-    use scheduling::cycles::cycle_members;
-    use std::collections::{BTreeMap, BTreeSet};
-
     let dependencies = BTreeMap::from([
         (1, BTreeSet::from([2])),
         (2, BTreeSet::from([1])),
         (3, BTreeSet::from([2])),
     ]);
-    assert_eq!(cycle_members(&dependencies), BTreeSet::from([1, 2]));
+    assert_eq!(cyclic_jobs(&dependencies), BTreeSet::from([1, 2]));
 }
 ",
     )
     .unwrap();
+    strict_clippy(root);
     assert_tests_passed(
         &cargo_tests(root),
         &[
@@ -107,6 +137,46 @@ fn caller_example() {
             "compares_every_three_node_graph_with_mutual_reachability",
             "reverses_edges_and_recovers_original_graph_when_reversed_again",
         ],
+    );
+}
+
+#[test]
+fn an_index_renamed_by_the_caller_has_a_working_sibling_import() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let output = get(
+        root,
+        &["faceted search index", "--out", "src/tool_search.rs"],
+    );
+    let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.contains("pub mod tool_search;"), "{notes}");
+    assert!(
+        notes.contains("Sibling: use crate::tool_search::FacetedRecordIndex;"),
+        "{notes}"
+    );
+    assert!(!notes.contains("app_components"), "{notes}");
+    successful_stdout(output);
+
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        "pub mod tool_search;\npub mod hire;\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/hire.rs"),
+        r"
+use crate::tool_search::FacetedRecordIndex;
+
+pub type Inventory = FacetedRecordIndex<String, String>;
+",
+    )
+    .unwrap();
+    strict_clippy(root);
+    let results = cargo_tests(root);
+    assert!(
+        results.contains("20 passed; 0 failed; 0 ignored"),
+        "{results}"
     );
 }
 
@@ -276,6 +346,7 @@ fn verification_source_is_optional_and_never_reported_as_a_proof() {
     let output = get(root, &["data.page_range"]);
     let notes = String::from_utf8_lossy(&output.stderr);
     assert!(notes.contains("Keep inherited checks intact."));
+    assert!(!notes.contains("Sibling:"));
     assert!(notes.contains("Formal specification available. Proof not run."));
     assert!(!notes.contains("--verus"));
     assert!(!successful_stdout(output).contains("verus_spec"));

@@ -9,25 +9,10 @@ use std::{
 
 use super::{
     export,
+    library::is_module_name,
     snapshot::{digest, install_new, invalid, inventory},
 };
 use crate::application::transactions::{ExportKind, StageFile, StageReceipt};
-
-// Rust's strict and reserved keywords, plus Cargo's special module paths.
-const RESERVED_NAMES: &[&str] = &[
-    "as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for",
-    "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return",
-    "self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where",
-    "while", "async", "await", "dyn", "abstract", "become", "box", "do", "final", "gen", "macro",
-    "override", "priv", "try", "typeof", "unsized", "virtual", "yield", "lib", "main", "bin",
-];
-
-fn is_module_name(name: &str) -> bool {
-    let mut bytes = name.bytes();
-    bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
-        && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
-        && !RESERVED_NAMES.contains(&name)
-}
 
 type ModuleTree<'a> = BTreeMap<&'a str, BTreeSet<&'a str>>;
 

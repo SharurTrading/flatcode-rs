@@ -32,9 +32,9 @@ fn main() {
 
 ## What to tell your coding agent
 
-> Use `flatcode get "operation and required results" --out src/new_module.rs`. Name the data structure and outputs together in engineering terms. Choose a new file. Retry a suggested ID if needed. Use the printed API and assumptions. Keep the supplied code and tests intact. Use `pub mod` for a module you intend to expose. Test your business rules through the public API, varying one condition at a time. Run Cargo tests and Clippy. Search silently and summarize once.
+> Use `flatcode get "data structure and required outputs" --out src/new_module.rs`. Use engineering terms. Retry a suggested ID if needed. Use the printed import, API and assumptions. Keep the file and tests intact. Test your business rules through the public API, varying one condition at a time. Run Cargo tests and Clippy. Search silently and summarize once.
 
-Flatcode leaves your manifest alone and lists any third-party crates the file needs.
+For a new file under `src/`, Flatcode suggests a module declaration and an import for a sibling file. Use `pub mod` only for an intentional public API. Flatcode lists any required crates and leaves your manifest alone.
 
 ## What we are trying to achieve
 

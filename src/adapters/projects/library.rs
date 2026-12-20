@@ -119,6 +119,22 @@ pub(super) fn specification(pin: &str) -> io::Result<Option<&'static str>> {
     Ok(embedded(pin)?.specification)
 }
 
+// Rust's strict and reserved keywords, plus Cargo's special module paths.
+const RESERVED_NAMES: &[&str] = &[
+    "as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for",
+    "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return",
+    "self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where",
+    "while", "async", "await", "dyn", "abstract", "become", "box", "do", "final", "gen", "macro",
+    "override", "priv", "try", "typeof", "unsized", "virtual", "yield", "lib", "main", "bin",
+];
+
+pub(super) fn is_module_name(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
+        && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        && !RESERVED_NAMES.contains(&name)
+}
+
 pub(super) fn module(pin: &str) -> io::Result<&str> {
     let (id, _) = pin
         .split_once('@')
