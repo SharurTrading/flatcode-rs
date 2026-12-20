@@ -143,7 +143,7 @@ fn install_catalog(workspace: &Path) -> String {
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::inherit())
         .spawn()
         .unwrap();
     let mut output = BufReader::new(child.stdout.take().unwrap()).lines();
@@ -159,14 +159,11 @@ fn install_catalog(workspace: &Path) -> String {
         .unwrap()
         .write_all(files.to_string().as_bytes())
         .unwrap();
-    let response = child.wait_with_output().unwrap();
-    assert!(
-        response.status.success(),
-        "{}",
-        String::from_utf8_lossy(&response.stderr)
-    );
-    let receipt = output.next().unwrap().unwrap();
-    assert!(output.next().is_none());
+    // Drain the receipt before waiting. It can exceed the pipe buffer.
+    let lines = output.collect::<std::io::Result<Vec<_>>>();
+    let status = child.wait().unwrap();
+    assert!(status.success(), "{status}");
+    let [receipt]: [String; 1] = lines.unwrap().try_into().unwrap();
     receipt
 }
 
