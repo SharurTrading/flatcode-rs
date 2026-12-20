@@ -247,6 +247,19 @@ fn caller_example() {
 }
 
 #[test]
+fn copying_the_help_placeholders_cannot_suggest_an_unrelated_component() {
+    let project = tempfile::tempdir().unwrap();
+    let usage = successful_stdout(get(project.path(), &["--help"]));
+    assert!(usage.contains("flatcode get 'FEATURE' --out src/NAME.rs"));
+    let output = get(project.path(), &["FEATURE", "--out", "src/NAME.rs"]);
+    assert!(!output.status.success());
+    let advice = String::from_utf8(output.stderr).unwrap();
+    assert!(advice.contains("Try a data structure"), "{advice}");
+    assert!(!advice.contains(" · "), "{advice}");
+    assert_entries(project.path(), &[]);
+}
+
+#[test]
 fn unresolved_and_malformed_requests_write_nothing() {
     let project = tempfile::tempdir().unwrap();
     let root = project.path();
@@ -421,6 +434,7 @@ fn assert_graph_choices(query: &str, workflow: &str) {
     assert_eq!(output.stdout, b"");
     let advice = String::from_utf8(output.stderr).unwrap();
     assert!(!advice.contains(query));
+    assert!(advice.contains("only if it fits"), "{advice}");
     let suggestions = advice
         .lines()
         .filter_map(|line| line.split_once(" · ").map(|(id, _)| id))

@@ -6,9 +6,9 @@ use std::process::ExitCode;
 use crate::application::transactions::ProjectTools;
 
 const USAGE: &str = "USAGE:
-    flatcode get 'operation and required results' --out src/new_module.rs
-    Name the data structure and outputs together, or request a pattern, type or function.
-    Choose a new file or omit --out to print Rust. Helpers and tests are included.
+    flatcode get 'FEATURE' --out src/NAME.rs
+    Replace FEATURE with a data structure and outputs, pattern, type or function.
+    Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
     --version";
 
 /// Export one feature. Only the maintainer interface can select other operations.

@@ -55,7 +55,10 @@ impl Catalog {
     ) -> Result<&'static Item, String> {
         let report = self.search(request);
         let Some((first, others)) = report.results.split_first() else {
-            return Err("no compatible module found".into());
+            return Err(
+                "no compatible module found. Try a data structure, algorithm or function name."
+                    .into(),
+            );
         };
         let item = Item::lookup(&first.package.pin.to_string())
             .filter(|_| {
@@ -106,7 +109,7 @@ impl Catalog {
                 compatible.find(|hit| hit.relevance == first.relevance),
             )
         };
-        let mut advice = String::from("Retry with an ID.");
+        let mut advice = String::from("Use an ID only if it fits. Otherwise rephrase.");
         for hit in std::iter::once(primary).chain(alternative) {
             advice.push('\n');
             advice.push_str(&hit.package.pin.id);

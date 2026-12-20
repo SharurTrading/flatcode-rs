@@ -32,9 +32,9 @@ fn main() {
 
 ## What to tell your coding agent
 
-> Use `flatcode get "data structure and required outputs" --out src/new_module.rs`. Use engineering terms. Retry a suggested ID if needed. Use the printed import, API and assumptions. Keep the file and tests intact. Test your business rules through the public API, varying one condition at a time. Run Cargo tests and Clippy. Search silently and summarize once.
+> Replace FEATURE with the data structure and outputs you need, and NAME with a business name. Run `flatcode get "FEATURE" --out src/NAME.rs`. Only retry an ID that fits. Use the printed import, API and assumptions. Keep the file and tests intact. Test each business rule through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
 
-For a new file under `src/`, Flatcode suggests a module declaration and an import for a sibling file. Use `pub mod` only for an intentional public API. Flatcode lists any required crates and leaves your manifest alone.
+For a path like `src/customers.rs`, Flatcode suggests a module declaration and an import for a sibling file. Use `pub mod` only for an intentional public API. Flatcode lists any required crates and leaves your manifest alone.
 
 ## What we are trying to achieve
 
