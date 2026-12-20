@@ -334,7 +334,7 @@ fn standalone(
         .replace(&format!("app_components::{}::", library::module(pin)?), "")
         .replace("app_components::", "");
     let status = if private {
-        "private module, caller test and Clippy passed. Use --full for lookup or prefix completion"
+        "private module, caller test and Clippy passed. Use --full for the complete API"
     } else if reused {
         "reused local evidence"
     } else {
@@ -350,7 +350,7 @@ fn standalone(
         })
         .unwrap_or_default();
     let mut notes = format!(
-        "{pin} · {status} · {bundled} tests passed. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{api}\n{assumption}",
+        "{pin} · {status} · {bundled} tests passed. Keep this file unchanged. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{api}\n{assumption}",
     );
     if !deps.is_empty() {
         write!(notes, "\nCargo [dependencies]\n{deps}").map_err(io::Error::other)?;

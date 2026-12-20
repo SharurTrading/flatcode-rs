@@ -7,9 +7,9 @@ use crate::application::transactions::{ExportKind, ProjectTools};
 
 const USAGE: &str = "USAGE:
     flatcode get 'FEATURE' --out src/NAME.rs
-    Sketch the business rules in pseudocode first. Replace FEATURE with a pattern and outputs, type or function.
+    Sketch the business rules in pseudocode first. Use a short pattern, type or function name for FEATURE.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
-    Indexes default to private use. For record lookup or prefix completion add --full.
+    Record indexes default to private use. For record lookup or prefix completion add --full.
     --version";
 
 /// Export one feature. Only the maintainer interface can select other operations.

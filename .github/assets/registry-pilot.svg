@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 314" role="img" aria-labelledby="title desc">
+  <title id="title">Estimated cost by registry task</title>
+  <desc id="desc">The assisted receipt report cost about the same as plain Rust. The planner missed the component. The browser changed its export and was rejected. All attempts count.</desc>
+  <rect width="940" height="314" rx="15" fill="#111923"/>
+  <g font-family="system-ui, sans-serif" fill="#eef3fa">
+    <text x="30" y="39" font-size="22" font-weight="650">Estimated API cost per run</text>
+    <rect x="561" y="26" width="13" height="13" rx="3" fill="#9aafc9"/>
+    <text x="583" y="39" font-size="16">Plain Rust</text>
+    <rect x="699" y="26" width="13" height="13" rx="3" fill="#59dbbf"/>
+    <text x="721" y="39" font-size="16">Flatcode available</text>
+    <path d="M30 60 H910 M30 139 H910 M30 218 H910" stroke="#304155"/>
+    <text x="30" y="105" font-size="18" font-weight="600">Receipt review</text>
+    <text x="690" y="105" font-size="16" fill="#c9d6e7">Used unchanged</text>
+    <rect x="202" y="80" width="191.86" height="14" rx="3" fill="#9aafc9"/>
+    <text x="402.86" y="92" font-size="15" fill="#9aafc9" font-family="monospace">$0.01010</text>
+    <rect x="202" y="104" width="190.89" height="14" rx="3" fill="#59dbbf"/>
+    <text x="401.89" y="116" font-size="15" fill="#59dbbf" font-family="monospace">$0.01005</text>
+    <text x="30" y="184" font-size="18" font-weight="600">Validation plan</text>
+    <text x="690" y="184" font-size="16" fill="#c9d6e7">No export</text>
+    <rect x="202" y="159" width="226.63" height="14" rx="3" fill="#9aafc9"/>
+    <text x="437.63" y="171" font-size="15" fill="#9aafc9" font-family="monospace">$0.01193</text>
+    <rect x="202" y="183" width="274.19" height="14" rx="3" fill="#59dbbf"/>
+    <text x="485.19" y="195" font-size="15" fill="#59dbbf" font-family="monospace">$0.01443</text>
+    <text x="30" y="263" font-size="18" font-weight="600">Catalog search</text>
+    <text x="690" y="263" font-size="16" fill="#c9d6e7">Changed export · rejected</text>
+    <rect x="202" y="238" width="164.83" height="14" rx="3" fill="#9aafc9"/>
+    <text x="375.83" y="250" font-size="15" fill="#9aafc9" font-family="monospace">$0.00868</text>
+    <rect x="202" y="262" width="349.29" height="14" rx="3" fill="#59dbbf"/>
+    <text x="560.29" y="274" font-size="15" fill="#59dbbf" font-family="monospace">$0.01838</text>
+  </g>
+</svg>

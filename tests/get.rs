@@ -501,6 +501,7 @@ fn verification_source_is_optional_and_never_reported_as_a_proof() {
     let root = project.path();
     let output = get(root, &["data.page_range"]);
     let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.contains("Keep this file unchanged."));
     assert!(notes.contains("Keep inherited checks intact."));
     assert!(notes.contains("Preserve lints."));
     assert!(!notes.contains("Sibling:"));
@@ -579,6 +580,7 @@ fn assert_graph_choices(query: &str, workflow: &str) {
     let advice = String::from_utf8(output.stderr).unwrap();
     assert!(!advice.contains(query));
     assert!(advice.contains("only if it fits"), "{advice}");
+    assert!(advice.contains("just the ID"), "{advice}");
     let suggestions = advice
         .lines()
         .filter_map(|line| line.split_once(" · ").map(|(id, _)| id))

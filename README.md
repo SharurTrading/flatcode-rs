@@ -36,7 +36,7 @@ fn main() {
 
 > Sketch the whole feature in a few lines of pseudocode using business names. Mark the rules the app owns. Then map reusable steps to engineering patterns, inputs and outputs. Group steps that one component can handle. Keep the sketch in your working notes.
 >
-> Run `flatcode get "FEATURE" --out src/NAME.rs` with the pattern and required outputs for FEATURE and a business name for NAME. Check the API and assumptions before wiring it in. Only retry an ID that fits. Preserve the file, tests and lints. Test business rules through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
+> Run `flatcode get "FEATURE" --out src/NAME.rs` using a business name for NAME. Describe FEATURE in a few words, such as “schedule healthy tasks despite cycles”. Keep app types and business rules in the sketch. Check the API and assumptions before wiring it in. If a suggestion fits, replace FEATURE with the ID alone. Keep the exported file byte-for-byte intact. Put business rules in your own module. Preserve tests and lints. Test business rules through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
 
 Flatcode suggests a module declaration and a sibling import, lists any required crates and leaves your manifest alone. Use `pub mod` only for an intentional public API.
 
@@ -67,7 +67,7 @@ Declare `mod releases;` in the parent. Record indexes include `replace`, `remove
 | Fewer output tokens | Request a feature instead of generating its implementation and every helper. |
 | Less duplicated validation | Keep checks, benchmarks and proofs with the code they cover. Applications still test how the parts work together. |
 
-**[Proof of concept](docs/proof-of-concept.md)** · Luna found the complete index for a music storefront and passed all 15 independent cases. It suppressed a warning. Switching only the exported file to `--private` let its first build pass strict Clippy.
+**[Proof of concept](docs/proof-of-concept.md)** · Luna cut receipt review from 55 to 27 caller lines at similar cost. Across three registry tasks, the assisted runs missed our quality and cost targets.
 
 ## Development
 

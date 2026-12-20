@@ -109,7 +109,8 @@ impl Catalog {
                 compatible.find(|hit| hit.relevance == first.relevance),
             )
         };
-        let mut advice = String::from("Use an ID only if it fits. Otherwise rephrase.");
+        let mut advice =
+            String::from("Use an ID only if it fits. Retry with just the ID or rephrase.");
         for hit in std::iter::once(primary).chain(alternative) {
             advice.push('\n');
             advice.push_str(&hit.package.pin.id);

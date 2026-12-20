@@ -1,0 +1,7 @@
+task,arm,seconds,input,cached_input,output,estimated_usd,initial_behavior,initial_checks,final_checks,changes,accepted,export_status,caller_tests,tests,independent_passed,faults_caught,caller_lines,reader_facts,reader_seconds,review_out_of_8
+browse,assisted,376.19,466394,421595,19376,0.01838385,True,False,True,1,False,modified,4,24,15,6,46,5,3,8
+browse,plain,202.88,121976,98740,10728,0.008675,True,True,True,0,True,plain,5,5,15,6,161,5,3,7
+evidence,assisted,195.52,295780,270250,9583,0.010047,True,True,True,0,True,intact,5,16,12,5,27,5,4,8
+evidence,plain,206.26,275149,249860,10141,0.010098,True,True,True,1,True,plain,4,4,12,6,55,5,4,8
+waves,assisted,351.75,325953,302349,18094,0.01443089,True,False,True,2,True,no export,2,2,12,6,197,5,3,5
+waves,plain,253.45,286963,258661,13022,0.01192781,True,True,True,0,True,plain,3,3,12,6,195,5,3,8
