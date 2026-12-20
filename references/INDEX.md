@@ -4,7 +4,11 @@ Pick one row by behavior. Read the top of that file for signatures. Copy it unch
 
 If you copy a file to `src/orders.rs`, declare `mod orders;` in the crate root. From a sibling use `crate::orders::Item`, where `Item` is the listed function or type. The old filename disappears.
 
-Test the caller through its public API. Pick inputs that would expose a plausible wrong answer. For ordering, give each list several distinct items in scrambled order. For empty results and boundaries, assert the whole response, including metadata.
+Test one caller rule at a time through the public API. Choose inputs that expose a wrong answer.
+
+- For each ordered list, give it at least two winners in scrambled order and assert that list separately.
+- For combined filters, include a record that fails only the first condition and another that fails only the second.
+- For empty results and boundaries, compare the whole response, including metadata.
 
 ## Dependency graphs
 
