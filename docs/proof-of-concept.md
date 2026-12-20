@@ -1,10 +1,31 @@
 # Did Flatcode help the models get the rules right?
 
-**All six final submissions passed the same 11 independent tests.** Each application's own tests caught all six faults we injected. So did the independent tests. This task showed a difference in code quality for Terra, but no advantage in final correctness on the cases we checked.
+**Luna’s tests caught 12 of 12 injected faults with the revised Flatcode instructions and 10 with plain Rust.** Both accepted tool hire solutions passed the same 15 independent cases. Flatcode took two repairs and cost 2.99 times as much as plain Rust. One run per approach cannot establish a general advantage.
+
+## Can Luna build search for a tool hire desk?
+
+A customer wants a drill available at either of two depots. The desk needs accurate counts even when the matching tools span several pages. The agent had to maintain a word index as tools were replaced, hired and returned.
+
+We ran hosted Luna at max effort once per row in fresh workspaces. Each had the same Rust library, brief, 15-minute limit and offline Cargo checks. We kept independent cases and grading feedback out of the workspaces.
+
+| Approach | First build | Final | Faults caught | Input (cached subset) | Output | Estimated cost |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Plain Rust | Clean | Accepted | 10/12 | 166,525 (146,473) | 7,872 | $0.00741 |
+| Original guide | Clippy failed | Rejected | 12/12 | 794,927 (750,279) | 23,629 | $0.02378 |
+| Short phrase | Test and Clippy failed | Rejected | 12/12 | 403,206 (368,253) | 15,694 | $0.01502 |
+| Revised guide and catalog | Import failed | Accepted | 12/12 | 782,165 (737,609) | 20,665 | $0.02216 |
+
+**Why reject green builds?** All four final programs passed the independent cases. So did the three first builds that compiled. In the first two assisted runs, strict Clippy flagged unused methods in a private module. Luna removed those methods and the inherited assertions that exercised them. Replaying the original first build with just `pub mod tool_search;` preserved all 20 supplied tests and passed Clippy. That exposes the module to library users, so only do it when it belongs in the public API. This replay earns no model credit.
+
+**What the tests measured.** We injected 12 faults into the application’s search method and counted only failures in each project’s own tests. Plain Rust missed two ways of dropping the tool-kind filter. Our 14 independent cases also missed one of those faults. A supplemental case combining both filters caught it. We ran that case separately on every submission.
+
+**What changed in search.** The short prompt led Luna to a lower-level helper. The original guide and the [revised instructions](../README.md#what-to-tell-your-coding-agent) led to the [combined index](../catalog/rust/search/records/indexing/faceted_record_index.rs) after one retry. Replaying the agents’ requests on both versions still required clarification. Asking for `faceted search index` directly now gets the combined file in one call.
+
+**Decision.** The revised run fixed an import and exposed the module. Its third build passed formatting, strict Clippy, five application tests and 20 unchanged Flatcode tests. The caller shrank from 132 to 55 lines in `feature.rs`, excluding tests, comments and blanks. The exported module added 723 lines including tests. All three assisted experiments together cost an estimated $0.06097 for one acceptance at the [trial rates](#budget-and-decision). Even the successful run alone missed the [10% budget margin](design/evaluation.md#decide-what-to-change). Keep catalog expansion on hold.
 
 ## Which packages can still run?
 
-We asked each model to diagnose missing dependencies and cycles in a package registry. In one independent case, each arrow means “requires”.
+**All six final package registry submissions passed the 11 independent tests.** Each project’s tests caught all six original faults. We asked each model to diagnose missing dependencies and cycles in a package registry. In one independent case, each arrow means “requires”.
 
 ```mermaid
 flowchart LR
@@ -46,7 +67,7 @@ With a manually adapted caller, the exported file passed 14 bundled tests, all 1
 
 ## Could Luna find the combined operation?
 
-**Yes, after one retry.** In three follow-up runs, hosted Luna at max effort received the same task in separate workspaces without examples or algorithm hints. Each time it retried with a suggested ID. The latest [instruction](../README.md#what-to-tell-your-coding-agent) asked for all the results together.
+**Yes, after one retry.** In three follow-up runs, hosted Luna at max effort received the same task in separate workspaces without examples or algorithm hints. Each time it retried with a suggested ID. The last registry instruction asked for all the results together.
 
 | Version | Luna selected | Triage lines | Builds to pass | Input (cached subset) | Output | Estimated cost |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -91,7 +112,7 @@ This was one hosted run per condition on a familiar task. The shorter request al
 
 ## Budget and decision
 
-Terra met the [pilot criteria](design/evaluation.md#decide-what-to-change). It preserved first-pass success and fault detection, earned a stronger review and cost 8.2% less than plain Terra. Staged Luna matched its plain review score, needed two repairs and cost 43.2% more. Catalog expansion remains on hold.
+On the registry task, staged Terra met the [pilot criteria](design/evaluation.md#decide-what-to-change). It preserved first-pass success and fault detection, earned a stronger review and cost 8.2% less than plain Terra. Staged Luna matched its plain review score, needed two repairs and cost 43.2% more. Catalog expansion remains on hold.
 
 ![Estimated input and output charges and independent review scores for all six runs.](../.github/assets/registry-triage.svg)
 

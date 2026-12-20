@@ -44,7 +44,7 @@ Flatcode leaves your manifest alone and lists any third-party crates the file ne
 | Fewer output tokens | Request a feature instead of generating its implementation and every helper. |
 | Less duplicated validation | Keep checks, benchmarks and proofs with the code they cover. Applications still test how the parts work together. |
 
-**[Proof of concept](docs/proof-of-concept.md)** · All six solutions passed the original independent tests. The trial showed a maintainability gain for Terra. It hasn’t established a correctness advantage over plain Rust.
+**[Proof of concept](docs/proof-of-concept.md)** · On a tool hire search task, Luna’s tests caught 12 of 12 injected faults with Flatcode and 10 with plain Rust. Both solutions passed the independent cases. Flatcode took two repairs and cost about three times as much.
 
 ## Development
 
