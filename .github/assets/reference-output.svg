@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 272" role="img" aria-labelledby="title desc">
+  <title id="title">Luna output tokens across three registry tasks</title>
+  <desc id="desc">Plain Rust used 33,891 tokens, the reference files 35,014 and the CLI 47,053. The lighter bar segment is the reasoning subset of the total.</desc>
+  <rect width="900" height="272" rx="14" fill="#111923"/>
+  <g font-family="system-ui, sans-serif" font-size="17" fill="#edf4fd">
+    <text x="27" y="37" font-size="22" font-weight="600">Output tokens across three tasks</text>
+    <rect x="493" y="22" width="14" height="14" fill="#4ac5ad"/>
+    <text x="515" y="36">Other output</text>
+    <rect x="662" y="22" width="14" height="14" fill="#b4c6e0"/>
+    <text x="684" y="36">Reasoning subset</text>
+    <path d="M27 60H873" stroke="#304155"/>
+    <text x="27" y="103">Plain Rust</text>
+    <text x="27" y="165">Reference files</text>
+    <text x="27" y="227">Flatcode CLI</text>
+    <path d="M184 97h166.248 M184 159h128.076 M184 221h164.304" stroke="#4ac5ad" stroke-width="29"/>
+    <path d="M350.248 97h240.444 M312.076 159h292.092 M348.304 221h400.332" stroke="#b4c6e0" stroke-width="29"/>
+    <g font-family="monospace" font-size="18" text-anchor="end">
+      <text x="868" y="103">33,891</text>
+      <text x="868" y="165">35,014</text>
+      <text x="868" y="227">47,053</text>
+    </g>
+  </g>
+</svg>

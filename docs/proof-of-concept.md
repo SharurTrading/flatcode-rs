@@ -1,56 +1,57 @@
-# Can Flatcode help Luna deliver better Rust?
+# Can Luna reuse ordinary Rust files?
 
-**The latest pilot missed the [quality and cost targets](design/evaluation.md#decide-what-to-change).** All six solutions passed the independent behavior tests. Only one assisted run used an unchanged component. Keep catalog expansion on hold.
+**Luna found, copied and used the right file unchanged on all three tasks.** It wrote 77% fewer lines of application code than plain Luna. The [pilot targets](design/evaluation.md#decide-what-to-change) still require stronger first builds, fault detection and cost per acceptance.
 
-| Result across three tasks | Plain Rust | Flatcode available |
-| --- | ---: | ---: |
-| Independent cases passed on first build | 39/39 | 39/39 |
-| First builds passing all checks | 3/3 | 1/3 |
-| Accepted final submissions | 3/3 | 2/3 |
-| Faults caught by caller tests across all submissions | 18/18 | 17/18 |
-| Input tokens (cached subset) | 684,088 (607,261) | 1,088,127 (994,194) |
-| Output tokens | 33,891 | 47,053 |
-| Estimated spend | $0.03070 | $0.04286 |
-| Estimated cost per acceptance | $0.01023 | $0.02143 |
+We gave hosted Luna at max effort a [read-only folder](../references/README.md) with 12 existing Rust implementations and their tests. The only addition to the plain Rust prompt was this instruction.
 
-![Estimated cost per run. Only the receipt review used an unchanged export and matched the baseline cost.](../.github/assets/registry-pilot.svg)
+> The read-only Rust reference library is in `../references`. Look there for reusable operations using ordinary file tools. If a file fits, copy it unchanged into src under a business name and use it privately. Keep application rules in your own code. Work silently and summarize once.
 
-## Where reuse helped
+| Three registry tasks | Plain Rust | Flatcode CLI | Reference files |
+| --- | ---: | ---: | ---: |
+| First builds passing all checks | 3/3 | 1/3 | 2/3 |
+| Final independent cases passed | 39/39 | 39/39 | 39/39 |
+| Accepted submissions | 3/3 | 2/3 | 3/3 |
+| Unchanged components used | — | 1/3 | 3/3 |
+| Faults caught by caller tests | 18/18 | 17/18 | 16/18 |
+| Caller implementation lines | 411 | 270 | 93 |
+| Input tokens (cached subset) | 684,088 (607,261) | 1,088,127 (994,194) | 1,220,104 (1,117,885) |
+| Output tokens | 33,891 | 47,053 | 35,014 |
+| Estimated spend | $0.03070 | $0.04286 | $0.03891 |
+| Cost per acceptance | $0.01023 | $0.02143 | $0.01297 |
 
-For receipt review, plain Luna maintained a map and updated it on each new revision. Its equal-revision check looked like this.
+![Output by method. Files saved 3,181 non-reasoning output tokens versus plain Rust but added 4,304 reasoning tokens.](../.github/assets/reference-output.svg)
 
-```rust
-fn observe(&mut self, receipt: &Receipt) {
-    if receipt.passed != self.passed || receipt.digest != self.digest {
-        self.disputed = true;
-    }
-}
-```
+## What changed in the code?
 
-With Flatcode, Luna filtered by target and told a [local Rust function](../catalog/rust/data/records/resolution/latest_consensus.rs) which fields must agree. Runner names could differ.
+The plain planner built its own graph, found cycles and scheduled healthy components in 195 lines. Its entry point included these calls.
 
 ```rust
-let (latest, disputed) = latest_consensus(
-    &matching,
-    |receipt| receipt.component,
-    |receipt| receipt.revision,
-    |receipt| (receipt.passed, receipt.digest.as_str()),
-);
+let graph = graph::DependencyGraph::from_rows(rows);
+let cycle_members = graph.cycle_members();
+let blocked = collect_causes(&graph, &cycle_members);
+let waves = schedule(&graph, &blocked);
 ```
 
-Caller code fell from 55 to 27 lines at nearly identical cost. Both earned 8/8 for maintainability. The assisted tests missed reversed output order. Plain Luna caught it after adding a multi-record test.
+The CLI run missed the planner. With files, Luna found [partial_plan.rs](../references/src/graphs/partial_plan.rs), copied it as `validation_graph.rs` and wrote 20 lines. The caller decided which components were live.
 
-## Where it broke down
+```rust
+let requires: BTreeMap<_, BTreeSet<_>> = rows
+    .iter()
+    .filter(|component| !component.retired)
+    .map(|component| (component.id, component.requires.iter().copied().collect()))
+    .collect();
+```
 
-- **Validation planning.** The full brief returned an unsuitable suggestion. Luna wrote its own planner and repaired a Clippy error. This counts as an accepted task with zero reuse. In a separate replay, `schedule healthy tasks despite cycles` retrieved the [complete planner](../catalog/rust/data/graphs/diagnostics/partial_plan.rs).
-- **Catalog search.** Private integration worked automatically. Luna rewrote tag storage inside the export and fixed a separate Clippy error in its caller. We rejected the modified export. Restoring only the original file passed all 24 unit tests, 15 independent cases, six fault checks and strict Clippy. This replay earns no trial credit.
+Luna fixed two import paths after the first build. Its fallback for an unexpected planning error silently returns no waves. We kept this candidate out of production.
 
-## How we judged it
+The receipt report fell from 55 to 28 lines and the catalog browser from 161 to 45. Their caller tests missed reversed result order and an unwanted zero-count facet, respectively. The independent checks caught both.
 
-We ran [hosted Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) at max effort once per condition per task against [this revision](https://github.com/SharurTrading/flatcode-rs/commit/29600f396a7e3d62b60ee3bb07f6823af457a575). Each had 15 minutes, offline tools, a fresh library and no access to the repository or hidden checks. Both arms wrote pseudocode first. Only assisted runs got Flatcode and request guidance. Afterward we clarified how to use a short request, retry with an ID alone and preserve the file.
+## How much confidence should we have?
 
-We replayed each distinct build against formatting, strict Clippy, unit tests and hidden cases using fixtures derived from 545 catalog entries. Receipt outcomes were synthetic. The caller owned the business rules and had to preserve exported files. We injected six output faults per submission separately. One Sol reader saw randomized source without condition labels. It answered 15/15 questions per arm and scored naming, rule placement, separation and tests at 23/24 plain and 21/24 assisted. Code could reveal the condition.
+One Sol reader reviewed randomized source without condition labels. It answered 15/15 questions in both groups and scored naming, rule placement, separation and tests at 23/24 for files and 20/24 for plain Rust. Code can reveal reuse. An earlier reader gave those same plain submissions 23/24.
 
-[Run data](../.github/assets/registry-pilot.csv) includes failures and repairs. Caller lines exclude starter code, exports, tests, comments and blanks. Pilot estimates use $0.10/$0.01/$0.50 per million fresh input, cached input and output tokens. Output includes reasoning once. Setup, grading and local compute are excluded.
+[Per-run data](../.github/assets/reference-runs.csv) combines three new runs with the [previous six](https://github.com/SharurTrading/flatcode-rs/blob/76e8cf7ac68e64d542200b026bbfcf1bc91456e5/docs/proof-of-concept.md). Each had 15 minutes, pseudocode first, offline tools and an isolated library. We reused the briefs, hidden tests and six faults per task. Acceptance required passing format, strict Clippy, caller and independent tests, preserving checks and leaving any reused file intact. Caller lines exclude the starter, copied files, tests, comments and blanks.
 
-This is a small hosted comparison. It cannot isolate the effect of planning or predict local performance. [Earlier trials](https://github.com/SharurTrading/flatcode-rs/blob/f877c7b3683193feb3fdb42b266714cd9ab09bc3/docs/proof-of-concept.md) used different tasks and workflows.
+Estimates use the [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) pilot rates of $0.10/$0.01/$0.50 per million fresh input, cached input and output tokens. Output includes reasoning once. All attempts count. Preparation, review and local compute are excluded.
+
+**Keep this experiment small.** Cost per acceptance was 26.7% above plain Rust, beyond our 10% margin. Each condition ran once per task. We chose the 12 files knowing the tasks. The CLI searched 545 entries. The results cannot separate the effect of file browsing from the smaller selection.

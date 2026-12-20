@@ -2,6 +2,10 @@
 
 # Flatcode
 
+**[Try the Rust reference library](references/README.md)** · This branch tests whether an agent can find a pattern with ordinary file tools and copy a tested Rust module. The independent `references/` folder contains everything it needs. [See the three-task comparison](docs/proof-of-concept.md).
+
+## Original CLI workflow
+
 **Ask for a feature. Get a tested Rust file.**
 
 A coding agent building a customer directory can ask for search instead of writing an index, ranking algorithm and pagination from scratch.
@@ -66,8 +70,6 @@ Declare `mod releases;` in the parent. Record indexes include `replace`, `remove
 | Better code from smaller models | Reuse reviewed algorithms and focused tests. The agent concentrates on the business rules. |
 | Fewer output tokens | Request a feature instead of generating its implementation and every helper. |
 | Less duplicated validation | Keep checks, benchmarks and proofs with the code they cover. Applications still test how the parts work together. |
-
-**[Proof of concept](docs/proof-of-concept.md)** · Luna cut receipt review from 55 to 27 caller lines at similar cost. Across three registry tasks, the assisted runs missed our quality and cost targets.
 
 ## Development
 

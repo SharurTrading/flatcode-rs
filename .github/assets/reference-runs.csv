@@ -1,0 +1,10 @@
+task,method,accepted,initial_checks,caller_lines,caller_tests,independent_passed,faults_caught,seconds,input,cached_input,output,reasoning_subset,estimated_usd,reuse
+browse,plain,True,True,161,5,15,6,202.88,121976,98740,10728,5917,0.008675,plain
+evidence,plain,True,True,55,4,12,6,206.26,275149,249860,10141,6111,0.010098,plain
+waves,plain,True,True,195,3,12,6,253.45,286963,258661,13022,8009,0.01192781,plain
+browse,cli,False,False,46,4,15,6,376.19,466394,421595,19376,14034,0.01838385,modified
+evidence,cli,True,True,27,5,12,5,195.52,295780,270250,9583,6121,0.010047,intact
+waves,cli,True,False,197,2,12,6,351.75,325953,302349,18094,13206,0.01443089,no export
+waves,reference,True,False,20,5,12,6,238.9,499517,469661,11636,8022,0.01350021,src/graphs/partial_plan.rs
+evidence,reference,True,True,28,4,12,5,262.08,321994,289277,13162,9686,0.01274547,src/revisions/latest_consensus.rs
+browse,reference,True,True,45,4,15,5,205.6,398593,358947,10216,6633,0.01266207,src/search/faceted_record_index.rs
