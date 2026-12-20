@@ -42,7 +42,7 @@ pub fn ready_for_dispatch(order: &WorkOrder) -> bool {
 }
 ```
 
-Use the workflow call printed by `apply`. Keep the source alive while reading results. Wire inputs in `src/main.rs`, keep calculations in business-named modules and write your own application tests. Edit the blueprint to change the architecture. Preview is optional.
+Use the workflow call printed by `apply` and saved in `src/lib.rs`. Keep the source alive while reading results. Wire inputs in `src/main.rs`, keep calculations in business-named modules and write your own application tests. Edit the blueprint to change the architecture. Preview is optional.
 
 ```sh
 flatcode apply blueprint.toml --out . --preview

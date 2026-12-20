@@ -1,0 +1,9 @@
+model,effort,method,stage,seconds,shell_calls,input,cached_input,fresh_input,output,reasoning_subset,input_usd,output_usd,total_usd,without_cache_usd,rust_files,rust_lines,non_generated_rust_lines,blueprint_lines,fmt,clippy,unit,hidden,long_chain,faults,regen,changed_authored_files,added,removed
+gpt-6-luna,max,plain,1,331.38,5,176698,148434,28264,17181,9389,0.00431074,0.0085905,0.01290124,0.0262603,8,696,696,0,True,True,6,66,1,8,,,,
+gpt-6-luna,max,plain,2,176.57,7,279610,259709,19901,8461,4951,0.00458719,0.0042305,0.00881769,0.0321915,8,836,836,0,True,True,8,72,1,10,,5,143,3
+gpt-6-luna,max,blueprint,1,380.12,38,1044583,990056,54527,16795,9585,0.01535326,0.0083975,0.02375076,0.1128558,46,2386,313,52,True,True,69,67,1,8,True,,,
+gpt-6-luna,max,blueprint,2,358.97,12,655466,614311,41155,17123,10683,0.01025861,0.0085615,0.01882011,0.0741081,47,2502,429,52,True,True,71,73,1,10,True,3,121,5
+gpt-6.3-astra,high,plain,1,211.91,9,197752,184090,13662,8451,2739,0.182932,0.33804,0.520972,1.920056,7,655,655,0,True,True,13,67,1,8,,,,
+gpt-6.3-astra,high,plain,2,71.5,5,99978,87804,12174,2450,497,0.1325136,0.098,0.2305136,0.897824,7,759,759,0,True,True,15,73,1,10,,6,113,9
+gpt-6.3-astra,high,blueprint,1,134.01,10,204525,183116,21409,4157,355,0.2445184,0.16628,0.4107984,1.80248,47,2422,358,52,True,True,72,67,1,8,True,,,
+gpt-6.3-astra,high,blueprint,2,84.75,6,171772,158606,13166,2010,301,0.1687704,0.0804,0.2491704,1.454576,48,2564,444,59,True,True,77,73,1,10,True,5,97,4

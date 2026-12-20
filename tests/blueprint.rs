@@ -94,6 +94,10 @@ fn check_initial_delivery(blueprint: &Path, project: &Path) {
     assert!(handoff.contains("result.find_orders"));
     assert!(handoff.contains("src/policies/ready_for_dispatch.rs"));
     assert!(handoff.contains("reachable missing or excluded IDs"));
+    let library = fs::read_to_string(project.join("src/lib.rs")).unwrap();
+    assert!(library.contains("Err means the remaining graph"));
+    assert!(library.contains("records: Vec<WorkOrder>"));
+    assert!(library.contains("from current_orders | text title, crew"));
     let tests = fs::read_to_string(project.join("tests/blueprint.rs")).unwrap();
     assert!(tests.contains("dispatch_waves_applies_ready_for_dispatch_to_a_record"));
 
@@ -120,6 +124,7 @@ fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
             .unwrap(),
     );
     assert!(starter.contains(DISPATCH.trim()));
+    assert!(starter.contains("Search and schedule can share policy"));
     fs::write(&blueprint, starter).unwrap();
     assert!(success(apply(&blueprint, &project, true)).contains("src/services/current_orders.rs"));
     assert!(!project.exists());

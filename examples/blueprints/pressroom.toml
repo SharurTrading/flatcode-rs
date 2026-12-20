@@ -1,0 +1,59 @@
+project = "pressroom"
+architecture = "onion"
+
+[records.Job]
+id = "u64"
+revision = "u64"
+title = "text"
+client = "text"
+parts = "ids"
+approved = "bool"
+copies = "u64"
+
+[records.Quote]
+job = "u64"
+revision = "u64"
+cents_per_pack = "u64"
+accepted = "bool"
+agent = "text"
+
+[services.current_jobs]
+pattern = "latest"
+record = "Job"
+key = "id"
+revision = "revision"
+
+[services.find_jobs]
+pattern = "search"
+from = "current_jobs"
+text = ["title", "client"]
+
+[services.find_pickups]
+pattern = "search"
+from = "current_jobs"
+text = ["title"]
+policy = "ready_to_print"
+
+
+[services.press_runs]
+pattern = "schedule"
+from = "current_jobs"
+requires = "parts"
+policy = "ready_to_print"
+
+[services.current_quotes]
+pattern = "consensus"
+record = "Quote"
+key = "job"
+revision = "revision"
+agree = ["cents_per_pack", "accepted"]
+
+[workflows.plan_production]
+source = "JobBook"
+services = ["current_jobs", "find_jobs", "find_pickups", "press_runs"]
+result = "ProductionPlan"
+
+[workflows.review_quotes]
+source = "QuoteBook"
+services = ["current_quotes"]
+result = "QuoteReview"

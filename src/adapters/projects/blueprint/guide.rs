@@ -3,6 +3,20 @@
 use crate::domain::blueprint::{Blueprint, Pattern};
 use std::fmt::Write as _;
 
+pub(super) fn crate_docs(plan: &Blueprint) -> String {
+    let mut guide = String::new();
+    append(&mut guide, plan);
+    if guide.is_empty() {
+        return guide;
+    }
+    let mut docs = String::from("//! # Workflow bindings\n//!\n//! ```text\n");
+    for line in guide.trim().lines() {
+        let _ = writeln!(docs, "//! {line}");
+    }
+    docs.push_str("//! ```\n");
+    docs
+}
+
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
     if plan.workflows.is_empty() {
         return;
@@ -14,15 +28,21 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
     );
     for (name, workflow) in &plan.workflows {
         let source = &workflow.source;
+        let Some(first) = workflow.services.first() else {
+            continue;
+        };
+        let record = &plan.services[first].record;
         let _ = write!(
             report,
-            "\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source);"
+            "\nrecords: Vec<{record}>\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source);"
         );
         for field in &workflow.services {
             let service = &plan.services[field];
             let shape = match service.pattern {
                 Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
-                Pattern::Consensus => "(BTreeMap<u64, &Record>, BTreeSet<u64> disputed IDs)",
+                Pattern::Consensus => {
+                    "(BTreeMap<u64, &Record>, BTreeSet<u64>) winners and disputed IDs, no fallback"
+                }
                 Pattern::Search => {
                     "page(&str, usize, NonZeroUsize) -> (total, Vec<u64>), .get(id) -> Option<&Record>"
                 }
@@ -58,7 +78,7 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
         .values()
         .any(|s| s.pattern == Pattern::Schedule)
     {
-        report.push_str("\nWaves are earliest first. Blockers include all reachable missing or excluded IDs and cycle members.");
+        report.push_str("\nWaves are earliest first. On success plan.blocked lists all reachable missing or excluded IDs and cycle members.\nErr means the remaining graph still has missing inputs or cycles after filtering.");
     }
     report.push_str(
         "\nTest your rules and integration separately. See tests/blueprint.rs for binding checks.",

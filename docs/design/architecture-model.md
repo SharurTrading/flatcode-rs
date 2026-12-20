@@ -19,7 +19,7 @@ Each `[services.name]` selects one pattern. Set `record` to a declared type and 
 
 Search returns a read-only `SearchResults` that borrows the original records. Keep the source alive while using `.page(query, page, size)` or `.get(id)`. Each search builds its own term postings. When migrating from owned indexes, mutate the source and rebuild the view.
 
-Search and schedule take an optional `policy` name. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked.
+Search and schedule take an optional `policy` name. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked. On success, `plan.blocked` lists missing inputs and cycle members. If 1 and 2 need each other, 3 and 4 need each other and 2 also needs 3, the causes for 1 are all four IDs. The causes for 3 are only 3 and 4. An error means the remaining graph still failed planning after blocked records were removed.
 
 - `[workflows.name]` joins named `services` on one input type. Set `source` to the name of a read port and `result` to the name of the result struct. The generated in-memory adapter implements the port. Each shared selector runs once per workflow call.
 - `[factories.name]` takes `pattern = "bounded_queue"`, a `record` and a positive `capacity`. The queue returns an unaccepted item to its caller when full.
@@ -27,7 +27,7 @@ Search and schedule take an optional `policy` name. The function takes one borro
 
 ## Applying a blueprint
 
-Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. For workflows they also print the call, result fields, shared inputs and policy paths. Unsupported names, incompatible wiring and unknown fields fail before delivery.
+Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. For workflows they also print the call, result fields, shared inputs and policy paths. The same guide lives in the generated `src/lib.rs` crate documentation. Unsupported names, incompatible wiring and unknown fields fail before delivery.
 
 | Owner | Files | Update behavior |
 | --- | --- | --- |

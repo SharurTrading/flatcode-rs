@@ -379,7 +379,8 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
     if !plan.workflows.is_empty() {
         super::workflow::render(&mut project, plan)?;
     }
-    let mut root = String::from("#![forbid(unsafe_code)]\n");
+    let mut root = super::guide::crate_docs(plan);
+    root.push_str("#![forbid(unsafe_code)]\n");
     for group in [
         "adapters",
         "domain",

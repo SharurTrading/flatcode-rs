@@ -1,57 +1,45 @@
-# Does an architecture blueprint pay for itself?
+# Can Flatcode get a print shop running faster?
 
-**Stop expanding the catalog.** Astra used roughly half the output tokens with Flatcode, but its maintainability score fell two points. Luna cost more and scored one point lower. Only plain Luna missed a supplemental Unicode case.
+**Astra finished the first build 78 seconds sooner with Flatcode.** Adding pickup search and volume pricing took 13 seconds longer. Across both stages the blueprint saved 23% of elapsed time and 43% of output tokens. Estimated cost fell 12%, short of our 20% target. Luna avoided a recurring Unicode error with Flatcode, but spent 46% longer and cost 96% more.
 
-## One archive, two deliveries
+## What we measured
 
-A sound archive needed ranked search, restoration waves, explanations for blocked work and studio charges. Each author started from an empty project. A fresh maintainer then added a listening room and changed the repair rules. Both assisted authors designed their own blueprint. All eight attempts include planning, tool use and local repairs.
+Each author started from an empty Rust project. They had to search current jobs, plan production around missing parts and cycles, reconcile conflicting quotes and price scheduled jobs. A fresh maintainer received a hidden change with no grader feedback. Both assisted authors wrote their own blueprint.
 
-| Method | Review /10 | Input (cached subset) | Output | Build | Change | Combined |
+| Method | Checks | Review | Build + change | Input (cached subset) | Output | Estimated cost |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Luna | 7 | 578,942 (541,403) | 23,677 | $0.01263 | $0.00838 | $0.02101 |
-| Luna + Flatcode | 6 | 1,321,019 (1,237,619) | 22,508 | $0.01846 | $0.01351 | $0.03197 |
-| Astra | 10 | 229,766 (206,304) | 9,521 | $0.40291 | $0.24815 | $0.65106 |
-| Astra + Flatcode | 8 | 279,829 (253,739) | 4,866 | $0.26371 | $0.24114 | $0.50486 |
+| Luna | 140/142 | 6/10 | 331s + 177s | 456,308 (408,143) | 25,642 | $0.02172 |
+| Luna + Flatcode | 142/142 | 6/10 | 380s + 359s | 1,700,049 (1,604,367) | 33,918 | $0.04257 |
+| Astra | 142/142 | 10/10 | 212s + 72s | 297,730 (271,894) | 10,901 | $0.75149 |
+| Astra + Flatcode | 142/142 | 9/10 | 134s + 85s | 376,297 (341,722) | 6,167 | $0.65997 |
 
-**Correctness.** All four passed 64 initial and 69 revised independent cases, including 48 seeded graphs per stage. All passed a separate 12,000-tape chain, formatting, strict Clippy and their own tests. Their tests caught six initial and eight revised report faults each. Eight additional business fault probes also tied. A separate check added after source inspection found a real defect in both plain Luna versions. Lowercasing individual characters missed the Greek title `ΟΣ` when searching for `ος`. The other three lowercased whole words and passed.
+**Correctness.** The first stage had 67 independent checks and the second had 73. Each also ran a 12,000-job dependency chain. Plain Luna failed one case twice. Its character-by-character lowercasing misranked Greek words ending in sigma. We carried this regression forward from Soundvault. All eight submissions passed their own tests, formatting and strict Clippy. Each project caught eight initial and ten revised report faults. On ten additional business fault probes after maintenance, both Astra suites caught ten. Plain Luna caught nine and assisted Luna caught seven. Assisted Luna missed reversed job ties, ignored self-dependencies and pickup pagination that always returned page zero.
 
-**Cost.** Astra saved 48.9% of output and 22.5% of estimated cost. The initial build accounted for 95% of the dollar saving. Repricing all input as uncached made the assisted pair of Astra runs 9.7% more expensive. Luna saved 4.9% of output but cost 52.2% more. It made 73 shell calls against 19, opening dozens of generated files individually on the initial build.
+**Maintainability.** A GPT-6.2 Sol reviewer saw both stages in randomized folders with labels withheld. Generation was recognizable. The reviewer awarded up to two points each for vocabulary, rule placement, idioms and separation, tests and change locality. Assisted Astra came within one point of plain Astra. Both assisted projects included features beyond the brief, such as prefix lookup and mutable indexes under the read-only views. Neither met every target. Luna needed to approach frontier quality, and Astra missed the cost threshold.
 
-## What changed in the code
+## Where the time went
 
-Plain Astra extended its search function with a scope and a filter.
-
-```rust
-let tapes = current.values().filter(|tape| match scope {
-    Scope::Archive => true,
-    Scope::ListeningRoom => tape.cleared && !tape.damaged,
-});
-```
-
-With Flatcode, Astra added a service to the [blueprint](../examples/blueprints/soundvault.toml), included it in the existing workflow and supplied this policy.
+Plain Astra implemented quote reconciliation, graph traversal and ranking. With Flatcode, Astra specified the fields that must agree at the highest quote revision. The compiler supplied the implementation, tests and workflow. The [complete blueprint](../examples/blueprints/pressroom.toml) also shares the current job selection across both searches and scheduling.
 
 ```toml
-[services.search_listening_room]
-pattern = "search"
-from = "current_tapes"
-text = ["title"]
-policy = "can_listen"
+[services.current_quotes]
+pattern = "consensus"
+record = "Quote"
+key = "job"
+revision = "revision"
+agree = ["cents_per_pack", "accepted"]
 ```
 
-```rust
-pub fn can_listen(tape: &Tape) -> bool {
-    tape.cleared && !tape.damaged
-}
-```
+Both Astra projects kept volume pricing in `costing.rs`. Both calculated the rounded-up discount without overflow using `rate - rate / 4`. The assisted project contained 444 handwritten Rust lines and 59 TOML lines, plus 2,120 generated Rust lines. Plain Astra delivered 759 Rust lines. Counts include tests, comments and blanks.
 
-All four workflows selected current tapes once. Replaying each blueprint update reproduced the managed files and preserved existing handwritten code. Astra’s final project had 369 handwritten Rust lines and 40 blueprint lines alongside 1,714 generated Rust lines. Plain Astra shipped 633 Rust lines. Counts include tests, comments and blanks. Each assisted project builds two owned indexes per report. This trial measured no runtime advantage.
+Astra added pickup search to the blueprint using the existing production policy. Reapplying changed five paths including the tracking file. Luna used existing ranking helpers but wrote a separate pickup module and left the blueprint unchanged. All managed files reproduced exactly. The two assisted maintainers took 85 and 359 seconds respectively.
 
-## How to read this result
+## What the agents asked for
 
-One GPT-6.2 Sol reviewer saw both versions in random order with model and condition labels withheld. The code could reveal generation. It scored business vocabulary, rule placement, separation and idioms, behavior tests and change locality out of two each. Plain Astra kept pricing in restoration and separated graph traversal. Both assisted solutions placed billing in `main.rs`. Assisted Luna also kept an unused queue from the example.
+Astra wanted clearer scheduler errors and an example of sharing a policy between search and scheduling. Luna wanted persistent bindings and an explanation of preview. After the trial we saved the guide in the generated `src/lib.rs`, explained scheduler errors and updated `apply --help`. The reported runs received the earlier terminal guide.
 
-We required a substantial improvement over plain Luna (a rescued stage, two more final faults caught or two review points), with both stages passing and quality within one point of plain Astra. For Astra, we required at least 20% savings with the same quality safeguards. Neither method cleared its full threshold. The later diagnostics did not change the scoring rules.
+## How to read the numbers
 
-[Run data](soundvault.csv) uses reported token counts. Estimated standard API dollars per million fresh input, cached input and output tokens were $0.10/$0.01/$0.50 for [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) at max effort and $8/$0.40/$40 for [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) at high effort. Reasoning counts once within output. Setup, engine development, grading and local compute are excluded. These estimates use standard short-context rates and do not measure account charges.
+We ran [80cdd4a](https://github.com/SharurTrading/flatcode-rs/commit/80cdd4ab3af99082fcde3de9791acec9be2588d6) once per condition per stage. The assisted projects used borrowed records and printed workflow bindings. The timing includes blueprint design, local retries and feedback. Model sessions and local checks ran concurrently in isolated directories with offline tools and 15-minute limits. There was no comparison against the old compiler on this task. The [Soundvault trial](https://github.com/SharurTrading/flatcode-rs/blob/847cefc45786b8effd665feb8398ecc8794b6814/docs/proof-of-concept.md) used an earlier build and a different brief.
 
-We allowed one hosted attempt per condition and stage, up to 15 minutes each, in isolated directories with offline tools at [b663ddc](https://github.com/SharurTrading/flatcode-rs/commit/b663ddc9d43de2c719ba4d68426b347eab21420e). This was a deliberate fit for the available patterns. No claim about other architectures, local models or long-term maintenance follows from one task.
+[Run data](pressroom.csv) uses reported tokens, counting reasoning once within output. Standard API dollars per million fresh, cached and output tokens were $0.10/$0.01/$0.50 for [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) at max effort and $8/$0.40/$40 for [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) at high effort. Repricing all input as uncached made assisted Astra 15.6% more expensive. These short-context estimates exclude development, setup, grading and local compute. They are separate from account charges.
