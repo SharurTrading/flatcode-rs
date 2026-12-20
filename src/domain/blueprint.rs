@@ -23,6 +23,8 @@ pub struct Blueprint {
     #[serde(default)]
     pub(crate) components: Vec<String>,
     #[serde(default)]
+    pub(crate) contracts: BTreeMap<String, super::contracts::Contract>,
+    #[serde(default)]
     pub(crate) workflows: BTreeMap<String, Workflow>,
 }
 
@@ -205,6 +207,11 @@ impl Workflow {
 
 impl Blueprint {
     pub(crate) fn bind(&mut self) -> Result<(), String> {
+        for (name, contract) in &self.contracts {
+            contract
+                .validate()
+                .map_err(|e| format!("contracts.{name}: {e}"))?;
+        }
         self.expand_features()?;
         for (name, workflow) in &mut self.workflows {
             workflow

@@ -100,6 +100,19 @@ fn validate_names(plan: &Blueprint) -> io::Result<()> {
             )))
         }
     };
+    for (module, contract) in &plan.contracts {
+        if module != "main" {
+            check(module)?;
+        }
+        if matches!(module.as_str(), "lib" | "mod" | "build" | "search")
+            || module.starts_with("architect_")
+        {
+            return Err(invalid(format!("reserved contract module {module}")));
+        }
+        for name in contract.checks.keys() {
+            check(name)?;
+        }
+    }
     check(&plan.project)?;
     if matches!(
         plan.project.as_str(),
@@ -469,7 +482,19 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     project
         .seeds
         .insert(".gitignore".into(), b"/target\n".to_vec());
-    let main = "//! Wire inputs here. Keep business calculations in a named sibling module.\nfn main() {}\n";
+    let mut main = String::from(
+        "//! Wire inputs here. Keep business calculations in a named sibling module.\n",
+    );
+    for (module, contract) in &plan.contracts {
+        if module != "main" {
+            let _ = writeln!(main, "mod {module};");
+            let seed = format!("//! {}\n", contract.responsibility);
+            project
+                .seeds
+                .insert(format!("src/{module}.rs"), seed.into_bytes());
+        }
+    }
+    main.push_str("fn main() {}\n");
     project
         .seeds
         .insert("src/main.rs".into(), main.as_bytes().to_vec());

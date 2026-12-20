@@ -604,3 +604,108 @@ fn reuse_needs_complete_unchanged_scaffold_evidence_and_never_covers_business_co
     assert!(run(&[]).contains("tests passed"));
     assert!(run(&["--reuse"]).contains("tests passed"));
 }
+
+fn verify_contracts(blueprint: &Path, destination: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .arg("verify")
+        .arg(blueprint)
+        .arg("--out")
+        .arg(destination)
+        .output()
+        .unwrap()
+}
+
+const REPORT_PLAN: &str = r#"
+project = "reports"
+architecture = "onion"
+[records.Invoice]
+id = "u64"
+[services.invoices]
+pattern = "lookup"
+record = "Invoice"
+[contracts.costing]
+responsibility = "Compute the price for the print run."
+checks.charge = { kind = "example", ensures = "Bill both packs.", given = [3, 4], expected = 7 }
+checks.empty_order = { kind = "unit", ensures = "An empty order costs nothing." }
+"#;
+
+#[test]
+fn a_contract_needs_a_supported_check_and_complete_example_before_delivery() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = temp.path().join("blueprint.toml");
+    let project = temp.path().join("app");
+    for invalid in [
+        REPORT_PLAN.replace("kind = \"unit\"", "kind = \"proof\""),
+        REPORT_PLAN.replace(", expected = 7", ""),
+        REPORT_PLAN.replace("[3, 4]", "[true, 4]"),
+        REPORT_PLAN.replace("Bill both packs.", " "),
+        REPORT_PLAN.replace("checks.charge", "checks.\"../charge\""),
+        REPORT_PLAN.replace("[contracts.costing]", "[contracts.\"../costing\"]"),
+        REPORT_PLAN
+            .split("checks.charge")
+            .next()
+            .unwrap()
+            .to_owned(),
+    ] {
+        fs::write(&plan, invalid).unwrap();
+        assert!(!apply(&plan, &project, false).status.success());
+        assert!(!project.exists());
+    }
+}
+
+#[test]
+fn application_checks_use_the_external_plan_and_actual_code_without_writing_the_project() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = temp.path().join("blueprint.toml");
+    let project = temp.path().join("app");
+    let checks = temp.path().join("checks");
+    let validator = checks.join("costing.rs");
+    fs::create_dir(&checks).unwrap();
+    fs::write(&plan, REPORT_PLAN).unwrap();
+    let handoff = success(apply(&plan, &project, false));
+    assert!(handoff.contains("Application contracts pending"));
+    let guide = fs::read_to_string(project.join("src/lib.rs")).unwrap();
+    assert!(guide.contains("Bill both packs. | [3,4] -> 7"));
+    assert!(guide.contains("src/costing.rs"));
+    let local_plan = project.join("blueprint.toml");
+    fs::write(
+        &local_plan,
+        REPORT_PLAN.replace("expected = 7", "expected = 0"),
+    )
+    .unwrap();
+    assert!(!verify_contracts(&local_plan, &project).status.success());
+    assert!(!verify_contracts(&plan, &project).status.success());
+
+    let calculation = project.join("src/costing.rs");
+    let source = "pub fn price(packs: &[u64]) -> u64 {\n    packs.iter().sum()\n}\n";
+    fs::write(&calculation, source).unwrap();
+    fs::write(
+        project.join("src/main.rs"),
+        "mod costing;\nfn main() {\n    println!(\"{}\", costing::price(&[3, 4]));\n}\n",
+    )
+    .unwrap();
+    fs::write(&validator, "fn charge(packs: Vec<u64>) -> u64 { super::costing::price(&packs) }\nfn empty_order() { assert_eq!(super::costing::price(&[]), 0); }\n").unwrap();
+    let before = snapshot(&project);
+    let result = success(verify_contracts(&plan, &project));
+    assert!(result.contains("costing.charge (example) passed"));
+    assert!(result.contains("costing.empty_order (unit) passed"));
+    assert_eq!(snapshot(&project), before);
+
+    fs::write(
+        &calculation,
+        source.replace("packs.iter().sum()", "packs.iter().sum::<u64>() / 2"),
+    )
+    .unwrap();
+    let reapplied = success(apply(&plan, &project, false));
+    assert!(reapplied.contains("contracts pending"));
+    let failure = verify_contracts(&plan, &project);
+    assert!(!failure.status.success());
+    assert!(String::from_utf8_lossy(&failure.stderr).contains("verifies_charge"));
+    fs::write(&calculation, source).unwrap();
+    fs::write(&validator, "fn charge(_: Vec<u64>) -> u64 { 7 }\n").unwrap();
+    assert!(!verify_contracts(&plan, &project).status.success());
+    fs::write(project.join("tests/blueprint.rs"), "").unwrap();
+    let stale = verify_contracts(&plan, &project);
+    assert!(!stale.status.success());
+    assert!(String::from_utf8_lossy(&stale.stderr).contains("different from architect plan"));
+}

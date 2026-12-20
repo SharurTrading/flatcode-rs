@@ -62,9 +62,21 @@ cargo bench --bench workloads
 
 Use `--reuse` to opt into [local scaffold evidence](docs/design/architecture-model.md#applying-a-blueprint) on identical inputs. Keep `.flatcode.json` in Git. Flatcode creates the entry point and policy files once. It preserves them when regenerating, even if you remove a policy from the design. Local edits to managed files block the update. [See ownership and validation](docs/design/architecture-model.md#applying-a-blueprint).
 
+## Hand off the design
+
+The architect can give each business module a responsibility and concrete acceptance conditions. For example, the print shop schedules job 9 before job 1. Its unpriced report still has to list job 1 first.
+
+```toml
+[contracts.costing]
+responsibility = "Price scheduled jobs and report missing quotes."
+checks.unpriced = { kind = "example", ensures = "Sort missing prices by ID.", given = [[9], [1]], expected = [1, 9] }
+```
+
+Give the implementer the full blueprint. Flatcode creates `src/costing.rs` once and puts the checks beside the workflow guide in `src/lib.rs`. The architect keeps an independent copy of the plan and its [executable checks](examples/blueprints/checks/costing.rs). After implementation, the reviewer runs `flatcode verify approved/blueprint.toml --out app` on trusted code. [How verification works](docs/design/architecture-model.md#application-contracts)
+
 ## What to tell your coding agent
 
-> Sketch the rules in business terms. Start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
+> Read the full plan and its checks first. If you are designing the blueprint, start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
 
 [Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)
 

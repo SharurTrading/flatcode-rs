@@ -18,7 +18,7 @@ pub(super) fn crate_docs(plan: &Blueprint) -> String {
 }
 
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
-    if plan.workflows.is_empty() && plan.policies.is_empty() {
+    if plan.workflows.is_empty() && plan.policies.is_empty() && plan.contracts.is_empty() {
         return;
     }
     let package = &plan.project;
@@ -85,6 +85,7 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
             }
         }
     }
+    contracts(report, plan);
     for (name, policy) in &plan.policies {
         let _ = write!(
             report,
@@ -201,4 +202,34 @@ pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::syn
             policies.into_iter().collect::<Vec<_>>().join(", ")
         );
     }
+}
+
+fn contracts(report: &mut String, plan: &Blueprint) {
+    for (module, contract) in &plan.contracts {
+        let _ = write!(report, "\nsrc/{module}.rs | {}", contract.responsibility);
+        for (name, check) in &contract.checks {
+            let _ = write!(
+                report,
+                "\n  {} {name} | {}",
+                check.kind.label(),
+                check.ensures
+            );
+            if let (Some(input), Some(expected)) = (&check.given, &check.expected) {
+                let _ = write!(
+                    report,
+                    " | {} -> {}",
+                    display_value(input),
+                    display_value(expected)
+                );
+            }
+        }
+    }
+}
+
+// Keep example text inside the rustdoc code fence.
+fn display_value(value: &crate::domain::contracts::Value) -> String {
+    serde_json::json!(value)
+        .to_string()
+        .replace('`', "\\u0060")
+        .replace('~', "\\u007e")
 }

@@ -85,6 +85,23 @@ Commit the blueprint, project and ownership ledger together. The ledger records 
 
 Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy binding checks cover empty input and compare one synthetic record with the policy’s own answer. Test the business decision independently with real examples. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
 
+## Application contracts
+
+The [print shop plan](../../examples/blueprints/pressroom.toml) assigns wiring to `contracts.main` and pricing to `contracts.costing`. Each section names a `responsibility` and at least one `checks.<name>` with a `kind` and an `ensures` statement. A module name identifies its starter file in `src/`. Reapplying preserves business code. Wire newly added modules into an existing main yourself.
+
+1. The architect keeps an approved plan with a sibling `checks/` directory outside the implementation workspace. Give the implementation agent a copy of the full TOML plan, including the examples. Keep the original and validators under independent control.
+2. The agent runs `flatcode apply blueprint.toml --out .`, implements the modules and writes local tests. The generated guide summarizes the plan. Scaffold checks leave application acceptance pending.
+3. The reviewer runs `flatcode verify approved/blueprint.toml --out app` with the approved plan. Each check calls a same-named Rust function in `checks/<module>.rs`. The reviewer owns these functions. They run as child modules of the binary and can call the real entry point with `super::board`.
+
+| Kind | Architect supplies | Evidence |
+| --- | --- | --- |
+| `example` | `given`, `expected` and a function that returns the actual result for the input | Flatcode compares the two values. Use booleans, nonnegative TOML integers, strings or homogeneous lists, including nested lists. Rust receives `bool`, `u64`, `String` or `Vec`. |
+| `unit`, `property`, `overflow` | An argument-free function returning `()` with independently written assertions | Only the exercised cases, bounds and inputs. See [rounding and saturation](../../examples/blueprints/checks/costing.rs). |
+
+Verification rebuilds the scaffold, compares managed files, stages the project's Rust sources from `src/` and `tests/`, and checks formatting, strict Clippy, inherited tests, application tests, named checks and doctests. It always runs fresh. Unknown kinds, missing functions, ignored checks or failing tests block success. Changing an expected value requires updating the architect's plan and reapplying it. This checks observed behavior and leaves code placement to review.
+
+Use trusted code or an isolated runner with a read-only approved plan. Verification executes Rust in a temporary build, which provides no OS sandbox. This path targets one generated binary with the generated manifest and pinned toolchain. Extra binaries, build scripts and project Cargo overrides are unsupported. A successful run records no reusable business certification or formal proof.
+
 ## At a glance
 
 ```mermaid

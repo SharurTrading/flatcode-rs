@@ -20,5 +20,6 @@
   },
   "factories": {"bounded_queue":["record","capacity"]},
   "policies": {"input":"record type","returns":"bool","intent":"one line of plain text"},
+  "contracts": {"<module>":{"responsibility":"one line","checks":{"<name>":{"kind":"example | unit | property | overflow","ensures":"one line","given":"example only","expected":"example only"}}},"values":"boolean, nonnegative integer, text or homogeneous list","verification":"Architect supplies checks/<module>.rs separately. Use main for wiring. Implement src/<module>.rs and test the public behavior."},
   "example": {"features":{"orders":{"architecture":"versioned_repository","record":"Order","capabilities":["search","history"],"text":["title"]}}}
 }

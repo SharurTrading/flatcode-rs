@@ -31,9 +31,12 @@ fn observe(resolved: &ResolvedBlueprint, project: &Project, root: &Path) -> io::
     ))
 }
 
-pub(super) fn open(resolved: &ResolvedBlueprint, delivery: Delivery) -> io::Result<Option<Slot>> {
+pub(super) fn open(
+    resolved: &ResolvedBlueprint,
+    delivery: Delivery<'_>,
+) -> io::Result<Option<Slot>> {
     let mode = match delivery {
-        Delivery::Preview => return Ok(None),
+        Delivery::Verify(_) | Delivery::Preview => return Ok(None),
         Delivery::Fresh => CheckMode::Fresh,
         Delivery::Reuse => CheckMode::Reuse,
     };

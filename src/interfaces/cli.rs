@@ -11,6 +11,7 @@ use crate::application::{
 const USAGE: &str = "USAGE:
     flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview | --reuse]
     flatcode apply --capabilities    JSON vocabulary
+    flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
     Use flatcode apply --help for a complete, editable TOML example.
     flatcode get 'FEATURE' --out src/NAME.rs
     Sketch the business rules in pseudocode first. Use a short pattern, type or function name for FEATURE.
@@ -35,13 +36,15 @@ pub fn run(
         ("apply", [flag]) if flag == "--capabilities" => {
             super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
         }
-        ("apply", [file, flag, directory, options @ ..])
+        ("apply" | "verify", [file, flag, directory, options @ ..])
             if flag == "--out"
                 && !file.is_empty()
                 && !directory.is_empty()
                 =>
         {
             let delivery = match options {
+                [] if action == "verify" => Delivery::Verify(file),
+                _ if action == "verify" => return usage_error("verification always runs every check"),
                 [] => Delivery::Fresh,
                 [flag] if flag == "--preview" => Delivery::Preview,
                 [flag] if flag == "--reuse" => Delivery::Reuse,
@@ -68,6 +71,7 @@ pub fn run(
                 "# For disputed IDs use consensus with revision and agree = [\"title\", \"crew\"].\n",
                 "# Search and schedule can share policy = \"ready_for_dispatch\" on the same record.\n",
                 "# --preview shows changed files and exact bindings. Apply saves the guide in src/lib.rs.\n",
+                "# Optional [contracts.costing] assigns src/costing.rs a responsibility and named checks. See --capabilities.\n",
                 "# Omit unused features. Add a bounded_queue factory only for explicit backpressure.\n",
                 include_str!("../../examples/blueprints/dispatch.toml")
             ).to_owned()))

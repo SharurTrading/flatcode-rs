@@ -57,3 +57,20 @@ result = "ProductionPlan"
 source = "QuoteBook"
 services = ["current_quotes"]
 result = "QuoteReview"
+
+[policies.ready_to_print]
+input = "Job"
+intent = "Approve only current jobs with approval and positive copies, including blocked jobs."
+
+[contracts.main]
+responsibility = "Wire board and the demo. Use one snapshot per feed. Keep calculations in costing."
+checks.browse = { kind = "example", ensures = "Blank queries browse all current jobs by ID. Punctuation alone finds none.", given = " ", expected = [1, 9] }
+checks.revisions = { kind = "unit", ensures = "Pick the first newest revision before eligibility. Search whole Unicode words." }
+checks.pickup = { kind = "unit", ensures = "Search titles only for pickup. Include blocked approved jobs and page independently." }
+
+[contracts.costing]
+responsibility = "Join scheduled jobs to quote consensus. Own packing, pricing and sorted reporting."
+checks.unpriced = { kind = "example", ensures = "Return unpriced IDs in ascending order even when jobs run in reverse order.", given = [[9], [1]], expected = [1, 9] }
+checks.quotes = { kind = "unit", ensures = "Accepted zero is priced. Never fall back after disagreement or refusal. Report unknown disputes." }
+checks.packs = { kind = "property", ensures = "Charge per started pack of 50. After two packs round 75% up separately per pack." }
+checks.saturation = { kind = "overflow", ensures = "Use exact integer arithmetic and saturate the total at u64::MAX." }

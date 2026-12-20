@@ -36,7 +36,9 @@ impl ResolvedBlueprint {
 
 /// How to deliver the selected blueprint.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Delivery {
+pub enum Delivery<'a> {
+    /// Execute the application checks from an independent architect's plan.
+    Verify(&'a str),
     /// Report the proposed edits without executing generated code.
     Preview,
     /// Execute the whole scaffold validation suite.
@@ -55,7 +57,7 @@ pub trait BlueprintStore {
         &self,
         resolved: &ResolvedBlueprint,
         destination: &str,
-        delivery: Delivery,
+        delivery: Delivery<'_>,
     ) -> Result<String, String>;
 }
 
@@ -95,7 +97,7 @@ pub(crate) fn depends_on_change(root: &str, changed: impl Fn(&str) -> bool) -> b
 pub fn generate(
     mut design: Blueprint,
     destination: &str,
-    delivery: Delivery,
+    delivery: Delivery<'_>,
     store: &impl BlueprintStore,
 ) -> Result<String, String> {
     design.bind()?;

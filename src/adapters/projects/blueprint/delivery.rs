@@ -59,12 +59,21 @@ pub(super) fn check(project: &Project, root: &Path) -> io::Result<BTreeSet<Strin
 fn deliver(
     resolved: &ResolvedBlueprint,
     destination: &Path,
-    delivery: Delivery,
+    delivery: Delivery<'_>,
 ) -> io::Result<String> {
     let scratch = tempfile::tempdir()?;
     let mut project = render::render(resolved)?;
     let slot = evidence::open(resolved, delivery)?;
     stage(&mut project, scratch.path())?;
+    if let Delivery::Verify(plan) = delivery {
+        return super::acceptance::verify(
+            resolved.design(),
+            &mut project,
+            scratch.path(),
+            destination,
+            Path::new(plan),
+        );
+    }
     let changes = sync::apply(destination, &project.managed, &project.seeds, true)?;
     if delivery == Delivery::Preview {
         let mut report = format!("Preview only. No tests run.\n{}", changes.paths);
@@ -102,14 +111,7 @@ fn deliver(
         let _ = write!(follow_up, "\nCould not save local evidence: {error}");
     }
     super::guide::impact(&mut follow_up, resolved.design(), &changes);
-    let paths = if changes.initial && changes.paths.lines().count() > 8 {
-        format!(
-            "{} file changes. Use --preview to list paths before applying.\n",
-            changes.paths.lines().count()
-        )
-    } else {
-        changes.paths
-    };
+    let paths = paths_summary(changes.initial, changes.paths);
     let outcome = if reused {
         format!(
             "reused {passed} previously passing tests from identical local inputs. No tests run."
@@ -145,6 +147,9 @@ fn deliver(
     if project.managed.contains_key("benches/workloads.rs") {
         report.push_str("\nBenchmark included. Run cargo bench --bench workloads in the project.");
     }
+    if !resolved.design().contracts.is_empty() {
+        report.push_str("\nApplication contracts pending. Run flatcode verify with the independent plan after implementation.");
+    }
     if changes.initial {
         super::guide::append(&mut report, resolved.design());
     } else if !resolved.design().workflows.is_empty() {
@@ -158,8 +163,19 @@ impl BlueprintStore for LocalProjects {
         &self,
         resolved: &ResolvedBlueprint,
         destination: &str,
-        delivery: Delivery,
+        delivery: Delivery<'_>,
     ) -> Result<String, String> {
         deliver(resolved, Path::new(destination), delivery).map_err(|error| error.to_string())
+    }
+}
+
+fn paths_summary(initial: bool, paths: String) -> String {
+    if initial && paths.lines().count() > 8 {
+        format!(
+            "{} file changes. Use --preview to list paths before applying.\n",
+            paths.lines().count()
+        )
+    } else {
+        paths
     }
 }
