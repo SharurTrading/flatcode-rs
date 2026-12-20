@@ -275,7 +275,7 @@ pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {
                 .join(",");
             format!(
                 r#"
-use crate::{{patterns::record_index::RecordIndex,search::SearchResults}};
+use crate::patterns::record_index::RecordIndex;
 
 /// Index eligible records by ID. {selection}
 {head}
@@ -285,9 +285,9 @@ use crate::{{patterns::record_index::RecordIndex,search::SearchResults}};
         let terms = [{words}].join(" ");
         index.replace(record.{key},record,&terms);
     }}
-    SearchResults(index)
+    crate::search::SearchResults(index)
 }}"#,
-                head = entry(&format!("SearchResults<'_, {record}>"))
+                head = entry(&format!("crate::search::SearchResults<'_, {record}>"))
             )
         }
         Pattern::Schedule => format!(

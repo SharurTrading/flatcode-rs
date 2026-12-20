@@ -300,3 +300,12 @@ fn wide_agreement_compares_every_field_without_inventing_domain_defaults() {
         13
     );
 }
+
+#[test]
+fn search_results_can_also_be_a_business_record_name() {
+    let workspace = tempfile::tempdir().unwrap();
+    let blueprint = workspace.path().join("search.toml");
+    let project = workspace.path().join("search_project");
+    fs::write(&blueprint, DISPATCH.replace("WorkOrder", "SearchResults")).unwrap();
+    success(apply(&blueprint, &project, false));
+}
