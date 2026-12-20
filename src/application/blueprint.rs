@@ -67,7 +67,7 @@ pub fn generate(
             Pattern::Latest => "data.latest_by_key",
             Pattern::Consensus => "data.latest_consensus",
             Pattern::Schedule => "data.partial_plan",
-            Pattern::Search => "search.record_index",
+            Pattern::Search => "search.snapshot_index",
         });
     let factories = design.factories.values().map(|_| "backend.bounded_queue");
     for id in services

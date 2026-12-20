@@ -29,3 +29,33 @@ Write each test so a reader can tell what broke from its name. In the [bounded q
 When callers repeatedly get an integration detail wrong, show it once in a short module-level Rust example, as in [mixed sort directions](data/records/resolution/latest_ranked_slice.rs). Start the first `rust` block in the opening `//!` docs with the catalog import. Show all setup and assert an observable result. Flatcode uses the example in single-match guidance and requires its doctest to pass. Keep business policy in the caller.
 
 Put `#[test]` or `#[tokio::test]` functions directly in `#[cfg(test)] mod tests`. The build indexes these names and rejects missing tests, ignored cases and placeholders such as `contract` or `test_1`. Verification requires every indexed case to pass. Run `flatcode-dev verify backend.bounded_queue` to see the behaviors a caller will read.
+
+## Search in an existing Rust project
+
+Blueprint search borrows a snapshot. If your application needs to update records in place, add `"search.record_index@0.1.0"` to the blueprint’s top-level `components` list. Pin any helpers you import directly before regenerating.
+
+For a standalone mutable directory, run this in a new Rust binary project.
+
+```sh
+flatcode get "fast search" --out src/customers.rs
+```
+
+Use the generated module in `src/main.rs`.
+
+```rust
+mod customers;
+
+use customers::RecordIndex as CustomerDirectory;
+use std::num::NonZeroUsize;
+
+fn main() {
+    let mut directory = CustomerDirectory::default();
+    directory.replace(42, "Ada Brooks", "Ada Brooks London");
+
+    let (total, ids) = directory.page("London", 0, NonZeroUsize::MIN);
+    assert_eq!(total, 1);
+    assert_eq!(ids, [42]);
+
+    assert_eq!(directory.remove(42), Some("Ada Brooks"));
+}
+```

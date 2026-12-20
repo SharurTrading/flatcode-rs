@@ -61,30 +61,33 @@ fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> i
     stage(&mut project, scratch.path())?;
     let changes = sync::apply(destination, &project.managed, &project.seeds, true)?;
     if preview {
-        let mut report = format!("Preview only. No tests run.\n{changes}");
+        let mut report = format!("Preview only. No tests run.\n{}", changes.paths);
+        if changes.removed_pattern {
+            report.push_str(
+                "Check direct pattern imports. Pin helpers you still use in components.\n",
+            );
+        }
         super::guide::append(&mut report, resolved.design());
         return Ok(report);
     }
     // Run only the generated project and fresh starter policies. Never execute a destination's code.
     let passed = check(&project, scratch.path())?;
     let changes = sync::apply(destination, &project.managed, &project.seeds, false)?;
-    let changes =
-        if changes.lines().count() > 8 && changes.lines().all(|line| line.starts_with("add ")) {
-            format!(
-                "{} file changes. Use --preview to list paths before applying.\n",
-                changes.lines().count()
-            )
-        } else {
-            changes
-        };
+    let paths = if changes.initial && changes.paths.lines().count() > 8 {
+        format!(
+            "{} file changes. Use --preview to list paths before applying.\n",
+            changes.paths.lines().count()
+        )
+    } else {
+        changes.paths
+    };
     let mut report = format!(
-        "{changes}\nGenerated scaffold: {passed} tests passed. Local business code and acceptance are unchecked."
+        "{paths}\nGenerated scaffold: {passed} tests passed. Local business code and acceptance are unchecked."
     );
-    if project
-        .seeds
-        .keys()
-        .any(|path| path.starts_with("src/policies/"))
-    {
+    if changes.removed_pattern {
+        report.push_str("\nCheck direct pattern imports. Pin helpers you still use in components.");
+    }
+    if changes.added_policy {
         report.push_str(
             "\nReview src/policies. New policies exclude every record until implemented.",
         );
@@ -106,7 +109,11 @@ fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> i
     if project.managed.contains_key("benches/workloads.rs") {
         report.push_str("\nBenchmark included. Run cargo bench --bench workloads in the project.");
     }
-    super::guide::append(&mut report, resolved.design());
+    if changes.initial {
+        super::guide::append(&mut report, resolved.design());
+    } else if !resolved.design().workflows.is_empty() {
+        report.push_str("\nWorkflow bindings in src/lib.rs.");
+    }
     Ok(report)
 }
 

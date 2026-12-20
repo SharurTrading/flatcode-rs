@@ -1163,6 +1163,22 @@ fn graph_diagnostics_and_rebuild_plans_share_the_missing_input_and_impact_checks
 }
 
 #[test]
+fn partial_plans_share_one_reverse_graph_across_blockers() {
+    let output = success(&flatcode(&[
+        "search",
+        "--json",
+        "--uses",
+        "dependency_layers",
+        "root_blockers",
+        "reverse_dependencies",
+        "reachable_nodes",
+    ]));
+    let partial: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(partial["total"], 1);
+    assert_eq!(partial["results"][0]["pin"], "data.partial_plan@0.1.0");
+}
+
+#[test]
 fn optional_compositions_cover_every_requested_part_before_paging() {
     let read = |args: &[&str]| -> serde_json::Value {
         serde_json::from_str(&success(&flatcode(args))).unwrap()
@@ -1175,10 +1191,9 @@ fn optional_compositions_cover_every_requested_part_before_paging() {
         "dependency_layers",
         "data.affected_consumers@0.1.0",
     ]);
-    assert_eq!(pair["total"], 3);
+    assert_eq!(pair["total"], 2);
     assert_eq!(pair["results"][0]["pin"], parent);
-    assert_eq!(pair["results"][1]["pin"], "data.partial_plan@0.1.0");
-    assert_eq!(pair["results"][2]["pin"], "data.change_schedule@0.1.0");
+    assert_eq!(pair["results"][1]["pin"], "data.change_schedule@0.1.0");
     let timed = read(&[
         "search",
         "--json",
@@ -1188,7 +1203,7 @@ fn optional_compositions_cover_every_requested_part_before_paging() {
         "task_schedule",
     ]);
     assert_eq!(timed["total"], 1);
-    assert_eq!(timed["results"][0], pair["results"][2]);
+    assert_eq!(timed["results"][0], pair["results"][1]);
     assert_eq!(
         pair,
         read(&[

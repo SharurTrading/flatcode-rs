@@ -714,7 +714,8 @@ fn uncertain_or_incompatible_briefs_leave_the_project_untouched() {
 fn the_readme_request_and_example_work_in_a_plain_rust_binary() {
     let project = tempfile::tempdir().unwrap();
     let root = project.path();
-    let readme = include_str!("../README.md");
+    assert!(include_str!("../README.md").contains("[catalog](catalog/rust/README.md)"));
+    let readme = include_str!("../catalog/rust/README.md");
     let command = "flatcode get \"fast search\" --out src/customers.rs";
     assert!(readme.contains(command));
     let example = readme

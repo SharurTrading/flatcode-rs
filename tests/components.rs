@@ -905,6 +905,8 @@ pub mod snapshot_codec;
 pub mod snapshot_diff;
 #[path = "../catalog/rust/storage/records/snapshots/snapshot_file.rs"]
 pub mod snapshot_file;
+#[path = "../catalog/rust/search/records/indexing/snapshot_index.rs"]
+pub mod snapshot_index;
 #[path = "../catalog/rust/storage/sync/reconciliation/snapshot_replace_guard.rs"]
 pub mod snapshot_replace_guard;
 #[path = "../catalog/rust/storage/events/checkpoints/snapshot_replay_choice.rs"]

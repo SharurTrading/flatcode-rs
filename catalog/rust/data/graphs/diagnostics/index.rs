@@ -46,7 +46,7 @@ modules! {
         purpose: "Trace every task back to missing inputs and cyclic prerequisites.",
         assumption: "Include a cycle member among its own causes. Omit unblocked tasks. Report missing identifiers as causes only.",
         example: "root_blockers(&requires)",
-        requires: &["data.cycle_members@0.1.0", "data.missing_dependencies@0.1.0", "data.affected_consumers@0.1.0"],
+        requires: &["data.cycle_members@0.1.0", "data.missing_dependencies@0.1.0", "data.reverse_dependencies@0.1.0", "data.reachable_nodes@0.1.0"],
         aliases: &["failure impact", "blocked by", "why blocked"],
     }
     "data.partial_plan@0.1.0" => "partial_plan.rs" {

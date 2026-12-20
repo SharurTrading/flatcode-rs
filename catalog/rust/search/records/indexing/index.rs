@@ -1,4 +1,14 @@
 modules! {
+    "search.snapshot_index@0.1.0" => "snapshot_index.rs" {
+        binding: stringify!(use app_components::snapshot_index::SnapshotIndex;),
+        interface: "SnapshotIndex<'a, T> · new, get, page",
+        name: "Search a borrowed record snapshot",
+        purpose: "Index selected text fields once and return ranked pages of IDs with a full match count.",
+        assumption: "Keep the source alive. The last row wins duplicate IDs. Blank queries browse by ID. Other queries rank whole words by distinct matches, frequency and ascending ID.",
+        example: "SnapshotIndex::new(orders, |order| order.id, |order| [order.title.as_str()])",
+        requires: &["data.ranked_page@0.1.0", "data.page_range@0.1.0"],
+        aliases: &["immutable keyword index", "read only record search", "borrowed search"],
+    }
     "search.faceted_record_index@0.1.0" => "faceted_record_index.rs" {
         architecture: true,
         binding: stringify!(use app_components::faceted_record_index::FacetedRecordIndex;),

@@ -102,7 +102,12 @@ fn check_initial_delivery(blueprint: &Path, project: &Path) {
     assert!(tests.contains("dispatch_waves_applies_ready_for_dispatch_to_a_record"));
 
     let patterns = fs::read_to_string(project.join("src/patterns/mod.rs")).unwrap();
-    for shared in ["reverse_dependencies", "page_range", "term_postings"] {
+    for shared in [
+        "reverse_dependencies",
+        "page_range",
+        "snapshot_index",
+        "ranked_page",
+    ] {
         assert_eq!(
             patterns.matches(&format!("mod {shared};")).count(),
             1,
@@ -110,6 +115,32 @@ fn check_initial_delivery(blueprint: &Path, project: &Path) {
         );
         assert!(project.join(format!("src/patterns/{shared}.rs")).is_file());
     }
+    for unused in [
+        "record_index",
+        "term_postings",
+        "term_spans",
+        "affected_consumers",
+    ] {
+        assert!(!project.join(format!("src/patterns/{unused}.rs")).exists());
+    }
+}
+
+fn check_unchanged_reapply(blueprint: &Path, project: &Path) {
+    // A fixed timestamp detects even an identical rewrite on coarse-resolution filesystems.
+    for path in snapshot(project).keys() {
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(SystemTime::UNIX_EPOCH)
+            .unwrap();
+    }
+    let before_repeat = snapshot(project);
+    let repeat = success(apply(blueprint, project, false));
+    assert!(repeat.contains("no changes"));
+    assert!(repeat.contains("tests passed"));
+    assert!(!repeat.contains("result.find_orders"));
+    assert_eq!(snapshot(project), before_repeat);
 }
 
 #[test]
@@ -147,9 +178,15 @@ fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
     let updated = DISPATCH.replace("capacity = 32", "capacity = 2");
     fs::write(&blueprint, &updated).unwrap();
     let factory = "src/factories/incoming_orders.rs";
-    assert!(success(apply(&blueprint, &project, true)).contains(factory));
+    let preview = success(apply(&blueprint, &project, true));
+    assert!(preview.contains(factory));
+    assert!(preview.contains("result.find_orders"));
     assert_eq!(snapshot(&project), before);
-    success(apply(&blueprint, &project, false));
+    let update = success(apply(&blueprint, &project, false));
+    assert!(update.contains(factory));
+    assert!(update.contains("src/lib.rs"));
+    assert!(!update.contains("result.find_orders"));
+    assert!(!update.contains("New policies"));
     let after = snapshot(&project);
     assert_ne!(
         before[&project.join(factory)].0,
@@ -158,7 +195,7 @@ fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
     for path in [
         "src/services/current_orders.rs",
         "src/patterns/reverse_dependencies.rs",
-        "src/patterns/record_index.rs",
+        "src/patterns/snapshot_index.rs",
     ] {
         assert_eq!(
             before[&project.join(path)],
@@ -170,18 +207,7 @@ fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
         assert_eq!(fs::read_to_string(project.join(name)).unwrap(), source);
     }
 
-    // A fixed timestamp detects even an identical rewrite on coarse-resolution filesystems.
-    for path in after.keys() {
-        fs::File::options()
-            .write(true)
-            .open(path)
-            .unwrap()
-            .set_modified(SystemTime::UNIX_EPOCH)
-            .unwrap();
-    }
-    let before_repeat = snapshot(&project);
-    success(apply(&blueprint, &project, false));
-    assert_eq!(snapshot(&project), before_repeat);
+    check_unchanged_reapply(&blueprint, &project);
     let tests = success(
         Command::new("cargo")
             .current_dir(&project)
@@ -299,6 +325,32 @@ fn wide_agreement_compares_every_field_without_inventing_domain_defaults() {
             .count(),
         13
     );
+}
+
+#[test]
+fn explicit_mutable_search_helpers_survive_changes_to_an_unrelated_factory() {
+    let workspace = tempfile::tempdir().unwrap();
+    let blueprint = workspace.path().join("dispatch.toml");
+    let project = workspace.path().join("dispatch");
+    let design = format!("components = ['search.record_index@0.1.0']\n{DISPATCH}");
+    fs::write(&blueprint, &design).unwrap();
+    success(apply(&blueprint, &project, false));
+    let patterns = fs::read_to_string(project.join("src/patterns/mod.rs")).unwrap();
+    for shared in ["record_index", "term_postings", "search_page", "page_range"] {
+        assert_eq!(patterns.matches(&format!("mod {shared};")).count(), 1);
+    }
+    let before = snapshot(&project);
+    fs::write(&blueprint, design.replace("capacity = 32", "capacity = 2")).unwrap();
+    success(apply(&blueprint, &project, false));
+    let after = snapshot(&project);
+    for helper in ["record_index", "term_postings", "search_page"] {
+        let path = project.join(format!("src/patterns/{helper}.rs"));
+        assert_eq!(before[&path], after[&path]);
+    }
+    fs::write(&blueprint, DISPATCH).unwrap();
+    let preview = success(apply(&blueprint, &project, true));
+    assert!(preview.contains("remove src/patterns/term_postings.rs"));
+    assert!(preview.contains("Check direct pattern imports"));
 }
 
 #[test]

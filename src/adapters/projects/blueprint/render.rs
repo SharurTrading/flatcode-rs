@@ -229,9 +229,17 @@ fn service_source(name: &str, service: &Service) -> io::Result<String> {
         }
         head
     };
-    let filter = policy.as_ref().map_or_else(String::new, |predicate| {
-        format!("if !crate::policies::{predicate}(record) {{ continue; }}")
-    });
+    let eligible = policy.as_ref().map_or_else(
+        || "records".to_owned(),
+        |predicate| {
+            let iter = if from.is_some() {
+                "records"
+            } else {
+                "records.iter()"
+            };
+            format!("{iter}.filter(|record| crate::policies::{predicate}(record))")
+        },
+    );
     let rev = || {
         revision
             .as_deref()
@@ -274,19 +282,12 @@ pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {
                 .collect::<Vec<_>>()
                 .join(",");
             format!(
-                r#"
-use crate::patterns::record_index::RecordIndex;
+                r"
 
 /// Index eligible records by ID. {selection}
 {head}
-    let mut index = RecordIndex::default();
-    for record in records {{
-        {filter}
-        let terms = [{words}].join(" ");
-        index.replace(record.{key},record,&terms);
-    }}
-    crate::search::SearchResults(index)
-}}"#,
+    crate::search::SearchResults::new({eligible}, |record| record.{key}, |record| [{words}])
+}}",
                 head = entry(&format!("crate::search::SearchResults<'_, {record}>"))
             )
         }
@@ -302,8 +303,7 @@ use std::collections::BTreeMap;
 /// Returns the planning error if the remaining graph cannot be scheduled.
 {head}
     let mut prerequisites = BTreeMap::new();
-    for record in records {{
-        {filter}
+    for record in {eligible} {{
         prerequisites.insert(record.{key},record.{requires}.iter().copied().collect());
     }}
     partial_plan::partial_plan(&prerequisites)

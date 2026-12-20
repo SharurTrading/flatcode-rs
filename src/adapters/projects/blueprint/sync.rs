@@ -332,18 +332,33 @@ fn plan<'a>(
     Ok(changes)
 }
 
-fn display(changes: &Changes<'_>) -> String {
+#[derive(Default)]
+pub(super) struct Report {
+    pub paths: String,
+    pub initial: bool,
+    pub added_policy: bool,
+    pub removed_pattern: bool,
+}
+
+fn display(changes: &Changes<'_>) -> Report {
+    let mut report = Report::default();
     if changes.is_empty() {
-        return "no changes\n".into();
+        report.paths.push_str("no changes\n");
     }
-    let mut report = String::new();
     for (path, change) in changes {
         let kind = match (&change.before, &change.after) {
-            (None, _) => "add",
-            (Some(_), None) => "remove",
+            (None, _) => {
+                report.initial |= path == STATE;
+                report.added_policy |= path.starts_with("src/policies/");
+                "add"
+            }
+            (Some(_), None) => {
+                report.removed_pattern |= path.starts_with("src/patterns/");
+                "remove"
+            }
             (Some(_), Some(_)) => "update",
         };
-        let _ = writeln!(report, "{kind} {path}");
+        let _ = writeln!(report.paths, "{kind} {path}");
     }
     report
 }
@@ -518,7 +533,7 @@ pub(super) fn apply(
     files: &BTreeMap<String, Vec<u8>>,
     seeds: &BTreeMap<String, Vec<u8>>,
     preview: bool,
-) -> io::Result<String> {
+) -> io::Result<Report> {
     let (root, existing) = location(root)?;
     let _lock = lock(&existing)?;
     let parent = root
@@ -564,7 +579,11 @@ mod tests {
             ("src/services/keep.rs", "same"),
         ]);
         let seeds = files(&[("src/business.rs", "first")]);
-        assert!(apply(&root, &initial, &seeds, true)?.contains("add src/services/old.rs"));
+        assert!(
+            apply(&root, &initial, &seeds, true)?
+                .paths
+                .contains("add src/services/old.rs")
+        );
         assert!(!root.exists());
         apply(&root, &initial, &seeds, false)?;
         fs::write(root.join("notes"), "unowned")?;
@@ -573,10 +592,14 @@ mod tests {
             ("src/services/new.rs", "new"),
             ("src/services/keep.rs", "same"),
         ]);
-        assert!(apply(&root, &next, &files(&[]), false)?.contains("remove src/services/old.rs"));
+        assert!(
+            apply(&root, &next, &files(&[]), false)?
+                .paths
+                .contains("remove src/services/old.rs")
+        );
         assert_eq!(fs::read_to_string(root.join("notes"))?, "unowned");
         assert_eq!(fs::read_to_string(root.join("src/business.rs"))?, "custom");
-        assert_eq!(apply(&root, &next, &seeds, false)?, "no changes\n");
+        assert_eq!(apply(&root, &next, &seeds, false)?.paths, "no changes\n");
         fs::remove_file(root.join("src/business.rs"))?;
         apply(&root, &next, &seeds, false)?;
         assert!(!root.join("src/business.rs").exists());
