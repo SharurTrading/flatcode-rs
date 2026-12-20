@@ -166,9 +166,17 @@ fn an_index_renamed_by_the_caller_has_a_working_sibling_import() {
     fs::write(
         root.join("src/hire.rs"),
         r"
-use crate::tool_search::FacetedRecordIndex;
+use crate::tool_search::{FacetedRecordIndex, term_postings::TermPostings};
 
 pub type Inventory = FacetedRecordIndex<String, String>;
+
+pub fn tool_name(tools: &Inventory, id: u64) -> Option<&str> {
+    tools.get(id).map(String::as_str)
+}
+
+pub fn completion_count(terms: &TermPostings, prefix: &str) -> usize {
+    terms.prefix(prefix).count()
+}
 ",
     )
     .unwrap();
@@ -178,6 +186,115 @@ pub type Inventory = FacetedRecordIndex<String, String>;
         results.contains("20 passed; 0 failed; 0 ignored"),
         "{results}"
     );
+}
+
+#[test]
+fn private_indexes_page_ids_without_exposing_the_module_or_suppressing_lints() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    for (query, module, index, checks) in [
+        ("fast search", "orders", "RecordIndex", 22),
+        ("faceted search index", "tools", "FacetedRecordIndex", 20),
+    ] {
+        let path = format!("src/{module}.rs");
+        let output = get(root, &[query, "--private", "--out", &path]);
+        let notes = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            notes.contains(&format!("Parent: mod {module};\n")),
+            "{notes}"
+        );
+        assert!(
+            notes.contains(&format!("Sibling: use crate::{module}::{index};")),
+            "{notes}"
+        );
+        assert!(notes.contains("caller test and Clippy passed"), "{notes}");
+        assert!(notes.contains(&format!("{checks} tests passed")), "{notes}");
+        assert!(!notes.contains("fn get("), "{notes}");
+        assert_eq!(successful_stdout(output), "");
+
+        let private = fs::read_to_string(root.join(path)).unwrap();
+        let full = successful_stdout(get(root, &[query]));
+        // Only these two methods change visibility. All test bodies must survive byte for byte.
+        assert_eq!(
+            private,
+            full.replace("    pub fn get(", "    #[cfg(test)]\n    fn get(")
+                .replace(
+                    "        pub fn prefix<",
+                    "        #[cfg(test)]\n        fn prefix<"
+                )
+        );
+    }
+    fs::write(root.join("Cargo.toml"), PACKAGE).unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        r#"
+mod orders;
+mod tools;
+use std::num::NonZeroUsize;
+
+pub fn matching_orders() -> Vec<u64> {
+    let mut orders = orders::RecordIndex::default();
+    orders.replace(1, (), "drill");
+    orders.replace(2, (), "drill");
+    orders.remove(1);
+    orders.page("drill", 0, NonZeroUsize::MIN).1
+}
+
+pub fn available_drills() -> Vec<u64> {
+    let mut tools = tools::FacetedRecordIndex::default();
+    tools.replace(1, (), "drill", ["out"]);
+    tools.replace(2, (), "drill", ["in"]);
+    tools.replace(3, (), "drill", ["in"]);
+    tools.remove(2);
+    tools.page("drill", &[vec!["in"]], 0, NonZeroUsize::MIN).ids
+}
+"#,
+    )
+    .unwrap();
+    fs::create_dir(root.join("tests")).unwrap();
+    fs::write(
+        root.join("tests/hire.rs"),
+        r"
+#[test]
+fn private_search_respects_removals_and_availability() {
+    assert_eq!(sample::matching_orders(), [2]);
+    assert_eq!(sample::available_drills(), [3]);
+}
+",
+    )
+    .unwrap();
+    strict_clippy(root);
+    let results = cargo_tests(root);
+    assert!(
+        results.contains("42 passed; 0 failed; 0 ignored"),
+        "{results}"
+    );
+    assert_tests_passed(
+        &results,
+        &["private_search_respects_removals_and_availability"],
+    );
+}
+
+#[test]
+fn private_exports_reject_unsupported_components_and_conflicting_modes_before_writing() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    for query in ["search.term_postings", "backend.bounded_queue"] {
+        let output = get(root, &[query, "--private", "--out", "src/helper.rs"]);
+        assert!(!output.status.success());
+        assert_eq!(output.stdout, b"");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("--private supports"));
+    }
+    for flag in ["--private", "--verus", "--reuse"] {
+        let output = maintainer_get(
+            root,
+            &[flag, "--private", "fast search", "--out", "src/orders.rs"],
+        );
+        assert!(!output.status.success());
+        assert_eq!(output.stdout, b"");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("one export mode"));
+    }
+    assert_entries(root, &[]);
 }
 
 #[test]

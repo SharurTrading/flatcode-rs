@@ -24,33 +24,52 @@ use crate::application::{
 type Paths = (&'static str, &'static [(usize, bool)]);
 const IMPORTS: &[Paths] = include!(concat!(env!("OUT_DIR"), "/catalog_paths.rs"));
 
-fn relocate(pin: &str, helper: bool) -> io::Result<String> {
-    let mut source = library::source(pin)?.to_owned();
-    if let Ok(index) = IMPORTS.binary_search_by_key(&pin, |entry| entry.0) {
-        for &(start, test) in IMPORTS[index].1.iter().rev() {
-            let prefix = match (helper, test) {
-                (false, false) => "self",
-                (true, true) => "super::super",
-                _ => "super",
-            };
-            let end = start.saturating_add("crate".len());
-            if source.get(start..end) != Some("crate") {
-                return Err(invalid("stale catalog path index"));
-            }
-            source.replace_range(start..end, prefix);
+struct PrivateIndex {
+    pin: &'static str,
+    source: &'static str,
+    paths: &'static [(usize, bool)],
+    api: &'static str,
+    caller: Option<&'static str>,
+}
+
+fn private_index(pin: &str) -> Option<&'static PrivateIndex> {
+    const INDEXES: &[PrivateIndex] = include!(concat!(env!("OUT_DIR"), "/private_indexes.rs"));
+    INDEXES.iter().find(|entry| entry.pin == pin)
+}
+
+fn relocate(pin: &str, helper: bool, private: bool) -> io::Result<String> {
+    let (body, paths) = if let Some(index) = private_index(pin).filter(|_| private) {
+        (index.source, index.paths)
+    } else {
+        let paths = IMPORTS
+            .binary_search_by_key(&pin, |entry| entry.0)
+            .map_or(&[][..], |index| IMPORTS[index].1);
+        (library::source(pin)?, paths)
+    };
+    let mut source = body.to_owned();
+    for &(start, test) in paths.iter().rev() {
+        let prefix = match (helper, test) {
+            (false, false) => "self",
+            (true, true) => "super::super",
+            _ => "super",
+        };
+        let end = start.saturating_add("crate".len());
+        if source.get(start..end) != Some("crate") {
+            return Err(invalid("stale catalog path index"));
         }
+        source.replace_range(start..end, prefix);
     }
     Ok(source)
 }
 
-fn render(library: &Library, root: &str) -> io::Result<(String, BTreeSet<String>)> {
+fn render(library: &Library, root: &str, private: bool) -> io::Result<(String, BTreeSet<String>)> {
     let mut source = String::new();
     let mut helpers = String::new();
     let mut cases = BTreeSet::new();
     for pin in library.pins() {
         let name = library::module(pin)?;
         let helper = pin != root;
-        let (body, example) = examples::portable(&relocate(pin, helper)?, name)?;
+        let (body, example) = examples::portable(&relocate(pin, helper, private)?, name)?;
         let path = if helper {
             writeln!(helpers, "\npub mod {name} {{\n{body}\n}}").map_err(io::Error::other)?;
             format!("submission::{name}")
@@ -78,7 +97,7 @@ fn render(library: &Library, root: &str) -> io::Result<(String, BTreeSet<String>
     Ok((source, cases))
 }
 
-fn stage(source: &str, dependencies: &str) -> io::Result<tempfile::TempDir> {
+fn stage(source: &str, dependencies: &str, caller: Option<&str>) -> io::Result<tempfile::TempDir> {
     let scratch = tempfile::tempdir()?;
     let root = scratch.path();
     fs::write(root.join("rust-toolchain.toml"), files::TOOLCHAIN)?;
@@ -90,7 +109,18 @@ fn stage(source: &str, dependencies: &str) -> io::Result<tempfile::TempDir> {
         ),
     )?;
     fs::create_dir(root.join("src"))?;
-    fs::write(root.join("src/lib.rs"), "pub mod submission;\n")?;
+    fs::write(
+        root.join("src/lib.rs"),
+        caller.unwrap_or("pub mod submission;\n"),
+    )?;
+    if caller.is_some() {
+        // An integration test links the ordinary library, with test-only inspectors absent.
+        fs::create_dir(root.join("tests"))?;
+        fs::write(
+            root.join("tests/private.rs"),
+            "#[test]\nfn private_index_returns_matching_ids() { assert_eq!(candidate::selected_ids(), [2]); }\n",
+        )?;
+    }
     fs::write(root.join("src/submission.rs"), source)?;
     Ok(scratch)
 }
@@ -190,7 +220,7 @@ fn validate(
 }
 
 // Only conventional source paths tell us where a sibling module can import the item.
-fn module_hint(path: &Path, binding: &str) -> Option<String> {
+fn module_hint(path: &Path, binding: &str, private: bool) -> Option<String> {
     let relative = path.strip_prefix("src").ok()?;
     let parent = relative.parent()?;
     let module = relative.file_stem()?.to_str()?;
@@ -207,64 +237,107 @@ fn module_hint(path: &Path, binding: &str) -> Option<String> {
         "super"
     };
     let (_, item) = binding.rsplit_once("::")?;
+    let visibility = if private {
+        String::new()
+    } else {
+        format!(" (pub mod {module}; only for public API)")
+    };
     Some(format!(
-        "Parent: mod {module}; (pub mod {module}; only for public API)\nSibling: use {scope}::{module}::{item}\n"
+        "Parent: mod {module};{visibility}\nSibling: use {scope}::{module}::{item}\n"
     ))
+}
+
+fn export_slot(library: &Library, pin: &str, kind: ExportKind) -> io::Result<Option<Slot>> {
+    let mode = match kind {
+        ExportKind::PrivateSource | ExportKind::Specification => return Ok(None),
+        ExportKind::Source => CheckMode::Fresh,
+        ExportKind::ReuseSource => CheckMode::Reuse,
+    };
+    let pins = library.pins().collect::<BTreeSet<_>>();
+    let selection = fingerprint(&(pin, pins))?;
+    let slot = Slot::open("export-v1", &selection, mode);
+    match mode {
+        // Default get also works where the optional development cache is inaccessible.
+        CheckMode::Fresh => Ok(slot.ok().flatten()),
+        CheckMode::Reuse => slot,
+    }
 }
 
 fn standalone(
     library: &Library,
     pin: &str,
-    mode: CheckMode,
+    kind: ExportKind,
     path: Option<&Path>,
 ) -> io::Result<(String, String)> {
-    let pins = library.pins().collect::<BTreeSet<_>>();
-    let selection = fingerprint(&(pin, pins))?;
-    let slot = Slot::open("export-v1", &selection, mode);
-    // Default get also works where the optional development cache is inaccessible.
-    let mut slot = match mode {
-        CheckMode::Fresh => slot.ok().flatten(),
-        CheckMode::Reuse => slot?,
+    let (caller, api) = if kind == ExportKind::PrivateSource {
+        let Some(PrivateIndex {
+            caller: Some(caller),
+            api,
+            ..
+        }) = private_index(pin)
+        else {
+            return Err(invalid(
+                "--private supports RecordIndex and FacetedRecordIndex only",
+            ));
+        };
+        (Some(*caller), (*api).to_owned())
+    } else {
+        (None, library::caller_api(library, pin)?)
     };
-    if mode == CheckMode::Reuse {
+    let private = caller.is_some();
+    let mut slot = export_slot(library, pin, kind)?;
+    let cache = if kind == ExportKind::ReuseSource {
         profile::execution_path()?;
+        Some(
+            slot.as_mut()
+                .ok_or_else(|| invalid("missing export evidence slot"))?,
+        )
+    } else {
+        None
+    };
+    let (source, mut cases) = render(library, pin, private)?;
+    let bundled = cases.len();
+    if private {
+        cases.insert("private_index_returns_matching_ids".into());
     }
-    let (source, cases) = render(library, pin)?;
     let deps = library::dependencies(library)
         .into_iter()
         .collect::<Vec<_>>()
         .join("\n");
-    let stage = stage(&source, &deps)?;
+    let stage = stage(&source, &deps, caller)?;
     let root = stage.path();
     let tools = Toolchain::open(root)?;
     tools.cargo(&["tree", "--offline", "--depth", "0"])?;
     tools.cargo(&["fmt", "--all"])?;
     let formatted = fs::read_to_string(root.join("src/submission.rs"))?;
-    let cache = match mode {
-        CheckMode::Fresh => None,
-        CheckMode::Reuse => Some(
-            slot.as_mut()
-                .ok_or_else(|| invalid("missing export evidence slot"))?,
-        ),
-    };
+    if private {
+        tools.cargo(&[
+            "clippy",
+            "--frozen",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ])?;
+    }
     let reused = validate(library, pin, root, &cases, &tools, cache)?;
     let item = Item::lookup(pin).ok_or_else(|| invalid("missing component contract"))?;
     let assumption = item
         .assumption
         .replace(&format!("app_components::{}::", library::module(pin)?), "")
         .replace("app_components::", "");
-    let status = if reused {
+    let status = if private {
+        "private ID paging, caller test and Clippy passed"
+    } else if reused {
         "reused local evidence"
     } else {
         "checked"
     };
     let hint = path
-        .and_then(|path| module_hint(path, item.binding))
+        .and_then(|path| module_hint(path, item.binding, private))
         .unwrap_or_default();
     let mut notes = format!(
-        "{pin} · {status} · {} tests passed. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{}\n{assumption}",
-        cases.len(),
-        library::caller_api(library, pin)?
+        "{pin} · {status} · {bundled} tests passed. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{api}\n{assumption}",
     );
     if !deps.is_empty() {
         write!(notes, "\nCargo [dependencies]\n{deps}").map_err(io::Error::other)?;
@@ -303,7 +376,7 @@ pub(super) fn extract(
         .ok_or_else(|| invalid("get requires one component"))?;
     if let Some(path) = path {
         let extension = match kind {
-            ExportKind::Source | ExportKind::ReuseSource => "rs",
+            ExportKind::Source | ExportKind::PrivateSource | ExportKind::ReuseSource => "rs",
             ExportKind::Specification => "verus",
         };
         if path.extension().is_none_or(|ext| ext != extension) {
@@ -320,8 +393,9 @@ pub(super) fn extract(
         }
     }
     let (contents, notes) = match kind {
-        ExportKind::Source => standalone(library, pin, CheckMode::Fresh, path)?,
-        ExportKind::ReuseSource => standalone(library, pin, CheckMode::Reuse, path)?,
+        ExportKind::Source | ExportKind::PrivateSource | ExportKind::ReuseSource => {
+            standalone(library, pin, kind, path)?
+        }
         ExportKind::Specification => {
             let spec = library::specification(pin)?
                 .ok_or_else(|| invalid(format!("no formal specification for {pin}")))?;
@@ -358,7 +432,7 @@ mod tests {
             "src/orders.extra.rs",
         ] {
             assert!(
-                module_hint(Path::new(path), "use app_components::queue::Queue;").is_none(),
+                module_hint(Path::new(path), "use app_components::queue::Queue;", false).is_none(),
                 "{path}"
             );
         }

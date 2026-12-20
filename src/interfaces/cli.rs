@@ -9,6 +9,7 @@ const USAGE: &str = "USAGE:
     flatcode get 'FEATURE' --out src/NAME.rs
     Replace FEATURE with a data structure and outputs, pattern, type or function.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
+    For record indexes, --private keeps replace, remove and page for ID-only search.
     --version";
 
 /// Export one feature. Only the maintainer interface can select other operations.
@@ -26,9 +27,9 @@ pub fn run(args: impl IntoIterator<Item = String>, projects: &impl ProjectTools)
             super::projects::print_result(Ok(USAGE.into()))
         }
         ("get", args)
-            if args
-                .iter()
-                .all(|arg| !arg.starts_with('-') || matches!(arg.as_str(), "-" | "--out")) =>
+            if args.iter().all(|arg| {
+                !arg.starts_with('-') || matches!(arg.as_str(), "-" | "--out" | "--private")
+            }) =>
         {
             super::projects::export(args, projects)
         }

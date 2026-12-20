@@ -1,5 +1,6 @@
 //! Index public declarations and required tests in the embedded Rust fixtures once per build.
 mod catalog_api;
+mod private_indexes;
 
 use proc_macro2::{TokenStream, TokenTree};
 use std::{
@@ -119,9 +120,27 @@ fn crate_paths(tokens: TokenStream, offsets: &mut Vec<usize>) {
     }
 }
 
+fn import_paths(tokens: TokenStream, items: &[Item]) -> Vec<(usize, bool)> {
+    let mut offsets = Vec::new();
+    crate_paths(tokens, &mut offsets);
+    let mut paths = Vec::new();
+    for start in offsets {
+        let in_tests = items.iter().any(|item| {
+            matches!(item, Item::Mod(m)
+                if m.ident == "tests" && m.content.as_ref().is_some_and(|(braces,_)|
+                    braces.span.join().byte_range().contains(&start)))
+        });
+        paths.push((start, in_tests));
+    }
+    paths
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     const SOURCES: &[&[(&str, &str)]] = include!("../catalog/rust/index.rs");
     writeln!(io::stdout(), "cargo::rerun-if-changed=catalog/rust")?;
+    let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
+    let mut private = BufWriter::new(File::create(out.join("private_indexes.rs"))?);
+    writeln!(private, "&[")?;
     let mut entries = BTreeMap::new();
     for &(pin, source) in SOURCES.iter().flat_map(|group| group.iter()) {
         let tokens = source
@@ -131,16 +150,21 @@ fn main() -> Result<(), Box<dyn Error>> {
             syn::parse2(tokens.clone()).map_err(|error| format!("{pin}: {error}"))?;
         let public_api = catalog_api::summarize(source, tokens.clone(), &file.items)
             .map_err(|error| format!("{pin}: {error}"))?;
-        let mut offsets = Vec::new();
-        crate_paths(tokens, &mut offsets);
-        let mut paths = Vec::new();
-        for start in offsets {
-            let in_tests = file.items.iter().any(|item| {
-                matches!(item, Item::Mod(m)
-                if m.ident == "tests" && m.content.as_ref().is_some_and(|(braces,_)|
-                    braces.span.join().byte_range().contains(&start)))
-            });
-            paths.push((start, in_tests));
+        let paths = import_paths(tokens, &file.items);
+        if let Some(private_indexes::Projection {
+            source: projected,
+            caller,
+        }) = private_indexes::project(pin, source, &file.items)?
+        {
+            let tokens = projected.parse::<TokenStream>()?;
+            let syntax = syn::parse2::<syn::File>(tokens.clone())?;
+            let api = catalog_api::summarize(&projected, tokens.clone(), &syntax.items)?;
+            let imports = import_paths(tokens, &syntax.items);
+            writeln!(
+                private,
+                "PrivateIndex {{ pin: {pin:?}, source: {projected:?}, paths: &{imports:?}, api: {:?}, caller: {caller:?} }},",
+                api.text
+            )?;
         }
         let names: Vec<_> = file.items.iter().filter_map(declaration).collect();
         let mut tests = Vec::new();
@@ -156,7 +180,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             return Err(format!("duplicate catalog pin {pin}").into());
         }
     }
-    let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
+    writeln!(private, "]")?;
+    private.flush()?;
     let mut index = BufWriter::new(File::create(out.join("catalog_index.rs"))?);
     let mut imports = BufWriter::new(File::create(out.join("catalog_paths.rs"))?);
     let mut api = BufWriter::new(File::create(out.join("catalog_api.rs"))?);

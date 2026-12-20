@@ -157,6 +157,8 @@ impl Error for SelectionError {}
 pub enum ExportKind {
     /// Implementation, required helpers and local tests.
     Source,
+    /// A narrower, privately integrated source variant with its own checks.
+    PrivateSource,
     /// Implementation with optional reuse of matching local test evidence.
     ReuseSource,
     /// Standalone verification unit for a component that supplies one.

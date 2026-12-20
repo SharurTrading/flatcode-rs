@@ -105,10 +105,11 @@ fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> 
                     .ok_or("expected --out FILE")?;
                 destination = Some(file.as_str());
             }
+            "--private" if kind == ExportKind::Source => kind = ExportKind::PrivateSource,
             "--verus" if kind == ExportKind::Source => kind = ExportKind::Specification,
             "--reuse" if kind == ExportKind::Source => kind = ExportKind::ReuseSource,
             "--out" => return Err("duplicate option --out".into()),
-            "--verus" | "--reuse" => return Err("choose either --reuse or --verus once".into()),
+            "--verus" | "--reuse" | "--private" => return Err("choose one export mode once".into()),
             _ => query.push(arg.clone()),
         }
     }

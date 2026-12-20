@@ -34,7 +34,13 @@ fn main() {
 
 > Replace FEATURE with the data structure and outputs you need, and NAME with a business name. Run `flatcode get "FEATURE" --out src/NAME.rs`. Only retry an ID that fits. Use the printed import, API and assumptions. Keep the file, tests and lints intact. Test each business rule through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
 
-For a path like `src/customers.rs`, Flatcode suggests a module declaration and an import for a sibling file. Use `pub mod` only for an intentional public API. If a private module leaves unused methods, report the conflict. Flatcode lists any required crates and leaves your manifest alone.
+Flatcode suggests a module declaration and a sibling import, lists any required crates and leaves your manifest alone. Use `pub mod` only for an intentional public API.
+
+For a private `RecordIndex` or `FacetedRecordIndex` that only needs `replace`, `remove` and `page`, add `--private` and declare `mod tools;` in the parent. Omit the flag for record lookup or prefix completion.
+
+```sh
+flatcode get "faceted search index" --private --out src/tools.rs
+```
 
 ## What we are trying to achieve
 
