@@ -1,45 +1,49 @@
 # Can Flatcode get a print shop running faster?
 
-**Astra finished the first build 78 seconds sooner with Flatcode.** Adding pickup search and volume pricing took 13 seconds longer. Across both stages the blueprint saved 23% of elapsed time and 43% of output tokens. Estimated cost fell 12%, short of our 20% target. Luna avoided a recurring Unicode error with Flatcode, but spent 46% longer and cost 96% more.
+**Sol finished the build and the change 84.5 seconds sooner with Flatcode.** Both projects passed every independent check and scored 9/10 in code review. Flatcode cut output tokens by 40%. Reading more input raised estimated API cost by 15%. This run showed a speed benefit. It left the case for better overall code quality open.
 
-## What we measured
+## One build, one handoff
 
-Each author started from an empty Rust project. They had to search current jobs, plan production around missing parts and cycles, reconcile conflicting quotes and price scheduled jobs. A fresh maintainer received a hidden change with no grader feedback. Both assisted authors wrote their own blueprint.
+Two GPT-6.2 Sol agents at medium effort started in separate empty projects. Each built a Rust app to search print jobs, schedule work around missing parts and cycles, reconcile quotes and calculate costs. Only one had Flatcode. A fresh Sol medium maintainer took over each project without grader feedback and added pickup search and volume pricing.
 
-| Method | Checks | Review | Build + change | Input (cached subset) | Output | Estimated cost |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Luna | 140/142 | 6/10 | 331s + 177s | 456,308 (408,143) | 25,642 | $0.02172 |
-| Luna + Flatcode | 142/142 | 6/10 | 380s + 359s | 1,700,049 (1,604,367) | 33,918 | $0.04257 |
-| Astra | 142/142 | 10/10 | 212s + 72s | 297,730 (271,894) | 10,901 | $0.75149 |
-| Astra + Flatcode | 142/142 | 9/10 | 134s + 85s | 376,297 (341,722) | 6,167 | $0.65997 |
+| Measure | Plain Rust | Rust with Flatcode |
+| --- | ---: | ---: |
+| Independent checks, build + change | 68/68 + 74/74 | 68/68 + 74/74 |
+| Injected report faults caught | 18/18 | 18/18 |
+| Additional business faults caught after the change | 10/10 | 10/10 |
+| Build | 190.05 s | 139.61 s |
+| Change | 118.53 s | 84.47 s |
+| Fresh input tokens | 37,782 | 71,547 |
+| Cached input tokens | 337,730 | 599,945 |
+| Output tokens | 13,889 | 8,348 |
+| Estimated API cost | $0.24823 | $0.28657 |
 
-**Correctness.** The first stage had 67 independent checks and the second had 73. Each also ran a 12,000-job dependency chain. Plain Luna failed one case twice. Its character-by-character lowercasing misranked Greek words ending in sigma. We carried this regression forward from Soundvault. All eight submissions passed their own tests, formatting and strict Clippy. Each project caught eight initial and ten revised report faults. On ten additional business fault probes after maintenance, both Astra suites caught ten. Plain Luna caught nine and assisted Luna caught seven. Assisted Luna missed reversed job ties, ignored self-dependencies and pickup pagination that always returned page zero.
+The independent totals include a 12,000-job dependency chain at each stage. Both projects passed formatting, strict Clippy and their own tests. We injected faults one at a time to see whether each project's tests would catch them. Examples included accepting a stale quote and ignoring the requested pickup page. Both Flatcode blueprints reproduced every managed file byte for byte. We did not run benchmarks or formal proofs on the apps.
 
-**Maintainability.** A GPT-6.2 Sol reviewer saw both stages in randomized folders with labels withheld. Generation was recognizable. The reviewer awarded up to two points each for vocabulary, rule placement, idioms and separation, tests and change locality. Assisted Astra came within one point of plain Astra. Both assisted projects included features beyond the brief, such as prefix lookup and mutable indexes under the read-only views. Neither met every target. Luna needed to approach frontier quality, and Astra missed the cost threshold.
+## What changed in the code
 
-## Where the time went
+The plain Rust maintainer wanted a shared eligibility rule. The same condition appeared in two places.
 
-Plain Astra implemented quote reconciliation, graph traversal and ranking. With Flatcode, Astra specified the fields that must agree at the highest quote revision. The compiler supplied the implementation, tests and workflow. The [complete blueprint](../examples/blueprints/pressroom.toml) also shares the current job selection across both searches and scheduling.
+```rust
+// production.rs
+.filter(|job| job.approved && job.copies > 0)
 
-```toml
-[services.current_quotes]
-pattern = "consensus"
-record = "Quote"
-key = "job"
-revision = "revision"
-agree = ["cents_per_pack", "accepted"]
+// search.rs
+Scope::Pickup => job.approved && job.copies > 0,
 ```
 
-Both Astra projects kept volume pricing in `costing.rs`. Both calculated the rounded-up discount without overflow using `rate - rate / 4`. The assisted project contained 444 handwritten Rust lines and 59 TOML lines, plus 2,120 generated Rust lines. Plain Astra delivered 759 Rust lines. Counts include tests, comments and blanks.
+The Flatcode maintainer added pickup to the workflow outputs and reused the production rule in one new step. Both searches read the same current jobs. The agent wrote the pricing change in Rust.
 
-Astra added pickup search to the blueprint using the existing production policy. Reapplying changed five paths including the tracking file. Luna used existing ranking helpers but wrote a separate pickup module and left the blueprint unchanged. All managed files reproduced exactly. The two assisted maintainers took 85 and 359 seconds respectively.
+```toml
+steps.pickup_jobs = { pattern = "search", from = "current_jobs", text = ["title"], policy = "ready_for_print" }
+```
 
-## What the agents asked for
+A separate Sol medium reviewer saw both stages with method labels hidden, though generated code was recognizable. Both earned full marks for vocabulary, behavior tests and change locality. Plain Rust lost a point for duplicating the rule. Flatcode lost a point for separation and unnecessary code. Its workflow built an unused quote map even though consensus already selects the latest revision.
 
-Astra wanted clearer scheduler errors and an example of sharing a policy between search and scheduling. Luna wanted persistent bindings and an explanation of preview. After the trial we saved the guide in the generated `src/lib.rs`, explained scheduler errors and updated `apply --help`. The reported runs received the earlier terminal guide.
+The maintained Flatcode app had 556 handwritten Rust lines and 44 blueprint lines, plus 1,953 generated Rust lines. Plain Rust had 945 lines. Counts include tests, comments and blanks. The assisted agents asked for clearer guidance on consensus and a generated test that selects the latest revision before filtering for eligibility.
 
-## How to read the numbers
+## Limits and cost
 
-We ran [80cdd4a](https://github.com/SharurTrading/flatcode-rs/commit/80cdd4ab3af99082fcde3de9791acec9be2588d6) once per condition per stage. The assisted projects used borrowed records and printed workflow bindings. The timing includes blueprint design, local retries and feedback. Model sessions and local checks ran concurrently in isolated directories with offline tools and 15-minute limits. There was no comparison against the old compiler on this task. The [Soundvault trial](https://github.com/SharurTrading/flatcode-rs/blob/847cefc45786b8effd665feb8398ecc8794b6814/docs/proof-of-concept.md) used an earlier build and a different brief.
+We ran one pair per stage on Flatcode `4729760`. Each stage ran concurrently in isolated directories with offline tools and a 15-minute limit. Times include local retries and feedback. The assisted author chose explicit workflow steps. This comparison leaves feature shorthand and validation reuse unmeasured. The [earlier Luna and Astra comparison](https://github.com/SharurTrading/flatcode-rs/blob/d493a7ca19b086ea3da880e9f962a937173227df/docs/proof-of-concept.md) used an older compiler.
 
-[Run data](pressroom.csv) uses reported tokens, counting reasoning once within output. Standard API dollars per million fresh, cached and output tokens were $0.10/$0.01/$0.50 for [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) at max effort and $8/$0.40/$40 for [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) at high effort. Repricing all input as uncached made assisted Astra 15.6% more expensive. These short-context estimates exclude development, setup, grading and local compute. They are separate from account charges.
+[Per-stage data](pressroom.csv) counts reasoning once within output. We used [OpenAI's GPT-6.2 Sol rates](https://developers.openai.com/api/docs/models/gpt-6.2-sol?site_locale=en) of $2 per million fresh input tokens, $0.10 cached and $10 output. The extra input cost about 9.4 cents and the output savings covered 5.5 cents. Estimates exclude development, setup, grading, review and local compute.
