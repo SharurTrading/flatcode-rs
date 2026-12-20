@@ -231,7 +231,7 @@ fn standalone(library: &Library, pin: &str, mode: CheckMode) -> io::Result<(Stri
         "checked"
     };
     let mut notes = format!(
-        "{pin} · {status} · {} tests passed. Recheck after integration or edits.\n{}\n{assumption}",
+        "{pin} · {status} · {} tests passed. Keep inherited checks intact. Recheck after integration or edits.\n{}\n{assumption}",
         cases.len(),
         library::caller_api(library, pin)?
     );
@@ -279,7 +279,11 @@ pub(super) fn extract(
             return Err(invalid(format!("expected a new .{extension} file")));
         }
         match path.symlink_metadata() {
-            Ok(_) => return Err(invalid("destination already exists")),
+            Ok(_) => {
+                return Err(invalid(
+                    "destination already exists. Choose a new file for --out",
+                ));
+            }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }

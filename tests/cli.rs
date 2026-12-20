@@ -27,6 +27,7 @@ fn help_exits_successfully() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("USAGE:"));
     assert!(stdout.contains("--version"));
+    assert!(stdout.contains("Choose a new file"));
     assert_eq!(stdout.matches("flatcode get ").count(), 1);
     assert!(!stdout.contains("assemble"));
     assert!(!stdout.contains("stage"));

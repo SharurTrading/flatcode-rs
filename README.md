@@ -32,9 +32,9 @@ fn main() {
 
 ## What to tell your coding agent
 
-> Use `flatcode get "feature" --out src/name.rs`. Ask for the whole reusable operation first. Name the results you need. If offered choices, pick the one that covers them. For a single helper, name its pattern, algorithm, type or function. Choose a new file and names that fit the business. Check the assumptions, write the application rules and test them. Run Cargo’s tests and Clippy. Search silently and summarize once.
+> Use `flatcode get "operation and required results" --out src/new_module.rs`. Name the data structure and outputs together in engineering terms. Choose a new file. Retry a suggested ID if needed. Use the printed API and assumptions. Keep the supplied code and tests intact. Use `pub mod` for a module you intend to expose. Test your business rules through the public API, varying one condition at a time. Run Cargo tests and Clippy. Search silently and summarize once.
 
-If several features fit, Flatcode suggests IDs and leaves the project untouched. Retry the same command with the best ID. Some snippets use third-party crates. Flatcode lists those dependencies and leaves your manifest alone.
+Flatcode leaves your manifest alone and lists any third-party crates the file needs.
 
 ## What we are trying to achieve
 

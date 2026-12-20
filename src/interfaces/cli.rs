@@ -6,9 +6,9 @@ use std::process::ExitCode;
 use crate::application::transactions::ProjectTools;
 
 const USAGE: &str = "USAGE:
-    flatcode get 'fast search' --out src/search.rs
-    Ask for all the results you need together, or name one pattern, algorithm, type or function.
-    Omit --out to print Rust. Helpers and tests are included.
+    flatcode get 'operation and required results' --out src/new_module.rs
+    Name the data structure and outputs together, or request a pattern, type or function.
+    Choose a new file or omit --out to print Rust. Helpers and tests are included.
     --version";
 
 /// Export one feature. Only the maintainer interface can select other operations.

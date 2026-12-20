@@ -630,3 +630,30 @@ fn a_filtered_out_workflow_cannot_return_as_a_suggestion() {
     assert!(filtered.contains("data.strong_components"), "{filtered}");
     assert!(!filtered.contains("data.dependency_issues"), "{filtered}");
 }
+
+#[test]
+fn a_mutable_faceted_search_index_owns_more_than_a_posting_list() {
+    let catalog = pilot_catalog();
+    for (query, expected) in [
+        ("faceted search index", "search.faceted_record_index"),
+        (
+            "mutable text search with grouped filters counts and pagination",
+            "search.faceted_record_index",
+        ),
+        ("filtered word search with counts", "search.faceted_search"),
+        ("faceted document index", "search.facet_index"),
+        ("inverted index", "search.term_postings"),
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        assert_eq!(
+            catalog.addition(&request).map(super::Item::id),
+            Ok(expected),
+            "{query}"
+        );
+    }
+
+    let mut request = SearchRequest::new("inventory word search");
+    request.modules_only = true;
+    assert!(catalog.addition(&request).is_err());
+}

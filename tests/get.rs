@@ -223,6 +223,7 @@ fn refuses_to_overwrite_an_existing_destination() {
     let output = get(root, &["backend.bounded_queue", "--out", "queue.rs"]);
     assert!(!output.status.success());
     assert_eq!(output.stdout, b"");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Choose a new file for --out"));
     assert_eq!(fs::read_to_string(root.join("queue.rs")).unwrap(), existing);
     assert_entries(root, &["queue.rs"]);
 }
@@ -274,6 +275,7 @@ fn verification_source_is_optional_and_never_reported_as_a_proof() {
     let root = project.path();
     let output = get(root, &["data.page_range"]);
     let notes = String::from_utf8_lossy(&output.stderr);
+    assert!(notes.contains("Keep inherited checks intact."));
     assert!(notes.contains("Formal specification available. Proof not run."));
     assert!(!notes.contains("--verus"));
     assert!(!successful_stdout(output).contains("verus_spec"));
