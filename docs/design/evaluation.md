@@ -14,7 +14,7 @@ For desktop work, inspect the running application at wide and compact sizes. Che
 
 ## Design for the next maintainer
 
-This is the proposed next experiment for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). The [reference trial](../proof-of-concept.md) separated business rules from algorithms well, but its caller tests missed faults. Keep the [file index](../../references/INDEX.md), ordinary Rust and Cargo. Hold catalog growth until we know what improves the finished project.
+The [handoff trial](../proof-of-concept.md) tested this design for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) with a model reviewer in place of a human. The [earlier reference trial](https://github.com/SharurTrading/flatcode-rs/blob/d2c3ea7d743c6ef7b44910d30126fa91c850f41c/docs/proof-of-concept.md) separated business rules from algorithms well, but its caller tests missed faults. Keep the [file index](../../references/INDEX.md), ordinary Rust and Cargo. Hold catalog growth until we know what improves the finished project.
 
 The agent should need only two things from Flatcode. An index entry says when to use a pattern and when to skip it. The linked Rust file states its assumptions, exposes one main operation or type and carries its helpers and tests. The application owns the folder layout, vocabulary, policy and public API. A developer should be able to change a business rule without learning Flatcode.
 

@@ -4,7 +4,9 @@
 
 Can a small model write Rust that an experienced engineer would happily maintain? Flatcode supplies tested patterns. The agent names the concepts, writes the business rules and tests how they work together.
 
-**[Try the Rust reference library](references/README.md)** · [Read the code comparison](docs/proof-of-concept.md) · [See the next experiment](docs/design/evaluation.md#design-for-the-next-maintainer)
+**[Final trial](docs/proof-of-concept.md)** · Luna caught one more kind of fault with Flatcode. Both Luna versions scored 7/10 in a blind maintenance review. Astra scored 10/10. The experiment fell short of the threshold for further development.
+
+[Experimental Rust library](references/README.md) · [Study design](docs/design/evaluation.md#design-for-the-next-maintainer)
 
 ## Original CLI workflow
 
