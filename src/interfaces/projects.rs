@@ -5,7 +5,7 @@ use crate::application::transactions::{self, Build, Export, ExportKind, ProjectT
 
 pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectTools) -> ExitCode {
     if action == "get" {
-        return export(args, projects);
+        return export(args, projects, ExportKind::Source);
     }
     let outcome = match action {
         "stage" => super::stage::dispatch(args, projects),
@@ -77,8 +77,12 @@ pub(super) fn dispatch(action: &str, args: &[String], projects: &impl ProjectToo
     print_result(outcome)
 }
 
-pub(super) fn export(args: &[String], projects: &impl ProjectTools) -> ExitCode {
-    match get(args, projects) {
+pub(super) fn export(
+    args: &[String],
+    projects: &impl ProjectTools,
+    default: ExportKind,
+) -> ExitCode {
+    match get(args, projects, default) {
         Ok(export) => {
             let _ = writeln!(io::stderr().lock(), "{}", export.notes);
             if let Some(source) = export.source {
@@ -91,9 +95,13 @@ pub(super) fn export(args: &[String], projects: &impl ProjectTools) -> ExitCode 
     }
 }
 
-fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> {
+fn get(
+    args: &[String],
+    projects: &impl ProjectTools,
+    default: ExportKind,
+) -> Result<Export, String> {
     let mut destination = None;
-    let mut kind = ExportKind::Source;
+    let mut kind = None;
     let mut query = Vec::new();
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -105,17 +113,20 @@ fn get(args: &[String], projects: &impl ProjectTools) -> Result<Export, String> 
                     .ok_or("expected --out FILE")?;
                 destination = Some(file.as_str());
             }
-            "--private" if kind == ExportKind::Source => kind = ExportKind::PrivateSource,
-            "--verus" if kind == ExportKind::Source => kind = ExportKind::Specification,
-            "--reuse" if kind == ExportKind::Source => kind = ExportKind::ReuseSource,
+            "--full" if kind.is_none() => kind = Some(ExportKind::Source),
+            "--private" if kind.is_none() => kind = Some(ExportKind::PrivateSource),
+            "--verus" if kind.is_none() => kind = Some(ExportKind::Specification),
+            "--reuse" if kind.is_none() => kind = Some(ExportKind::ReuseSource),
             "--out" => return Err("duplicate option --out".into()),
-            "--verus" | "--reuse" | "--private" => return Err("choose one export mode once".into()),
+            "--verus" | "--reuse" | "--private" | "--full" => {
+                return Err("choose one export mode once".into());
+            }
             _ => query.push(arg.clone()),
         }
     }
     let library = super::discovery::component(&query)?;
     projects
-        .export_component(&library, kind, destination)
+        .export_component(&library, kind.unwrap_or(default), destination)
         .map_err(|error| error.to_string())
 }
 

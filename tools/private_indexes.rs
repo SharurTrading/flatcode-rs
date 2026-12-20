@@ -1,4 +1,4 @@
-//! Author-defined ID paging surfaces. The original assertions still need both inspectors.
+//! Author-defined private search surfaces. The original assertions still need both inspectors.
 use syn::{ImplItem, Item, Type, Visibility};
 
 const RANKED: &str = r#"
@@ -9,6 +9,16 @@ pub fn selected_ids() -> Vec<u64> {
     index.replace(2, (), "apple");
     index.remove(1);
     index.page("apple", 0, std::num::NonZeroUsize::MIN).1
+}
+"#;
+
+const SCORES: &str = r#"
+mod submission;
+pub fn selected_ids() -> Vec<u64> {
+    let mut index = submission::term_postings::TermPostings::default();
+    index.replace(1, "pear");
+    index.replace(2, "apple");
+    submission::term_scores(&index, "apple").into_keys().collect()
 }
 "#;
 
@@ -68,6 +78,12 @@ pub(super) fn project(
     let (owner, inspector, caller) = match pin {
         "search.record_index@0.1.0" => ("RecordIndex", "get", Some(RANKED)),
         "search.faceted_record_index@0.1.0" => ("FacetedRecordIndex", "get", Some(FACETED)),
+        "search.term_scores@0.1.0" => {
+            return Ok(Some(Projection {
+                source: source.to_owned(),
+                caller: Some(SCORES),
+            }));
+        }
         "search.term_postings@0.1.0" => ("TermPostings", "prefix", None),
         _ => return Ok(None),
     };

@@ -155,6 +155,8 @@ impl Error for SelectionError {}
 /// File to extract from the selected component.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExportKind {
+    /// Prefer the checked private caller variant when the component supplies one.
+    AutomaticSource,
     /// Implementation, required helpers and local tests.
     Source,
     /// A narrower, privately integrated source variant with its own checks.

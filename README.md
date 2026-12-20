@@ -15,7 +15,7 @@ Flatcode checks the code and writes one ordinary Rust file. It includes the help
 The agent chooses what to index and names it in the language of the business.
 
 ```rust
-pub mod customers;
+mod customers;
 
 use customers::RecordIndex as CustomerDirectory;
 use std::num::NonZeroUsize;
@@ -27,6 +27,8 @@ fn main() {
     let (total, ids) = directory.page("London", 0, NonZeroUsize::MIN);
     assert_eq!(total, 1);
     assert_eq!(ids, [42]);
+
+    assert_eq!(directory.remove(42), Some("Ada Brooks"));
 }
 ```
 
@@ -52,10 +54,10 @@ when a listener searches
 The app owns licensing, field selection and page numbering. One inverted index handles updates, ranking and pagination.
 
 ```sh
-flatcode get "inverted index with ranked search and pagination" --private --out src/releases.rs
+flatcode get "inverted index with ranked search and pagination" --out src/releases.rs
 ```
 
-Declare `mod releases;` in the parent. Use `--private` for a `RecordIndex` or `FacetedRecordIndex` when the caller needs only `replace`, `remove` and `page`. Omit it for record lookup or prefix completion.
+Declare `mod releases;` in the parent. Record indexes include `replace`, `remove` and `page` by default. Add `--full` if you need record lookup or prefix completion.
 
 ## What we are trying to achieve
 

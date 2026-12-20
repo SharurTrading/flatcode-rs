@@ -483,6 +483,8 @@ pub mod latency_by_period;
 pub mod latency_profile;
 #[path = "../catalog/rust/data/records/revisions/latest_by_key.rs"]
 pub mod latest_by_key;
+#[path = "../catalog/rust/data/records/resolution/latest_consensus.rs"]
+pub mod latest_consensus;
 #[path = "../catalog/rust/runtime/background/latest/latest_pipeline.rs"]
 pub mod latest_pipeline;
 #[path = "../catalog/rust/data/records/resolution/latest_ranked_slice.rs"]
@@ -605,6 +607,8 @@ pub mod paired_latency;
 pub mod pane_switcher;
 #[path = "../catalog/rust/data/validation/cells/parse_cell.rs"]
 pub mod parse_cell;
+#[path = "../catalog/rust/data/graphs/diagnostics/partial_plan.rs"]
+pub mod partial_plan;
 #[path = "../catalog/rust/backend/scheduling/dispatch/partition_rebalance.rs"]
 pub mod partition_rebalance;
 #[path = "../catalog/rust/data/graphs/paths/path_corridor.rs"]

@@ -250,7 +250,7 @@ fn module_hint(path: &Path, binding: &str, private: bool) -> Option<String> {
 fn export_slot(library: &Library, pin: &str, kind: ExportKind) -> io::Result<Option<Slot>> {
     let mode = match kind {
         ExportKind::PrivateSource | ExportKind::Specification => return Ok(None),
-        ExportKind::Source => CheckMode::Fresh,
+        ExportKind::Source | ExportKind::AutomaticSource => CheckMode::Fresh,
         ExportKind::ReuseSource => CheckMode::Reuse,
     };
     let pins = library.pins().collect::<BTreeSet<_>>();
@@ -269,6 +269,13 @@ fn standalone(
     kind: ExportKind,
     path: Option<&Path>,
 ) -> io::Result<(String, String)> {
+    let kind = if kind == ExportKind::AutomaticSource
+        && private_index(pin).is_some_and(|index| index.caller.is_some())
+    {
+        ExportKind::PrivateSource
+    } else {
+        kind
+    };
     let (caller, api) = if kind == ExportKind::PrivateSource {
         let Some(PrivateIndex {
             caller: Some(caller),
@@ -277,7 +284,7 @@ fn standalone(
         }) = private_index(pin)
         else {
             return Err(invalid(
-                "--private supports RecordIndex and FacetedRecordIndex only",
+                "--private supports record indexes and term scores only",
             ));
         };
         (Some(*caller), (*api).to_owned())
@@ -327,14 +334,20 @@ fn standalone(
         .replace(&format!("app_components::{}::", library::module(pin)?), "")
         .replace("app_components::", "");
     let status = if private {
-        "private ID paging, caller test and Clippy passed"
+        "private module, caller test and Clippy passed. Use --full for lookup or prefix completion"
     } else if reused {
         "reused local evidence"
     } else {
         "checked"
     };
     let hint = path
-        .and_then(|path| module_hint(path, item.binding, private))
+        .and_then(|path| {
+            module_hint(
+                path,
+                item.binding,
+                private || kind == ExportKind::AutomaticSource,
+            )
+        })
         .unwrap_or_default();
     let mut notes = format!(
         "{pin} · {status} · {bundled} tests passed. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{api}\n{assumption}",
@@ -376,7 +389,10 @@ pub(super) fn extract(
         .ok_or_else(|| invalid("get requires one component"))?;
     if let Some(path) = path {
         let extension = match kind {
-            ExportKind::Source | ExportKind::PrivateSource | ExportKind::ReuseSource => "rs",
+            ExportKind::AutomaticSource
+            | ExportKind::Source
+            | ExportKind::PrivateSource
+            | ExportKind::ReuseSource => "rs",
             ExportKind::Specification => "verus",
         };
         if path.extension().is_none_or(|ext| ext != extension) {
@@ -393,9 +409,10 @@ pub(super) fn extract(
         }
     }
     let (contents, notes) = match kind {
-        ExportKind::Source | ExportKind::PrivateSource | ExportKind::ReuseSource => {
-            standalone(library, pin, kind, path)?
-        }
+        ExportKind::AutomaticSource
+        | ExportKind::Source
+        | ExportKind::PrivateSource
+        | ExportKind::ReuseSource => standalone(library, pin, kind, path)?,
         ExportKind::Specification => {
             let spec = library::specification(pin)?
                 .ok_or_else(|| invalid(format!("no formal specification for {pin}")))?;

@@ -146,7 +146,12 @@ fn an_index_renamed_by_the_caller_has_a_working_sibling_import() {
     let root = project.path();
     let output = get(
         root,
-        &["faceted search index", "--out", "src/tool_search.rs"],
+        &[
+            "faceted search index",
+            "--full",
+            "--out",
+            "src/tool_search.rs",
+        ],
     );
     let notes = String::from_utf8_lossy(&output.stderr);
     assert!(notes.contains("pub mod tool_search;"), "{notes}");
@@ -197,7 +202,7 @@ fn private_indexes_page_ids_without_exposing_the_module_or_suppressing_lints() {
         ("faceted search index", "tools", "FacetedRecordIndex", 20),
     ] {
         let path = format!("src/{module}.rs");
-        let output = get(root, &[query, "--private", "--out", &path]);
+        let output = get(root, &[query, "--out", &path]);
         let notes = String::from_utf8_lossy(&output.stderr);
         assert!(
             notes.contains(&format!("Parent: mod {module};\n")),
@@ -213,7 +218,8 @@ fn private_indexes_page_ids_without_exposing_the_module_or_suppressing_lints() {
         assert_eq!(successful_stdout(output), "");
 
         let private = fs::read_to_string(root.join(path)).unwrap();
-        let full = successful_stdout(get(root, &[query]));
+        assert_eq!(private, successful_stdout(get(root, &[query, "--private"])));
+        let full = successful_stdout(get(root, &[query, "--full"]));
         // Only these two methods change visibility. All test bodies must survive byte for byte.
         assert_eq!(
             private,
@@ -276,6 +282,26 @@ fn private_search_respects_removals_and_availability() {
 }
 
 #[test]
+fn scoring_uses_private_postings_without_changing_standalone_postings() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let scores = get(root, &["search.term_scores"]);
+    assert!(String::from_utf8_lossy(&scores.stderr).contains("caller test and Clippy passed"));
+    let source = successful_stdout(scores);
+    assert!(!source.contains("pub fn prefix<"));
+    let full = successful_stdout(get(root, &["search.term_scores", "--full"]));
+    assert_eq!(
+        source,
+        full.replace(
+            "        pub fn prefix<",
+            "        #[cfg(test)]\n        fn prefix<"
+        )
+    );
+    let postings = successful_stdout(get(root, &["search.term_postings"]));
+    assert!(postings.contains("pub fn prefix<"));
+}
+
+#[test]
 fn private_exports_reject_unsupported_components_and_conflicting_modes_before_writing() {
     let project = tempfile::tempdir().unwrap();
     let root = project.path();
@@ -285,7 +311,7 @@ fn private_exports_reject_unsupported_components_and_conflicting_modes_before_wr
         assert_eq!(output.stdout, b"");
         assert!(String::from_utf8_lossy(&output.stderr).contains("--private supports"));
     }
-    for flag in ["--private", "--verus", "--reuse"] {
+    for flag in ["--private", "--verus", "--reuse", "--full"] {
         let output = maintainer_get(
             root,
             &[flag, "--private", "fast search", "--out", "src/orders.rs"],

@@ -39,6 +39,16 @@ modules! {
         requires: &[],
         aliases: &["payload divergence", "conflicting duplicate versions", "replay mismatch"],
     }
+    "data.latest_consensus@0.1.0" => "latest_consensus.rs" {
+        binding: stringify!(use app_components::latest_consensus::latest_consensus;),
+        interface: "latest_consensus(items: &[T], key, revision, payload) -> (BTreeMap<K, &T>, BTreeSet<K>)",
+        name: "Latest records with conflict quarantine",
+        purpose: "Return the first highest-revision record per key when all payloads at that revision agree, and a set of disputed keys otherwise.",
+        assumption: "Projections must be stable. Identical replays are accepted and older conflicts are ignored. Both collections are ordered by key.",
+        example: "let (current, disputed) = latest_consensus(&rows, id, revision, payload);",
+        requires: &["data.latest_by_key@0.1.0", "data.conflicting_revisions@0.1.0"],
+        aliases: &["conflict-free latest records", "conflicting latest revision", "quarantine disputed keys", "revision replay consensus"],
+    }
     "data.revision_history@0.1.0" => "revision_history.rs" {
         binding: stringify!(use app_components::revision_history::revision_history;),
         interface: "revision_history(rows: &[T], key, revision, limit: usize) -> BTreeMap<K, Vec<&T>>",

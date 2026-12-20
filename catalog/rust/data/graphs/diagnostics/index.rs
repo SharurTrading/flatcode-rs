@@ -49,6 +49,16 @@ modules! {
         requires: &["data.cycle_members@0.1.0", "data.missing_dependencies@0.1.0", "data.affected_consumers@0.1.0"],
         aliases: &["failure impact", "blocked by", "why blocked"],
     }
+    "data.partial_plan@0.1.0" => "partial_plan.rs" {
+        binding: stringify!(use app_components::partial_plan::partial_plan;),
+        interface: "partial_plan<K: Ord + Copy>(requires: &BTreeMap<K, BTreeSet<K>>) -> Result<PartialPlan<K>, PlanError<K>>. Fields: waves: Vec<Vec<K>>, blocked: BTreeMap<K, BTreeSet<K>>.",
+        name: "Plan unblocked tasks with root causes",
+        purpose: "Schedule every unblocked task in its earliest dependency wave while reporting missing inputs and cycle members for each blocked task.",
+        assumption: "Declare leaves as keys. Edges point to prerequisites. Ascending IDs within waves. Missing IDs appear only as causes; each reachable cycle member counts separately, including itself.",
+        example: "partial_plan(&requires)",
+        requires: &["data.root_blockers@0.1.0", "data.dependency_layers@0.1.0"],
+        aliases: &["partial execution plan", "schedule healthy tasks", "schedule despite cycles", "schedule despite missing dependencies", "mixed invalid graph", "runnable and blocked tasks"],
+    }
     "data.target_plan@0.1.0" => "target_plan.rs" {
         binding: stringify!(use app_components::target_plan::target_plan;),
         interface: "target_plan(requires: &BTreeMap<K, BTreeSet<K>>, targets: impl IntoIterator<Item = K>) -> Result<Vec<Vec<K>>, TargetFault<K>>",

@@ -3,13 +3,13 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use crate::application::transactions::ProjectTools;
+use crate::application::transactions::{ExportKind, ProjectTools};
 
 const USAGE: &str = "USAGE:
     flatcode get 'FEATURE' --out src/NAME.rs
     Sketch the business rules in pseudocode first. Replace FEATURE with a pattern and outputs, type or function.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
-    For record indexes, --private keeps replace, remove and page for ID-only search.
+    Indexes default to private use. For record lookup or prefix completion add --full.
     --version";
 
 /// Export one feature. Only the maintainer interface can select other operations.
@@ -28,10 +28,11 @@ pub fn run(args: impl IntoIterator<Item = String>, projects: &impl ProjectTools)
         }
         ("get", args)
             if args.iter().all(|arg| {
-                !arg.starts_with('-') || matches!(arg.as_str(), "-" | "--out" | "--private")
+                !arg.starts_with('-')
+                    || matches!(arg.as_str(), "-" | "--out" | "--private" | "--full")
             }) =>
         {
-            super::projects::export(args, projects)
+            super::projects::export(args, projects, ExportKind::AutomaticSource)
         }
         _ => usage_error("unrecognised argument"),
     }
