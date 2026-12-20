@@ -28,6 +28,7 @@ fn help_exits_successfully() {
     assert!(stdout.contains("USAGE:"));
     assert!(stdout.contains("--version"));
     assert!(stdout.contains("Choose a new file"));
+    assert!(stdout.contains("business rules in pseudocode"));
     assert_eq!(stdout.matches("flatcode get ").count(), 1);
     assert!(!stdout.contains("assemble"));
     assert!(!stdout.contains("stage"));

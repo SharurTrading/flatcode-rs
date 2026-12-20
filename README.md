@@ -32,15 +32,30 @@ fn main() {
 
 ## What to tell your coding agent
 
-> Replace FEATURE with the data structure and outputs you need, and NAME with a business name. Run `flatcode get "FEATURE" --out src/NAME.rs`. Only retry an ID that fits. Use the printed import, API and assumptions. Keep the file, tests and lints intact. Test each business rule through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
+> Sketch the whole feature in a few lines of pseudocode using business names. Mark the rules the app owns. Then map reusable steps to engineering patterns, inputs and outputs. Group steps that one component can handle. Keep the sketch in your working notes.
+>
+> Run `flatcode get "FEATURE" --out src/NAME.rs` with the pattern and required outputs for FEATURE and a business name for NAME. Check the API and assumptions before wiring it in. Only retry an ID that fits. Preserve the file, tests and lints. Test business rules through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
 
 Flatcode suggests a module declaration and a sibling import, lists any required crates and leaves your manifest alone. Use `pub mod` only for an intentional public API.
 
-For a private `RecordIndex` or `FacetedRecordIndex` that only needs `replace`, `remove` and `page`, add `--private` and declare `mod tools;` in the parent. Omit the flag for record lookup or prefix completion.
+For example, a music storefront needs to respect regional licenses.
+
+```text
+when a release changes
+    if the market has rights, index the album and track titles
+    otherwise remove the release
+when a listener searches
+    convert the page number from one-based to zero-based
+    return ranked release IDs and the total match count
+```
+
+The app owns licensing, field selection and page numbering. One inverted index handles updates, ranking and pagination.
 
 ```sh
-flatcode get "faceted search index" --private --out src/tools.rs
+flatcode get "inverted index with ranked search and pagination" --private --out src/releases.rs
 ```
+
+Declare `mod releases;` in the parent. Use `--private` for a `RecordIndex` or `FacetedRecordIndex` when the caller needs only `replace`, `remove` and `page`. Omit it for record lookup or prefix completion.
 
 ## What we are trying to achieve
 

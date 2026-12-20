@@ -7,7 +7,7 @@ use crate::application::transactions::ProjectTools;
 
 const USAGE: &str = "USAGE:
     flatcode get 'FEATURE' --out src/NAME.rs
-    Replace FEATURE with a data structure and outputs, pattern, type or function.
+    Sketch the business rules in pseudocode first. Replace FEATURE with a pattern and outputs, type or function.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
     For record indexes, --private keeps replace, remove and page for ID-only search.
     --version";

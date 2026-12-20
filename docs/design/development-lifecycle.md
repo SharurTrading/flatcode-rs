@@ -26,7 +26,7 @@ flowchart TB
 
 ## How to brief the architect
 
-Give the architect one business request, the project's vocabulary and one worked binding through the harness API. Supply compatible shapes, contracts, idioms, constraints and required checks alongside it. Use this instruction for the pilot.
+Give the architect the business request, project vocabulary, acceptance cases and one worked binding. Supply compatible shapes, contracts, idioms, constraints and required checks through the harness API. Before selecting components, sketch the flow in [business pseudocode](../../README.md#what-to-tell-your-coding-agent). Then map each reusable operation to a pattern, its inputs and its required outputs. Group operations that share state and check whether one component covers them. Leave simple standard library calls inline.
 
 > Use the scaffold for the mechanics. Name public modules, types, operations, errors and tests in the words someone doing the work would use. Show me who owns the state, what can fail and which decision needs custom code. If two meanings fit, show a case where the answers differ and ask before binding.
 
