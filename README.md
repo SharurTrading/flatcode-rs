@@ -50,7 +50,7 @@ flatcode get "faceted search index" --private --out src/tools.rs
 | Fewer output tokens | Request a feature instead of generating its implementation and every helper. |
 | Less duplicated validation | Keep checks, benchmarks and proofs with the code they cover. Applications still test how the parts work together. |
 
-**[Proof of concept](docs/proof-of-concept.md)** · Luna’s support inbox passed all 15 independent cases. We rejected it for suppressing a warning. A separate replay using the private record index cut the caller from 86 lines to 23 and kept all seven application tests intact.
+**[Proof of concept](docs/proof-of-concept.md)** · Luna found the complete index for a music storefront and passed all 15 independent cases. It suppressed a warning. Switching only the exported file to `--private` let its first build pass strict Clippy.
 
 ## Development
 

@@ -1,6 +1,23 @@
 # Did Flatcode help the models get the rules right?
 
-**Luna got the support inbox rules right on its first build.** It missed the complete search index and suppressed a warning in the final submission. We rejected the integration.
+**Luna found the complete index on a fresh task.** Its music storefront passed all 15 independent cases on the first build. We rejected the final submission because it suppressed a warning.
+
+## Did retrieval improve?
+
+We replayed two requests before and after [the retrieval change](https://github.com/SharurTrading/flatcode-rs/commit/87e4e2b863aa993c7485ebdf6e890d18d807f5b2). Each cell shows the first suggestion.
+
+| Luna’s exact request | Before | After |
+| --- | --- | --- |
+| `ticket word index postings with ranked matching ticket IDs and total count` | `term_scores` | `record_index` |
+| `market release search index with ranked paginated IDs` | `search_page` | `record_index` |
+
+Naming ranked IDs and the total count in the index description alone fixed both requests. The ranker also gives required helpers more weight when the component’s own name and purpose match. Across [87 saved briefs](../tests/fixtures/discovery.tsv), correct automatic selections rose from 62 to 63 with no wrong selections. The remaining 24 needed clarification.
+
+The second request came from one fresh hosted Luna max run with the same isolation, time limit and generic instructions as the inbox trial below. Luna selected the suggested ID and used the full export. Its code handled market licensing, track titles and one-based pages. Clippy flagged unused `get` and `prefix` methods. Luna added a lookup and `#[allow(dead_code)]`.
+
+In a separate replay we replaced only the first build’s exported file with `flatcode get search.record_index --private`. Strict Clippy passed with Luna’s original caller and tests unchanged. Both the final submission and the replay passed eight application tests, 22 bundled tests and 15 independent cases. Each application suite caught all 12 injected faults.
+
+The run took 376 seconds and used 547,149 input tokens (504,455 cached) and 18,829 output tokens. Estimated cost was $0.01873 at the [trial rates](#budget-and-decision). There was no plain Rust comparison.
 
 ## Could Luna find and use the private index?
 
