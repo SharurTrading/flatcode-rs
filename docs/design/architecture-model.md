@@ -8,7 +8,24 @@ The [dispatch blueprint](../../examples/blueprints/dispatch.toml) is the working
 
 Start with `project = "dispatch"` and `architecture = "onion"`. Use PascalCase for types and snake_case for other names. A record is a table such as `[records.WorkOrder]`. Its fields take `text`, `u64`, `bool` or `ids` (a list of unsigned 64-bit IDs).
 
-Start with a workflow for each operation the application calls. Choose a read port (`source`), a result type (`result`), a declared `record` and its `u64` identity field (`key`). Give each step a project-wide business name. Each step inherits the workflow record and key.
+Run `flatcode apply --capabilities` for the [JSON vocabulary](../../src/interfaces/blueprint.json). A missing key defaults to the field `id`. Revision-based patterns default to `revision`. Both fields must be `u64`. Supply explicit names when your record uses other terms.
+
+### Features
+
+A feature expands into a workflow and named services. The [purchase order example](../../examples/blueprints/orders.toml) also combines two generated services in a separate workflow so both views share one snapshot.
+
+| Declaration | Expansion |
+| --- | --- |
+| `[features.orders]` with `architecture = "repository"` | `current_orders` indexes the first row per ID. |
+| `architecture = "versioned_repository"` | `current_orders` selects the latest revision per ID. Add `history` for `orders_history` or `change_tracking` for `orders_changes`. The latter builds history internally. |
+| Either repository with `capabilities = ["search"]` | `search_orders` indexes the selected rows using the named `text` fields. Pagination is included. A repository policy filters search only. |
+| `[features.dispatch]` with `architecture = "dependency_scheduler"` and `from = "orders.current"` | `schedule_dispatch` shares the repository port. Set `requires` unless exactly one of `prerequisites` and `dependencies` is an `ids` field. Its optional policy runs after selection. |
+
+For `PurchaseOrder`, the default port is `PurchaseOrderRepository` and result types are `PurchaseOrderView` and `PurchaseOrderPlan`. Override `source` on a repository and `result` on either feature. All services share one namespace. The caller supplies snapshots, including past revisions. These features provide no persistence or audit trail.
+
+### Workflows and services
+
+Use an explicit workflow to control individual service names and result fields. Choose a read port (`source`), a result type (`result`), a declared `record` and its `u64` identity field (`key`). Give each step a project-wide business name. Each step inherits the workflow record and key.
 
 ```toml
 [workflows.review_receipts]
@@ -24,17 +41,20 @@ This is the grouped equivalent of the [standalone service declaration](../../exa
 
 | Decision | Rule |
 | --- | --- |
-| Which records enter each step? | By default each step reads the original snapshot. Set `from` to a named `latest` service to consume its selected rows. Declaration order has no effect. |
+| Which records enter each step? | By default each step reads the original snapshot. Search and schedule can use `from` to read a named `latest` or `lookup` selection. Declaration order has no effect. |
 | Which fields appear on the result? | Omit `outputs` to return all steps in name order. An explicit nonempty list selects local steps in the given order. An omitted step must feed a returned step. |
 | How do workflows share logic? | A workflow without steps lists existing services on one record type in `outputs`. The services can come from another workflow or top-level `[services.name]` tables. Each workflow call reads one snapshot and computes each shared selection once. |
 | What does the architect still decide? | Names, types, patterns, dependencies, agreement fields, policies and result boundaries. Flatcode supplies the port, memory adapter, wiring and checks. The application implements policies and combines results across record types. |
 
 In the [fulfillment example](../../examples/blueprints/fulfillment.toml), dispatch and inquiry both use `find_orders`. Only the narrower search and scheduler apply `ready_to_ship`. The application decides how to combine the dispatch plan with the separate freight review.
 
-For standalone services, declare `record` and `key` on the service. Search and schedule can inherit both through `from`. A step and a standalone service cannot claim the same name. The earlier workflow field `services` remains an alias for `outputs`. Use only one.
+Standalone services declare `record` and optionally `key`. A service with `from` inherits both from its input. A step and a standalone service cannot claim the same name. The earlier workflow field `services` remains an alias for `outputs`. Use only one.
 
 | Pattern | Additional fields | Business contract |
 | --- | --- | --- |
+| `lookup` | None | First row per ID, in ID order. |
+| `history` | Optional `revision` | Group supplied rows per ID, oldest first. Keep the first row on revision ties. |
+| `changes` | `from` names a history service | Pairs of adjacent observed revisions, even across gaps. Never crosses IDs. |
 | `latest` | `revision` names a u64 field | Greatest revision per key in key order. First row wins ties. |
 | `consensus` | `revision` and `agree` list of fields | [Quarantine keys with conflicting latest payloads](../../examples/blueprints/receiving.toml). Returns winners and disputed IDs. Use a different design if you need every disputed row. |
 | `search` | `text` lists text fields | Build a ranked any-word index with zero-based pages. Blank queries browse by ID. |
@@ -42,12 +62,16 @@ For standalone services, declare `record` and `key` on the service. Search and s
 
 Search returns a read-only `SearchResults` that borrows the original records. Keep the source alive while using `.page(query, page, size)` or `.get(id)`. Each search builds its own term postings. When migrating from owned indexes, mutate the source and rebuild the view.
 
-Search and schedule take an optional `policy` name. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked. On success, `plan.blocked` lists missing inputs and cycle members. If 1 and 2 need each other, 3 and 4 need each other and 2 also needs 3, the causes for 1 are all four IDs. The causes for 3 are only 3 and 4. An error means the remaining graph still failed planning after blocked records were removed.
+Search and schedule take an optional `policy` name. A matching `[policies.name]` can specify the record in `input`, `returns = "bool"` and one line of `intent`. Intent documents the rule and travels with the bindings. It never executes as code. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked. On success, `plan.blocked` lists missing inputs and cycle members. If 1 and 2 need each other, 3 and 4 need each other and 2 also needs 3, the causes for 1 are all four IDs. The causes for 3 are only 3 and 4. An error means the remaining graph still failed planning after blocked records were removed.
 
 - `[factories.name]` takes `pattern = "bounded_queue"`, a `record` and a positive `capacity`. The queue returns an unaccepted item to its caller when full.
 - Optionally set top-level `components = ["data.page_range@0.1.0"]` for exact catalog bindings outside these recipes. The compiler resolves their dependencies and tests once. Calling an extra component remains application work. External crates need a populated local Cargo cache.
 
 ## Applying a blueprint
+
+Updates trace changed helpers through services to the affected workflows and policies. A manifest, lockfile or toolchain change flags every workflow. Handwritten edits remain outside this analysis. Test the application independently, including after a policy change.
+
+By default, apply checks the scaffold afresh. On Linux and macOS, `--reuse` opts into a trusted per-user cache. Use it on the first run to populate the cache. A hit requires the same staged files, starter policies, dependencies, tool profile, catalog fingerprints and required cases. A change invalidates the whole scaffold result. A hit reports earlier passes separately from fresh execution. The cache covers neither application code nor proof execution. Preview never reads or writes these receipts.
 
 Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. Preview and the first apply print the workflow call, result fields, shared inputs and policy paths. Later applies summarize changes and point to the current guide in `src/lib.rs`. Unsupported names, incompatible wiring and unknown fields fail before delivery.
 

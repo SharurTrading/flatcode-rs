@@ -1,6 +1,7 @@
 //! A typed design. Names describe the business, patterns describe behavior.
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::features::{Feature, Policy};
 use serde::Deserialize;
 
 /// An architect's declarations, checked before any component is resolved.
@@ -9,6 +10,10 @@ use serde::Deserialize;
 pub struct Blueprint {
     pub(crate) project: String,
     architecture: Architecture,
+    #[serde(default)]
+    pub(super) features: BTreeMap<String, Feature>,
+    #[serde(default)]
+    pub(crate) policies: BTreeMap<String, Policy>,
     #[serde(default)]
     pub(crate) records: BTreeMap<String, BTreeMap<String, Field>>,
     #[serde(default)]
@@ -50,7 +55,10 @@ impl Field {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Pattern {
+    Lookup,
     Latest,
+    History,
+    Changes,
     Consensus,
     Search,
     Schedule,
@@ -111,6 +119,17 @@ fn listed_outputs<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Vec<Stri
 }
 
 impl Workflow {
+    pub(super) fn named(source: String, result: String, outputs: Vec<String>) -> Self {
+        Self {
+            source,
+            result,
+            outputs,
+            record: None,
+            key: None,
+            steps: BTreeMap::new(),
+        }
+    }
+
     fn expand(&mut self, services: &mut BTreeMap<String, Service>) -> Result<(), String> {
         if self.steps.is_empty() {
             if self.record.is_some() || self.key.is_some() {
@@ -118,9 +137,10 @@ impl Workflow {
             }
             return Ok(());
         }
-        let (Some(record), Some(key)) = (&self.record, &self.key) else {
-            return Err("declare record and key once for the workflow's steps".into());
+        let Some(record) = &self.record else {
+            return Err("declare a record for the workflow steps".into());
         };
+        let key = self.key.as_deref().unwrap_or("id");
         if record.is_empty() || key.is_empty() {
             return Err("record and key must both be named".into());
         }
@@ -155,7 +175,7 @@ impl Workflow {
         }
         for (name, mut step) in std::mem::take(&mut self.steps) {
             step.record.clone_from(record);
-            step.key.clone_from(key);
+            key.clone_into(&mut step.key);
             services.insert(name, step);
         }
         Ok(())
@@ -185,41 +205,68 @@ impl Workflow {
 
 impl Blueprint {
     pub(crate) fn bind(&mut self) -> Result<(), String> {
+        self.expand_features()?;
         for (name, workflow) in &mut self.workflows {
             workflow
                 .expand(&mut self.services)
                 .map_err(|reason| format!("workflows.{name}: {reason}"))?;
         }
-        let selectors: BTreeMap<_, _> = self
-            .services
-            .iter()
-            .filter(|(_, s)| s.pattern == Pattern::Latest)
-            .map(|(name, s)| (name.clone(), (s.record.clone(), s.key.clone())))
-            .collect();
-        for (name, service) in &mut self.services {
-            if let Some(from) = &service.from {
-                let (record, key) = selectors.get(from).ok_or_else(|| {
-                    format!("services.{name}.from: expected a latest service, got {from}")
-                })?;
-                if service.record.is_empty() {
-                    service.record.clone_from(record);
-                }
-                if service.key.is_empty() {
-                    service.key.clone_from(key);
-                }
-                if service.key != *key || service.record != *record {
-                    return Err(format!("services.{name}: {from} selects {record}.{key}"));
-                }
-            } else if service.record.is_empty() || service.key.is_empty() {
-                return Err(format!(
-                    "services.{name}: declare record and key, or select a source with from"
-                ));
+        for service in self.services.values_mut() {
+            if service.from.is_none() && service.key.is_empty() {
+                "id".clone_into(&mut service.key);
+            }
+            if service.pattern.revisioned() && service.revision.is_none() {
+                service.revision = Some("revision".into());
             }
         }
-
+        self.bind_inputs()?;
         match self.architecture {
             Architecture::Onion => self.check_bindings(),
         }
+    }
+
+    fn bind_inputs(&mut self) -> Result<(), String> {
+        let sources: BTreeMap<_, _> = self
+            .services
+            .iter()
+            .filter(|(_, s)| {
+                matches!(
+                    s.pattern,
+                    Pattern::Latest | Pattern::Lookup | Pattern::History
+                )
+            })
+            .map(|(name, s)| (name.clone(), (s.pattern, s.record.clone(), s.key.clone())))
+            .collect();
+        for (name, service) in &mut self.services {
+            let Some(from) = &service.from else {
+                if service.pattern == Pattern::Changes {
+                    return Err(format!(
+                        "services.{name}: changes needs from pointing to history"
+                    ));
+                }
+                continue;
+            };
+            let Some((pattern, record, key)) = sources.get(from) else {
+                return Err(format!(
+                    "services.{name}.from: unknown or incompatible source {from}"
+                ));
+            };
+            match (service.pattern, *pattern) {
+                (Pattern::Changes, Pattern::History)
+                | (Pattern::Search | Pattern::Schedule, Pattern::Latest | Pattern::Lookup) => (),
+                _ => return Err(format!("services.{name}.from: incompatible source {from}")),
+            }
+            if service.record.is_empty() {
+                service.record.clone_from(record);
+            }
+            if service.key.is_empty() {
+                service.key.clone_from(key);
+            }
+            if service.key != *key || service.record != *record {
+                return Err(format!("services.{name}: {from} selects {record}.{key}"));
+            }
+        }
+        Ok(())
     }
 
     fn check_bindings(&self) -> Result<(), String> {
@@ -246,6 +293,14 @@ impl Blueprint {
             {
                 return Err(format!("policy {policy} already takes {previous}"));
             }
+        }
+        for (name, declaration) in &self.policies {
+            let record = policies
+                .get(name)
+                .ok_or_else(|| format!("policies.{name}: no service uses this policy"))?;
+            declaration
+                .check(record)
+                .map_err(|reason| format!("policies.{name}: {reason}"))?;
         }
         let mut sources = BTreeMap::new();
         let mut results = BTreeSet::new();
@@ -284,7 +339,27 @@ impl Blueprint {
     }
 }
 
+impl Pattern {
+    fn revisioned(self) -> bool {
+        matches!(self, Self::Latest | Self::History | Self::Consensus)
+    }
+}
+
 impl Service {
+    pub(super) fn new(pattern: Pattern) -> Self {
+        Self {
+            pattern,
+            record: String::new(),
+            key: String::new(),
+            revision: None,
+            from: None,
+            policy: None,
+            requires: None,
+            text: Vec::new(),
+            agree: Vec::new(),
+        }
+    }
+
     fn check(&self, fields: &BTreeMap<String, Field>) -> Result<(), String> {
         let require = |field: &str, expected: Field| {
             let Some(&actual) = fields.get(field) else {
@@ -301,9 +376,9 @@ impl Service {
             Ok(())
         };
         require(&self.key, Field::U64)?;
-        let revisioned = matches!(self.pattern, Pattern::Latest | Pattern::Consensus);
-        if revisioned && (self.from.is_some() || self.policy.is_some()) {
-            return Err("only search and schedule accept from or policy".into());
+        let revisioned = self.pattern.revisioned();
+        if self.policy.is_some() && !matches!(self.pattern, Pattern::Search | Pattern::Schedule) {
+            return Err("only search and schedule accept policy".into());
         }
         for (field, required, present) in [
             ("revision", revisioned, self.revision.is_some()),

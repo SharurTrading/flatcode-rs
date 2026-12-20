@@ -390,6 +390,20 @@ pub(super) fn observe(root: &Path, proofs: bool) -> io::Result<String> {
     )?)
 }
 
+pub(super) fn blueprint(root: &Path) -> io::Result<String> {
+    let tools = Toolchain::open(root)?;
+    for tool in ["cargo-clippy", "clippy-driver"] {
+        executable(tool, tools.bin().as_os_str())?;
+    }
+    local(collect(
+        root,
+        &tools,
+        false,
+        include_str!("blueprint/delivery.rs"),
+        &execution_path()?,
+    )?)
+}
+
 pub(super) fn export(root: &Path, tools: &Toolchain<'_>) -> io::Result<String> {
     local(collect(
         root,

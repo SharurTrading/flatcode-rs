@@ -205,18 +205,59 @@ fn agreement_payload(fields: &[String]) -> String {
     format!("({fields})")
 }
 
+fn history_source(name: &str, record: &str, key: &str, revision: &str) -> String {
+    format!(
+        r"
+use crate::patterns::group_by_key::group_by_key;
+use std::collections::BTreeMap;
+
+/// Group supplied revisions oldest first. The first row wins a revision tie.
+pub fn {name}(records: &[{record}]) -> BTreeMap<u64, Vec<&{record}>> {{
+    let mut history = group_by_key(records, |row| row.{key});
+    for versions in history.values_mut() {{
+        versions.sort_by_key(|row| row.{revision});
+        versions.dedup_by_key(|row| row.{revision});
+    }}
+    history
+}}"
+    )
+}
+
+fn changes_source(name: &str, record: &str, from: &str) -> String {
+    format!(
+        r"
+use std::collections::BTreeMap;
+
+/// Compare consecutive observed revisions within each ID, in ascending ID order.
+pub fn {name}(records: &[{record}]) -> Vec<(&{record}, &{record})> {{
+    from_history(&super::{from}(records))
+}}
+
+pub(crate) fn from_history<'a>(history: &BTreeMap<u64, Vec<&'a {record}>>) -> Vec<(&'a {record}, &'a {record})> {{
+    history.values()
+        .flat_map(|versions| versions.iter().zip(versions.iter().skip(1)))
+        .map(|(&before, &after)| (before, after))
+        .collect()
+}}"
+    )
+}
+
+fn eligible_rows(service: &Service) -> String {
+    let Some(predicate) = &service.policy else {
+        return "records".into();
+    };
+    let rows = if service.from.is_some() {
+        "records"
+    } else {
+        "records.iter()"
+    };
+    format!("{rows}.filter(|record| crate::policies::{predicate}(record))")
+}
+
 fn service_source(name: &str, service: &Service) -> io::Result<String> {
-    let Service {
-        record,
-        key,
-        pattern,
-        revision,
-        agree,
-        text,
-        requires,
-        from,
-        policy,
-    } = service;
+    let record = &service.record;
+    let key = &service.key;
+    let from = &service.from;
     let entry = |output: &str| {
         let mut head = format!("pub fn {name}(records: &[{record}]) -> {output} {{");
         if let Some(upstream) = from {
@@ -229,19 +270,10 @@ fn service_source(name: &str, service: &Service) -> io::Result<String> {
         }
         head
     };
-    let eligible = policy.as_ref().map_or_else(
-        || "records".to_owned(),
-        |predicate| {
-            let iter = if from.is_some() {
-                "records"
-            } else {
-                "records.iter()"
-            };
-            format!("{iter}.filter(|record| crate::policies::{predicate}(record))")
-        },
-    );
+    let eligible = eligible_rows(service);
     let rev = || {
-        revision
+        service
+            .revision
             .as_deref()
             .ok_or_else(|| invalid("missing revision"))
     };
@@ -249,7 +281,23 @@ fn service_source(name: &str, service: &Service) -> io::Result<String> {
         || "The last eligible row wins for repeated IDs.".to_owned(),
         |source| format!("Use `{source}` before checking eligibility."),
     );
-    let code = match pattern {
+    let code = match service.pattern {
+        Pattern::Lookup => format!(
+            r"
+use crate::patterns::latest_by_key::latest_by_key;
+use std::collections::BTreeMap;
+
+/// Index the first supplied record per ID.
+pub fn {name}(records: &[{record}]) -> BTreeMap<u64, &{record}> {{
+    latest_by_key(records, |row| row.{key}, |_| ())
+}}"
+        ),
+        Pattern::History => history_source(name, record, key, rev()?),
+        Pattern::Changes => changes_source(
+            name,
+            record,
+            from.as_deref().ok_or_else(|| invalid("missing history"))?,
+        ),
         Pattern::Latest => format!(
             r"
 use crate::patterns::latest_by_key;
@@ -262,7 +310,7 @@ pub fn {name}(records: &[{record}]) -> BTreeMap<u64,&{record}> {{
             revision = rev()?
         ),
         Pattern::Consensus => {
-            let payload = agreement_payload(agree);
+            let payload = agreement_payload(&service.agree);
             format!(
                 r"
 use crate::patterns::latest_consensus;
@@ -276,7 +324,8 @@ pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {
             )
         }
         Pattern::Search => {
-            let words = text
+            let words = service
+                .text
                 .iter()
                 .map(|field| format!("record.{field}.as_str()"))
                 .collect::<Vec<_>>()
@@ -309,7 +358,8 @@ use std::collections::BTreeMap;
     partial_plan::partial_plan(&prerequisites)
 }}",
             head = entry("Result<PartialPlan<u64>, PlanError<u64>>"),
-            requires = requires
+            requires = service
+                .requires
                 .as_deref()
                 .ok_or_else(|| invalid("missing prerequisites"))?
         ),
@@ -323,6 +373,9 @@ pub(super) fn render(resolved: &ResolvedBlueprint) -> io::Result<Project> {
     validate_names(plan)?;
     let mut project = Project::default();
     project.patterns(library)?;
+    if project.required.is_empty() {
+        return Err(invalid("no inherited checks"));
+    }
     let mut records = String::new();
     for (name, fields) in &plan.records {
         let module = record_module(name);
@@ -337,10 +390,13 @@ pub(super) fn render(resolved: &ResolvedBlueprint) -> io::Result<Project> {
     }
     let mut policies = BTreeSet::new();
     for (name, service) in &plan.services {
-        project.add(
-            format!("src/services/{name}.rs"),
-            service_source(name, service)?,
-        );
+        let mut source = service_source(name, service)?;
+        if let Some(policy) = &service.policy
+            && let Some(rule) = plan.policies.get(policy)
+        {
+            source.insert_str(0, &format!("// Policy {policy}: {}\n", rule.intent));
+        }
+        project.add(format!("src/services/{name}.rs"), source);
         if let Some(policy) = &service.policy {
             policies.insert(policy.clone());
             let record = &service.record;
@@ -404,11 +460,11 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
         project.add("src/search.rs", include_str!("search.rs.in"));
     }
     project.add("src/lib.rs", root);
-    manifest(&mut project, plan, library);
+    manifest(&mut project, plan, library)?;
     Ok(project)
 }
 
-fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) {
+fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::Result<()> {
     project.add("rust-toolchain.toml", files::TOOLCHAIN);
     project
         .seeds
@@ -419,6 +475,16 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) {
         .insert("src/main.rs".into(), main.as_bytes().to_vec());
     let (tests, bench) = super::fixtures::workloads(plan);
     if !tests.trim().is_empty() {
+        for case in tests.split("#[test]").skip(1) {
+            let (name, _) = case
+                .trim_start()
+                .strip_prefix("fn ")
+                .and_then(|s| s.split_once('('))
+                .ok_or_else(|| invalid("missing generated test name"))?;
+            if !project.required.insert(name.to_owned()) {
+                return Err(invalid(format!("duplicate generated check {name}")));
+            }
+        }
         project.add("tests/blueprint.rs", tests);
     }
     let mut manifest = format!(
@@ -434,4 +500,5 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) {
         manifest.push_str("\n[[bench]]\nname = \"workloads\"\nharness = false\n");
     }
     project.add("Cargo.toml", manifest);
+    Ok(())
 }

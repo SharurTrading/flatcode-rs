@@ -1,0 +1,32 @@
+project = "purchasing"
+architecture = "onion"
+
+[records.PurchaseOrder]
+id = "u64"
+revision = "u64"
+reference = "text"
+supplier = "text"
+paid = "bool"
+cancelled = "bool"
+prerequisites = "ids"
+
+[features.orders]
+architecture = "versioned_repository"
+record = "PurchaseOrder"
+capabilities = ["search", "history", "change_tracking"]
+text = ["reference", "supplier"]
+
+[features.dispatch]
+architecture = "dependency_scheduler"
+from = "orders.current"
+policy = "ready_to_ship"
+
+[policies.ready_to_ship]
+input = "PurchaseOrder"
+returns = "bool"
+intent = "Release paid orders unless cancelled."
+
+[workflows.shipping_desk]
+source = "PurchaseOrderRepository"
+result = "ShippingDesk"
+outputs = ["search_orders", "schedule_dispatch"]

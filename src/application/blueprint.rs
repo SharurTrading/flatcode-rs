@@ -34,6 +34,17 @@ impl ResolvedBlueprint {
     }
 }
 
+/// How to deliver the selected blueprint.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Delivery {
+    /// Report the proposed edits without executing generated code.
+    Preview,
+    /// Execute the whole scaffold validation suite.
+    Fresh,
+    /// Allow previously completed checks for identical local inputs.
+    Reuse,
+}
+
 /// Materialize a complete design using the target language and filesystem.
 pub trait BlueprintStore {
     /// Check the staged design before updating any files in the destination.
@@ -44,8 +55,37 @@ pub trait BlueprintStore {
         &self,
         resolved: &ResolvedBlueprint,
         destination: &str,
-        preview: bool,
+        delivery: Delivery,
     ) -> Result<String, String>;
+}
+
+pub(crate) fn pattern_id(pattern: Pattern) -> &'static str {
+    match pattern {
+        Pattern::History | Pattern::Changes => "data.group_by_key",
+        Pattern::Lookup | Pattern::Latest => "data.latest_by_key",
+        Pattern::Consensus => "data.latest_consensus",
+        Pattern::Schedule => "data.partial_plan",
+        Pattern::Search => "search.snapshot_index",
+    }
+}
+
+pub(crate) const QUEUE: &str = "backend.bounded_queue";
+
+pub(crate) fn depends_on_change(root: &str, changed: impl Fn(&str) -> bool) -> bool {
+    let mut pending = vec![root];
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(id) = pending.pop() {
+        let Some(item) = Item::lookup(id) else {
+            return true;
+        };
+        if seen.insert(item.pin) {
+            if changed(item.pin) {
+                return true;
+            }
+            pending.extend(item.requires().iter().copied());
+        }
+    }
+    false
 }
 
 /// Resolve the whole module graph once. No search or fallback selection is allowed.
@@ -55,7 +95,7 @@ pub trait BlueprintStore {
 pub fn generate(
     mut design: Blueprint,
     destination: &str,
-    preview: bool,
+    delivery: Delivery,
     store: &impl BlueprintStore,
 ) -> Result<String, String> {
     design.bind()?;
@@ -63,13 +103,8 @@ pub fn generate(
     let services = design
         .services
         .values()
-        .map(|service| match service.pattern {
-            Pattern::Latest => "data.latest_by_key",
-            Pattern::Consensus => "data.latest_consensus",
-            Pattern::Schedule => "data.partial_plan",
-            Pattern::Search => "search.snapshot_index",
-        });
-    let factories = design.factories.values().map(|_| "backend.bounded_queue");
+        .map(|service| pattern_id(service.pattern));
+    let factories = design.factories.values().map(|_| QUEUE);
     for id in services
         .chain(factories)
         .chain(design.components.iter().map(String::as_str))
@@ -81,5 +116,9 @@ pub fn generate(
     let mut roots = roots.into_values();
     let primary = roots.next().ok_or("no patterns selected")?;
     let library = Library::from_items(primary, roots.collect()).map_err(|e| e.to_string())?;
-    store.deliver(&ResolvedBlueprint { design, library }, destination, preview)
+    store.deliver(
+        &ResolvedBlueprint { design, library },
+        destination,
+        delivery,
+    )
 }

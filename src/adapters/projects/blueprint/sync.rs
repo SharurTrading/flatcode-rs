@@ -335,6 +335,7 @@ fn plan<'a>(
 #[derive(Default)]
 pub(super) struct Report {
     pub paths: String,
+    pub changed: BTreeSet<String>,
     pub initial: bool,
     pub added_policy: bool,
     pub removed_pattern: bool,
@@ -346,6 +347,7 @@ fn display(changes: &Changes<'_>) -> Report {
         report.paths.push_str("no changes\n");
     }
     for (path, change) in changes {
+        report.changed.insert(path.clone());
         let kind = match (&change.before, &change.after) {
             (None, _) => {
                 report.initial |= path == STATE;

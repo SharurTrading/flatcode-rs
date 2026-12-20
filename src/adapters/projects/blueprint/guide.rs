@@ -18,7 +18,7 @@ pub(super) fn crate_docs(plan: &Blueprint) -> String {
 }
 
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
-    if plan.workflows.is_empty() {
+    if plan.workflows.is_empty() && plan.policies.is_empty() {
         return;
     }
     let package = &plan.project;
@@ -40,6 +40,9 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
         for field in &workflow.outputs {
             let service = &plan.services[field];
             let shape = match service.pattern {
+                Pattern::Lookup => "BTreeMap<u64, &Record>, first row per ID",
+                Pattern::History => "BTreeMap<u64, Vec<&Record>>, oldest first, first tie",
+                Pattern::Changes => "Vec<(&Record, &Record)>, consecutive revisions per ID",
                 Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
                 Pattern::Consensus => {
                     "(BTreeMap<u64, &Record>, BTreeSet<u64>) winners and disputed IDs, no fallback"
@@ -82,6 +85,13 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
             }
         }
     }
+    for (name, policy) in &plan.policies {
+        let _ = write!(
+            report,
+            "\nsrc/policies/{name}.rs (&{}) -> bool | {}",
+            policy.input, policy.intent
+        );
+    }
     if plan.services.values().any(|s| s.pattern == Pattern::Search) {
         report.push_str("\nSearch borrows the snapshot. Whole Unicode alphanumeric words lowercased, any match, distinct terms then frequency then ID. Blank browses by ID. Pages start at 0.");
     }
@@ -95,4 +105,100 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
     report.push_str(
         "\nTest your rules and integration separately. See tests/blueprint.rs for binding checks.",
     );
+}
+
+pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::sync::Report) {
+    use crate::application::blueprint::{QUEUE, depends_on_change, pattern_id};
+    use std::collections::BTreeSet;
+
+    if changes.initial || changes.changed.is_empty() {
+        return;
+    }
+    let touched =
+        |group: &str, name: &str| changes.changed.contains(&format!("src/{group}/{name}.rs"));
+    let shared = ["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"]
+        .iter()
+        .any(|path| changes.changed.contains(*path));
+    let helper_changed = |pin: &str| {
+        let Ok(module) = super::super::library::module(pin) else {
+            return true;
+        };
+        touched("patterns", module) || changes.changed.contains(&format!("proofs/{module}.verus"))
+    };
+    let mut roots = std::collections::BTreeMap::new();
+    for (name, factory) in &plan.factories {
+        if shared
+            || touched("factories", name)
+            || touched("domain", &super::render::record_module(&factory.record))
+            || depends_on_change(QUEUE, helper_changed)
+        {
+            let _ = write!(report, "\nRecheck factory {name}.");
+        }
+    }
+    let mut affected = BTreeSet::new();
+    let mut policies = BTreeSet::new();
+    for (name, service) in &plan.services {
+        let id = pattern_id(service.pattern);
+        if shared
+            || *roots
+                .entry(id)
+                .or_insert_with(|| depends_on_change(id, helper_changed))
+            || (service.pattern == Pattern::Search && changes.changed.contains("src/search.rs"))
+            || touched("services", name)
+            || touched("domain", &super::render::record_module(&service.record))
+        {
+            affected.insert(name);
+        }
+    }
+    for (name, service) in &plan.services {
+        if service
+            .from
+            .as_ref()
+            .is_some_and(|input| affected.contains(input))
+        {
+            affected.insert(name);
+        }
+        if affected.contains(name)
+            && let Some(policy) = &service.policy
+        {
+            policies.insert(policy.as_str());
+        }
+    }
+    if !affected.is_empty() {
+        let names = affected
+            .iter()
+            .map(|name| name.as_str())
+            .collect::<Vec<_>>();
+        let _ = write!(
+            report,
+            "\nRecheck service bindings for {}.",
+            names.join(", ")
+        );
+    }
+    let mut review = Vec::new();
+    for (name, flow) in &plan.workflows {
+        let port = super::render::record_module(&flow.source);
+        if shared
+            || touched("ports", &port)
+            || touched("adapters", &port)
+            || touched("workflows", name)
+            || flow.outputs.iter().any(|output| affected.contains(output))
+        {
+            review.push(name.as_str());
+        }
+    }
+    if !review.is_empty() {
+        let _ = write!(
+            report,
+            "\nRecheck workflow acceptance for {}.",
+            review.join(", ")
+        );
+    }
+    if !policies.is_empty() {
+        let _ = write!(
+            report,
+            "\nReview application policies {}.",
+            policies.into_iter().collect::<Vec<_>>().join(", ")
+        );
+    }
 }

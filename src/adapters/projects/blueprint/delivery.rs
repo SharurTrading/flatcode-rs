@@ -1,4 +1,4 @@
-use std::{fs, io, path::Path};
+use std::{collections::BTreeSet, fs, io, path::Path};
 
 use super::super::{
     export, files,
@@ -6,10 +6,11 @@ use super::super::{
     toolchain::Toolchain,
 };
 use super::{
+    evidence,
     render::{self, Project},
     sync,
 };
-use crate::application::blueprint::{BlueprintStore, ResolvedBlueprint};
+use crate::application::blueprint::{BlueprintStore, Delivery, ResolvedBlueprint};
 
 fn stage(project: &mut Project, root: &Path) -> io::Result<()> {
     project.write(root)?;
@@ -26,7 +27,7 @@ fn stage(project: &mut Project, root: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn check(project: &Project, root: &Path) -> io::Result<usize> {
+pub(super) fn check(project: &Project, root: &Path) -> io::Result<BTreeSet<String>> {
     let tools = Toolchain::open(root)?;
     tools.cargo(&[
         "clippy",
@@ -52,27 +53,55 @@ fn check(project: &Project, root: &Path) -> io::Result<usize> {
         return Err(invalid("no inherited checks"));
     }
     export::passed(&tools.cargo(&["test", "--frozen", "--doc", "--", "--format=pretty"])?)?;
-    Ok(tests.len())
+    Ok(tests)
 }
 
-fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> io::Result<String> {
+fn deliver(
+    resolved: &ResolvedBlueprint,
+    destination: &Path,
+    delivery: Delivery,
+) -> io::Result<String> {
     let scratch = tempfile::tempdir()?;
     let mut project = render::render(resolved)?;
+    let slot = evidence::open(resolved, delivery)?;
     stage(&mut project, scratch.path())?;
     let changes = sync::apply(destination, &project.managed, &project.seeds, true)?;
-    if preview {
+    if delivery == Delivery::Preview {
         let mut report = format!("Preview only. No tests run.\n{}", changes.paths);
         if changes.removed_pattern {
             report.push_str(
                 "Check direct pattern imports. Pin helpers you still use in components.\n",
             );
         }
+        super::guide::impact(&mut report, resolved.design(), &changes);
         super::guide::append(&mut report, resolved.design());
         return Ok(report);
     }
     // Run only the generated project and fresh starter policies. Never execute a destination's code.
-    let passed = check(&project, scratch.path())?;
+    let evidence = if delivery == Delivery::Reuse {
+        let slot = slot.ok_or_else(|| invalid("local scaffold reuse unavailable"))?;
+        Some(evidence::validate(
+            slot,
+            resolved,
+            &project,
+            scratch.path(),
+        )?)
+    } else {
+        None
+    };
+    let (passed, reused) = match &evidence {
+        Some(receipt) => (receipt.count(), receipt.reused),
+        None => (check(&project, scratch.path())?.len(), false),
+    };
     let changes = sync::apply(destination, &project.managed, &project.seeds, false)?;
+    let mut follow_up = String::new();
+    if let Some(receipt) = evidence
+        && let Err(error) = receipt.publish()
+    {
+        use std::fmt::Write as _;
+        let _ = write!(follow_up, "\nCould not save local evidence: {error}");
+    }
+    super::guide::impact(&mut follow_up, resolved.design(), &changes);
     let paths = if changes.initial && changes.paths.lines().count() > 8 {
         format!(
             "{} file changes. Use --preview to list paths before applying.\n",
@@ -81,8 +110,15 @@ fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> i
     } else {
         changes.paths
     };
+    let outcome = if reused {
+        format!(
+            "reused {passed} previously passing tests from identical local inputs. No tests run."
+        )
+    } else {
+        format!("{passed} tests passed.")
+    };
     let mut report = format!(
-        "{paths}\nGenerated scaffold: {passed} tests passed. Local business code and acceptance are unchecked."
+        "{paths}\nGenerated scaffold: {outcome} Local business code and acceptance are unchecked.{follow_up}"
     );
     if changes.removed_pattern {
         report.push_str("\nCheck direct pattern imports. Pin helpers you still use in components.");
@@ -122,8 +158,8 @@ impl BlueprintStore for LocalProjects {
         &self,
         resolved: &ResolvedBlueprint,
         destination: &str,
-        preview: bool,
+        delivery: Delivery,
     ) -> Result<String, String> {
-        deliver(resolved, Path::new(destination), preview).map_err(|error| error.to_string())
+        deliver(resolved, Path::new(destination), delivery).map_err(|error| error.to_string())
     }
 }

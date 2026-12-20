@@ -52,6 +52,9 @@ impl crate::ports::{source} for Memory{source} {{
             workflows,
             "mod {name};\npub use {name}::{{{name}, {result}}};"
         );
+        project.required.insert(format!(
+            "workflows::{name}::tests::empty_source_produces_empty_service_results"
+        ));
         project.add(
             format!("src/workflows/{name}.rs"),
             workflow(plan, name, flow, record)?,
@@ -87,16 +90,18 @@ fn workflow(plan: &Blueprint, name: &str, flow: &Workflow, record: &str) -> io::
             .get(service)
             .ok_or_else(|| invalid("missing workflow service"))?
             .pattern;
-        borrows |= matches!(
-            pattern,
-            Pattern::Consensus | Pattern::Latest | Pattern::Search
-        );
+        borrows |= pattern != Pattern::Schedule;
         let (ty, check) = field(pattern, record, service);
         let _ = writeln!(fields, "pub {service}: {ty},");
         let call = if let Some(from) = plan.services.get(service).and_then(|s| s.from.as_deref()) {
+            let operation = if pattern == Pattern::Changes {
+                format!("from_history(&selected_{from})")
+            } else {
+                format!("from_selected(selected_{from}.values().copied())")
+            };
             let _ = writeln!(
                 processing,
-                "let output_{service} = crate::services::{service}::from_selected(selected_{from}.values().copied());"
+                "let output_{service} = crate::services::{service}::{operation};"
             );
             format!("output_{service}")
         } else if selectors.contains(service.as_str()) {
@@ -138,7 +143,15 @@ mod tests {{
 
 fn field(pattern: Pattern, record: &str, service: &str) -> (String, String) {
     match pattern {
-        Pattern::Latest => (
+        Pattern::History => (
+            format!("std::collections::BTreeMap<u64, Vec<&'a crate::domain::{record}>>"),
+            format!("assert!(report.{service}.is_empty());")
+        ),
+        Pattern::Changes => (
+            format!("Vec<(&'a crate::domain::{record}, &'a crate::domain::{record})>"),
+            format!("assert!(report.{service}.is_empty());")
+        ),
+        Pattern::Lookup | Pattern::Latest => (
             format!("std::collections::BTreeMap<u64,&'a crate::domain::{record}>"),
             format!("assert!(report.{service}.is_empty());")
         ),

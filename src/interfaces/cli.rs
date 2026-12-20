@@ -4,12 +4,13 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 
 use crate::application::{
-    blueprint::{self, BlueprintStore},
+    blueprint::{self, BlueprintStore, Delivery},
     transactions::{ExportKind, ProjectTools},
 };
 
 const USAGE: &str = "USAGE:
-    flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview]
+    flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview | --reuse]
+    flatcode apply --capabilities    JSON vocabulary
     Use flatcode apply --help for a complete, editable TOML example.
     flatcode get 'FEATURE' --out src/NAME.rs
     Sketch the business rules in pseudocode first. Use a short pattern, type or function name for FEATURE.
@@ -31,27 +32,39 @@ pub fn run(
             super::projects::print_result(Ok(format!("flatcode {}", crate::version())))
         }
         ("-h" | "--help", []) => super::projects::print_result(Ok(USAGE.into())),
+        ("apply", [flag]) if flag == "--capabilities" => {
+            super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
+        }
         ("apply", [file, flag, directory, options @ ..])
             if flag == "--out"
                 && !file.is_empty()
                 && !directory.is_empty()
-                && (options.is_empty() || options == ["--preview"]) =>
+                =>
         {
+            let delivery = match options {
+                [] => Delivery::Fresh,
+                [flag] if flag == "--preview" => Delivery::Preview,
+                [flag] if flag == "--reuse" => Delivery::Reuse,
+                _ => return usage_error("choose --preview or --reuse, or omit both"),
+            };
             let result = std::fs::read_to_string(file)
                 .map_err(|e| format!("{file}: {e}"))
                 .and_then(|text| toml_edit::de::from_str(&text).map_err(|e| format!("{file}: {e}")))
                 .and_then(|plan| {
-                    blueprint::generate(plan, directory, !options.is_empty(), projects)
+                    blueprint::generate(plan, directory, delivery, projects)
                 });
             super::projects::print_result(result)
         }
         ("apply", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
             super::projects::print_result(Ok(concat!(
-                "# flatcode apply blueprint.toml --out . [--preview]\n",
+                "# flatcode apply blueprint.toml --out . [--preview | --reuse]\n",
+                "# flatcode apply --capabilities prints the JSON map. --reuse allows exact local scaffold evidence.\n",
+                "# For a whole feature use [features.orders] with architecture = \"versioned_repository\" and record = \"Order\".\n",
+                "# The default key is id. Revision-based steps default to revision.\n",
                 "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",
                 "# Name each step once per project. Steps share the workflow record and key.\n",
                 "# Use outputs for ordered result fields. Omit it to return all steps by name.\n",
-                "# Set from to the name of a latest step. Highest revision wins, first row breaks ties.\n",
+                "# Search and schedule can use from = a latest or lookup step. Latest keeps the first tie.\n",
                 "# For disputed IDs use consensus with revision and agree = [\"title\", \"crew\"].\n",
                 "# Search and schedule can share policy = \"ready_for_dispatch\" on the same record.\n",
                 "# --preview shows changed files and exact bindings. Apply saves the guide in src/lib.rs.\n",

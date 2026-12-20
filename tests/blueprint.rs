@@ -417,3 +417,190 @@ fn search_results_can_also_be_a_business_record_name() {
     fs::write(&blueprint, DISPATCH.replace("WorkOrder", "SearchResults")).unwrap();
     success(apply(&blueprint, &project, false));
 }
+
+const ORDERS: &str = include_str!("../examples/blueprints/orders.toml");
+
+#[test]
+fn capabilities_describe_the_feature_and_service_vocabulary() {
+    let map: serde_json::Value = serde_json::from_str(&success(
+        Command::new(env!("CARGO_BIN_EXE_flatcode"))
+            .args(["apply", "--capabilities"])
+            .output()
+            .unwrap(),
+    ))
+    .unwrap();
+    for feature in ["repository", "versioned_repository", "dependency_scheduler"] {
+        assert!(map["features"][feature].is_object());
+    }
+    for pattern in [
+        "lookup",
+        "latest",
+        "history",
+        "changes",
+        "search",
+        "schedule",
+        "consensus",
+    ] {
+        assert!(map["patterns"][pattern].is_string());
+    }
+}
+
+#[test]
+fn order_features_share_selection_and_preserve_the_shipping_rule_when_intent_changes() {
+    let workspace = tempfile::tempdir().unwrap();
+    let design = workspace.path().join("orders.toml");
+    let project = workspace.path().join("app");
+    fs::write(&design, ORDERS).unwrap();
+    let report = success(apply(&design, &project, false));
+    assert!(report.contains("Release paid orders unless cancelled."));
+    let desk = fs::read_to_string(project.join("src/workflows/shipping_desk.rs")).unwrap();
+    assert_eq!(desk.matches("services::current_orders(records)").count(), 1);
+    let orders = fs::read_to_string(project.join("src/workflows/orders.rs")).unwrap();
+    assert_eq!(
+        orders.matches("services::orders_history(records)").count(),
+        1
+    );
+    assert!(
+        project
+            .join("src/ports/purchase_order_repository.rs")
+            .exists()
+    );
+    assert!(project.join("src/services/orders_changes.rs").exists());
+    let rule = project.join("src/policies/ready_to_ship.rs");
+    let implementation = "pub fn ready_to_ship(order: &crate::domain::PurchaseOrder) -> bool { order.paid && !order.cancelled }\n";
+    fs::write(&rule, implementation).unwrap();
+    let updated = ORDERS.replace(
+        "Release paid orders unless cancelled.",
+        "Review paid orders before release.",
+    );
+    fs::write(&design, updated).unwrap();
+    let changes = success(apply(&design, &project, false));
+    assert!(changes.contains("Recheck workflow acceptance for dispatch, shipping_desk."));
+    assert!(changes.contains("Review application policies ready_to_ship."));
+    assert_eq!(fs::read_to_string(rule).unwrap(), implementation);
+    assert!(
+        fs::read_to_string(project.join("src/lib.rs"))
+            .unwrap()
+            .contains("Review paid orders before release.")
+    );
+}
+
+#[test]
+fn a_repository_can_use_business_keys_and_an_explicit_port_without_revisions() {
+    let workspace = tempfile::tempdir().unwrap();
+    let design = workspace.path().join("suppliers.toml");
+    let project = workspace.path().join("app");
+    fs::write(
+        &design,
+        r#"
+project = "purchasing"
+architecture = "onion"
+[records.Supplier]
+account = "u64"
+name = "text"
+[features.suppliers]
+architecture = "repository"
+record = "Supplier"
+key = "account"
+source = "VendorDirectory"
+result = "SupplierList"
+capabilities = ["search", "pagination"]
+text = ["name"]
+"#,
+    )
+    .unwrap();
+    let guide = success(apply(&design, &project, false));
+    assert!(guide.contains("MemoryVendorDirectory"));
+    assert!(guide.contains("SupplierList"));
+    assert!(guide.contains("key account"));
+    assert!(!project.join("src/services/suppliers_history.rs").exists());
+}
+
+#[test]
+fn ambiguous_features_and_mistyped_policy_contracts_stop_before_delivery() {
+    let workspace = tempfile::tempdir().unwrap();
+    let design = workspace.path().join("orders.toml");
+    let project = workspace.path().join("app");
+    for (original, change) in [
+        ("orders.current", "orders.history"),
+        ("versioned_repository", "repository"),
+        ("prerequisites =", "dependencies = 'ids'\nprerequisites ="),
+        ("returns = \"bool\"", "returns = 'text'"),
+        ("input = \"PurchaseOrder\"", "input = 'Customer'"),
+        ("Release paid orders unless cancelled.", "   "),
+        ("revision = \"u64\"", "edition = 'u64'"),
+        ("change_tracking", "search"),
+        ("text = [\"reference\", \"supplier\"]", "text = []"),
+        ("[workflows.shipping_desk]", "[workflows.orders]"),
+    ] {
+        assert!(ORDERS.contains(original));
+        fs::write(&design, ORDERS.replace(original, change)).unwrap();
+        let result = apply(&design, &project, false);
+        assert!(!result.status.success(), "accepted {change}");
+        assert!(!project.exists());
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn reuse_needs_complete_unchanged_scaffold_evidence_and_never_covers_business_code() {
+    let workspace = tempfile::tempdir().unwrap();
+    let root = workspace.path();
+    let home = root.join("home");
+    fs::create_dir(&home).unwrap();
+    let project = root.join("purchasing");
+    let design = root.join("orders.toml");
+    fs::write(&design, ORDERS).unwrap();
+    let real_home = std::env::home_dir().unwrap();
+    let run = |options: &[&str]| {
+        success(
+            Command::new(env!("CARGO_BIN_EXE_flatcode"))
+                .env_remove("DYLD_FALLBACK_LIBRARY_PATH")
+                .env_remove("LD_LIBRARY_PATH")
+                .env("HOME", &home)
+                .env(
+                    "CARGO_HOME",
+                    std::env::var_os("CARGO_HOME")
+                        .map_or_else(|| real_home.join(".cargo"), PathBuf::from),
+                )
+                .env(
+                    "RUSTUP_HOME",
+                    std::env::var_os("RUSTUP_HOME")
+                        .map_or_else(|| real_home.join(".rustup"), PathBuf::from),
+                )
+                .arg("apply")
+                .arg(&design)
+                .arg("--out")
+                .arg(&project)
+                .args(options)
+                .output()
+                .unwrap(),
+        )
+    };
+    assert!(run(&["--preview"]).contains("Preview only"));
+    assert!(!home.join(".flatcode").exists());
+    assert!(run(&["--reuse"]).contains("tests passed"));
+    fs::write(
+        project.join("src/main.rs"),
+        "compile_error!(\"application must stay isolated\");",
+    )
+    .unwrap();
+    let hit = run(&["--reuse"]);
+    assert!(hit.contains("reused"));
+    assert!(hit.contains("acceptance are unchecked"));
+    fs::write(
+        &design,
+        ORDERS.replace("Release paid orders", "Dispatch paid orders"),
+    )
+    .unwrap();
+    assert!(run(&["--reuse"]).contains("tests passed"));
+    let evidence = fs::read_dir(home.join(".flatcode/cache/blueprint-v1"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .unwrap();
+    fs::write(evidence, "[]").unwrap();
+    assert!(run(&["--reuse"]).contains("tests passed"));
+    assert!(run(&[]).contains("tests passed"));
+    assert!(run(&["--reuse"]).contains("tests passed"));
+}

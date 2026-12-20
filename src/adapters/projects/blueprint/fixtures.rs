@@ -102,6 +102,9 @@ fn service_checks(
     let invoke = format!("{project}::services::{name}");
     let behavior = match service.pattern {
         _ if service.policy.is_some() => "handles_an_empty_input",
+        Pattern::Lookup => "keeps_the_first_row_per_id",
+        Pattern::History => "orders_revisions_and_keeps_the_first_tie",
+        Pattern::Changes => "compares_neighbors_without_crossing_ids",
         Pattern::Latest => "selects_the_first_winner_for_each_id",
         Pattern::Consensus => "accepts_replays_at_the_latest_revision",
         Pattern::Search => "indexes_selected_fields_and_pages_matching_ids",
@@ -110,7 +113,9 @@ fn service_checks(
     let mut output =
         format!("\n#[test]\nfn {name}_{behavior}() {{\nuse {project}::domain::FixtureRecord;\n");
     let empty = match service.pattern {
-        Pattern::Latest => format!("assert!({invoke}(&[] as &[FixtureRecord]).is_empty());\n"),
+        Pattern::Lookup | Pattern::History | Pattern::Changes | Pattern::Latest => {
+            format!("assert!({invoke}(&[] as &[FixtureRecord]).is_empty());\n")
+        }
         Pattern::Consensus => format!(
             "let (selected, disputed) = {invoke}(&[] as &[FixtureRecord]);\nassert!(selected.is_empty() && disputed.is_empty());\n"
         ),
@@ -146,10 +151,13 @@ fn service_checks(
                     "let plan = {invoke}(&rows).expect(\"one independent record\");\nassert!(plan.blocked.is_empty());\nassert_eq!(plan.waves, if included {{vec![vec![17]]}} else {{vec![]}});"
                 );
             }
-            Pattern::Latest | Pattern::Consensus => return INVALID_BINDING.to_owned(),
+            _ => return INVALID_BINDING.to_owned(),
         }
     } else {
         let cases = match service.pattern {
+            Pattern::Lookup | Pattern::History | Pattern::Changes => {
+                record_checks(plan, service, fields, &invoke)
+            }
             Pattern::Latest => latest_checks(service, fields, &invoke),
             Pattern::Consensus => consensus_checks(service, fields, &invoke, name, project),
             Pattern::Search => search_checks(plan, service, fields, &invoke),
@@ -159,6 +167,63 @@ fn service_checks(
     }
     output.push_str("}\n");
     output.replace("FixtureRecord", record)
+}
+
+fn record_checks(
+    plan: &Blueprint,
+    service: &Service,
+    fields: &BTreeMap<String, Field>,
+    invoke: &str,
+) -> String {
+    let mut output = String::new();
+    let key = service.key.as_str();
+    if service.pattern == Pattern::Lookup {
+        append_rows(
+            &mut output,
+            fields,
+            &[&[(key, "4")], &[(key, "1")], &[(key, "4")]],
+        );
+        let _ = writeln!(
+            output,
+            "let selected = {invoke}(&rows);\nassert_eq!(selected.len(), 2);\nassert!(std::ptr::eq(selected[&4], &rows[0]));"
+        );
+        return output;
+    }
+    let Some(revision) = service
+        .revision
+        .as_deref()
+        .or_else(|| source_revision(plan, service))
+    else {
+        return INVALID_BINDING.to_owned();
+    };
+    append_rows(
+        &mut output,
+        fields,
+        &[
+            &[(key, "4"), (revision, "9")],
+            &[(key, "4"), (revision, "2")],
+            &[(key, "1"), (revision, "3")],
+            &[(key, "4"), (revision, "9")],
+            &[(key, "4"), (revision, "5")],
+        ],
+    );
+    if service.pattern == Pattern::History {
+        let _ = writeln!(
+            output,
+            "let history = {invoke}(&rows);
+            assert_eq!(history[&1], [&rows[2]]);
+            assert_eq!(history[&4], [&rows[1], &rows[4], &rows[0]]);
+            assert!(std::ptr::eq(history[&4][2], &rows[0]));"
+        );
+    } else {
+        let _ = writeln!(
+            output,
+            "let changes = {invoke}(&rows);
+            assert_eq!(changes, [(&rows[1], &rows[4]), (&rows[4], &rows[0])]);
+            assert!(std::ptr::eq(changes[1].1, &rows[0]));"
+        );
+    }
+    output
 }
 
 fn latest_checks(service: &Service, fields: &BTreeMap<String, Field>, invoke: &str) -> String {
@@ -261,7 +326,7 @@ fn search_checks(
     );
     let mut other = vec![
         (key, "22"),
-        (first_text.as_str(), "String::from(\"needle0\")"),
+        (first_text.as_str(), "String::from(\"needle0 ΟΣ\")"),
     ];
     if let Some((field, _)) = fields
         .iter()
@@ -275,19 +340,18 @@ fn search_checks(
     ];
     let mut rows = vec![current.as_slice(), other.as_slice()];
     if service.from.is_some() {
-        let Some(revision) = source_revision(plan, service) else {
-            return INVALID_BINDING.to_owned();
-        };
-        current.push((revision, "5"));
-        other.push((revision, "3"));
-        stale.push((revision, "1"));
+        if let Some(revision) = source_revision(plan, service) {
+            current.push((revision, "5"));
+            other.push((revision, "3"));
+            stale.push((revision, "1"));
+        }
         rows = vec![&current, &other, &stale];
     }
     let mut output = String::new();
     append_rows(&mut output, fields, &rows);
     let _ = writeln!(
         output,
-        "let index = {invoke}(&rows);\nlet size = std::num::NonZeroUsize::MIN;\nassert_eq!(index.get(11), Some(&rows[0]));\nassert_eq!(index.get(22), Some(&rows[1]));\nassert_eq!(index.page(\"\", 0, size), (2, vec![11]));\nassert_eq!(index.page(\"needle0\", 0, size), (2, vec![11]));\nassert_eq!(index.page(\"needle0\", 1, size), (2, vec![22]));\nassert_eq!(index.page(\"excludedword\", 0, size), (0, vec![]));\nassert_eq!(index.page(\"staleword\", 0, size), (0, vec![]));"
+        "let index = {invoke}(&rows);\nlet size = std::num::NonZeroUsize::MIN;\nassert_eq!(index.get(11), Some(&rows[0]));\nassert_eq!(index.get(22), Some(&rows[1]));\nassert_eq!(index.page(\"\", 0, size), (2, vec![11]));\nassert_eq!(index.page(\"needle0\", 0, size), (2, vec![11]));\nassert_eq!(index.page(\"needle0\", 1, size), (2, vec![22]));\nassert_eq!(index.page(\"ος\", 0, size), (1, vec![22]));\nassert_eq!(index.page(\"needle0\", usize::MAX, size), (2, vec![]));\nassert_eq!(index.page(\"excludedword\", 0, size), (0, vec![]));\nassert_eq!(index.page(\"staleword\", 0, size), (0, vec![]));"
     );
     for (_, word) in words.iter().skip(1) {
         let _ = writeln!(
@@ -313,12 +377,10 @@ fn schedule_checks(
         vec![(key, "4"), (requires, "vec![12]")],
         vec![(key, "19"), (requires, "vec![99]")],
         vec![(key, "23"), (requires, "vec![19]")],
+        vec![(key, "30"), (requires, "vec![30]")],
     ];
     let mut stale = vec![(key, "4"), (requires, "vec![77]")];
-    if service.from.is_some() {
-        let Some(revision) = source_revision(plan, service) else {
-            return INVALID_BINDING.to_owned();
-        };
+    if let Some(revision) = source_revision(plan, service) {
         for row in &mut inputs {
             row.push((revision, "5"));
         }
@@ -332,7 +394,7 @@ fn schedule_checks(
     append_rows(&mut output, fields, &rows);
     let _ = writeln!(
         output,
-        "let schedule = {invoke}(&rows).expect(\"valid schedule fixture\");\nassert_eq!(schedule.waves, vec![vec![12], vec![4]]);\nassert_eq!(schedule.blocked, std::collections::BTreeMap::from([(19, std::collections::BTreeSet::from([99])), (23, std::collections::BTreeSet::from([99]))]));"
+        "let schedule = {invoke}(&rows).expect(\"valid schedule fixture\");\nassert_eq!(schedule.waves, vec![vec![12], vec![4]]);\nassert_eq!(schedule.blocked, std::collections::BTreeMap::from([(19, std::collections::BTreeSet::from([99])), (23, std::collections::BTreeSet::from([99])), (30, std::collections::BTreeSet::from([30]))]));"
     );
     output
 }
@@ -395,8 +457,13 @@ fn service_benchmark(
     let mut values = vec![(service.key.as_str(), "sequence")];
     let invocation = format!("{project}::services::{name}(std::hint::black_box(&rows))");
     let operation = match service.pattern {
-        Pattern::Latest | Pattern::Consensus => {
-            let Some(revision) = service.revision.as_deref() else {
+        Pattern::Lookup => invocation,
+        Pattern::Latest | Pattern::History | Pattern::Changes | Pattern::Consensus => {
+            let Some(revision) = service
+                .revision
+                .as_deref()
+                .or_else(|| source_revision(plan, service))
+            else {
                 return INVALID_BINDING.to_owned();
             };
             values = vec![
@@ -420,10 +487,9 @@ fn service_benchmark(
             format!("{invocation}.expect(\"valid workload schedule\")")
         }
     };
-    if service.from.is_some() {
-        let Some(revision) = source_revision(plan, service) else {
-            return INVALID_BINDING.to_owned();
-        };
+    if service.pattern != Pattern::Changes
+        && let Some(revision) = source_revision(plan, service)
+    {
         values.push((revision, "sequence"));
     }
     let input = fixture(fields, &values);

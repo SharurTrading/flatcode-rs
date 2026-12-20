@@ -17,30 +17,37 @@ flatcode apply --help > blueprint.toml
 flatcode apply blueprint.toml --out .
 ```
 
-The [dispatch blueprint](examples/blueprints/dispatch.toml) names the input, result and record key once. Each step pairs a business name with an engineering pattern. Both consumers share one selection of the latest orders.
+The starter is an editable [dispatch workflow](examples/blueprints/dispatch.toml). For larger designs, describe a feature once and let Flatcode supply its services. Here’s the core of the [purchase order blueprint](examples/blueprints/orders.toml).
 
 ```toml
-[workflows.prepare_dispatch]
-source = "OrderBook"
-result = "DispatchBoard"
-record = "WorkOrder"
-key = "order_id"
-outputs = ["find_orders", "dispatch_waves"]
+[features.orders]
+architecture = "versioned_repository"
+record = "PurchaseOrder"
+capabilities = ["search", "history", "change_tracking"]
+text = ["reference", "supplier"]
 
-steps.current_orders = { pattern = "latest", revision = "revision" }
-steps.find_orders = { pattern = "search", from = "current_orders", text = ["title", "crew"] }
-steps.dispatch_waves = { pattern = "schedule", from = "current_orders", requires = "prerequisites", policy = "ready_for_dispatch" }
+[features.dispatch]
+architecture = "dependency_scheduler"
+from = "orders.current"
+policy = "ready_to_ship"
 ```
 
-`outputs` chooses which steps appear on the result. Here the dispatcher gets search and scheduling. The workflow uses `current_orders` internally. Omit the list to return every step.
+The repository selects the latest revision per ID, indexes the two named fields and groups earlier revisions for comparison. Dispatch uses the same selection rule. The application supplies the order history and decides which orders can ship.
 
-A dispatcher needs to find cancelled orders without assigning work to them. Put that decision in `src/policies/ready_for_dispatch.rs`. A new policy excludes everything until you fill it in.
+```toml
+[policies.ready_to_ship]
+input = "PurchaseOrder"
+returns = "bool"
+intent = "Release paid orders unless cancelled."
+```
+
+Intent goes in the generated guide. The starter excludes every order until the application implements `src/policies/ready_to_ship.rs`.
 
 ```rust
-use crate::domain::WorkOrder;
+use crate::domain::PurchaseOrder;
 
-pub fn ready_for_dispatch(order: &WorkOrder) -> bool {
-    !order.cancelled
+pub fn ready_to_ship(order: &PurchaseOrder) -> bool {
+    order.paid && !order.cancelled
 }
 ```
 
@@ -53,11 +60,11 @@ cargo test --locked
 cargo bench --bench workloads
 ```
 
-Keep `.flatcode.json` in Git. Flatcode creates the entry point and policy files once. It preserves them when regenerating, even if you remove a policy from the design. Local edits to managed files block the update. [See ownership and validation](docs/design/architecture-model.md#applying-a-blueprint).
+Use `--reuse` to opt into [local scaffold evidence](docs/design/architecture-model.md#applying-a-blueprint) on identical inputs. Keep `.flatcode.json` in Git. Flatcode creates the entry point and policy files once. It preserves them when regenerating, even if you remove a policy from the design. Local edits to managed files block the update. [See ownership and validation](docs/design/architecture-model.md#applying-a-blueprint).
 
 ## What to tell your coding agent
 
-> Start from `flatcode apply --help`. Sketch the business rules. Name each workflow’s source, record, key and result. Map its steps to patterns in one TOML blueprint. Use `from` for shared selections and `policy` for business decisions. Apply once and use the printed guide. Fill policies, put business logic in named modules and test it through the public API. Keep generated code and checks intact. Summarize the result and any gaps once.
+> Sketch the rules in business terms. Start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
 
 [Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)
 
