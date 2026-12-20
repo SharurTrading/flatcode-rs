@@ -1,6 +1,42 @@
-# Can a small index help Luna reuse Rust?
+# Does Flatcode help Luna write more maintainable Rust?
 
-**Luna inspected three candidate files instead of eight and reused all three unchanged.** With the [snippet index](../references/INDEX.md), output tokens fell 7.4% below plain Rust. Estimated cost rose 6.8%, within our 10% margin. First builds and fault detection still missed the [quality targets](design/evaluation.md#decide-what-to-change).
+**Luna separated business rules from algorithms more clearly with the [index](../references/INDEX.md). Its application tests were weaker.** All three indexed solutions passed the independent behavior cases. One missed a broken search rule. We have yet to compare them with a frontier implementation or see a human maintain them.
+
+## What an engineer inherits
+
+Two runners may report the same result. At the latest revision, a change in outcome or digest creates a dispute. In plain Rust, Luna put the comparison inside `LatestRevision::observe`, called from a hash map update.
+
+```rust
+if receipt.passed != self.passed || receipt.digest != self.digest {
+    self.disputed = true;
+}
+```
+
+With [the reference](../references/src/revisions/latest_consensus.rs), Luna chose what counts as agreement directly in the report.
+
+```rust
+let (latest, disputed) = receipt_consensus::latest_consensus(
+    &matching,
+    |receipt| receipt.component,
+    |receipt| receipt.revision,
+    |receipt| (receipt.passed, receipt.digest.as_str()),
+);
+```
+
+Both versions express the rule. The second puts the three decisions together, but a reader still needs the helper's contract to understand ties. Across the three projects, plain Rust delivered 862 lines under `src/`. Indexed Rust delivered 2,231, including 1,717 copied lines. These totals include starter code, tests, comments and blanks. The smaller amount Luna wrote hides how much code a team takes on.
+
+One Sol reader reviewed nine submissions with method labels hidden. Each category was worth two points per task.
+
+| Reader judgment | Plain Rust | Files | Indexed files |
+| --- | ---: | ---: | ---: |
+| Naming | 5/6 | 6/6 | 6/6 |
+| Rule placement | 5/6 | 6/6 | 6/6 |
+| Separation of concerns | 3/6 | 5/6 | 6/6 |
+| Tests | 6/6 | 5/6 | 4/6 |
+
+The reader answered all 15 factual questions per method. The tasks supplied the public names, so the naming scores tell us little about designing a business API from scratch. The indexed planner buried a retired prerequisite in a large fixture. The receipt suite combined three disagreement rules in one test. The [next experiment](design/evaluation.md#design-for-the-next-maintainer) asks an engineer to assess the whole project and a fresh maintainer to change a rule.
+
+## Checks and effort
 
 | Three registry tasks | Plain Rust | CLI | Files | Indexed files |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,4 +84,4 @@ Adding one focused test to each affected caller caught the remaining errors in s
 
 [Per-run measurements](../.github/assets/reference-runs.csv) include three new hosted [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) max runs and nine historical runs. Each had 15 minutes, pseudocode first, isolated offline tools and the same hidden cases. We checked formatting, strict Clippy, caller tests, independent behavior and unchanged copies. Caller lines exclude starter code, copies, comments, blanks and tests. Pilot estimates use $0.10/$0.01/$0.50 per million fresh input, cached input and output tokens. All attempts count. Setup, grading and local compute are excluded.
 
-One Sol reader scored the nine unlabeled plain, file and indexed submissions at 19/24, 22/24 and 22/24 respectively. It answered all 15 factual questions per method. These are subjective judgments. We chose 12 files from 545 knowing the tasks and designed guidance after seeing earlier failures. One run per condition cannot isolate the index’s effect or predict performance on new tasks.
+The reader scores are subjective and source structure can reveal the method. We chose 12 files from 545 knowing the tasks and designed guidance after seeing earlier failures. One run per condition cannot isolate the index’s effect or predict performance on new tasks. Estimated indexed spend rose 6.8% over plain Rust, within the pilot margin. First builds and fault detection still missed the [quality targets](design/evaluation.md#decide-what-to-change).

@@ -1,6 +1,6 @@
 # Evaluation
 
-> Can smaller models deliver higher-quality code within the same budget?
+> Can a small model deliver Rust that an engineer would accept and confidently change?
 
 The [Rust pilot](../scope.md#rust-mvp) tests feasibility. Hosted trials guide design. The local comparison below remains a separate experiment. [Performance](performance.md) covers runtime budgets for the software it produces.
 
@@ -11,6 +11,39 @@ Count discovery, assembly, actual imports and accepted work separately. A model 
 Use the agent’s final usage counters for each run. Report input, its cached portion and total output separately. Count reasoning once when it is already in output. Price each request at the model’s applicable API rates for uncached input, cached input, writes and output. Link the rate card and distinguish estimates from invoices. When usage is unavailable, mark it unknown. Source length measures code written.
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
+
+## Design for the next maintainer
+
+This is the proposed next experiment for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). The [reference trial](../proof-of-concept.md) separated business rules from algorithms well, but its caller tests missed faults. Keep the [file index](../../references/INDEX.md), ordinary Rust and Cargo. Hold catalog growth until we know what improves the finished project.
+
+The agent should need only two things from Flatcode. An index entry says when to use a pattern and when to skip it. The linked Rust file states its assumptions, exposes one main operation or type and carries its helpers and tests. The application owns the folder layout, vocabulary, policy and public API. A developer should be able to change a business rule without learning Flatcode.
+
+### 1. Design one example worth copying
+
+Start with the receipt report as a **practice case**. Ask an experienced Rust reviewer to mark up the whole delivered tree. Keep a short before-and-after example beside the pattern, outside the code the agent copies.
+
+- **Application.** Sketch the rule in business terms first. Two runners can agree on a receipt. Only the outcome and digest decide agreement at the latest revision. Keep `(receipt.passed, receipt.digest.as_str())` visible in the report. If the rule grows, extract it under a name the team uses.
+- **Pattern.** Keep revision selection and conflict detection private. For example, `latest_consensus` groups positions at every revision even though the report only needs disagreement at the latest revision. Compare a smaller implementation against the same contract and checks before adopting it. Keep the original intact as a control.
+- **Tests.** Show one small example where changing the runner preserves agreement, and another where changing only the digest creates a dispute. Name each test for the outcome. Keep one realistic end-to-end case. Preserve separate checks for ordering and empty results.
+
+### 2. Give the agent one short instruction
+
+> Sketch the business rules and names using the surrounding project. Look up a pattern only for the reusable part. If it fits, copy it privately with its tests. Keep the rule visible at the call site. Write a focused test that would fail if each rule were wrong. Run the project checks and read the diff as its next maintainer.
+
+Try the instruction alone on practice cases before showing the agent the example. Only keep the example if it fixes a recurring mistake. Reuse is optional. A clear direct implementation can win.
+
+### 3. Test a handoff on unseen work
+
+Compare **Luna alone**, **Luna with the proposed library** and **a frontier model alone** on the same unfamiliar repository change. Use an existing project vocabulary and leave room to choose internal symbols and layout. Freeze the brief, independent checks, individual faults and a second request in advance. Keep the second request hidden until a fresh maintainer takes over each solution without the author's chat.
+
+| What to check | Evidence to collect |
+| --- | --- |
+| Behavior | First and final checks, repairs, and which single-rule changes escape the tests. Check inherited tests, caller tests and independent acceptance separately. |
+| Business language | A reader identifies the rule, its failure case and the names that express it. Distinguish supplied symbols from choices the model made. |
+| Maintenance | A fresh maintainer changes the rule and its test. Record unrelated edits, helper changes, regressions and review fixes across the whole tree. |
+| Engineer judgment | Hide model and method labels. Ask a human Rust engineer which version they would merge, what they would rewrite and why. Allow ties or rejection of all three. |
+
+Apply the [existing criteria](#decide-what-to-change) first. Reject a quality win if the assisted solution loses fault coverage, requires a rewrite or fails the handoff. Compare spend across implementation, review and change only for work of comparable quality. Report human effort separately. A single successful handoff justifies replication on fresh tasks. It cannot establish frontier parity.
 
 ## First measurable slice
 

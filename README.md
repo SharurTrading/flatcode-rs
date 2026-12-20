@@ -2,7 +2,9 @@
 
 # Flatcode
 
-**[Try the Rust reference library](references/README.md)** · This branch tests whether an agent can find a pattern with ordinary file tools and copy a tested Rust module. The independent `references/` folder contains everything it needs. [See the three-task comparison](docs/proof-of-concept.md).
+Can a small model write Rust that an experienced engineer would happily maintain? Flatcode supplies tested patterns. The agent names the concepts, writes the business rules and tests how they work together.
+
+**[Try the Rust reference library](references/README.md)** · [Read the code comparison](docs/proof-of-concept.md) · [See the next experiment](docs/design/evaluation.md#design-for-the-next-maintainer)
 
 ## Original CLI workflow
 
