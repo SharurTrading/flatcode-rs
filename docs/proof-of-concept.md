@@ -1,8 +1,25 @@
 # Did Flatcode help the models get the rules right?
 
-**One of four assisted runs met the acceptance checks.** Its tests caught 12 of 12 injected faults against 10 for plain Rust. Both accepted solutions passed 15 independent cases. The assisted solution took two repairs and cost 2.99 times as much. Each approach had one run.
+**Luna got the support inbox rules right on its first build.** It missed the complete search index and suppressed a warning in the final submission. We rejected the integration.
+
+## Could Luna find and use the private index?
+
+We gave hosted Luna at max effort a fresh support inbox task and the [standard agent instructions](https://github.com/SharurTrading/flatcode-rs/blob/5b61ad1cdb6e81ddd6eb386877a30b836c68244c/README.md#what-to-tell-your-coding-agent). It had 15 minutes, offline tools and no access to the repository, earlier runs or independent tests. We supplied no component name or flag.
+
+Luna read the CLI help and asked for `ticket word index postings with ranked matching ticket IDs and total count`. Flatcode suggested only `search.term_scores`. The complete index ranked tenth. Luna used the scoring helper unchanged and wrote its own ticket storage, ranking and pagination. Clippy flagged an unused `prefix` method. Luna added `#[allow(dead_code)]` to the module.
+
+| Support inbox | Caller lines | Bundled tests | Independent cases | Faults caught by caller tests | Lint rules preserved |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Luna’s submission | 86 | 7 | 15/15 | 12/12 | No |
+| Separate replay with `RecordIndex` | 23 | 22 | 15/15 | 12/12 | Yes |
+
+For the replay we used `flatcode get "fast search" --private` and kept Luna’s seven application tests unchanged. The caller decides which tickets are open and keeps internal notes out of search. The index handles ranking and paging. We counted nonblank, noncomment lines of `feature.rs` before tests. The exported file grew from 193 to 563 lines including tests.
+
+The single hosted run took 363 seconds, used 497,147 input tokens (461,329 cached) and 18,775 output tokens, and cost an estimated $0.01758 at the [trial rates](#budget-and-decision). The reviewer wrote the replay caller separately. This task had no plain Rust comparison.
 
 ## Can Luna build search for a tool hire desk?
+
+**One of four assisted runs met the acceptance checks.** Its tests caught 12 of 12 injected faults against 10 for plain Rust. Both accepted solutions passed 15 independent cases. The assisted solution took two repairs and cost 2.99 times as much. Each approach had one run.
 
 A customer wants a drill available at either of two depots. The desk needs accurate counts even when the matching tools span several pages. The agent had to maintain a word index as tools were replaced, hired and returned.
 
@@ -18,7 +35,7 @@ We ran hosted Luna at max effort once per row in fresh workspaces. Each had the 
 
 **Why reject green builds?** All five final programs passed the independent cases. So did the four first builds that compiled. When strict Clippy flagged unused methods in a private module, the first two assisted runs removed methods and inherited assertions. The last run kept the file intact but put `#[allow(dead_code)]` on the module. Removing that attribute reproduced both warnings for `get` and `prefix`.
 
-**Did the import hints help?** In the [follow-up](https://github.com/SharurTrading/flatcode-rs/commit/343e71444a181a67b4b114e17b5e988c3d431865), Luna imported the index correctly on its first build. Its own test twice omitted a required zero count. It also copied the query placeholder literally, chose an unrelated task planner and left 598 unused lines in the project. Replaying the [updated example](../README.md#what-to-tell-your-coding-agent) verbatim now gives guidance without suggestions or file writes. This last change and the reminder to preserve lints have no hosted model result.
+**Did the import hints help?** In the [follow-up](https://github.com/SharurTrading/flatcode-rs/commit/343e71444a181a67b4b114e17b5e988c3d431865), Luna imported the index correctly on its first build. Its own test twice omitted a required zero count. It also copied the query placeholder literally, chose an unrelated task planner and left 598 unused lines in the project. Replaying the [updated example](../README.md#what-to-tell-your-coding-agent) verbatim now gives guidance without suggestions or file writes.
 
 **Can the index stay private?** Yes. We removed the lint exemption from the last submission and regenerated just the index with [`--private`](../README.md#what-to-tell-your-coding-agent). The two unused methods now compile only for the inherited tests. Luna’s business code stayed unchanged. Strict Clippy, six caller tests, 20 bundled tests and all 15 independent cases passed. The caller tests caught all 12 faults. This replay leaves the original score and cost unchanged.
 

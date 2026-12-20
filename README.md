@@ -50,7 +50,7 @@ flatcode get "faceted search index" --private --out src/tools.rs
 | Fewer output tokens | Request a feature instead of generating its implementation and every helper. |
 | Less duplicated validation | Keep checks, benchmarks and proofs with the code they cover. Applications still test how the parts work together. |
 
-**[Proof of concept](docs/proof-of-concept.md)** · On tool hire search, Luna’s accepted Flatcode solution caught 12 of 12 injected faults against 10 for plain Rust. It cost about three times as much. Only one of four assisted runs met the acceptance checks.
+**[Proof of concept](docs/proof-of-concept.md)** · Luna’s support inbox passed all 15 independent cases. We rejected it for suppressing a warning. A separate replay using the private record index cut the caller from 86 lines to 23 and kept all seven application tests intact.
 
 ## Development
 
