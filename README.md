@@ -42,7 +42,7 @@ pub fn ready_for_dispatch(order: &WorkOrder) -> bool {
 }
 ```
 
-Connect your inputs in `src/main.rs` and put application tests in your own files under `tests/`. Edit the blueprint to change the architecture. Preview is optional.
+Use the workflow call printed by `apply`. Keep the source alive while reading results. Wire inputs in `src/main.rs`, keep calculations in business-named modules and write your own application tests. Edit the blueprint to change the architecture. Preview is optional.
 
 ```sh
 flatcode apply blueprint.toml --out . --preview
@@ -55,7 +55,7 @@ Keep `.flatcode.json` in Git. Flatcode creates the entry point and policy files 
 
 ## What to tell your coding agent
 
-> Start from `flatcode apply --help`. Sketch the business rules and use the project's vocabulary. Write one TOML blueprint. Choose patterns by their contract and share selections using `from`. Apply once. Fill the named policies and entry point, then test each business rule through the public API. Keep generated code and checks intact. Summarize the result and any gaps once.
+> Start from `flatcode apply --help`. Sketch the business rules and use the project's vocabulary. Write one TOML blueprint. Keep only the features you need. Share selections using `from`. Apply once and use the printed guide. Fill policies, put business logic in named modules and test it through the public API. Keep generated code and checks intact. Summarize the result and any gaps once.
 
 [Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)
 

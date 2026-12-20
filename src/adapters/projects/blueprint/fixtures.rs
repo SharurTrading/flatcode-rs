@@ -122,7 +122,33 @@ fn service_checks(
         ),
     };
     output.push_str(&empty);
-    if service.policy.is_none() {
+    if let Some(policy) = &service.policy {
+        output.push_str("}\n");
+        let _ = writeln!(
+            output,
+            "\n#[test]\nfn {name}_applies_{policy}_to_a_record() {{\nuse {project}::domain::FixtureRecord;"
+        );
+        append_rows(&mut output, fields, &[&[(&service.key, "17")]]);
+        let _ = writeln!(
+            output,
+            "let included = {project}::policies::{policy}(&rows[0]);"
+        );
+        match service.pattern {
+            Pattern::Search => {
+                let _ = writeln!(
+                    output,
+                    "let matches = {invoke}(&rows);\nassert_eq!(matches.get(17), included.then_some(&rows[0]));"
+                );
+            }
+            Pattern::Schedule => {
+                let _ = writeln!(
+                    output,
+                    "let plan = {invoke}(&rows).expect(\"one independent record\");\nassert!(plan.blocked.is_empty());\nassert_eq!(plan.waves, if included {{vec![vec![17]]}} else {{vec![]}});"
+                );
+            }
+            Pattern::Latest | Pattern::Consensus => return INVALID_BINDING.to_owned(),
+        }
+    } else {
         let cases = match service.pattern {
             Pattern::Latest => latest_checks(service, fields, &invoke),
             Pattern::Consensus => consensus_checks(service, fields, &invoke, name, project),

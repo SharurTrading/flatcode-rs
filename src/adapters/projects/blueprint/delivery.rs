@@ -61,7 +61,9 @@ fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> i
     stage(&mut project, scratch.path())?;
     let changes = sync::apply(destination, &project.managed, &project.seeds, true)?;
     if preview {
-        return Ok(format!("Preview only. No tests run.\n{changes}"));
+        let mut report = format!("Preview only. No tests run.\n{changes}");
+        super::guide::append(&mut report, resolved.design());
+        return Ok(report);
     }
     // Run only the generated project and fresh starter policies. Never execute a destination's code.
     let passed = check(&project, scratch.path())?;
@@ -104,6 +106,7 @@ fn deliver(resolved: &ResolvedBlueprint, destination: &Path, preview: bool) -> i
     if project.managed.contains_key("benches/workloads.rs") {
         report.push_str("\nBenchmark included. Run cargo bench --bench workloads in the project.");
     }
+    super::guide::append(&mut report, resolved.design());
     Ok(report)
 }
 

@@ -87,7 +87,10 @@ fn workflow(plan: &Blueprint, name: &str, flow: &Workflow, record: &str) -> io::
             .get(service)
             .ok_or_else(|| invalid("missing workflow service"))?
             .pattern;
-        borrows |= matches!(pattern, Pattern::Consensus | Pattern::Latest);
+        borrows |= matches!(
+            pattern,
+            Pattern::Consensus | Pattern::Latest | Pattern::Search
+        );
         let (ty, check) = field(pattern, record, service);
         let _ = writeln!(fields, "pub {service}: {ty},");
         let call = if let Some(from) = plan.services.get(service).and_then(|s| s.from.as_deref()) {
@@ -144,7 +147,7 @@ fn field(pattern: Pattern, record: &str, service: &str) -> (String, String) {
             format!("assert!(report.{service}.0.is_empty() && report.{service}.1.is_empty());")
         ),
         Pattern::Search => (
-            format!("crate::patterns::record_index::RecordIndex<crate::domain::{record}>"),
+            format!("crate::search::SearchResults<'a, crate::domain::{record}>"),
             format!(r#"assert_eq!(report.{service}.page("", 0, std::num::NonZeroUsize::MIN).0,0);"#)
         ),
         Pattern::Schedule => (

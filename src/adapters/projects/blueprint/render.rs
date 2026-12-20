@@ -220,11 +220,12 @@ fn service_source(name: &str, service: &Service) -> io::Result<String> {
     let entry = |output: &str| {
         let mut head = format!("pub fn {name}(records: &[{record}]) -> {output} {{");
         if let Some(upstream) = from {
+            let selected = output.replace("'_", "'a");
             let _ = writeln!(head, "
                 from_selected(super::{upstream}(records).into_values())
             }}
 
-            pub(crate) fn from_selected<'a>(records: impl Iterator<Item=&'a {record}>) -> {output} {{");
+            pub(crate) fn from_selected<'a>(records: impl Iterator<Item=&'a {record}>) -> {selected} {{");
         }
         head
     };
@@ -274,7 +275,7 @@ pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {
                 .join(",");
             format!(
                 r#"
-use crate::patterns::record_index::RecordIndex;
+use crate::{{patterns::record_index::RecordIndex,search::SearchResults}};
 
 /// Index eligible records by ID. {selection}
 {head}
@@ -282,11 +283,11 @@ use crate::patterns::record_index::RecordIndex;
     for record in records {{
         {filter}
         let terms = [{words}].join(" ");
-        index.replace(record.{key},record.clone(),&terms);
+        index.replace(record.{key},record,&terms);
     }}
-    index
+    SearchResults(index)
 }}"#,
-                head = entry(&format!("RecordIndex<{record}>"))
+                head = entry(&format!("SearchResults<'_, {record}>"))
             )
         }
         Pattern::Schedule => format!(
@@ -393,6 +394,14 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
             let _ = writeln!(root, "pub mod {group};");
         }
     }
+    if plan
+        .services
+        .values()
+        .any(|service| service.pattern == Pattern::Search)
+    {
+        root.push_str("pub mod search;\n");
+        project.add("src/search.rs", include_str!("search.rs.in"));
+    }
     project.add("src/lib.rs", root);
     manifest(&mut project, plan, library);
     Ok(project)
@@ -403,7 +412,7 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) {
     project
         .seeds
         .insert(".gitignore".into(), b"/target\n".to_vec());
-    let main = "//! Connect your inputs to the generated services here.\nfn main() {}\n";
+    let main = "//! Wire inputs here. Keep business calculations in a named sibling module.\nfn main() {}\n";
     project
         .seeds
         .insert("src/main.rs".into(), main.as_bytes().to_vec());

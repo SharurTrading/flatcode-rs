@@ -215,7 +215,7 @@ fn load_manifest(original: Option<&Original>) -> io::Result<Manifest> {
 fn generated_path(path: &str) -> bool {
     match path.split('/').collect::<Vec<_>>().as_slice() {
         ["Cargo.toml" | "Cargo.lock" | "rust-toolchain.toml"]
-        | ["src", "lib.rs"]
+        | ["src", "lib.rs" | "search.rs"]
         | ["src", "policies", "mod.rs"]
         | ["benches", "workloads.rs"]
         | ["tests", "blueprint.rs"] => true,

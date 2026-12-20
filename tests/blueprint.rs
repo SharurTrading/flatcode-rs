@@ -30,6 +30,7 @@ fn dispatch_uses_current_records() {
     ] };
     let board = prepare_dispatch(&book);
     let size = NonZeroUsize::MIN;
+    assert!(std::ptr::eq(board.find_orders.get(1).unwrap(), &book.records[0]));
     assert_eq!(board.find_orders.page("obsolete", 0, size), (0, vec![]));
     assert_eq!(board.find_orders.page("overhead", 0, size), (1, vec![1]));
     assert_eq!(board.find_orders.page("withdrawn", 0, size), (1, vec![2]));
@@ -87,6 +88,26 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, (Vec<u8>, SystemTime)> {
     files
 }
 
+fn check_initial_delivery(blueprint: &Path, project: &Path) {
+    let handoff = success(apply(blueprint, project, false));
+    assert!(handoff.contains("dispatch::workflows::prepare_dispatch(&source)"));
+    assert!(handoff.contains("result.find_orders"));
+    assert!(handoff.contains("src/policies/ready_for_dispatch.rs"));
+    assert!(handoff.contains("reachable missing or excluded IDs"));
+    let tests = fs::read_to_string(project.join("tests/blueprint.rs")).unwrap();
+    assert!(tests.contains("dispatch_waves_applies_ready_for_dispatch_to_a_record"));
+
+    let patterns = fs::read_to_string(project.join("src/patterns/mod.rs")).unwrap();
+    for shared in ["reverse_dependencies", "page_range", "term_postings"] {
+        assert_eq!(
+            patterns.matches(&format!("mod {shared};")).count(),
+            1,
+            "{shared}"
+        );
+        assert!(project.join(format!("src/patterns/{shared}.rs")).is_file());
+    }
+}
+
 #[test]
 fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
     let workspace = tempfile::tempdir().unwrap();
@@ -102,17 +123,7 @@ fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
     fs::write(&blueprint, starter).unwrap();
     assert!(success(apply(&blueprint, &project, true)).contains("src/services/current_orders.rs"));
     assert!(!project.exists());
-    success(apply(&blueprint, &project, false));
-
-    let patterns = fs::read_to_string(project.join("src/patterns/mod.rs")).unwrap();
-    for shared in ["reverse_dependencies", "page_range", "term_postings"] {
-        assert_eq!(
-            patterns.matches(&format!("mod {shared};")).count(),
-            1,
-            "{shared}"
-        );
-        assert!(project.join(format!("src/patterns/{shared}.rs")).is_file());
-    }
+    check_initial_delivery(&blueprint, &project);
     let owned = [
         (
             "src/policies/ready_for_dispatch.rs",

@@ -2,6 +2,7 @@
 
 mod delivery;
 mod fixtures;
+mod guide;
 mod render;
 mod sync;
 mod workflow;

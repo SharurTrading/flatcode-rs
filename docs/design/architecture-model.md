@@ -17,6 +17,8 @@ Each `[services.name]` selects one pattern. Set `record` to a declared type and 
 | `search` | `text` lists text fields | Build a ranked any-word index with zero-based pages. Blank queries browse by ID. |
 | `schedule` | `requires` names an ids field | Plan healthy records in waves. Report missing prerequisites and cycle members per blocked record. |
 
+Search returns a read-only `SearchResults` that borrows the original records. Keep the source alive while using `.page(query, page, size)` or `.get(id)`. Each search builds its own term postings. When migrating from owned indexes, mutate the source and rebuild the view.
+
 Search and schedule take an optional `policy` name. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked.
 
 - `[workflows.name]` joins named `services` on one input type. Set `source` to the name of a read port and `result` to the name of the result struct. The generated in-memory adapter implements the port. Each shared selector runs once per workflow call.
@@ -25,7 +27,7 @@ Search and schedule take an optional `policy` name. The function takes one borro
 
 ## Applying a blueprint
 
-Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. Unsupported names, incompatible wiring and unknown fields fail before delivery.
+Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. For workflows they also print the call, result fields, shared inputs and policy paths. Unsupported names, incompatible wiring and unknown fields fail before delivery.
 
 | Owner | Files | Update behavior |
 | --- | --- | --- |
@@ -35,7 +37,7 @@ Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add 
 
 Commit the blueprint, project and ownership ledger together. The ledger records managed content hashes and starter paths. It assumes a trusted checkout. Changes use a directory lock, per-file replacement and best-effort rollback. A crash can interrupt a multi-file update. Review the Git diff before committing. Restore a modified managed file only after moving any desired edits into application code.
 
-Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy-dependent checks use empty input, so test actual decisions independently. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
+Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy binding checks cover empty input and compare one synthetic record with the policy’s own answer. Test the business decision independently with real examples. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
 
 ## At a glance
 

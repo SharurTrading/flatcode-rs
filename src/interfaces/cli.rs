@@ -51,7 +51,8 @@ pub fn run(
                 "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",
                 "# A latest service selects the first winner. For disagreements use consensus\n",
                 "# with agree = [\"title\", \"crew\"] instead. Only latest can feed another service.\n",
-                "# The first apply creates src/main.rs and editable policies. Reapply after changes.\n",
+                "# Include the latest service in workflow services to expose selected records.\n",
+                "# Omit unused features. Add a bounded_queue factory only for explicit backpressure.\n",
                 include_str!("../../examples/blueprints/dispatch.toml")
             ).to_owned()))
         }

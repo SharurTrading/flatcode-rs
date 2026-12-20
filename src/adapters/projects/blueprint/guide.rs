@@ -1,0 +1,66 @@
+//! Describe bindings at the call site so an author can work from the blueprint alone.
+
+use crate::domain::blueprint::{Blueprint, Pattern};
+use std::fmt::Write as _;
+
+pub(super) fn append(report: &mut String, plan: &Blueprint) {
+    if plan.workflows.is_empty() {
+        return;
+    }
+    let package = &plan.project;
+    let _ = write!(
+        report,
+        "\nUse {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."
+    );
+    for (name, workflow) in &plan.workflows {
+        let source = &workflow.source;
+        let _ = write!(
+            report,
+            "\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source);"
+        );
+        for field in &workflow.services {
+            let service = &plan.services[field];
+            let shape = match service.pattern {
+                Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
+                Pattern::Consensus => "(BTreeMap<u64, &Record>, BTreeSet<u64> disputed IDs)",
+                Pattern::Search => {
+                    "page(&str, usize, NonZeroUsize) -> (total, Vec<u64>), .get(id) -> Option<&Record>"
+                }
+                Pattern::Schedule => {
+                    "Result<PartialPlan, PlanError>, .waves Vec<Vec<u64>>, .blocked BTreeMap<u64, BTreeSet<u64>>"
+                }
+            };
+            let _ = write!(
+                report,
+                "\n  result.{field} {}",
+                shape.replace("Record", &service.record)
+            );
+            if let Some(from) = &service.from {
+                let _ = write!(report, " | from {from}");
+            }
+            if !service.text.is_empty() {
+                let _ = write!(report, " | text {}", service.text.join(", "));
+            }
+            if let Some(policy) = &service.policy {
+                let _ = write!(
+                    report,
+                    " | edit src/policies/{policy}.rs (&{}) -> bool",
+                    service.record
+                );
+            }
+        }
+    }
+    if plan.services.values().any(|s| s.pattern == Pattern::Search) {
+        report.push_str("\nSearch borrows the snapshot. Whole Unicode alphanumeric words lowercased, any match, distinct terms then frequency then ID. Blank browses by ID. Pages start at 0.");
+    }
+    if plan
+        .services
+        .values()
+        .any(|s| s.pattern == Pattern::Schedule)
+    {
+        report.push_str("\nWaves are earliest first. Blockers include all reachable missing or excluded IDs and cycle members.");
+    }
+    report.push_str(
+        "\nTest your rules and integration separately. See tests/blueprint.rs for binding checks.",
+    );
+}
