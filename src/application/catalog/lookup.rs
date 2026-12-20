@@ -133,8 +133,7 @@ impl<'a> Lookup<'a> {
         let Self::Text(_, terms) = self else {
             return 0;
         };
-        if hit.package.kind != PackageKind::Shape
-            || terms.len() < 3
+        if terms.len() < 3
             || hit.required_children.is_empty()
             || hit.compatibility != Compatibility::Compatible
             || !hit.open_slots.is_empty()
@@ -144,7 +143,7 @@ impl<'a> Lookup<'a> {
         let Some(root) = catalog.terms.get(&hit.package.pin) else {
             return 0;
         };
-        root.combined_weight(terms, |term| {
+        root.combined_weight(terms, hit.package.kind, |term| {
             hit.required_children.iter().any(|part| {
                 catalog
                     .terms

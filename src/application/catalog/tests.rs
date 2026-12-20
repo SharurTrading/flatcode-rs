@@ -477,6 +477,39 @@ fn only_required_operations_in_a_complete_architecture_boost_a_combined_request(
 }
 
 #[test]
+fn an_ordinary_component_needs_its_own_outcome_to_benefit_from_a_helper() {
+    let mut page = super::Item::lookup("data.page_range").unwrap().package();
+    page.aliases.push("clipping".into());
+    let mut ranking = super::Item::lookup("data.ranked_page").unwrap().package();
+    ranking.kind = super::PackageKind::Component;
+    ranking.aliases.push("player standings".into());
+    ranking.purpose = "Return winners and medals".into();
+    let score = |package: &super::Package, query: &str| {
+        let catalog = Catalog::new(&[package.clone(), page.clone()]).unwrap();
+        catalog
+            .search(&SearchRequest::new(query))
+            .results
+            .iter()
+            .find(|hit| hit.package.pin == package.pin)
+            .unwrap()
+            .relevance
+    };
+    let mut optional = ranking.clone();
+    let variant = &mut optional.variants[0];
+    variant
+        .optional_parts
+        .append(&mut variant.required_children);
+    let complete = "player standings winners medals clipping";
+    assert!(score(&ranking, complete) > score(&optional, complete));
+    for partial in [
+        "standings winners medals clipping",
+        "player standings winners clipping",
+    ] {
+        assert_eq!(score(&ranking, partial), score(&optional, partial));
+    }
+}
+
+#[test]
 fn saved_briefs_select_the_expected_component_or_ask_for_clarification() {
     let catalog = pilot_catalog();
     let mut selected = 0;
@@ -596,6 +629,52 @@ fn requested_outcomes_distinguish_a_workflow_from_its_helpers() {
             "dependency graph missing references cycle groups blocked dependents",
             "data.dependency_issues",
         ),
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        assert_eq!(
+            catalog.addition(&request).map(super::Item::id),
+            Ok(expected),
+            "{query}"
+        );
+    }
+}
+
+#[test]
+fn ranked_ids_and_a_total_need_more_than_term_scores() {
+    let catalog = pilot_catalog();
+    for query in [
+        "ticket word index postings with ranked matching ticket IDs and total count",
+        "word index with ranked matching IDs and total count",
+        "ranked search with IDs and total count",
+    ] {
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        let report = catalog.search(&request);
+        assert_eq!(
+            report.results[0].package.pin.id, "search.record_index",
+            "{query}"
+        );
+        let advice = catalog.addition(&request).unwrap_err();
+        assert!(
+            advice
+                .lines()
+                .nth(1)
+                .unwrap()
+                .starts_with("search.record_index ·"),
+            "{advice}"
+        );
+    }
+}
+
+#[test]
+fn targeted_search_helpers_are_still_available_without_the_enclosing_index() {
+    let catalog = pilot_catalog();
+    for (query, expected) in [
+        ("term_scores()", "search.term_scores"),
+        ("word frequency ranking", "search.term_scores"),
+        ("inverted index", "search.term_postings"),
+        ("ranked local search page", "search.search_page"),
     ] {
         let mut request = SearchRequest::new(query);
         request.modules_only = true;

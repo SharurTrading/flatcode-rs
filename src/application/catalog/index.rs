@@ -4,7 +4,7 @@ use std::{
     fmt,
 };
 
-use super::{Attribute, Constraint, Package, PackagePin};
+use super::{Attribute, Constraint, Package, PackageKind, PackagePin};
 
 /// A disposable index of a local catalog snapshot.
 #[derive(Debug)]
@@ -51,6 +51,7 @@ pub struct ReindexReport {
 pub(super) struct SearchTerms {
     primary: Vec<String>,
     weights: BTreeMap<String, usize>,
+    purpose: BTreeSet<String>,
 }
 
 impl Catalog {
@@ -161,6 +162,7 @@ const CHILD_WEIGHT: usize = 2;
 fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> SearchTerms {
     let mut primary = Vec::new();
     let mut descriptions = Vec::new();
+    let mut purpose = BTreeSet::new();
     let mut children = BTreeSet::new();
     if let Some(package) = packages.get(pin) {
         primary.extend([normalize(&package.pin.id), normalize(&package.name)]);
@@ -174,7 +176,11 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
                 descriptions.push(normalize(value));
             }
         }
-        descriptions.push(normalize(&package.purpose));
+        let description = normalize(&package.purpose);
+        if package.kind == PackageKind::Component {
+            purpose.extend(words(&description).map(str::to_owned));
+        }
+        descriptions.push(description);
         descriptions.extend(package.examples.iter().map(|example| normalize(example)));
         let mut visited = BTreeSet::from([pin]);
         let mut pending: Vec<_> = child_pins(package).collect();
@@ -205,7 +211,11 @@ fn index_package(pin: &PackagePin, packages: &BTreeMap<PackagePin, Package>) -> 
             weights.extend(words(field).map(|word| (word.to_owned(), weight)));
         }
     }
-    SearchTerms { primary, weights }
+    SearchTerms {
+        primary,
+        weights,
+        purpose,
+    }
 }
 
 pub(super) fn normalize(text: &str) -> String {
@@ -302,22 +312,38 @@ impl SearchTerms {
         (named != 0 && named == terms.len()) || (brief && named >= 3 && lead >= PRIMARY_WEIGHT)
     }
 
-    // Multiple words from required operations can describe a larger workflow.
+    // Required operations can describe part of a larger workflow.
     // Count each once at description weight, below a name on the module itself.
     pub(super) fn combined_weight(
         &self,
         terms: &BTreeSet<&str>,
+        kind: PackageKind,
         required_names: impl Fn(&str) -> bool,
     ) -> usize {
-        if !terms.iter().any(|term| self.names(term)) {
-            return 0;
-        }
+        // A single shared word can bring in unrelated callers. Outside a
+        // declared architecture, also require evidence from the stated purpose.
+        let named = terms.iter().filter(|word| self.names(word)).count();
+        let minimum = match kind {
+            PackageKind::Shape if named > 0 => 2,
+            PackageKind::Component if named >= 2 => {
+                let described = terms
+                    .iter()
+                    .copied()
+                    .filter(|word| self.purpose.contains(*word) && !self.names(word))
+                    .count();
+                if described < 2 {
+                    return 0;
+                }
+                1
+            }
+            _ => return 0,
+        };
         let inherited = terms
             .iter()
             .copied()
-            .filter(|term| self.weights.get(*term) == Some(&CHILD_WEIGHT) && required_names(term))
+            .filter(|word| self.weights.get(*word) == Some(&CHILD_WEIGHT) && required_names(word))
             .count();
-        if inherited < 2 {
+        if inherited < minimum {
             return 0;
         }
         inherited.saturating_mul(DESCRIPTION_WEIGHT - CHILD_WEIGHT)
