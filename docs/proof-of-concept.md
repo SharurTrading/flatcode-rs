@@ -1,49 +1,50 @@
-# Can Flatcode get a print shop running faster?
+# What did Flatcode change for a print shop?
 
-**Sol finished the build and the change 84.5 seconds sooner with Flatcode.** Both projects passed every independent check and scored 9/10 in code review. Flatcode cut output tokens by 40%. Reading more input raised estimated API cost by 15%. This run showed a speed benefit. It left the case for better overall code quality open.
+**Luna high passed 142 of 142 original checks with Flatcode and 131 without it.** The assisted app took 18% less time and used 30% fewer output tokens. Its business tests were weaker, and a follow-up check exposed a sorting bug. Sol medium passed every check both ways.
 
 ## One build, one handoff
 
-Two GPT-6.2 Sol agents at medium effort started in separate empty projects. Each built a Rust app to search print jobs, schedule work around missing parts and cycles, reconcile quotes and calculate costs. Only one had Flatcode. A fresh Sol medium maintainer took over each project without grader feedback and added pickup search and volume pricing.
+Each pair started in separate empty projects. The agents had to search current print jobs, plan production around missing parts and cycles, reconcile quotes and calculate costs. Only one agent in each pair had Flatcode. A fresh maintainer of the same model and effort received the project and a change request for pickup search and volume pricing, without grader feedback.
 
-| Measure | Plain Rust | Rust with Flatcode |
-| --- | ---: | ---: |
-| Independent checks, build + change | 68/68 + 74/74 | 68/68 + 74/74 |
-| Injected report faults caught | 18/18 | 18/18 |
-| Additional business faults caught after the change | 10/10 | 10/10 |
-| Build | 190.05 s | 139.61 s |
-| Change | 118.53 s | 84.47 s |
-| Fresh input tokens | 37,782 | 71,547 |
-| Cached input tokens | 337,730 | 599,945 |
-| Output tokens | 13,889 | 8,348 |
-| Estimated API cost | $0.24823 | $0.28657 |
+| Build and change combined | Luna | Luna + Flatcode | Sol | Sol + Flatcode |
+| --- | ---: | ---: | ---: | ---: |
+| Original checks passed | 131/142 | 142/142 | 142/142 | 142/142 |
+| Separate ordering check, both stages | 2/2 | 0/2 | 2/2 | 2/2 |
+| Report faults caught by the project's tests | 17/18 | 18/18 | 18/18 | 18/18 |
+| Business faults caught after the change | 4/10 | 2/10 | 10/10 | 10/10 |
+| Maintainability review | 8/10 | 6/10 | 9/10 | 9/10 |
+| Build + change in seconds | 130.35 + 58.35 | 83.18 + 71.57 | 190.05 + 118.53 | 139.61 + 84.47 |
+| Fresh input tokens | 24,843 | 36,223 | 37,782 | 71,547 |
+| Cached input tokens | 482,199 | 459,024 | 337,730 | 599,945 |
+| Output tokens | 8,634 | 6,017 | 13,889 | 8,348 |
+| Estimated API cost | $0.01162 | $0.01122 | $0.24823 | $0.28657 |
 
-The independent totals include a 12,000-job dependency chain at each stage. Both projects passed formatting, strict Clippy and their own tests. We injected faults one at a time to see whether each project's tests would catch them. Examples included accepting a stale quote and ignoring the requested pickup page. Both Flatcode blueprints reproduced every managed file byte for byte. We did not run benchmarks or formal proofs on the apps.
+## What the tests found
 
-## What changed in the code
+Plain Luna treated blank searches like punctuation and lowercased Greek text one character at a time. These two errors caused five failed checks initially and six after the change. Flatcode's search handled both cases. On a 12,000-job dependency chain the maintained plain Luna app took 39.03 seconds and the assisted app took 0.19 seconds in the debug test harness. This single stress case gives no general performance guarantee.
 
-The plain Rust maintainer wanted a shared eligibility rule. The same condition appeared in two places.
-
-```rust
-// production.rs
-.filter(|job| job.approved && job.copies > 0)
-
-// search.rs
-Scope::Pickup => job.approved && job.copies > 0,
-```
-
-The Flatcode maintainer added pickup to the workflow outputs and reused the production rule in one new step. Both searches read the same current jobs. The agent wrote the pricing change in Rust.
+The assisted Luna maintainer added pickup to the workflow outputs and reused the production policy in one step.
 
 ```toml
-steps.pickup_jobs = { pattern = "search", from = "current_jobs", text = ["title"], policy = "ready_for_print" }
+steps.pickup_search = { pattern = "search", from = "current_jobs", text = ["title"], policy = "ready_for_press" }
 ```
 
-A separate Sol medium reviewer saw both stages with method labels hidden, though generated code was recognizable. Both earned full marks for vocabulary, behavior tests and change locality. Plain Rust lost a point for duplicating the rule. Flatcode lost a point for separation and unnecessary code. Its workflow built an unused quote map even though consensus already selects the latest revision.
+One business rule fell through the cracks. If job 1 needs job 9 and neither has a price, production must run 9 first. The unpriced list must still be sorted by ID. Both assisted Luna versions returned `[9, 1]`. We added this check separately after reading the code and ran it on all eight submissions.
 
-The maintained Flatcode app had 556 handwritten Rust lines and 44 blueprint lines, plus 1,953 generated Rust lines. Plain Rust had 945 lines. Counts include tests, comments and blanks. The assisted agents asked for clearer guidance on consensus and a generated test that selects the latest revision before filtering for eligibility.
+```rust
+// Plain Luna iterates over a sorted set of scheduled IDs.
+let mut scheduled = BTreeSet::new();
 
-## Limits and cost
+// Assisted Luna collects IDs in production order.
+let scheduled: Vec<u64> = plan.waves.iter().flatten().copied().collect();
+```
 
-We ran one pair per stage on Flatcode `4729760`. Each stage ran concurrently in isolated directories with offline tools and a 15-minute limit. Times include local retries and feedback. The assisted author chose explicit workflow steps. This comparison leaves feature shorthand and validation reuse unmeasured. The [earlier Luna and Astra comparison](https://github.com/SharurTrading/flatcode-rs/blob/d493a7ca19b086ea3da880e9f962a937173227df/docs/proof-of-concept.md) used an older compiler.
+A Sol medium reviewer assessed each pair with method labels hidden, though generation was recognizable. The rubric covered business vocabulary, rule placement, separation, tests and change locality. Assisted Luna kept pricing in `main.rs`. Plain Luna gave it a dedicated `costing.rs`. Both Sol projects separated pricing. Assisted Sol shared a rule that plain Sol duplicated, but also constructed an unused quote map.
 
-[Per-stage data](pressroom.csv) counts reasoning once within output. We used [OpenAI's GPT-6.2 Sol rates](https://developers.openai.com/api/docs/models/gpt-6.2-sol?site_locale=en) of $2 per million fresh input tokens, $0.10 cached and $10 output. The extra input cost about 9.4 cents and the output savings covered 5.5 cents. Estimates exclude development, setup, grading, review and local compute.
+## How to read the numbers
+
+We ran one pair per model per stage on Flatcode `4729760`, with isolated offline tools and 15-minute limits. Times include local retries. The original checks comprised 67 build cases, 73 maintenance cases and one long chain per stage. All eight submissions passed formatting, strict Clippy and their own tests. All managed files regenerated byte for byte. We ran neither formal proofs nor application benchmarks. [Earlier trials](https://github.com/SharurTrading/flatcode-rs/blob/d493a7ca19b086ea3da880e9f962a937173227df/docs/proof-of-concept.md) used a different compiler.
+
+[Per-stage data](pressroom.csv) uses reported cache hits and counts reasoning once within output. Standard short-context prices per million fresh input, cached input and output tokens were $0.10, $0.01 and $0.50 for [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and $2, $0.10 and $10 for [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol). No cache writes were reported. Estimates exclude setup, interrupted starts, review, grading and local compute.
+
+Sol's 95% cached-token discount applied to 89.94% of plain input and 89.35% of assisted input. Flatcode added 6.75¢ of fresh input and 2.62¢ of cached input while saving 5.54¢ of output. At a hypothetical 95% cache hit rate for both, the difference would shrink to 0.23¢. Luna's measured hit rates were 95.10% and 92.69%. Flatcode saved about 0.04¢ for Luna.
