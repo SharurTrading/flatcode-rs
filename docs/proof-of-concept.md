@@ -1,6 +1,6 @@
 # Did Flatcode help the models get the rules right?
 
-**Luna’s tests caught 12 of 12 injected faults with the revised Flatcode instructions and 10 with plain Rust.** Both accepted tool hire solutions passed the same 15 independent cases. Flatcode took two repairs and cost 2.99 times as much as plain Rust. One run per approach cannot establish a general advantage.
+**One of four assisted runs met the acceptance checks.** Its tests caught 12 of 12 injected faults against 10 for plain Rust. Both accepted solutions passed 15 independent cases. The assisted solution took two repairs and cost 2.99 times as much. Each approach had one run.
 
 ## Can Luna build search for a tool hire desk?
 
@@ -14,14 +14,17 @@ We ran hosted Luna at max effort once per row in fresh workspaces. Each had the 
 | Original guide | Clippy failed | Rejected | 12/12 | 794,927 (750,279) | 23,629 | $0.02378 |
 | Short phrase | Test and Clippy failed | Rejected | 12/12 | 403,206 (368,253) | 15,694 | $0.01502 |
 | Revised guide and catalog | Import failed | Accepted | 12/12 | 782,165 (737,609) | 20,665 | $0.02216 |
+| Module and import hints | Test and Clippy failed | Rejected | 12/12 | 658,064 (610,094) | 18,636 | $0.02022 |
 
-**Why reject green builds?** All four final programs passed the independent cases. So did the three first builds that compiled. In the first two assisted runs, strict Clippy flagged unused methods in a private module. Luna removed those methods and the inherited assertions that exercised them. Replaying the original first build with just `pub mod tool_search;` preserved all 20 supplied tests and passed Clippy. That exposes the module to library users, so only do it when it belongs in the public API. This replay earns no model credit.
+**Why reject green builds?** All five final programs passed the independent cases. So did the four first builds that compiled. When strict Clippy flagged unused methods in a private module, the first two assisted runs removed methods and inherited assertions. The last run kept the file intact but put `#[allow(dead_code)]` on the module. Removing that attribute reproduced both warnings for `get` and `prefix`.
+
+**Did the import hints help?** In the [follow-up](https://github.com/SharurTrading/flatcode-rs/commit/343e71444a181a67b4b114e17b5e988c3d431865), Luna imported the index correctly on its first build. Its own test twice omitted a required zero count. It also copied the query placeholder literally, chose an unrelated task planner and left 598 unused lines in the project. Replaying the [updated example](../README.md#what-to-tell-your-coding-agent) verbatim now gives guidance without suggestions or file writes. This last change and the reminder to preserve lints have no hosted model result.
 
 **What the tests measured.** We injected 12 faults into the application’s search method and counted only failures in each project’s own tests. Plain Rust missed two ways of dropping the tool-kind filter. Our 14 independent cases also missed one of those faults. A supplemental case combining both filters caught it. We ran that case separately on every submission.
 
-**What changed in search.** The short prompt led Luna to a lower-level helper. The original guide and the [revised instructions](../README.md#what-to-tell-your-coding-agent) led to the [combined index](../catalog/rust/search/records/indexing/faceted_record_index.rs) after one retry. Replaying the agents’ requests on both versions still required clarification. Asking for `faceted search index` directly now gets the combined file in one call.
+**What changed in search.** The short prompt led Luna to a lower-level helper. The original guide and the [revised instructions](https://github.com/SharurTrading/flatcode-rs/blob/50c38693883da97c8bced7291f60f5d3c82d2ee8/README.md#what-to-tell-your-coding-agent) led to the [combined index](../catalog/rust/search/records/indexing/faceted_record_index.rs) after one retry. The original three requests still needed clarification on both CLI versions. Asking for `faceted search index` directly now gets the combined file in one call.
 
-**Decision.** The revised run fixed an import and exposed the module. Its third build passed formatting, strict Clippy, five application tests and 20 unchanged Flatcode tests. The caller shrank from 132 to 55 lines in `feature.rs`, excluding tests, comments and blanks. The exported module added 723 lines including tests. All three assisted experiments together cost an estimated $0.06097 for one acceptance at the [trial rates](#budget-and-decision). Even the successful run alone missed the [10% budget margin](design/evaluation.md#decide-what-to-change). Keep catalog expansion on hold.
+**Decision.** The accepted assisted run fixed an import and exposed the module as public API. Its third build passed formatting, strict Clippy, five application tests and 20 unchanged Flatcode tests. The caller shrank from 132 to 55 lines in `feature.rs`, excluding tests, comments and blanks. The exported module added 723 lines including tests. All four assisted experiments together cost an estimated $0.08119 for one acceptance at the [trial rates](#budget-and-decision). Even the successful run alone missed the [10% budget margin](design/evaluation.md#decide-what-to-change). Keep catalog expansion on hold.
 
 ## Which packages can still run?
 

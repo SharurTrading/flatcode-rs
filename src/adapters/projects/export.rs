@@ -262,7 +262,7 @@ fn standalone(
         .and_then(|path| module_hint(path, item.binding))
         .unwrap_or_default();
     let mut notes = format!(
-        "{pin} · {status} · {} tests passed. Keep inherited checks intact. Recheck after integration or edits.\n{hint}{}\n{assumption}",
+        "{pin} · {status} · {} tests passed. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{}\n{assumption}",
         cases.len(),
         library::caller_api(library, pin)?
     );

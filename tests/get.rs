@@ -359,6 +359,7 @@ fn verification_source_is_optional_and_never_reported_as_a_proof() {
     let output = get(root, &["data.page_range"]);
     let notes = String::from_utf8_lossy(&output.stderr);
     assert!(notes.contains("Keep inherited checks intact."));
+    assert!(notes.contains("Preserve lints."));
     assert!(!notes.contains("Sibling:"));
     assert!(notes.contains("Formal specification available. Proof not run."));
     assert!(!notes.contains("--verus"));

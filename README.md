@@ -32,9 +32,9 @@ fn main() {
 
 ## What to tell your coding agent
 
-> Replace FEATURE with the data structure and outputs you need, and NAME with a business name. Run `flatcode get "FEATURE" --out src/NAME.rs`. Only retry an ID that fits. Use the printed import, API and assumptions. Keep the file and tests intact. Test each business rule through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
+> Replace FEATURE with the data structure and outputs you need, and NAME with a business name. Run `flatcode get "FEATURE" --out src/NAME.rs`. Only retry an ID that fits. Use the printed import, API and assumptions. Keep the file, tests and lints intact. Test each business rule through the public API. Run Cargo tests and Clippy. Search silently and summarize once.
 
-For a path like `src/customers.rs`, Flatcode suggests a module declaration and an import for a sibling file. Use `pub mod` only for an intentional public API. Flatcode lists any required crates and leaves your manifest alone.
+For a path like `src/customers.rs`, Flatcode suggests a module declaration and an import for a sibling file. Use `pub mod` only for an intentional public API. If a private module leaves unused methods, report the conflict. Flatcode lists any required crates and leaves your manifest alone.
 
 ## What we are trying to achieve
 
@@ -44,7 +44,7 @@ For a path like `src/customers.rs`, Flatcode suggests a module declaration and a
 | Fewer output tokens | Request a feature instead of generating its implementation and every helper. |
 | Less duplicated validation | Keep checks, benchmarks and proofs with the code they cover. Applications still test how the parts work together. |
 
-**[Proof of concept](docs/proof-of-concept.md)** · On a tool hire search task, Luna’s tests caught 12 of 12 injected faults with Flatcode and 10 with plain Rust. Both solutions passed the independent cases. Flatcode took two repairs and cost about three times as much.
+**[Proof of concept](docs/proof-of-concept.md)** · On tool hire search, Luna’s accepted Flatcode solution caught 12 of 12 injected faults against 10 for plain Rust. It cost about three times as much. Only one of four assisted runs met the acceptance checks.
 
 ## Development
 
