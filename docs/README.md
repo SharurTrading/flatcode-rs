@@ -8,6 +8,7 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 
 | I want to | Start with |
 | --- | --- |
+| Generate a Rust project | [Quick start](../README.md#development) and [blueprint vocabulary](design/architecture-model.md#blueprint-vocabulary) |
 | Build the first working change | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
 | Teach an architect to use a scaffold | [Business names and slot handoff](design/development-lifecycle.md#how-to-brief-the-architect) |
 | Decide how much testing to do | [Snippet and architecture checks](design/snippets.md#how-much-validation-is-enough) and [benchmark policy](design/performance.md#performance-requirements-and-policies) |

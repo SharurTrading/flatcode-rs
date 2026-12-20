@@ -1,7 +1,7 @@
 //! Flatcode is an architecture-first, verification-driven software synthesis
 //! engine intended for small local coding models.
 //!
-//! The pilot discovers local components and builds reproducible Rust examples.
+//! The Rust pilot compiles a blueprint into a project with checked components.
 //! It does not publish packages or certify projects.
 
 pub mod adapters;

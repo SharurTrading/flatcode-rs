@@ -1,0 +1,408 @@
+use super::super::{examples, export, files, library, proofs, snapshot::invalid};
+use crate::{
+    application::transactions::Library,
+    domain::blueprint::{Blueprint, Field, Pattern, Service},
+};
+use std::fmt::Write as _;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::Path,
+};
+
+pub(super) type Files = BTreeMap<String, Vec<u8>>;
+
+#[derive(Default)]
+pub(super) struct Project {
+    pub managed: Files,
+    pub seeds: Files,
+    pub required: BTreeSet<String>,
+}
+
+impl Project {
+    pub(super) fn add(&mut self, path: impl Into<String>, source: impl Into<Vec<u8>>) {
+        self.managed.insert(path.into(), source.into());
+    }
+
+    fn declarations(&mut self, group: &str, names: &BTreeSet<String>, reexport: bool) {
+        if names.is_empty() {
+            return;
+        }
+        let mut source = String::new();
+        for name in names {
+            if reexport {
+                let visibility = if group == "services" {
+                    "pub(crate) "
+                } else {
+                    ""
+                };
+                let _ = writeln!(source, "{visibility}mod {name};\npub use {name}::{name};");
+            } else {
+                let _ = writeln!(source, "pub mod {name};");
+            }
+        }
+        self.add(format!("src/{group}/mod.rs"), source);
+    }
+
+    fn patterns(&mut self, library: &Library) -> io::Result<()> {
+        let mut names = BTreeSet::new();
+        for pin in library.pins() {
+            let module = library::module(pin)?;
+            if !names.insert(module.to_owned()) {
+                return Err(invalid(format!("duplicate pattern name {module}")));
+            }
+            let (source, example) =
+                examples::portable(&export::relocate(pin, true, false)?, module)?;
+            self.add(format!("src/patterns/{module}.rs"), source);
+            for case in library::contract_cases(&format!("{pin}.contract"))? {
+                if case.contains("::") {
+                    self.required.insert(format!("patterns::{case}"));
+                } else if !example {
+                    return Err(invalid(format!("missing example for {module}")));
+                }
+            }
+            if example {
+                self.required
+                    .insert(format!("patterns::{module}::tests::caller_example"));
+            }
+            if let Some(spec) = library::specification(pin)? {
+                self.add(
+                    format!("proofs/{module}.verus"),
+                    proofs::unit(library::source(pin)?, spec)?,
+                );
+            }
+        }
+        self.declarations("patterns", &names, false);
+        Ok(())
+    }
+
+    pub fn write(&self, root: &Path) -> io::Result<()> {
+        for (file, bytes) in self.managed.iter().chain(&self.seeds) {
+            let path = root.join(file);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(path, bytes)?;
+        }
+        Ok(())
+    }
+}
+
+fn validate_names(plan: &Blueprint) -> io::Result<()> {
+    let check = |name: &str| {
+        if library::is_module_name(name)
+            && !matches!(name, "union" | "macro_rules" | "safe" | "raw")
+        {
+            Ok(())
+        } else {
+            Err(invalid(format!(
+                "expected a Rust name in snake_case, got {name:?}"
+            )))
+        }
+    };
+    check(&plan.project)?;
+    if matches!(
+        plan.project.as_str(),
+        "std" | "core" | "alloc" | "test" | "proc_macro" | "workloads" | "blueprint"
+    ) {
+        return Err(invalid("reserved Rust package name"));
+    }
+    let mut modules = BTreeSet::new();
+    for (name, fields) in &plan.records {
+        if matches!(
+            name.as_str(),
+            "String"
+                | "Vec"
+                | "BTreeMap"
+                | "BTreeSet"
+                | "RecordIndex"
+                | "BoundedQueue"
+                | "ZeroCapacity"
+                | "PartialPlan"
+                | "PlanError"
+                | "Result"
+                | "Option"
+        ) || !name.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric())
+            || !modules.insert(record_module(name))
+        {
+            return Err(invalid(format!(
+                "expected a distinct PascalCase record name, got {name:?}"
+            )));
+        }
+        check(&record_module(name))?;
+        for field in fields.keys() {
+            check(field)?;
+        }
+    }
+    for (name, flow) in &plan.workflows {
+        check(name)?;
+        for ty in [&flow.source, &flow.result] {
+            if !ty.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                || !ty.bytes().all(|b| b.is_ascii_alphanumeric())
+                || ty == "Self"
+            {
+                return Err(invalid(format!("invalid workflow type {ty:?}")));
+            }
+            check(&record_module(ty))?;
+        }
+    }
+    for name in plan
+        .services
+        .keys()
+        .chain(plan.factories.keys())
+        .chain(plan.services.values().filter_map(|s| s.policy.as_ref()))
+    {
+        check(name)?;
+    }
+    Ok(())
+}
+
+pub(super) fn record_module(name: &str) -> String {
+    let mut output = String::new();
+    for letter in name.chars() {
+        if !output.is_empty() && letter.is_ascii_uppercase() {
+            output.push('_');
+        }
+        output.push(letter.to_ascii_lowercase());
+    }
+    output
+}
+
+fn record_source(name: &str, fields: &BTreeMap<String, Field>) -> String {
+    let mut code = format!("#[derive(Clone,Debug,Default,PartialEq,Eq)]\npub struct {name} {{\n");
+    for (field, kind) in fields {
+        let ty = match kind {
+            Field::Text => "String",
+            Field::Bool => "bool",
+            Field::U64 => "u64",
+            Field::Ids => "Vec<u64>",
+        };
+        let _ = writeln!(code, "pub {field}: {ty},");
+    }
+    code.push_str("}\n");
+    code
+}
+
+fn service_source(name: &str, service: &Service) -> io::Result<String> {
+    let Service {
+        record,
+        key,
+        pattern,
+        revision,
+        agree,
+        text,
+        requires,
+        from,
+        policy,
+    } = service;
+    let entry = |output: &str| {
+        let mut head = format!("pub fn {name}(records: &[{record}]) -> {output} {{");
+        if let Some(upstream) = from {
+            let _ = writeln!(head, "
+                from_selected(super::{upstream}(records).into_values())
+            }}
+
+            pub(crate) fn from_selected<'a>(records: impl Iterator<Item=&'a {record}>) -> {output} {{");
+        }
+        head
+    };
+    let filter = policy.as_ref().map_or_else(String::new, |predicate| {
+        format!("if !crate::policies::{predicate}(record) {{ continue; }}")
+    });
+    let rev = || {
+        revision
+            .as_deref()
+            .ok_or_else(|| invalid("missing revision"))
+    };
+    let selection = from.as_ref().map_or_else(
+        || "The last eligible row wins for repeated IDs.".to_owned(),
+        |source| format!("Use `{source}` before checking eligibility."),
+    );
+    let code = match pattern {
+        Pattern::Latest => format!(
+            r"
+use crate::patterns::latest_by_key;
+use std::collections::BTreeMap;
+
+/// Select the highest revision per key. The first row wins ties.
+pub fn {name}(records: &[{record}]) -> BTreeMap<u64,&{record}> {{
+    latest_by_key::latest_by_key(records, |record| record.{key}, |record| record.{revision})
+}}",
+            revision = rev()?
+        ),
+        Pattern::Consensus => {
+            let payload = agree
+                .iter()
+                .map(|field| format!("&record.{field}"))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!(
+                r"
+use crate::patterns::latest_consensus;
+use std::collections::{{BTreeMap,BTreeSet}};
+
+/// Separate disagreements at the latest revision without falling back to older rows.
+pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {{
+    latest_consensus::latest_consensus(records,|record| record.{key}, |record| record.{revision}, |record| ({payload},))
+}}",
+                revision = rev()?
+            )
+        }
+        Pattern::Search => {
+            let words = text
+                .iter()
+                .map(|field| format!("record.{field}.as_str()"))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!(
+                r#"
+use crate::patterns::record_index::RecordIndex;
+
+/// Index eligible records by ID. {selection}
+{head}
+    let mut index = RecordIndex::default();
+    for record in records {{
+        {filter}
+        let terms = [{words}].join(" ");
+        index.replace(record.{key},record.clone(),&terms);
+    }}
+    index
+}}"#,
+                head = entry(&format!("RecordIndex<{record}>"))
+            )
+        }
+        Pattern::Schedule => format!(
+            r"
+use crate::patterns::partial_plan::{{self,PartialPlan,PlanError}};
+use std::collections::BTreeMap;
+
+/// Plan eligible records in waves. Excluded prerequisites count as missing.
+/// {selection}
+///
+/// # Errors
+/// Returns the planning error if the remaining graph cannot be scheduled.
+{head}
+    let mut prerequisites = BTreeMap::new();
+    for record in records {{
+        {filter}
+        prerequisites.insert(record.{key},record.{requires}.iter().copied().collect());
+    }}
+    partial_plan::partial_plan(&prerequisites)
+}}",
+            head = entry("Result<PartialPlan<u64>, PlanError<u64>>"),
+            requires = requires
+                .as_deref()
+                .ok_or_else(|| invalid("missing prerequisites"))?
+        ),
+    };
+    Ok(format!("use crate::domain::{record};{code}\n"))
+}
+
+pub(super) fn render(plan: &Blueprint, library: &Library) -> io::Result<Project> {
+    validate_names(plan)?;
+    let mut project = Project::default();
+    project.patterns(library)?;
+    let mut records = String::new();
+    for (name, fields) in &plan.records {
+        let module = record_module(name);
+        let _ = writeln!(records, "mod {module};\npub use {module}::{name};");
+        project.add(
+            format!("src/domain/{module}.rs"),
+            record_source(name, fields),
+        );
+    }
+    if !records.is_empty() {
+        project.add("src/domain/mod.rs", records);
+    }
+    let mut policies = BTreeSet::new();
+    for (name, service) in &plan.services {
+        project.add(
+            format!("src/services/{name}.rs"),
+            service_source(name, service)?,
+        );
+        if let Some(policy) = &service.policy {
+            policies.insert(policy.clone());
+            let record = &service.record;
+            let seed = format!(
+                "use crate::domain::{record};\n\n/// Exclude every record until the business rule is implemented.\npub fn {policy}(_record: &{record}) -> bool {{ false }}\n"
+            );
+            project
+                .seeds
+                .insert(format!("src/policies/{policy}.rs"), seed.into_bytes());
+        }
+    }
+    project.declarations("policies", &policies, true);
+    project.declarations("services", &plan.services.keys().cloned().collect(), true);
+    for (name, factory) in &plan.factories {
+        let record = &factory.record;
+        let capacity = factory.capacity;
+        project.add(
+            format!("src/factories/{name}.rs"),
+            format!(
+                r"
+use crate::domain::{record};
+use crate::patterns::bounded_queue::{{BoundedQueue,ZeroCapacity}};
+
+/// Build the queue at its configured limit.
+///
+/// # Errors
+/// Returns an error for a zero limit.
+pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
+    BoundedQueue::new({capacity})
+}}
+"
+            ),
+        );
+    }
+    project.declarations("factories", &plan.factories.keys().cloned().collect(), true);
+    if !plan.workflows.is_empty() {
+        super::workflow::render(&mut project, plan)?;
+    }
+    let mut root = String::from("#![forbid(unsafe_code)]\n");
+    for group in [
+        "adapters",
+        "domain",
+        "factories",
+        "patterns",
+        "policies",
+        "ports",
+        "services",
+        "workflows",
+    ] {
+        if project.managed.contains_key(&format!("src/{group}/mod.rs")) {
+            let _ = writeln!(root, "pub mod {group};");
+        }
+    }
+    project.add("src/lib.rs", root);
+    manifest(&mut project, plan, library);
+    Ok(project)
+}
+
+fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) {
+    project.add("rust-toolchain.toml", files::TOOLCHAIN);
+    project
+        .seeds
+        .insert(".gitignore".into(), b"/target\n".to_vec());
+    let main = "//! Connect your inputs to the generated services here.\nfn main() {}\n";
+    project
+        .seeds
+        .insert("src/main.rs".into(), main.as_bytes().to_vec());
+    let (tests, bench) = super::fixtures::workloads(plan);
+    if !tests.trim().is_empty() {
+        project.add("tests/blueprint.rs", tests);
+    }
+    let mut manifest = format!(
+        "[package]\nname = \"{}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\n",
+        plan.project
+    );
+    for dep in library::dependencies(library) {
+        manifest.push_str(dep);
+        manifest.push('\n');
+    }
+    if !bench.trim().is_empty() {
+        project.add("benches/workloads.rs", bench);
+        manifest.push_str("\n[[bench]]\nname = \"workloads\"\nharness = false\n");
+    }
+    project.add("Cargo.toml", manifest);
+}

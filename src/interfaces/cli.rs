@@ -1,19 +1,27 @@
-//! The coding agent requests one feature and receives checked source.
+//! Generate or update an application from an architect's blueprint.
 
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use crate::application::transactions::{ExportKind, ProjectTools};
+use crate::application::{
+    blueprint::{self, BlueprintStore},
+    transactions::{ExportKind, ProjectTools},
+};
 
 const USAGE: &str = "USAGE:
+    flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview]
+    Use flatcode apply --help for a complete, editable TOML example.
     flatcode get 'FEATURE' --out src/NAME.rs
     Sketch the business rules in pseudocode first. Use a short pattern, type or function name for FEATURE.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
     Record indexes default to private use. For record lookup or prefix completion add --full.
     --version";
 
-/// Export one feature. Only the maintainer interface can select other operations.
-pub fn run(args: impl IntoIterator<Item = String>, projects: &impl ProjectTools) -> ExitCode {
+/// Generate a complete project or export a single feature.
+pub fn run(
+    args: impl IntoIterator<Item = String>,
+    projects: &(impl ProjectTools + BlueprintStore),
+) -> ExitCode {
     let args: Vec<_> = args.into_iter().collect();
     let Some((action, rest)) = args.split_first() else {
         return usage_error("no command given");
@@ -23,6 +31,30 @@ pub fn run(args: impl IntoIterator<Item = String>, projects: &impl ProjectTools)
             super::projects::print_result(Ok(format!("flatcode {}", crate::version())))
         }
         ("-h" | "--help", []) => super::projects::print_result(Ok(USAGE.into())),
+        ("apply", [file, flag, directory, options @ ..])
+            if flag == "--out"
+                && !file.is_empty()
+                && !directory.is_empty()
+                && (options.is_empty() || options == ["--preview"]) =>
+        {
+            let result = std::fs::read_to_string(file)
+                .map_err(|e| format!("{file}: {e}"))
+                .and_then(|text| toml_edit::de::from_str(&text).map_err(|e| format!("{file}: {e}")))
+                .and_then(|plan| {
+                    blueprint::generate(plan, directory, !options.is_empty(), projects)
+                });
+            super::projects::print_result(result)
+        }
+        ("apply", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
+            super::projects::print_result(Ok(concat!(
+                "# flatcode apply blueprint.toml --out . [--preview]\n",
+                "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",
+                "# A latest service selects the first winner. For disagreements use consensus\n",
+                "# with agree = [\"title\", \"crew\"] instead. Only latest can feed another service.\n",
+                "# The first apply creates src/main.rs and editable policies. Reapply after changes.\n",
+                include_str!("../../examples/blueprints/dispatch.toml")
+            ).to_owned()))
+        }
         ("get", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
             super::projects::print_result(Ok(USAGE.into()))
         }

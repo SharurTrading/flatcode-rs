@@ -2,7 +2,7 @@
 
 > The working design and the smallest part of each mechanism needed for the Rust pilot.
 
-Start with the [first working change](../scope.md#first-working-change). Use the pilot results to guide [egui and backend coverage](../scope.md#beyond-the-pilot). These are decisions for implementation. The [quick start](../../README.md#development) shows how to use a checked Rust file. Read the page for the mechanism you are changing.
+Start with the [blueprint vocabulary](architecture-model.md#blueprint-vocabulary). Use the pilot results to guide [egui and backend coverage](../scope.md#beyond-the-pilot). These are decisions for implementation. The [quick start](../../README.md#development) generates a Rust project. Read the page for the mechanism you are changing.
 
 ## At a glance
 

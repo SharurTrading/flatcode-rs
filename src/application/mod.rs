@@ -1,5 +1,6 @@
 //! Discover components, bind a project and coordinate local validation.
 
+pub mod blueprint;
 pub mod catalog;
 pub(crate) mod context;
 mod pages;

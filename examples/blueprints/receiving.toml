@@ -1,0 +1,22 @@
+project = "receiving"
+architecture = "onion"
+
+[records.Delivery]
+delivery_id = "u64"
+revision = "u64"
+grower = "text"
+crates = "u64"
+accepted = "bool"
+recorded_by = "text"
+
+[services.reconcile_deliveries]
+pattern = "consensus"
+record = "Delivery"
+key = "delivery_id"
+revision = "revision"
+agree = ["grower", "crates", "accepted"]
+
+[workflows.review_receipts]
+source = "DeliveryRegister"
+services = ["reconcile_deliveries"]
+result = "ReceivingReport"

@@ -6,6 +6,7 @@ The `interfaces` layer is the inbound side of Flatcode: entry points that drive 
 
 ## What it owns
 
+- [`flatcode apply`](cli.rs) for compiling and updating projects from one [blueprint](../../docs/design/architecture-model.md#blueprint-vocabulary)
 - The [stage session](stage.rs) for an in-process exchange with a layout agent and a checked delivery to a business agent
 - [`flatcode get`](cli.rs) for requesting one checked file by feature or engineering name
 - [`flatcode-dev`](maintainer.rs) for catalog maintenance, assembly, handoffs, replay and evidence checks

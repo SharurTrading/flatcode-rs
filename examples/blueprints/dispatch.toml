@@ -1,0 +1,37 @@
+project = "dispatch"
+architecture = "onion"
+
+[records.WorkOrder]
+order_id = "u64"
+revision = "u64"
+title = "text"
+crew = "text"
+prerequisites = "ids"
+cancelled = "bool"
+
+[services.current_orders]
+record = "WorkOrder"
+pattern = "latest"
+key = "order_id"
+revision = "revision"
+
+[services.find_orders]
+pattern = "search"
+from = "current_orders"
+text = ["title", "crew"]
+
+[services.dispatch_waves]
+pattern = "schedule"
+from = "current_orders"
+requires = "prerequisites"
+policy = "ready_for_dispatch"
+
+[factories.incoming_orders]
+pattern = "bounded_queue"
+record = "WorkOrder"
+capacity = 32
+
+[workflows.prepare_dispatch]
+source = "OrderBook"
+services = ["find_orders", "dispatch_waves"]
+result = "DispatchBoard"

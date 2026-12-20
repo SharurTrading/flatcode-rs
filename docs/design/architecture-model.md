@@ -2,7 +2,40 @@
 
 > How Flatcode records intended architecture, gives meaningful entities identity and ownership, enforces constraints, and reconciles design with real source.
 
-The [Rust pilot](../scope.md#rust-mvp) uses one state owner and a supervised worker. This design specifies how the planned engine will check their boundaries and report changes in source.
+The [dispatch blueprint](../../examples/blueprints/dispatch.toml) is the working Rust example for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). The longer design below describes the broader architecture model.
+
+## Blueprint vocabulary
+
+Start with `project = "dispatch"` and `architecture = "onion"`. Use PascalCase for types and snake_case for other names. A record is a table such as `[records.WorkOrder]`. Its fields take `text`, `u64`, `bool` or `ids` (a list of unsigned 64-bit IDs).
+
+Each `[services.name]` selects one pattern. Set `record` to a declared type and `key` to a u64 field. Search and schedule can inherit both from a `latest` service by setting `from` instead.
+
+| Pattern | Additional fields | Business contract |
+| --- | --- | --- |
+| `latest` | `revision` names a u64 field | Greatest revision per key in key order. First row wins ties. |
+| `consensus` | `revision` and `agree` list of fields | [Quarantine keys with conflicting latest payloads](../../examples/blueprints/receiving.toml). Returns winners and disputed IDs. Use a different design if you need every disputed row. |
+| `search` | `text` lists text fields | Build a ranked any-word index with zero-based pages. Blank queries browse by ID. |
+| `schedule` | `requires` names an ids field | Plan healthy records in waves. Report missing prerequisites and cycle members per blocked record. |
+
+Search and schedule take an optional `policy` name. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked.
+
+- `[workflows.name]` joins named `services` on one input type. Set `source` to the name of a read port and `result` to the name of the result struct. The generated in-memory adapter implements the port. Each shared selector runs once per workflow call.
+- `[factories.name]` takes `pattern = "bounded_queue"`, a `record` and a positive `capacity`. The queue returns an unaccepted item to its caller when full.
+- Optionally set top-level `components = ["data.page_range@0.1.0"]` for exact catalog bindings outside these recipes. The compiler resolves their dependencies and tests once. Calling an extra component remains application work. External crates need a populated local Cargo cache.
+
+## Applying a blueprint
+
+Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add `--preview` to list changes without writing the project or running tests. Both modes parse the same design and format a temporary crate. Unsupported names, incompatible wiring and unknown fields fail before delivery.
+
+| Owner | Files | Update behavior |
+| --- | --- | --- |
+| Architect | Blueprint | Edit and reapply with the same compiler version for reproducible output. |
+| Application | `src/main.rs`, `src/policies/<name>.rs`, `.gitignore` and additional files | Starter files are created once. Keep or retire them yourself. Write acceptance tests separately. |
+| Compiler | Cargo manifest and lock, toolchain, library root, module declarations, generated layers, patterns, binding tests, workloads and available proof inputs | Update or remove only tracked files with matching prior hashes. Missing or edited managed files and untracked collisions block the operation. |
+
+Commit the blueprint, project and ownership ledger together. The ledger records managed content hashes and starter paths. It assumes a trusted checkout. Changes use a directory lock, per-file replacement and best-effort rollback. A crash can interrupt a multi-file update. Review the Git diff before committing. Restore a modified managed file only after moving any desired edits into application code.
+
+Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy-dependent checks use empty input, so test actual decisions independently. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
 
 ## At a glance
 

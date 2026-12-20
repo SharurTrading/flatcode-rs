@@ -1,5 +1,6 @@
 //! Reproducible local projects assembled from embedded, versioned inputs.
 
+mod blueprint;
 mod cache;
 mod checks;
 mod examples;

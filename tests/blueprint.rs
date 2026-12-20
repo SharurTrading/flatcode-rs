@@ -1,0 +1,255 @@
+//! Exercise blueprint delivery through the agent CLI and an independent application test.
+
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+    process::{Command, Output},
+    time::SystemTime,
+};
+
+const DISPATCH: &str = include_str!("../examples/blueprints/dispatch.toml");
+const ACCEPTANCE: &str = r#"
+use dispatch::{adapters::MemoryOrderBook, domain::WorkOrder, factories::incoming_orders,
+    workflows::prepare_dispatch};
+use std::{collections::{BTreeMap, BTreeSet}, num::NonZeroUsize};
+
+fn order(order_id: u64, revision: u64, title: &str, prerequisites: Vec<u64>, cancelled: bool) -> WorkOrder {
+    WorkOrder { order_id, revision, title: title.into(), crew: "field team".into(), prerequisites, cancelled }
+}
+
+#[test]
+fn dispatch_uses_current_records() {
+    let book = MemoryOrderBook { records: vec![
+        order(1, 2, "overhead", vec![], false),
+        order(1, 1, "obsolete", vec![], false),
+        order(2, 2, "withdrawn", vec![], true),
+        order(2, 1, "old booking", vec![], false),
+        order(3, 1, "inspection", vec![1], false),
+        order(4, 1, "handoff", vec![2], false),
+    ] };
+    let board = prepare_dispatch(&book);
+    let size = NonZeroUsize::MIN;
+    assert_eq!(board.find_orders.page("obsolete", 0, size), (0, vec![]));
+    assert_eq!(board.find_orders.page("overhead", 0, size), (1, vec![1]));
+    assert_eq!(board.find_orders.page("withdrawn", 0, size), (1, vec![2]));
+    let plan = board.dispatch_waves.unwrap();
+    assert_eq!(plan.waves, vec![vec![1], vec![3]]);
+    assert_eq!(plan.blocked, BTreeMap::from([(4, BTreeSet::from([2]))]));
+}
+
+#[test]
+fn incoming_capacity_matches_new_design() {
+    let mut incoming = incoming_orders().unwrap();
+    incoming.try_push(order(1, 1, "one", vec![], false)).unwrap();
+    incoming.try_push(order(2, 1, "two", vec![], false)).unwrap();
+    assert!(incoming.try_push(order(3, 1, "three", vec![], false)).is_err());
+    assert_eq!(incoming.pop().unwrap().order_id, 1);
+    assert_eq!(incoming.pop().unwrap().order_id, 2);
+}
+"#;
+
+fn apply(blueprint: &Path, destination: &Path, preview: bool) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_flatcode"));
+    command
+        .arg("apply")
+        .arg(blueprint)
+        .arg("--out")
+        .arg(destination);
+    if preview {
+        command.arg("--preview");
+    }
+    command.output().unwrap()
+}
+
+fn success(output: Output) -> String {
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn snapshot(root: &Path) -> BTreeMap<PathBuf, (Vec<u8>, SystemTime)> {
+    let mut files = BTreeMap::new();
+    for entry in fs::read_dir(root).unwrap() {
+        let entry = entry.unwrap();
+        let path = entry.path();
+        if entry.file_type().unwrap().is_dir() {
+            files.extend(snapshot(&path));
+        } else {
+            let bytes = fs::read(&path).unwrap();
+            files.insert(path, (bytes, entry.metadata().unwrap().modified().unwrap()));
+        }
+    }
+    files
+}
+
+#[test]
+fn dispatch_blueprint_creates_updates_and_preserves_business_code() {
+    let workspace = tempfile::tempdir().unwrap();
+    let blueprint = workspace.path().join("dispatch.toml");
+    let project = workspace.path().join("dispatch");
+    let starter = success(
+        Command::new(env!("CARGO_BIN_EXE_flatcode"))
+            .args(["apply", "--help"])
+            .output()
+            .unwrap(),
+    );
+    assert!(starter.contains(DISPATCH.trim()));
+    fs::write(&blueprint, starter).unwrap();
+    assert!(success(apply(&blueprint, &project, true)).contains("src/services/current_orders.rs"));
+    assert!(!project.exists());
+    success(apply(&blueprint, &project, false));
+
+    let patterns = fs::read_to_string(project.join("src/patterns/mod.rs")).unwrap();
+    for shared in ["reverse_dependencies", "page_range", "term_postings"] {
+        assert_eq!(
+            patterns.matches(&format!("mod {shared};")).count(),
+            1,
+            "{shared}"
+        );
+        assert!(project.join(format!("src/patterns/{shared}.rs")).is_file());
+    }
+    let owned = [
+        (
+            "src/policies/ready_for_dispatch.rs",
+            "pub fn ready_for_dispatch(record: &crate::domain::WorkOrder) -> bool { !record.cancelled }\n",
+        ),
+        (
+            "src/main.rs",
+            "fn main() { let book = dispatch::adapters::MemoryOrderBook::default(); assert!(dispatch::workflows::prepare_dispatch(&book).dispatch_waves.unwrap().waves.is_empty()); }\n",
+        ),
+        ("tests/acceptance.rs", ACCEPTANCE),
+    ];
+    for (name, source) in owned {
+        fs::write(project.join(name), source).unwrap();
+    }
+    let before = snapshot(&project);
+    let updated = DISPATCH.replace("capacity = 32", "capacity = 2");
+    fs::write(&blueprint, &updated).unwrap();
+    let factory = "src/factories/incoming_orders.rs";
+    assert!(success(apply(&blueprint, &project, true)).contains(factory));
+    assert_eq!(snapshot(&project), before);
+    success(apply(&blueprint, &project, false));
+    let after = snapshot(&project);
+    assert_ne!(
+        before[&project.join(factory)].0,
+        after[&project.join(factory)].0
+    );
+    for path in [
+        "src/services/current_orders.rs",
+        "src/patterns/reverse_dependencies.rs",
+        "src/patterns/record_index.rs",
+    ] {
+        assert_eq!(
+            before[&project.join(path)],
+            after[&project.join(path)],
+            "{path}"
+        );
+    }
+    for (name, source) in owned {
+        assert_eq!(fs::read_to_string(project.join(name)).unwrap(), source);
+    }
+
+    // A fixed timestamp detects even an identical rewrite on coarse-resolution filesystems.
+    for path in after.keys() {
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(SystemTime::UNIX_EPOCH)
+            .unwrap();
+    }
+    let before_repeat = snapshot(&project);
+    success(apply(&blueprint, &project, false));
+    assert_eq!(snapshot(&project), before_repeat);
+    let tests = success(
+        Command::new("cargo")
+            .current_dir(&project)
+            .env("CARGO_TARGET_DIR", workspace.path().join("target"))
+            .args(["test", "--offline", "--locked"])
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        tests.contains("dispatch_uses_current_records ... ok"),
+        "{tests}"
+    );
+    assert!(
+        tests.contains("incoming_capacity_matches_new_design ... ok"),
+        "{tests}"
+    );
+
+    let protected = project.join("tests/blueprint.rs");
+    let mut changed = fs::read(&protected).unwrap();
+    changed.extend_from_slice(b"\n// local edit\n");
+    fs::write(protected, changed).unwrap();
+    let drifted = snapshot(&project);
+    fs::write(&blueprint, updated.replace("capacity = 2", "capacity = 4")).unwrap();
+    let failure = apply(&blueprint, &project, false);
+    assert!(!failure.status.success());
+    assert!(String::from_utf8_lossy(&failure.stderr).contains("tests/blueprint.rs"));
+    assert_eq!(snapshot(&project), drifted);
+}
+
+#[test]
+fn invalid_blueprints_are_rejected_before_creating_projects() {
+    let workspace = tempfile::tempdir().unwrap();
+    let blueprint = workspace.path().join("invalid.toml");
+    let project = workspace.path().join("project");
+    for (valid, invalid) in [
+        ("project = \"dispatch\"", "project = \"bad-name\""),
+        ("from = \"current_orders\"", "from = \"missing_orders\""),
+        ("order_id = \"u64\"", "order_id = \"text\""),
+        ("prerequisites = \"ids\"", "prerequisites = \"text\""),
+        ("capacity = 32", "capacity = 0"),
+        ("pattern = \"latest\"", "pattern = \"eventual\""),
+        ("[records.WorkOrder]", "[records.\"../Order\"]"),
+        ("from = \"current_orders\"", "from = \"dispatch_waves\""),
+        (
+            "[services.current_orders]",
+            "[services.current_orders]\nunknown = 123",
+        ),
+        ("[\"title\", \"crew\"]", "[\"title\", \"title\"]"),
+    ] {
+        assert!(DISPATCH.contains(valid));
+        fs::write(&blueprint, DISPATCH.replace(valid, invalid)).unwrap();
+        let output = apply(&blueprint, &project, false);
+        assert!(!output.status.success(), "accepted {invalid}");
+        assert!(!output.stderr.is_empty(), "{invalid}");
+        assert!(!project.exists(), "{invalid}");
+    }
+}
+
+#[test]
+fn agreement_checks_travel_with_the_design_and_stale_helpers_are_pruned() {
+    let workspace = tempfile::tempdir().unwrap();
+    let design = workspace.path().join("receiving.toml");
+    let project = workspace.path().join("receiving");
+    fs::write(
+        &design,
+        include_str!("../examples/blueprints/receiving.toml"),
+    )
+    .unwrap();
+    success(apply(&design, &project, false));
+    let tests = fs::read_to_string(project.join("tests/blueprint.rs")).unwrap();
+    for field in ["grower", "crates", "accepted"] {
+        assert!(tests.contains(&format!(
+            "reconcile_deliveries_disputes_a_change_to_{field}"
+        )));
+    }
+    let helper = project.join("src/patterns/latest_consensus.rs");
+    assert!(helper.exists());
+    let business = project.join("src/notes.rs");
+    fs::write(&business, "// local notes\n").unwrap();
+    fs::write(&design, "project = 'receiving'\narchitecture = 'onion'\ncomponents = ['data.latest_by_key@0.1.0']\n").unwrap();
+    let changes = success(apply(&design, &project, false));
+    assert!(changes.contains("remove src/patterns/latest_consensus.rs"));
+    assert!(!helper.exists());
+    assert!(!project.join("benches/workloads.rs").exists());
+    assert!(project.join("src/patterns/latest_by_key.rs").exists());
+    assert_eq!(fs::read_to_string(business).unwrap(), "// local notes\n");
+}

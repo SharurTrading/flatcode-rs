@@ -2,13 +2,15 @@
 
 > What we are building first, how we will judge it and when to revisit the design.
 
-[M1](https://github.com/SharurTrading/flatcode-rs/milestone/1) settles the design and workflow. The [Rust MVP](#rust-mvp) tests them with a real application. The [quick start](../README.md#development) shows direct source delivery. The [desktop demo](../examples/job_desktop/) exercises the shared service. Publication and model comparisons have separate acceptance criteria.
+[M1](https://github.com/SharurTrading/flatcode-rs/milestone/1) settles the design and workflow. The [Rust MVP](#rust-mvp) tests them with a real application. The [quick start](../README.md#development) generates an application from a blueprint. The [desktop demo](../examples/job_desktop/) exercises the shared service. Publication and model comparisons have separate acceptance criteria.
 
 ## The goals
 
 Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on the same tasks. Compare correctness, readability and ease of maintenance at a comparable cost per accepted change. Count input and output tokens, including retries. For [shared validation](design/verification.md#registry-cicd-and-downstream-evidence-reuse), separate avoided duplicate work from deliberate reruns and checks the consuming project still owns.
 
 ## Rust MVP
+
+The current [blueprint experiment](design/architecture-model.md#blueprint-vocabulary) moves component selection and wiring into a deterministic compiler. Test a fresh business change and a second handoff before expanding the catalog. The original milestone plan follows.
 
 Can a small local model produce better-tested, more maintainable Rust within the same development budget? Start with a job list, add a worker, then reuse the backend in a service and an egui app. Track progress on [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) after [M1 closeout](#definition-of-done).
 

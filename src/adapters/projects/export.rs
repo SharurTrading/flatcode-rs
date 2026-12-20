@@ -37,7 +37,7 @@ fn private_index(pin: &str) -> Option<&'static PrivateIndex> {
     INDEXES.iter().find(|entry| entry.pin == pin)
 }
 
-fn relocate(pin: &str, helper: bool, private: bool) -> io::Result<String> {
+pub(super) fn relocate(pin: &str, helper: bool, private: bool) -> io::Result<String> {
     let (body, paths) = if let Some(index) = private_index(pin).filter(|_| private) {
         (index.source, index.paths)
     } else {
@@ -139,7 +139,7 @@ impl Execution {
     }
 }
 
-fn passed(tests: &str) -> io::Result<BTreeSet<String>> {
+pub(super) fn passed(tests: &str) -> io::Result<BTreeSet<String>> {
     if tests.contains(" ... ignored") {
         return Err(invalid("export ignored a test"));
     }

@@ -1,4 +1,4 @@
-//! Export a requested feature into the caller's project.
+//! Compile an architecture blueprint or export a standalone component.
 
 use std::process::ExitCode;
 
