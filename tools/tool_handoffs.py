@@ -22,7 +22,7 @@ HANDOFFS = {
         Handoff("laundry", "Garment", "Basket", "sorting"),
         Handoff("cinema", "Screening", "Ticket", "admission"),
         Handoff("hotel", "Reservation", "Guest", "check_in"),
-        Handoff("arena", "Match", "Team", "seeding"),
+        Handoff("arena", "Matchup", "Team", "seeding"),
         Handoff("excavation", "Artifact", "Trench", "dating"),
         Handoff("trailhead", "Trail", "Ranger", "access"),
         Handoff("ceramics", "Vase", "Pigment", "glazing"),
