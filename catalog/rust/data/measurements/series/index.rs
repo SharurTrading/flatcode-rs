@@ -69,4 +69,24 @@ modules! {
         requires: &[],
         aliases: &["aligned time bins", "sparse chart buckets", "fixed intervals", "bucket start ticks", "time bucket indices", "fixed width time periods"],
     }
+    "data.trapezoidal_twice_integral@0.1.0" => "trapezoidal_twice_integral.rs" {
+        binding: stringify!(use app_components::trapezoidal_twice_integral::trapezoidal_twice_integral;),
+        interface: "trapezoidal_twice_integral(samples: &[(u64, i64)], max_gap: u64) -> Option<(i128, u64)>",
+        name: "Trapezoidal twice integral",
+        purpose: "Integrate adjacent signed observations with trapezoids and return twice the signed integral plus covered duration.",
+        assumption: "Ticks must be strictly increasing; intervals exceeding `max_gap` are omitted as unknown.",
+        example: "trapezoidal_twice_integral(&samples, max_gap)",
+        requires: &[],
+        aliases: &["trapezoidal twice integral"],
+    }
+    "data.first_sustained_sign_change@0.1.0" => "first_sustained_sign_change.rs" {
+        binding: stringify!(use app_components::first_sustained_sign_change::first_sustained_sign_change;),
+        interface: "first_sustained_sign_change(samples: &[i64], minimum: std::num::NonZeroUsize) -> Option<usize>",
+        name: "First sustained sign change",
+        purpose: "Locate the first opposite-sign run sustained for a configured number of consecutive observations.",
+        assumption: "The initial nonzero sample determines baseline sign; zero breaks candidate runs; returns the start of the first qualifying opposite run.",
+        example: "first_sustained_sign_change(&samples, minimum)",
+        requires: &[],
+        aliases: &["first sustained sign change"],
+    }
 }

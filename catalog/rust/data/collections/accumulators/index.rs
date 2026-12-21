@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["bounded top k", "streaming top k"],
     }
+    "data.fenwick_sums@0.1.0" => "fenwick_sums.rs" {
+        binding: stringify!(use app_components::fenwick_sums::FenwickSums;),
+        interface: "FenwickSums::new(length), add(index,delta)->Result<(),SumError>, prefix(end)->Result<i128,SumError>, range(start,end)->Result<i128,SumError>",
+        name: "Fenwick sums",
+        purpose: "Maintain mutable signed values with logarithmic prefix and range sums.",
+        assumption: "Indexes are zero-based and end offsets are exclusive. Point values, stored aggregates and returned sums must fit i128; intermediate prefix arithmetic allows exact signed cancellation.",
+        example: "FenwickSums::new(length)",
+        requires: &[],
+        aliases: &["fenwick sums"],
+    }
 }

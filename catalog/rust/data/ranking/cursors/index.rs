@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["top k with ties", "cutoff score", "include tied winners"],
     }
+    "data.bounded_cursor_pager@0.1.0" => "bounded_cursor_pager.rs" {
+        binding: stringify!(use app_components::bounded_cursor_pager::BoundedCursorPager;),
+        interface: "BoundedCursorPager<K>::new(max_pages,max_page_items), next_page(fetch:FnOnce(Option<&K>)->Result<CursorPage<K,T>,E>)->Result<Option<Vec<T>>,PagerError<K,T,E>>, cursor(), is_complete()",
+        name: "Bounded cursor pager",
+        purpose: "Advance an opaque cursor through bounded pages while detecting repeated cursors and preserving the last validated position.",
+        assumption: "Fetch operations are supplied by the caller and may allocate page contents before validation. Cursor equality remains stable and fetch callbacks must leave borrowed cursors unchanged. Failed fetches and malformed pages do not advance cursor or consume page allowance.",
+        example: "BoundedCursorPager::new(max_pages, max_page_items)",
+        requires: &[],
+        aliases: &["bounded cursor pager"],
+    }
 }

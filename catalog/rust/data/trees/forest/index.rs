@@ -79,4 +79,44 @@ modules! {
         requires: &["data.forest_preorder@0.1.0"],
         aliases: &["tree view rows", "collapsed folders"],
     }
+    "data.forest_heights@0.1.0" => "forest_heights.rs" {
+        binding: stringify!(use app_components::forest_heights::forest_heights;),
+        interface: "forest_heights(parents: &[Option<usize>]) -> Option<Vec<usize>>",
+        name: "Forest heights",
+        purpose: "Calculate each node's maximal distance to a descendant leaf.",
+        assumption: "Leaves have height zero; every parent chain must form a valid acyclic forest.",
+        example: "forest_heights(&parents)",
+        requires: &["data.forest_preorder@0.1.0"],
+        aliases: &["forest heights"],
+    }
+    "data.forest_postorder@0.1.0" => "forest_postorder.rs" {
+        binding: stringify!(use app_components::forest_postorder::forest_postorder;),
+        interface: "forest_postorder(parents: &[Option<usize>]) -> Option<Vec<usize>>",
+        name: "Forest postorder",
+        purpose: "Visit every child before its parent, preserving ascending sibling and root ordering.",
+        assumption: "Parents must form a valid zero-based forest.",
+        example: "forest_postorder(&parents)",
+        requires: &[],
+        aliases: &["forest postorder"],
+    }
+    "data.forest_path_between@0.1.0" => "forest_path_between.rs" {
+        binding: stringify!(use app_components::forest_path_between::forest_path_between;),
+        interface: "forest_path_between(parents:&[Option<usize>],from:usize,to:usize)->Result<Option<Vec<usize>>,AncestorError>",
+        name: "Forest path between",
+        purpose: "Find the unique path between two nodes in a parent-index forest.",
+        assumption: "Path includes both endpoints and their lowest common ancestor exactly once. Unrelated trees yield a valid absent result; unknown nodes or invalid parent graphs return typed errors.",
+        example: "forest_path_between(&parents, from, to)",
+        requires: &["data.lowest_common_ancestor@0.1.0"],
+        aliases: &["forest path between"],
+    }
+    "data.forest_leaf_paths@0.1.0" => "forest_leaf_paths.rs" {
+        binding: stringify!(use app_components::forest_leaf_paths::forest_leaf_paths;),
+        interface: "forest_leaf_paths(parents: &[Option<usize>], max_path_nodes: usize) -> Option<Vec<Vec<usize>>>",
+        name: "Forest leaf paths",
+        purpose: "Enumerate root-to-leaf paths in preorder, subject to a total output-node budget.",
+        assumption: "Node indexes form a valid parent forest; each leaf produces one inclusive root-to-leaf path.",
+        example: "forest_leaf_paths(&parents, max_path_nodes)",
+        requires: &["data.forest_preorder@0.1.0"],
+        aliases: &["forest leaf paths"],
+    }
 }

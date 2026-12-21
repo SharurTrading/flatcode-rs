@@ -19,4 +19,24 @@ modules! {
         requires: &["data.lcs_matches@0.1.0"],
         aliases: &["sequence edit script", "line diff", "insertion deletion distance", "minimal diff", "insert and remove", "sequence comparison"],
     }
+    "data.levenshtein_distance@0.1.0" => "levenshtein_distance.rs" {
+        binding: stringify!(use app_components::levenshtein_distance::levenshtein_distance;),
+        interface: "levenshtein_distance<T: Eq>(left: &[T], right: &[T], max_cells: usize) -> Option<usize>",
+        name: "Levenshtein distance",
+        purpose: "Compute the minimum count of insertions, deletions and substitutions between sequences.",
+        assumption: "Every edit costs one; caller bounds the full dynamic-programming cell count.",
+        example: "levenshtein_distance(&left, &right, max_cells)",
+        requires: &[],
+        aliases: &["levenshtein distance"],
+    }
+    "data.sequence_subsequence_indexes@0.1.0" => "sequence_subsequence_indexes.rs" {
+        binding: stringify!(use app_components::sequence_subsequence_indexes::sequence_subsequence_indexes;),
+        interface: "sequence_subsequence_indexes<T: Eq>(pattern: &[T], sequence: &[T]) -> Option<Vec<usize>>",
+        name: "Sequence subsequence indexes",
+        purpose: "Locate the earliest positions forming a requested subsequence.",
+        assumption: "Pattern positions may be separated by unrelated elements and must match in order.",
+        example: "sequence_subsequence_indexes(&pattern, &sequence)",
+        requires: &[],
+        aliases: &["sequence subsequence indexes"],
+    }
 }

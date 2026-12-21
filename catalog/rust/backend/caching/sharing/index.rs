@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["memoized projection", "derived snapshot cache", "identity memoization", "weak snapshot reference", "shared computed artifact", "immutable snapshot cache"],
     }
+    "backend.concurrent_memo_insert@0.1.0" => "concurrent_memo_insert.rs" {
+        binding: stringify!(use app_components::concurrent_memo_insert::ConcurrentMemo;),
+        interface: "ConcurrentMemo<K,V>::new(limit), get(&K)->Result<Option<Arc<V>>,MemoPoisoned>, get_or_compute(key,build)->Result<Arc<V>,MemoError<K,V,E>>",
+        name: "Concurrent memo insert",
+        purpose: "Publish an immutable memoized value after computing outside a shared lock and rechecking for concurrent insertion.",
+        assumption: "Keys must retain stable ordering and cached values must remain logically immutable. Computations may run more than once for the same missing key and must tolerate discarded successful results.",
+        example: "ConcurrentMemo::new(limit)",
+        requires: &[],
+        aliases: &["concurrent memo insert"],
+    }
 }

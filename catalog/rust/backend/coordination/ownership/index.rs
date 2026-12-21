@@ -19,4 +19,34 @@ modules! {
         requires: &[],
         aliases: &["RAII setting guard", "temporarily replace", "restore on drop", "scoped configuration override", "nested temporary state"],
     }
+    "backend.scoped_capacity_permits@0.1.0" => "scoped_capacity_permits.rs" {
+        binding: stringify!(use app_components::scoped_capacity_permits::ScopedCapacity;),
+        interface: "ScopedCapacity::new(limit), try_acquire(NonZeroUsize)->Result<ScopedPermit<'_>,CapacityExceeded>, available()",
+        name: "Scoped capacity permits",
+        purpose: "Reserve capacity in a single-threaded owner through scoped non-cloneable permits.",
+        assumption: "Successful permits hold capacity until normal scope exit; leaked permits retain capacity; no threading, blocking or durability guarantee.",
+        example: "ScopedCapacity::new(limit)",
+        requires: &[],
+        aliases: &["scoped capacity permits"],
+    }
+    "backend.front_item_lease@0.1.0" => "front_item_lease.rs" {
+        binding: stringify!(use app_components::front_item_lease::FrontItemLease;),
+        interface: "FrontItemLease<'a,T>::acquire(&'a mut VecDeque<T>)->Option<Self>, get(), get_mut(), commit()->Option<T>, Drop",
+        name: "Front item lease",
+        purpose: "Lease the front owned queue item and return it to its original position on normal scope exit unless committed.",
+        assumption: "Guard exclusively borrows the queue for its lifetime; mutations to leased value persist if it is requeued; forgetting guard leaks its item.",
+        example: "FrontItemLease::acquire(&mut queue)",
+        requires: &[],
+        aliases: &["front item lease", "queue lease", "rollback on drop"],
+    }
+    "backend.with_explicit_cleanup@0.1.0" => "with_explicit_cleanup.rs" {
+        binding: stringify!(use app_components::with_explicit_cleanup::with_explicit_cleanup;),
+        interface: "with_explicit_cleanup(resource,operation:FnOnce(&mut R)->Result<T,E>,cleanup:FnOnce(R)->Result<(),(R,C)>)->Result<T,CleanupFailure<T,R,E,C>>",
+        name: "With explicit cleanup",
+        purpose: "Run a fallible operation followed by explicit fallible cleanup while preserving both outcomes and recoverable resource ownership.",
+        assumption: "Cleanup runs after every ordinary operation return. Cleanup must return the resource on failure; no claim is made for panic, process termination or durability.",
+        example: "with_explicit_cleanup(resource, operation, cleanup)",
+        requires: &[],
+        aliases: &["with explicit cleanup"],
+    }
 }

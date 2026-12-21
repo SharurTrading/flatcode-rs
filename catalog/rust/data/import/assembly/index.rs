@@ -69,4 +69,14 @@ modules! {
         requires: &["data.import_row_audit@0.1.0", "data.sequence_holes@0.1.0"],
         aliases: &["merge worker imports", "verify complete audit"],
     }
+    "data.validated_column_projection@0.1.0" => "validated_column_projection.rs" {
+        binding: stringify!(use app_components::validated_column_projection::ValidatedColumnProjection;),
+        interface: "ValidatedColumnProjection<'a>::new(width,indexes:&'a[usize])->Result<Self,InvalidColumn>, project(row:&[T])->Result<impl Iterator<Item=&T>,RowWidth>",
+        name: "Validated column projection",
+        purpose: "Validate a requested column projection once and reuse it across exact-width borrowed rows.",
+        assumption: "Column positions must be within configured schema width; repeated output columns are explicitly permitted and preserve requested order.",
+        example: "ValidatedColumnProjection::new(width, &indexes)",
+        requires: &[],
+        aliases: &["validated column projection"],
+    }
 }

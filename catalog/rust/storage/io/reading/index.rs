@@ -1,0 +1,42 @@
+modules! {
+    "storage.read_exact_or_end@0.1.0" => "read_exact_or_end.rs" {
+        binding: stringify!(use app_components::read_exact_or_end::read_exact_or_end;),
+        interface: "read_exact_or_end(reader:&mut impl Read,buffer:&mut[u8])->Result<ReadStatus,ReadFailure>",
+        name: "Read exact or end",
+        purpose: "Read exactly one fixed-width buffer while distinguishing clean end-of-input from a truncated record.",
+        assumption: "Interrupted reads are retried; partial reads remain in the destination; an empty requested buffer completes without touching input.",
+        example: "read_exact_or_end(&mut reader, &mut buffer)",
+        requires: &[],
+        aliases: &["read exact or end"],
+    }
+    "storage.bounded_read_to_end@0.1.0" => "bounded_read_to_end.rs" {
+        binding: stringify!(use app_components::bounded_read_to_end::bounded_read_to_end;),
+        interface: "bounded_read_to_end(reader:&mut impl Read,limit:usize)->Result<Vec<u8>,BoundedReadFailure>",
+        name: "Bounded read to end",
+        purpose: "Read bounded bytes to clean EOF without allocating proportional to the declared maximum.",
+        assumption: "At the exact limit one extra byte is probed to distinguish clean EOF from excess input; errors retain all accepted bytes and any probed excess byte.",
+        example: "bounded_read_to_end(&mut reader, limit)",
+        requires: &[],
+        aliases: &["bounded read to end", "limited reader"],
+    }
+    "storage.bounded_utf8_read@0.1.0" => "bounded_utf8_read.rs" {
+        binding: stringify!(use app_components::bounded_utf8_read::bounded_utf8_read;),
+        interface: "bounded_utf8_read(reader:&mut impl Read,limit:usize)->Result<String,TextReadError>",
+        name: "Bounded UTF-8 read",
+        purpose: "Read complete bounded UTF-8 text with distinct storage and decoding failures.",
+        assumption: "Byte limit applies to encoded input; invalid UTF-8 returns the original byte buffer through the decoding error.",
+        example: "bounded_utf8_read(&mut reader, limit)",
+        requires: &["storage.bounded_read_to_end@0.1.0"],
+        aliases: &["bounded utf8 read"],
+    }
+    "storage.read_length_prefixed_frame@0.1.0" => "read_length_prefixed_frame.rs" {
+        binding: stringify!(use app_components::read_length_prefixed_frame::read_length_prefixed_frame;),
+        interface: "read_length_prefixed_frame(reader:&mut impl Read,max_payload:usize)->Result<Option<Vec<u8>>,FrameReadError>",
+        name: "Read length prefixed frame",
+        purpose: "Read one little-endian u32 length-prefixed frame with bounded allocation and explicit partial-frame failures.",
+        assumption: "Only an empty header read is clean end-of-input. A declared empty payload is a valid frame. Caller controls maximum payload length.",
+        example: "read_length_prefixed_frame(&mut reader, max_payload)",
+        requires: &["storage.read_exact_or_end@0.1.0"],
+        aliases: &["read length prefixed frame"],
+    }
+}
