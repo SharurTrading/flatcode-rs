@@ -134,3 +134,21 @@ fn invalid_plans_and_extra_arguments_never_emit_a_partial_answer() {
     assert!(query(root, &["task", "main", "extra"]).is_err());
     assert!(query(root, &["show", "--plan"]).is_err());
 }
+
+#[test]
+fn a_pattern_names_its_transitive_errors_in_the_generated_package() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(
+        root.join("blueprint.toml"),
+        r#"project = "roster"
+architecture = "onion"
+components = ["data.task_windows@0.1.0"]
+"#,
+    )
+    .unwrap();
+    let detail = query(root, &["show", "task_windows"]).unwrap();
+    assert!(detail.contains("roster::patterns::task_windows::task_windows"));
+    assert!(detail.contains("roster::patterns::critical_path::TimingError"));
+    assert!(!detail.contains("app_components::"));
+}

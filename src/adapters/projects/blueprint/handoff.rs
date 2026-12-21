@@ -115,14 +115,13 @@ pub(super) fn show(resolved: &ResolvedBlueprint, name: Option<&str>) -> io::Resu
             queue.record, queue.capacity
         ));
     }
+    let namespace = format!("{package}::patterns::");
     for item in resolved.library().roots() {
         let module = library::module(item.pin)?;
-        let import = item
-            .binding
-            .replace("app_components::", &format!("{package}::patterns::"));
+        let detail = format!("{}\n{}\n{}", item.binding, item.interface, item.assumption);
         entries.insert(
             format!("pattern.{module}"),
-            format!("{import}\n{}\n{}", item.interface, item.assumption),
+            detail.replace("app_components::", &namespace),
         );
     }
     select("show", entries, name)
