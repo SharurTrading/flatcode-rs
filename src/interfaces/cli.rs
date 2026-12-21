@@ -11,6 +11,8 @@ use crate::application::{
 const USAGE: &str = "USAGE:
     flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview | --reuse]
     flatcode apply --capabilities    JSON vocabulary
+    flatcode task [NAME] [--plan FILE]    Business files and checks in blueprint.toml
+    flatcode show [NAME] [--plan FILE]    Generated types and calls in blueprint.toml
     flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
     Use flatcode apply --help for a complete, editable TOML example.
     flatcode get 'FEATURE' --out src/NAME.rs
@@ -36,6 +38,19 @@ pub fn run(
         ("apply", [flag]) if flag == "--capabilities" => {
             super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
         }
+        ("task" | "show", args) => {
+            let (names, file) = match args {
+                [names @ .., flag, file] if flag == "--plan" && !file.is_empty() => (names, file.as_str()),
+                _ => (args, "blueprint.toml"),
+            };
+            let name = match names {
+                [] => None,
+                [name] if !name.starts_with('-') && !name.is_empty() => Some(name.as_str()),
+                _ => return usage_error("expected [NAME] [--plan FILE]"),
+            };
+            let delivery = if action == "task" { Delivery::Task(name) } else { Delivery::Show(name) };
+            run_plan(file, ".", delivery, projects)
+        }
         ("apply" | "verify", [file, flag, directory, options @ ..])
             if flag == "--out"
                 && !file.is_empty()
@@ -50,13 +65,7 @@ pub fn run(
                 [flag] if flag == "--reuse" => Delivery::Reuse,
                 _ => return usage_error("choose --preview or --reuse, or omit both"),
             };
-            let result = std::fs::read_to_string(file)
-                .map_err(|e| format!("{file}: {e}"))
-                .and_then(|text| toml_edit::de::from_str(&text).map_err(|e| format!("{file}: {e}")))
-                .and_then(|plan| {
-                    blueprint::generate(plan, directory, delivery, projects)
-                });
-            super::projects::print_result(result)
+            run_plan(file, directory, delivery, projects)
         }
         ("apply", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
             super::projects::print_result(Ok(concat!(
@@ -89,6 +98,19 @@ pub fn run(
         }
         _ => usage_error("unrecognised argument"),
     }
+}
+
+fn run_plan(
+    file: &str,
+    directory: &str,
+    delivery: Delivery<'_>,
+    projects: &impl BlueprintStore,
+) -> ExitCode {
+    let result = std::fs::read_to_string(file)
+        .map_err(|e| format!("{file}: {e}"))
+        .and_then(|text| toml_edit::de::from_str(&text).map_err(|e| format!("{file}: {e}")))
+        .and_then(|plan| blueprint::generate(plan, directory, delivery, projects));
+    super::projects::print_result(result)
 }
 
 fn usage_error(reason: &str) -> ExitCode {

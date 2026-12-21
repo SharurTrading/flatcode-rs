@@ -27,63 +27,7 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
         "\nUse {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."
     );
     for (name, workflow) in &plan.workflows {
-        let source = &workflow.source;
-        let result = &workflow.result;
-        let Some(first) = workflow.outputs.first() else {
-            continue;
-        };
-        let record = &plan.services[first].record;
-        let _ = write!(
-            report,
-            "\nrecords: Vec<{record}>\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source); // {result}"
-        );
-        for field in &workflow.outputs {
-            let service = &plan.services[field];
-            let shape = match service.pattern {
-                Pattern::Lookup => "BTreeMap<u64, &Record>, first row per ID",
-                Pattern::History => "BTreeMap<u64, Vec<&Record>>, oldest first, first tie",
-                Pattern::Changes => "Vec<(&Record, &Record)>, consecutive revisions per ID",
-                Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
-                Pattern::Consensus => {
-                    "(BTreeMap<u64, &Record>, BTreeSet<u64>) winners and disputed IDs, no fallback"
-                }
-                Pattern::Search => {
-                    "page(&str, usize, NonZeroUsize) -> (total, Vec<u64>), .get(id) -> Option<&Record>"
-                }
-                Pattern::Schedule => {
-                    "Result<PartialPlan, PlanError>, .waves Vec<Vec<u64>>, .blocked BTreeMap<u64, BTreeSet<u64>>"
-                }
-            };
-            let _ = write!(
-                report,
-                "\n  result.{field} {}",
-                shape.replace("Record", &service.record)
-            );
-            if let Some(from) = &service.from {
-                let _ = write!(report, " | from {from}");
-            } else {
-                let _ = write!(report, " | key {}", service.key);
-            }
-            if let Some(revision) = &service.revision {
-                let _ = write!(report, " | revision {revision}");
-            }
-            if !service.agree.is_empty() {
-                let _ = write!(report, " | agree {}", service.agree.join(", "));
-            }
-            if let Some(requires) = &service.requires {
-                let _ = write!(report, " | requires {requires}");
-            }
-            if !service.text.is_empty() {
-                let _ = write!(report, " | text {}", service.text.join(", "));
-            }
-            if let Some(policy) = &service.policy {
-                let _ = write!(
-                    report,
-                    " | edit src/policies/{policy}.rs (&{}) -> bool",
-                    service.record
-                );
-            }
-        }
+        workflow_call(report, plan, name, workflow);
     }
     contracts(report, plan);
     for (name, policy) in &plan.policies {
@@ -206,23 +150,7 @@ pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::syn
 
 fn contracts(report: &mut String, plan: &Blueprint) {
     for (module, contract) in &plan.contracts {
-        let _ = write!(report, "\nsrc/{module}.rs | {}", contract.responsibility);
-        for (name, check) in &contract.checks {
-            let _ = write!(
-                report,
-                "\n  {} {name} | {}",
-                check.kind.label(),
-                check.ensures
-            );
-            if let (Some(input), Some(expected)) = (&check.given, &check.expected) {
-                let _ = write!(
-                    report,
-                    " | {} -> {}",
-                    display_value(input),
-                    display_value(expected)
-                );
-            }
-        }
+        assignment(report, module, contract);
     }
 }
 
@@ -232,4 +160,95 @@ fn display_value(value: &crate::domain::contracts::Value) -> String {
         .to_string()
         .replace('`', "\\u0060")
         .replace('~', "\\u007e")
+}
+
+pub(super) fn workflow_call(
+    report: &mut String,
+    plan: &Blueprint,
+    name: &str,
+    workflow: &crate::domain::blueprint::Workflow,
+) {
+    let package = &plan.project;
+    let source = &workflow.source;
+    let result = &workflow.result;
+    let Some(first) = workflow.outputs.first() else {
+        return;
+    };
+    let record = &plan.services[first].record;
+    let _ = write!(
+        report,
+        "\nrecords: Vec<{record}>\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source); // {result}"
+    );
+    for field in &workflow.outputs {
+        let service = &plan.services[field];
+        let _ = write!(report, "\n  result.{field} ");
+        service_details(report, service);
+    }
+}
+
+pub(super) fn service_details(report: &mut String, service: &crate::domain::blueprint::Service) {
+    let shape = match service.pattern {
+        Pattern::Lookup => "BTreeMap<u64, &Record>, first row per ID",
+        Pattern::History => "BTreeMap<u64, Vec<&Record>>, oldest first, first tie",
+        Pattern::Changes => "Vec<(&Record, &Record)>, consecutive revisions per ID",
+        Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
+        Pattern::Consensus => {
+            "(BTreeMap<u64, &Record>, BTreeSet<u64>) winners and disputed IDs, no fallback"
+        }
+        Pattern::Search => {
+            "page(&str, usize, NonZeroUsize) -> (total, Vec<u64>), .get(id) -> Option<&Record>"
+        }
+        Pattern::Schedule => {
+            "Result<PartialPlan, PlanError>, .waves Vec<Vec<u64>>, .blocked BTreeMap<u64, BTreeSet<u64>>"
+        }
+    };
+    report.push_str(&shape.replace("Record", &service.record));
+    if let Some(from) = &service.from {
+        let _ = write!(report, " | from {from}");
+    } else {
+        let _ = write!(report, " | key {}", service.key);
+    }
+    if let Some(revision) = &service.revision {
+        let _ = write!(report, " | revision {revision}");
+    }
+    if !service.agree.is_empty() {
+        let _ = write!(report, " | agree {}", service.agree.join(", "));
+    }
+    if let Some(requires) = &service.requires {
+        let _ = write!(report, " | requires {requires}");
+    }
+    if !service.text.is_empty() {
+        let _ = write!(report, " | text {}", service.text.join(", "));
+    }
+    if let Some(policy) = &service.policy {
+        let _ = write!(
+            report,
+            " | edit src/policies/{policy}.rs (&{}) -> bool",
+            service.record
+        );
+    }
+}
+
+pub(super) fn assignment(
+    report: &mut String,
+    module: &str,
+    contract: &crate::domain::contracts::Contract,
+) {
+    let _ = write!(report, "\nsrc/{module}.rs | {}", contract.responsibility);
+    for (name, check) in &contract.checks {
+        let _ = write!(
+            report,
+            "\n  {} {name} | {}",
+            check.kind.label(),
+            check.ensures
+        );
+        if let (Some(input), Some(expected)) = (&check.given, &check.expected) {
+            let _ = write!(
+                report,
+                " | {} -> {}",
+                display_value(input),
+                display_value(expected)
+            );
+        }
+    }
 }

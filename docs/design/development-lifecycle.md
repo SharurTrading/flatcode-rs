@@ -34,6 +34,23 @@ Give the architect the business request, project vocabulary, acceptance cases an
 
 For example, 13 jobs at six per page give two full pages or three pages to display every job. Bind `floor_div(dividend, divisor)` to `full_pages_for_items(item_count, page_size)` only for full pages. Reject zero at the caller. A request to display every job needs a different contract.
 
+### Train tool selection
+
+The [training experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) asks for one command per turn. An architect supplies the plan. A worker can list assignments, inspect one rule, look up existing types and calls, preview or generate a project, export a requested feature and run local checks. Application acceptance stays with the reviewer.
+
+From the checkout, choose a new output directory and run the [generator](../../tools/tool_training.py) with Python 3.12 or newer.
+
+```sh
+cargo build --locked --bin flatcode
+python3 tools/tool_training.py target/tool-data
+```
+
+Each example pairs a synthetic request with a command executed successfully in a disposable project. Some prompts show a short list of project names. Feature requests supply their own engineering terms. The rows exclude snippet source, catalog identifiers, implementation answers, chat logs and grader code.
+
+Use `train.jsonl` for supervised training and `valid.jsonl` for validation. Keep `test.jsonl` separate until evaluation. The sets use different businesses. The test set also uses new phrasing. Each row has a `messages` array with user and assistant text. Let the selected model apply its own chat template.
+
+Score the next action on the held-out request. Check the command, file, symbol and side effects. A preview must leave files alone. Accept equivalent unambiguous names. Never pass arbitrary model text to a shell. This measures command selection only. Test code quality separately on a new application.
+
 ### Preview before generating
 
 For the [job runner](architecture-model.md#the-job-runner), the architect should be able to hand back a preview this short.

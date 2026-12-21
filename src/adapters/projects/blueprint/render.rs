@@ -88,7 +88,7 @@ impl Project {
     }
 }
 
-fn validate_names(plan: &Blueprint) -> io::Result<()> {
+pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
     let check = |name: &str| {
         if library::is_module_name(name)
             && !matches!(name, "union" | "macro_rules" | "safe" | "raw")
@@ -182,15 +182,19 @@ pub(super) fn record_module(name: &str) -> String {
     output
 }
 
+pub(super) fn field_type(kind: Field) -> &'static str {
+    match kind {
+        Field::Text => "String",
+        Field::Bool => "bool",
+        Field::U64 => "u64",
+        Field::Ids => "Vec<u64>",
+    }
+}
+
 fn record_source(name: &str, fields: &BTreeMap<String, Field>) -> String {
     let mut code = format!("#[derive(Clone,Debug,PartialEq,Eq)]\npub struct {name} {{\n");
     for (field, kind) in fields {
-        let ty = match kind {
-            Field::Text => "String",
-            Field::Bool => "bool",
-            Field::U64 => "u64",
-            Field::Ids => "Vec<u64>",
-        };
+        let ty = field_type(*kind);
         let _ = writeln!(code, "pub {field}: {ty},");
     }
     code.push_str("}\n");

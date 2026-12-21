@@ -36,7 +36,9 @@ pub(super) fn open(
     delivery: Delivery<'_>,
 ) -> io::Result<Option<Slot>> {
     let mode = match delivery {
-        Delivery::Verify(_) | Delivery::Preview => return Ok(None),
+        Delivery::Task(_) | Delivery::Show(_) | Delivery::Verify(_) | Delivery::Preview => {
+            return Ok(None);
+        }
         Delivery::Fresh => CheckMode::Fresh,
         Delivery::Reuse => CheckMode::Reuse,
     };

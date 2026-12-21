@@ -1,0 +1,136 @@
+//! Check the small-model views against real expanded blueprints, without running Cargo in them.
+use std::{fs, path::Path, process::Command};
+
+const PRINT_SHOP: &str = include_str!("../examples/blueprints/pressroom.toml");
+
+fn query(root: &Path, args: &[&str]) -> Result<String, String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .current_dir(root)
+        .env("PATH", "")
+        .args(args)
+        .output()
+        .unwrap();
+    if output.status.success() {
+        Ok(String::from_utf8(output.stdout).unwrap())
+    } else {
+        assert_eq!(output.stdout, b"");
+        Err(String::from_utf8(output.stderr).unwrap())
+    }
+}
+
+#[test]
+fn the_print_shop_assigns_its_shared_rule_once_and_keeps_pricing_separate() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(root.join("blueprint.toml"), PRINT_SHOP).unwrap();
+    assert_eq!(
+        query(root, &["task"]).unwrap(),
+        "module.costing\nmodule.main\npolicy.ready_to_print\n"
+    );
+    let rule = query(root, &["task", "ready_to_print"]).unwrap();
+    assert!(rule.contains("src/policies/ready_to_print.rs | Approve only current jobs"));
+    assert!(rule.contains("pub fn ready_to_print(record: &Job) -> bool"));
+    assert!(rule.contains("copies: u64"));
+    assert!(rule.contains("Used by: find_pickups press_runs"));
+    assert!(!rule.contains("costing"));
+    let pricing = query(root, &["task", "module.costing"]).unwrap();
+    assert!(pricing.contains("src/costing.rs"));
+    assert!(pricing.contains("[[9],[1]] -> [1,9]"));
+    assert!(!pricing.contains("ready_to_print"));
+    assert_eq!(fs::read_dir(root).unwrap().count(), 1);
+    assert_eq!(
+        fs::read_to_string(root.join("blueprint.toml")).unwrap(),
+        PRINT_SHOP
+    );
+}
+
+#[test]
+fn a_feature_exposes_its_actual_call_and_record_after_expansion() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let orders = include_str!("../examples/blueprints/orders.toml");
+    fs::write(root.join("blueprint.toml"), orders).unwrap();
+    let list = query(root, &["show"]).unwrap();
+    for name in [
+        "workflow.shipping_desk",
+        "record.PurchaseOrder",
+        "service.schedule_dispatch",
+    ] {
+        assert!(list.lines().any(|entry| entry == name));
+    }
+    let call = query(root, &["show", "shipping_desk"]).unwrap();
+    assert!(call.contains("MemoryPurchaseOrderRepository { records }"));
+    assert!(call.contains("purchasing::workflows::shipping_desk(&source)"));
+    assert!(call.contains("result.schedule_dispatch Result"));
+    assert!(!call.contains("result.orders_history"));
+    let record = query(root, &["show", "PurchaseOrder"]).unwrap();
+    assert!(record.contains("prerequisites: Vec<u64>"));
+    let import = query(root, &["show", "pattern.partial_plan"]).unwrap();
+    assert!(import.starts_with("use purchasing::patterns::partial_plan::partial_plan;"));
+    let renamed = orders.replace("shipping_desk", "loading_bay");
+    fs::write(root.join("blueprint.toml"), renamed).unwrap();
+    assert!(query(root, &["show", "shipping_desk"]).is_err());
+    assert!(
+        query(root, &["show", "loading_bay"])
+            .unwrap()
+            .contains("::loading_bay(")
+    );
+}
+
+#[test]
+fn missing_intent_does_not_turn_into_an_invented_business_rule() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(
+        root.join("dispatch.toml"),
+        include_str!("../examples/blueprints/dispatch.toml"),
+    )
+    .unwrap();
+    let task = query(
+        root,
+        &["task", "ready_for_dispatch", "--plan", "dispatch.toml"],
+    )
+    .unwrap();
+    assert!(task.contains("Ask the architect"));
+    assert!(task.contains("WorkOrder"));
+    let queue = query(
+        root,
+        &["show", "incoming_orders", "--plan", "dispatch.toml"],
+    )
+    .unwrap();
+    assert!(queue.contains("BoundedQueue<WorkOrder>"));
+    assert!(queue.contains("capacity 32"));
+}
+
+#[test]
+fn a_module_and_policy_sharing_a_name_need_qualification() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(
+        root.join("blueprint.toml"),
+        PRINT_SHOP.replace("ready_to_print", "costing"),
+    )
+    .unwrap();
+    let error = query(root, &["task", "costing"]).unwrap_err();
+    assert!(error.contains("module.costing") && error.contains("policy.costing"));
+    assert!(
+        query(root, &["task", "policy.costing"])
+            .unwrap()
+            .starts_with("src/policies/costing.rs")
+    );
+}
+
+#[test]
+fn invalid_plans_and_extra_arguments_never_emit_a_partial_answer() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(
+        root.join("blueprint.toml"),
+        PRINT_SHOP.replace("title = \"text\"", "title = \"bool\""),
+    )
+    .unwrap();
+    assert!(query(root, &["task"]).is_err());
+    assert!(query(root, &["show", "Job"]).is_err());
+    assert!(query(root, &["task", "main", "extra"]).is_err());
+    assert!(query(root, &["show", "--plan"]).is_err());
+}

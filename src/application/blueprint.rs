@@ -37,6 +37,10 @@ impl ResolvedBlueprint {
 /// How to deliver the selected blueprint.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Delivery<'a> {
+    /// List business assignments or describe one, without delivering a project.
+    Task(Option<&'a str>),
+    /// List generated bindings or describe one without running project code.
+    Show(Option<&'a str>),
     /// Execute the application checks from an independent architect's plan.
     Verify(&'a str),
     /// Report the proposed edits without executing generated code.

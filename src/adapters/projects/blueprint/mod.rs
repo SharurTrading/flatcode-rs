@@ -5,6 +5,7 @@ mod delivery;
 mod evidence;
 mod fixtures;
 mod guide;
+mod handoff;
 mod render;
 mod sync;
 mod workflow;

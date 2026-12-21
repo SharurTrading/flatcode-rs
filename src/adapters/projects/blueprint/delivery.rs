@@ -61,6 +61,11 @@ fn deliver(
     destination: &Path,
     delivery: Delivery<'_>,
 ) -> io::Result<String> {
+    match delivery {
+        Delivery::Task(name) => return super::handoff::task(resolved.design(), name),
+        Delivery::Show(name) => return super::handoff::show(resolved, name),
+        Delivery::Verify(_) | Delivery::Preview | Delivery::Fresh | Delivery::Reuse => {}
+    }
     let scratch = tempfile::tempdir()?;
     let mut project = render::render(resolved)?;
     let slot = evidence::open(resolved, delivery)?;

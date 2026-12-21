@@ -74,6 +74,19 @@ checks.unpriced = { kind = "example", ensures = "Sort missing prices by ID.", gi
 
 Give the implementer the full blueprint. Flatcode creates `src/costing.rs` once and puts the checks beside the workflow guide in `src/lib.rs`. The architect keeps an independent copy of the plan and its [executable checks](examples/blueprints/checks/costing.rs). After implementation, the reviewer runs `flatcode verify approved/blueprint.toml --out app` on trusted code. [How verification works](docs/design/architecture-model.md#application-contracts)
 
+### Find one assignment or call
+
+Run these in the directory with `blueprint.toml`. For the [print shop](examples/blueprints/pressroom.toml), add `--plan examples/blueprints/pressroom.toml` from this checkout.
+
+```sh
+flatcode task                  # List application-owned assignments
+flatcode task ready_to_print   # File, business rule, signature, fields and callers
+flatcode show                  # List generated names
+flatcode show plan_production  # Adapter, call and result fields
+```
+
+Both commands read the design. They work before generation and never run project code. Use a qualified name like `policy.costing` if two entries share a name. Check the current file before editing it. [Train a small model to choose the next command](docs/design/development-lifecycle.md#train-tool-selection).
+
 ## What to tell your coding agent
 
 > Read the full plan and its checks first. If you are designing the blueprint, start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
