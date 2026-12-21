@@ -1,0 +1,42 @@
+modules! {
+    "data.minimum_queue@0.1.0" => "minimum_queue.rs" {
+        binding: stringify!(use app_components::minimum_queue::MinimumQueue;),
+        interface: "MinimumQueue<T:Ord>::default(), push(value), pop()->Option<T>, minimum()->Option<&T>, len()->usize, is_empty()->bool",
+        name: "FIFO queue with a running minimum",
+        purpose: "Maintain a FIFO queue with an inexpensive minimum query.",
+        assumption: "Values are stored once; two stacks cache minimum positions; each queued value is moved at most once between stacks.",
+        example: "pending.minimum()",
+        requires: &[],
+        aliases: &["minimum FIFO", "sliding minimum queue"],
+    }
+    "data.online_lower_median@0.1.0" => "online_lower_median.rs" {
+        binding: stringify!(use app_components::online_lower_median::OnlineLowerMedian;),
+        interface: "OnlineLowerMedian<T>::default(), insert(value), median()->Option<&T>, len()->usize, is_empty()->bool",
+        name: "Running lower median",
+        purpose: "Maintain a lower median for an incrementally growing sequence.",
+        assumption: "Stores all inserted values in two heaps; even counts use the lower middle value.",
+        example: "latencies.median()",
+        requires: &[],
+        aliases: &["streaming median", "two heap median"],
+    }
+    "data.range_minimum_index@0.1.0" => "range_minimum_index.rs" {
+        binding: stringify!(use app_components::range_minimum_index::RangeMinimumIndex;),
+        interface: "RangeMinimumIndex::new(values,max_cells)->Option<Self>, minimum(start,end)->Option<&T>",
+        name: "Range minimum lookup",
+        purpose: "Precompute an immutable sparse table for constant-time minimum queries over contiguous ranges.",
+        assumption: "Source values stay borrowed; ranges are nonempty half-open intervals; equal minima select earliest position.",
+        example: "RangeMinimumIndex::new(&samples, max_cells)",
+        requires: &[],
+        aliases: &["sparse table", "range minimum query"],
+    }
+    "data.stream_top_values@0.1.0" => "stream_top_values.rs" {
+        binding: stringify!(use app_components::stream_top_values::StreamTopValues;),
+        interface: "StreamTopValues<T:Ord>::new(limit), insert(value), into_descending()->Vec<T>",
+        name: "Largest values in a stream",
+        purpose: "Retain the largest values seen in a stream with a fixed memory bound.",
+        assumption: "Equal values count separately; zero limit retains no values.",
+        example: "StreamTopValues::new(limit)",
+        requires: &[],
+        aliases: &["bounded top k", "streaming top k"],
+    }
+}
