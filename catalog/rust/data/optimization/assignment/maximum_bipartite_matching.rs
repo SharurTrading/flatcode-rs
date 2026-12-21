@@ -1,41 +1,39 @@
 //! Find a maximum-cardinality one-to-one matching using augmenting paths.
 
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
 /// Find a maximum-cardinality one-to-one matching using augmenting paths.
 ///
-/// Vertex indexes are zero-based on each side; repeated edges are accepted; tie resolution follows input edge order.
+/// Visit left vertices in ascending order and their neighbors in input order. Duplicate edges are allowed. Out-of-range indexes return None.
 #[must_use]
 pub fn maximum_bipartite_matching(
     left_size: usize,
     right_size: usize,
     edges: &[(usize, usize)],
 ) -> Option<Vec<(usize, usize)>> {
-    let mut adjacent = vec![Vec::new(); left_size];
+    // Store only connected vertices. Declared sizes may include large unused ID ranges.
+    let mut adjacent = BTreeMap::<usize, Vec<usize>>::new();
     for &(left, right) in edges {
-        if right >= right_size {
+        if left >= left_size || right >= right_size {
             return None;
         }
-        adjacent.get_mut(left)?.push(right);
+        adjacent.entry(left).or_default().push(right);
     }
-    let mut left_match: Vec<Option<usize>> = vec![None; left_size];
-    let mut right_match: Vec<Option<usize>> = vec![None; right_size];
-    for root in 0..left_size {
-        if left_match[root].is_some() {
-            continue;
-        }
-        let mut visited_left = vec![false; left_size];
-        let mut parents: Vec<Option<usize>> = vec![None; right_size];
-        let mut queue = std::collections::VecDeque::from([root]);
-        visited_left[root] = true;
+    let mut left_match = BTreeMap::new();
+    let mut right_match = BTreeMap::new();
+    for &root in adjacent.keys() {
+        let mut visited_left = BTreeSet::from([root]);
+        let mut parents = BTreeMap::new();
+        let mut queue = VecDeque::from([root]);
         let mut endpoint = None;
         'search: while let Some(left) = queue.pop_front() {
-            for &right in &adjacent[left] {
-                if parents[right].is_some() {
+            for &right in &adjacent[&left] {
+                if parents.contains_key(&right) {
                     continue;
                 }
-                parents[right] = Some(left);
-                if let Some(next) = right_match[right] {
-                    if !visited_left[next] {
-                        visited_left[next] = true;
+                parents.insert(right, left);
+                if let Some(&next) = right_match.get(&right) {
+                    if visited_left.insert(next) {
                         queue.push_back(next);
                     }
                 } else {
@@ -44,26 +42,14 @@ pub fn maximum_bipartite_matching(
                 }
             }
         }
-        if let Some(mut right) = endpoint {
-            loop {
-                let left = parents[right]?;
-                right_match[right] = Some(left);
-                let previous = left_match[left].replace(right);
-                if let Some(previous) = previous {
-                    right = previous;
-                } else {
-                    break;
-                }
-            }
+        // Flip every matched edge on the path back to the unmatched root.
+        while let Some(right) = endpoint {
+            let left = parents[&right];
+            right_match.insert(right, left);
+            endpoint = left_match.insert(left, right);
         }
     }
-    Some(
-        left_match
-            .into_iter()
-            .enumerate()
-            .filter_map(|(left, right)| right.map(|right| (left, right)))
-            .collect(),
-    )
+    Some(left_match.into_iter().collect())
 }
 
 #[cfg(test)]
@@ -83,6 +69,34 @@ mod tests {
         assert_eq!(
             maximum_bipartite_matching(3, 1, &[(1, 0), (1, 0)]),
             Some(vec![(1, 0)])
+        );
+    }
+
+    #[test]
+    fn visits_left_vertices_by_index_even_when_edges_arrive_in_reverse() {
+        assert_eq!(
+            maximum_bipartite_matching(2, 1, &[(1, 0), (0, 0)]),
+            Some(vec![(0, 0)])
+        );
+    }
+
+    #[test]
+    fn follows_input_order_for_equivalent_neighbors() {
+        assert_eq!(
+            maximum_bipartite_matching(1, 2, &[(0, 1), (0, 0)]),
+            Some(vec![(0, 1)])
+        );
+    }
+
+    #[test]
+    fn sparse_inputs_do_not_allocate_for_isolated_vertices() {
+        assert_eq!(
+            maximum_bipartite_matching(usize::MAX, usize::MAX, &[]),
+            Some(vec![])
+        );
+        assert_eq!(
+            maximum_bipartite_matching(usize::MAX, usize::MAX, &[(3, 7)]),
+            Some(vec![(3, 7)])
         );
     }
 

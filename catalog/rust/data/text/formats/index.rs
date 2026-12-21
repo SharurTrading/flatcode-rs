@@ -4,7 +4,7 @@ modules! {
         interface: "decode_json_pointer_token(encoded: &str) -> Option<String>",
         name: "Unescape a JSON Pointer token",
         purpose: "Decode one JSON Pointer reference token according to its two tilde escapes.",
-        assumption: "Only ~0 and ~1 are recognized; a lone tilde or any other tilde escape is invalid.",
+        assumption: "Only ~0 and ~1 are escapes. Raw slashes separate tokens and are invalid inside one token.",
         example: "decode_json_pointer_token(segment)",
         requires: &[],
         aliases: &["JSON Pointer unescape"],

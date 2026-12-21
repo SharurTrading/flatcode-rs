@@ -61,10 +61,10 @@ modules! {
     }
     "data.lowest_common_ancestor@0.1.0" => "lowest_common_ancestor.rs" {
         binding: stringify!(use app_components::lowest_common_ancestor::lowest_common_ancestor;),
-        interface: "lowest_common_ancestor(parents: &[Option<usize>], left: usize, right: usize) -> Option<usize>",
+        interface: "lowest_common_ancestor(parents: &[Option<usize>], left: usize, right: usize) -> Result<Option<usize>, AncestorError>",
         name: "Nearest common ancestor",
         purpose: "Find the nearest ancestor shared by two nodes in a validated parent-index forest.",
-        assumption: "Both nodes and every parent chain must exist and be acyclic; unrelated trees have no shared ancestor.",
+        assumption: "Unknown nodes and invalid parent links are errors. Disjoint trees yield Ok(None).",
         example: "lowest_common_ancestor(&parents, left, right)",
         requires: &["data.forest_depths@0.1.0"],
         aliases: &["LCA", "shared ancestor"],

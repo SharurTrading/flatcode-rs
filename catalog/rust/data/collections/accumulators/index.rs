@@ -21,7 +21,7 @@ modules! {
     }
     "data.range_minimum_index@0.1.0" => "range_minimum_index.rs" {
         binding: stringify!(use app_components::range_minimum_index::RangeMinimumIndex;),
-        interface: "RangeMinimumIndex::new(values,max_cells)->Option<Self>, minimum(start,end)->Option<&T>",
+        interface: "RangeMinimumIndex::new(values,max_cells)->Result<Self,RangeIndexError>, minimum(start,end)->Option<&T>",
         name: "Range minimum lookup",
         purpose: "Precompute an immutable sparse table for constant-time minimum queries over contiguous ranges.",
         assumption: "Source values stay borrowed; ranges are nonempty half-open intervals; equal minima select earliest position.",
