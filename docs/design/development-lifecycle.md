@@ -47,7 +47,9 @@ python3 tools/tool_training.py target/tool-data
 
 Each example pairs a synthetic request with a command executed successfully in a disposable project. Some prompts show a short list of project names. Feature requests supply their own engineering terms. The rows exclude snippet source, catalog identifiers, implementation answers, chat logs and grader code.
 
-Use `train.jsonl` for supervised training and `valid.jsonl` for validation. Keep `test.jsonl` separate until evaluation. The sets use different businesses. The test set also uses new phrasing. Each row has a `messages` array with user and assistant text. Let the selected model apply its own chat template.
+The [handoff examples](../../tools/tool_handoffs.py) introduce a second plan. For example, `boarding` can name both an eligibility rule and a generated workflow. The worker must choose `flatcode task policy.boarding` for the rule or `flatcode show workflow.boarding` for the call, and select the requested plan. Replay checks that previews leave the project unchanged and that a real update preserves local work.
+
+Train on `train.jsonl` (900 rows, 35 businesses). Use `valid.jsonl` for validation and reserve `test.jsonl` for evaluation. Each has 204 rows from eight separate businesses. The test set also uses new phrasing. Each row has a `messages` array with user and assistant text. Let the selected model apply its own chat template.
 
 Score the next action on the held-out request. Check the command, file, symbol and side effects. A preview must leave files alone. Accept equivalent unambiguous names. Never pass arbitrary model text to a shell. This measures command selection only. Test code quality separately on a new application.
 

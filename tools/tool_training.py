@@ -8,8 +8,15 @@ import random
 import shlex
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+
+if __package__:
+    from .tool_handoffs import HANDOFFS, Handoff, changes
+else:
+    from tool_handoffs import HANDOFFS, Handoff, changes
 
 
 @dataclass(frozen=True)
@@ -460,22 +467,70 @@ def build_case(binary: Path, case: Case, index: int, root: Path, split: str) -> 
         ),
         ["flatcode", "get", case.request, "--out", output],
     )
-    if not (root / output).is_file():
-        raise ValueError("missing standalone export")
+    source = (root / output).read_text(encoding="utf-8")
+    inspection = example(
+        wording(
+            f"Print '{case.request}' for review in {case.project}. Do not write a file.",
+            f"I want to read '{case.request}' on stdout before deciding where to put it.",
+            f"Can I see the standalone Rust for '{case.request}' without creating anything?",
+        ),
+        ["flatcode", "get", case.request],
+    )
+    if not source or source.strip() != inspection:
+        raise ValueError("file and stdout exports disagree")
+
+    # Reproduce an actual refusal. A training target must preserve the existing file.
+    refusal = replay(binary, root, ["flatcode", "get", case.request, "--out", output], fails=True)
+    if "destination already exists" not in refusal:
+        raise ValueError(refusal)
+    replacement = f"src/{case.project} tools/{case.topic}.rs"
+    example(
+        wording(
+            f"{output} already exists. Put '{case.request}' in '{replacement}' instead.",
+            f"Keep {output} untouched. Export '{case.request}' to the new file '{replacement}'.",
+            f"The first export collided with {output}. Retry '{case.request}' in '{replacement}' only.",
+        ),
+        ["flatcode", "get", case.request, "--out", replacement],
+    )
+    if any((root / file).read_text(encoding="utf-8") != source for file in [output, replacement]):
+        raise ValueError("unexpected contents after retry")
+
+    example(
+        wording(
+            f"Before adding {case.topic} features to {filename}, list supported blueprint options as JSON.",
+            f"Get the machine-readable vocabulary for a new {case.topic} blueprint, not the current bindings.",
+            f"Which field types could {case.project} use in {filename}? Fetch the compiler's JSON vocabulary.",
+        ),
+        ["flatcode", "apply", "--capabilities"],
+        contains='"architecture"',
+    )
     return rows
+
+
+def replay_project(binary: Path, split: str, work: tuple[int, Case | Handoff]) -> list[tuple[str, str]]:
+    index, case = work
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        if isinstance(case, Handoff):
+            return changes(case, index, split, root, partial(replay, binary, root))
+        return build_case(binary, case, index, root, split)
 
 
 def write_dataset(binary: Path, destination: Path) -> None:
     if destination.exists():
         raise FileExistsError(f"choose a new dataset directory: {destination}")
     prompts = set()
-    with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
+    projects = set()
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temporary, ThreadPoolExecutor(2) as workers:
         staging = Path(temporary)
         for split, cases in CASES.items():
+            jobs = [*enumerate(cases), *enumerate(HANDOFFS[split])]
             rows = []
-            for index, case in enumerate(cases):
-                with tempfile.TemporaryDirectory() as root:
-                    examples = build_case(binary, case, index, Path(root), split)
+            results = workers.map(partial(replay_project, binary, split), jobs)
+            for (_, case), examples in zip(jobs, results, strict=True):
+                if case.project in projects:
+                    raise ValueError(f"project repeated across fixtures: {case.project}")
+                projects.add(case.project)
                 for prompt, command in examples:
                     if prompt in prompts:
                         raise ValueError(f"repeated prompt: {prompt}")
