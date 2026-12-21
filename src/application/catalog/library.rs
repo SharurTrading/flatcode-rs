@@ -182,7 +182,7 @@ macro_rules! modules {
         $(architecture: $shape:literal,)?
         $(completion: $mode:ident,)?
         $(async_inputs: $inputs:expr,)?
-        binding: $binding:expr, $($fields:tt)*
+        binding: stringify!($head:ident $($tail:tt)+), $($fields:tt)*
     })*) => {
         &[$(Item {
             pin: $pin,
@@ -193,7 +193,8 @@ macro_rules! modules {
             architecture: modules!(@default false $(, $shape)?),
             completion: modules!(@default Completion::Synchronous $(, Completion::$mode)?),
             async_inputs: modules!(@default &[] $(, $inputs)?),
-            binding: $binding,
+            // Stringifying the entire statement can wrap a long binding after its first word.
+            binding: concat!(stringify!($head), " ", stringify!($($tail)+)),
             $($fields)*
         }),*]
     };
