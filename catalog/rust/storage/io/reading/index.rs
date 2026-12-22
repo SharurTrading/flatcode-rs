@@ -54,4 +54,24 @@ modules! {
             "safe read_until",
         ],
     }
+    "storage.counting_reader@0.1.0" => "counting_reader.rs" {
+        binding: stringify!(use app_components::counting_reader::CountingReader;),
+        interface: "CountingReader::new(inner), bytes_read(), get_ref(), into_inner()",
+        name: "Counting reader",
+        purpose: "Count bytes successfully read through a Read adapter.",
+        assumption: "Only Ok byte counts accumulate; read errors propagate uncounted. Wrap before BufReader to count source bytes.",
+        example: "Report how many bytes an import actually consumed.",
+        requires: &[],
+        aliases: &["counting reader", "byte counting reader", "read byte counter"],
+    }
+    "storage.peek_reader@0.1.0" => "peek_reader.rs" {
+        binding: stringify!(use app_components::peek_reader::PeekReader;),
+        interface: "PeekReader::new(inner), peek_byte() -> io::Result<Option<u8>>, into_inner() -> (Option<u8>, R)",
+        name: "One-byte peek reader",
+        purpose: "Peek at the next byte without consuming it, and never lose the peeked byte.",
+        assumption: "The cached byte drains before inner bytes. into_inner returns the peeked byte beside the reader.",
+        example: "Branch on a leading brace before choosing a parser.",
+        requires: &[],
+        aliases: &["peek reader", "peekable reader", "one byte lookahead", "pushback reader"],
+    }
 }

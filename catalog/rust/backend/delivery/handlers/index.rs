@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["transformation pipeline", "processing stages", "fallible pipeline", "recover rejected input", "pipe and filter"],
     }
+    "backend.validation_pipeline@0.1.0" => "validation_pipeline.rs" {
+        binding: stringify!(use app_components::validation_pipeline::collect_validation_errors;),
+        interface: "collect_validation_errors(&value, validators) -> Vec<E>, first_validation_error(&value, validators) -> Result<(), E>, is_valid(&value, validators)",
+        name: "Ordered validation pipeline",
+        purpose: "Run ordered function-pointer validators either collecting every error in order or stopping at the first.",
+        assumption: "Validators are pure, non-panicking checks over a borrowed value.",
+        example: "Collect all signup form errors at once, or fail fast on the first.",
+        requires: &[],
+        aliases: &["validation pipeline", "collect all errors", "fail-fast validation", "validator chain"],
+    }
 }

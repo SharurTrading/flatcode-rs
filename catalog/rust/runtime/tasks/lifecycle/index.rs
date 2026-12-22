@@ -45,4 +45,14 @@ modules! {
         requires: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0"],
         aliases: &["restart failed task", "task supervisor", "worker restart", "bounded restart schedule"],
     }
+    "runtime.restart_policy@0.1.0" => "restart_policy.rs" {
+        binding: stringify!(use app_components::restart_policy::RestartPolicy;),
+        interface: "RestartPolicy::new(max_restarts, window_ticks, stable_ticks), record_started(now_tick), record_failure(now_tick) -> RestartDecision, failure_count(now_tick)",
+        name: "Restart budget policy",
+        purpose: "Allow restarts up to a per-window failure budget, forgiving history after a stable run.",
+        assumption: "The caller records every start and supplies nondecreasing ticks. Zero stable ticks treats any recorded run as stable.",
+        example: "Restart a worker at most three times per minute unless it ran cleanly for five.",
+        requires: &[],
+        aliases: &["restart policy", "restart budget", "crash-loop guard", "stability reset"],
+    }
 }

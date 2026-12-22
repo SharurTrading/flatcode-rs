@@ -57,4 +57,14 @@ modules! {
             "recoverable ledger file",
         ],
     }
+    "storage.snapshot_retention@0.1.0" => "snapshot_retention.rs" {
+        binding: stringify!(use app_components::snapshot_retention::snapshots_to_delete;),
+        interface: "snapshots_to_delete(snapshots, keep_newest, period_ticks, keep_periods) -> Vec<I>",
+        name: "Snapshot retention selection",
+        purpose: "Select snapshots to delete under newest-plus-periodic retention.",
+        assumption: "Input may be unsorted. Period buckets are computed after keeping the newest; zero period disables periodic keeping.",
+        example: "Keep three newest snapshots plus one per day for a week.",
+        requires: &[],
+        aliases: &["snapshot retention", "snapshots to delete", "periodic snapshot keeping", "snapshot pruning"],
+    }
 }

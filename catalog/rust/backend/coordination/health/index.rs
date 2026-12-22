@@ -19,4 +19,24 @@ modules! {
         requires: &["backend.rolling_failure_window@0.1.0"],
         aliases: &["failure percentage", "failure threshold ratio", "sampled health", "error rate threshold"],
     }
+    "backend.heartbeat_tracker@0.1.0" => "heartbeat_tracker.rs" {
+        binding: stringify!(use app_components::heartbeat_tracker::HeartbeatTracker;),
+        interface: "HeartbeatTracker::beat(key, now_tick), last_seen(&key), stale_keys(now_tick, timeout_ticks), age_ticks(&key, now_tick), remove(&key)",
+        name: "Heartbeat liveness tracker",
+        purpose: "Track the latest heartbeat per key and list keys silent past a timeout.",
+        assumption: "An older beat never replaces a newer one. A future last-seen tick is never stale. Stale key order is unspecified.",
+        example: "Find workers that stopped beating 30 ticks ago.",
+        requires: &[],
+        aliases: &["heartbeat monitor", "liveness tracker", "last-seen registry", "stale node detection"],
+    }
+    "backend.flap_detector@0.1.0" => "flap_detector.rs" {
+        binding: stringify!(use app_components::flap_detector::FlapDetector;),
+        interface: "FlapDetector::new(transition_threshold, window_ticks), record(is_up, now_tick), is_flapping(now_tick), transitions_in_window(now_tick)",
+        name: "Flap detector",
+        purpose: "Detect rapid up/down oscillation within a trailing window.",
+        assumption: "Caller supplies nondecreasing ticks. The first record sets state without counting a transition.",
+        example: "Suppress alerts while an endpoint oscillates between up and down.",
+        requires: &[],
+        aliases: &["flap detection", "oscillation detector", "instability detector"],
+    }
 }

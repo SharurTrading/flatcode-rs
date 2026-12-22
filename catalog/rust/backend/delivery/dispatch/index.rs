@@ -39,4 +39,24 @@ modules! {
         requires: &["backend.fence_counter@0.1.0"],
         aliases: &["ordered completion buffer", "reorder results", "emit in issue order", "skip cancelled ticket"],
     }
+    "backend.outbox_relay@0.1.0" => "outbox_relay.rs" {
+        binding: stringify!(use app_components::outbox_relay::OutboxRelay;),
+        interface: "OutboxRelay::new(max_attempts), enqueue(id, payload), lease_batch(max, now_tick, lease_ticks), ack(&id), nack(&id) -> NackOutcome, take_dead()",
+        name: "Leased outbox relay",
+        purpose: "Lease queued payloads in enqueue order with attempt counting, dead-lettering only on nack at the attempt limit.",
+        assumption: "Caller supplies nondecreasing ticks. Lease expiry alone never dead-letters. Dead ids do not block re-enqueue.",
+        example: "Relay transactional outbox rows to a broker with at-least-once delivery.",
+        requires: &[],
+        aliases: &["outbox relay", "leased outbox", "transactional outbox dispatch"],
+    }
+    "backend.inflight_window@0.1.0" => "inflight_window.rs" {
+        binding: stringify!(use app_components::inflight_window::InflightWindow;),
+        interface: "InflightWindow::new(capacity), try_send(key) -> Result<(), SendRejected<K>>, ack(&key), available(), in_flight()",
+        name: "In-flight send window",
+        purpose: "Bound unacknowledged sends, rejecting duplicates and fullness with the key returned.",
+        assumption: "Each in-flight key is unique until acknowledged.",
+        example: "Allow at most 32 unacknowledged requests per connection.",
+        requires: &[],
+        aliases: &["inflight window", "send window", "unacknowledged limit", "flow-control window"],
+    }
 }

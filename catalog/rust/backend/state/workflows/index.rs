@@ -79,4 +79,54 @@ modules! {
         requires: &["backend.compensation_stack@0.1.0"],
         aliases: &["saga rollback", "compensating operations"],
     }
+    "backend.parallel_join@0.1.0" => "parallel_join.rs" {
+        binding: stringify!(use app_components::parallel_join::ParallelJoin;),
+        interface: "ParallelJoin::new(), register(branch), complete(&branch) -> JoinProgress, fail(&branch), is_ready(), is_failed(), remaining()",
+        name: "Parallel branch join",
+        purpose: "Release a workflow only when every registered parallel branch completes, latching the first failure.",
+        assumption: "Single mutable owner. Register each branch once before reporting completion.",
+        example: "Wait for payment, inventory, and shipping branches before confirming an order.",
+        requires: &[],
+        aliases: &["parallel join", "fan-in barrier", "all branches complete", "join gate"],
+    }
+    "backend.exclusive_choice@0.1.0" => "exclusive_choice.rs" {
+        binding: stringify!(use app_components::exclusive_choice::ExclusiveChoice;),
+        interface: "ExclusiveChoice::new(), choose(branch) -> Result<(), K>, chosen(), is_chosen(&branch), into_chosen()",
+        name: "Exclusive first choice",
+        purpose: "Record the first selected branch and return any later selection to the caller.",
+        assumption: "The decision is made once and never revised.",
+        example: "Route an order to exactly one of express or standard fulfilment.",
+        requires: &[],
+        aliases: &["exclusive gateway", "first choice wins", "one-of selection", "xor branch"],
+    }
+    "backend.step_attempt_ledger@0.1.0" => "step_attempt_ledger.rs" {
+        binding: stringify!(use app_components::step_attempt_ledger::StepAttemptLedger;),
+        interface: "StepAttemptLedger::new(max_attempts_per_step), record_attempt(step) -> Result<usize, AttemptsExhausted<K>>, attempts(&step), reset_step(&step)",
+        name: "Per-step attempt ledger",
+        purpose: "Count attempts per workflow step against one shared per-step maximum.",
+        assumption: "One maximum applies to every step. The caller decides what counts as an attempt.",
+        example: "Allow each saga step at most three tries before compensating.",
+        requires: &[],
+        aliases: &["attempt ledger", "per-step retry count", "attempt cap table"],
+    }
+    "backend.workflow_deadline@0.1.0" => "workflow_deadline.rs" {
+        binding: stringify!(use app_components::workflow_deadline::WorkflowDeadlines;),
+        interface: "WorkflowDeadlines::new(), set_deadline(step, deadline_tick), remaining_ticks(&step, now), is_overdue(&step, now), overdue_steps(now)",
+        name: "Per-step workflow deadlines",
+        purpose: "Store one deadline tick per step and report remaining time and overdue steps.",
+        assumption: "Caller supplies a nondecreasing tick clock. Exactly at the deadline is not overdue.",
+        example: "Flag approval steps that pass their SLA tick.",
+        requires: &[],
+        aliases: &["step deadlines", "workflow SLA", "overdue steps", "deadline table"],
+    }
+    "backend.bounded_loop@0.1.0" => "bounded_loop.rs" {
+        binding: stringify!(use app_components::bounded_loop::BoundedLoop;),
+        interface: "BoundedLoop::new(max_iterations_per_loop), enter(loop_key) -> Result<usize, LoopLimitExceeded<K>>, iterations(&loop_key), reset_loop(&loop_key)",
+        name: "Bounded workflow loop",
+        purpose: "Bound how many times each named workflow loop may be entered.",
+        assumption: "The caller resets a loop when its enclosing scope restarts.",
+        example: "Cap a rework loop at five passes before escalating to a human.",
+        requires: &[],
+        aliases: &["loop bound", "iteration cap", "bounded cycle", "max loop passes"],
+    }
 }

@@ -45,4 +45,24 @@ modules! {
             "header and body write",
         ],
     }
+    "storage.checksum_writer@0.1.0" => "checksum_writer.rs" {
+        binding: stringify!(use app_components::checksum_writer::ChecksumWriter;),
+        interface: "ChecksumWriter::new(inner), checksum() -> u32, bytes_written(), into_inner()",
+        name: "CRC-32 checksum writer",
+        purpose: "Compute a CRC-32 IEEE checksum over the bytes a writer accepts.",
+        assumption: "Only accepted bytes enter the checksum; flush does not change it.",
+        example: "Checksum a journal record while streaming it to disk.",
+        requires: &[],
+        aliases: &["checksum writer", "crc32 writer", "crc writer", "hashing writer"],
+    }
+    "storage.tee_writer@0.1.0" => "tee_writer.rs" {
+        binding: stringify!(use app_components::tee_writer::TeeWriter;),
+        interface: "TeeWriter::new(first, second), get_refs(), into_inner() -> (A, B)",
+        name: "Tee writer",
+        purpose: "Mirror every accepted byte to two writers.",
+        assumption: "If the second writer fails, the first already holds the bytes and a retry would duplicate them; suits mirror and audit sinks.",
+        example: "Write each record to storage and an audit log together.",
+        requires: &[],
+        aliases: &["tee writer", "mirror writer", "dual sink writer"],
+    }
 }

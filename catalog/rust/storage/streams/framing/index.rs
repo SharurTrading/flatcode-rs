@@ -39,4 +39,14 @@ modules! {
         requires: &["data.prefix_function@0.1.0"],
         aliases: &["delimiter accumulator"],
     }
+    "storage.chunk_reassembler@0.1.0" => "chunk_reassembler.rs" {
+        binding: stringify!(use app_components::chunk_reassembler::ChunkReassembler;),
+        interface: "ChunkReassembler::new(total_chunks, max_total_bytes), insert(index, chunk) -> Result<InsertOutcome, InsertError>, missing_indexes(), assemble() -> Option<Vec<u8>>",
+        name: "Indexed chunk reassembler",
+        purpose: "Reassemble indexed chunks received in any order into one payload under a byte limit.",
+        assumption: "An identical re-insert is ignored, a conflicting one is returned, and every rejection returns the chunk.",
+        example: "Rebuild an upload from out-of-order parts.",
+        requires: &[],
+        aliases: &["chunk reassembler", "reassemble chunks", "out of order chunks", "multipart assembly"],
+    }
 }

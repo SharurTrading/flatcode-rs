@@ -89,4 +89,14 @@ modules! {
         requires: &["storage.read_set_validation@0.1.0"],
         aliases: &["conditional write planning", "optimistic read write validation"],
     }
+    "storage.optimistic_update@0.1.0" => "optimistic_update.rs" {
+        binding: stringify!(use app_components::optimistic_update::OptimisticUpdater;),
+        interface: "OptimisticUpdater::new(max_attempts), run(read, update, swap) -> Result<UpdateOutcome<T>, OptimisticError<E>>",
+        name: "Optimistic compare-and-swap update",
+        purpose: "Retry a read-modify-swap update until it wins or attempts run out.",
+        assumption: "Each retry re-reads. Read and swap errors abort immediately; the swap closure must compare the version it was given.",
+        example: "Update a versioned record without holding a lock across the read.",
+        requires: &[],
+        aliases: &["optimistic update", "compare and swap retry", "cas loop", "optimistic concurrency"],
+    }
 }

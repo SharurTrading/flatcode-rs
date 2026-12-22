@@ -60,4 +60,44 @@ modules! {
             "limit refresh frequency",
         ],
     }
+    "backend.token_bucket@0.1.0" => "token_bucket.rs" {
+        binding: stringify!(use app_components::token_bucket::TokenBucket;),
+        interface: "TokenBucket::new(capacity_tokens, refill_tokens_per_tick, now_tick), try_acquire(cost_tokens, now_tick) -> Result<bool, TokenBucketError>, available_tokens(now_tick)",
+        name: "Token bucket rate limiter",
+        purpose: "Refill a starting-full token bucket over caller ticks and spend tokens per operation.",
+        assumption: "Caller supplies nondecreasing ticks. Positive capacity and refill rate. A cost above capacity is an error, never a wait.",
+        example: "Allow bursts up to capacity while bounding sustained request rate.",
+        requires: &[],
+        aliases: &["token bucket", "burst allowance", "refill rate limit"],
+    }
+    "backend.sliding_window_limit@0.1.0" => "sliding_window_limit.rs" {
+        binding: stringify!(use app_components::sliding_window_limit::SlidingWindowLimiter;),
+        interface: "SlidingWindowLimiter::new(limit, window_ticks), try_acquire(now_tick) -> Result<bool, ClockMovedBackward>, current_count(now_tick)",
+        name: "Sliding window limiter",
+        purpose: "Admit at most a fixed number of events in any trailing time window.",
+        assumption: "Caller supplies nondecreasing ticks. An event exactly one window old stops counting. Stored ticks are bounded by the limit.",
+        example: "Admit at most 100 calls in any trailing minute.",
+        requires: &[],
+        aliases: &["sliding window limiter", "trailing window quota", "rolling rate limit"],
+    }
+    "backend.bulkheads@0.1.0" => "bulkheads.rs" {
+        binding: stringify!(use app_components::bulkheads::Bulkheads;),
+        interface: "Bulkheads::register(partition, limit), try_enter(&partition) -> Result<BulkheadPermit<K>, EnterError>, exit(permit), active(&partition)",
+        name: "Per-partition bulkheads",
+        purpose: "Cap concurrent use independently per named partition so one dependency cannot starve the others.",
+        assumption: "Register partitions before entering. The caller must exit every permit; dropping one leaks its slot.",
+        example: "Give the database and the payment API separate concurrency caps.",
+        requires: &[],
+        aliases: &["bulkhead isolation", "partition concurrency limit", "per-tenant semaphore"],
+    }
+    "backend.cost_budget@0.1.0" => "cost_budget.rs" {
+        binding: stringify!(use app_components::cost_budget::CostBudget;),
+        interface: "CostBudget::new(total_units), try_spend(units) -> Result<u64, InsufficientBudget>, refund(units), remaining(), reset(total_units)",
+        name: "Cost unit budget",
+        purpose: "Spend and refund abstract cost units from one fixed pool.",
+        assumption: "Units are fungible and caller-priced. Refunds cap at the pool total.",
+        example: "Bound the total query cost one request may spend.",
+        requires: &[],
+        aliases: &["cost budget", "spend quota", "credit pool", "unit allowance"],
+    }
 }

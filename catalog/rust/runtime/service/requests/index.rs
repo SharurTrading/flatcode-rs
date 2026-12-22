@@ -86,4 +86,14 @@ modules! {
         requires: &["runtime.request_client@0.1.0", "runtime.request_reply@0.1.0", "runtime.mailbox_capacity@0.1.0"],
         aliases: &["request deadline", "request timeout", "queue and response timeout", "deadline for command", "total time limit", "sending and receiving timeout"],
     }
+    "runtime.deadline_budget@0.1.0" => "deadline_budget.rs" {
+        binding: stringify!(use app_components::deadline_budget::DeadlineBudget;),
+        interface: "DeadlineBudget::new(start_tick, budget_ticks), remaining_ticks(now), is_expired(now), child_budget(now_tick, reserve_ticks) -> Option<DeadlineBudget>",
+        name: "Propagated deadline budget",
+        purpose: "Track remaining time to one deadline and carve child budgets that keep a caller reserve.",
+        assumption: "Parent and children share a nondecreasing tick clock. The budget expires exactly at its deadline tick.",
+        example: "Give a downstream call whatever request time remains minus a serialization reserve.",
+        requires: &[],
+        aliases: &["deadline budget", "remaining time", "child deadline", "time-to-live budget"],
+    }
 }

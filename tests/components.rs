@@ -125,6 +125,8 @@ pub mod bounded_distances;
 pub mod bounded_fanout;
 #[path = "../catalog/rust/data/collections/relational/bounded_join.rs"]
 pub mod bounded_join;
+#[path = "../catalog/rust/backend/state/workflows/bounded_loop.rs"]
+pub mod bounded_loop;
 #[path = "../catalog/rust/data/text/validated/bounded_nonblank_text.rs"]
 pub mod bounded_nonblank_text;
 #[path = "../catalog/rust/backend/collections/bounded/bounded_owned_vec.rs"]
@@ -159,6 +161,8 @@ pub mod budget_windows;
 pub mod budgeted_chunks;
 #[path = "../catalog/rust/ui/egui/tables/bulk_action_bar.rs"]
 pub mod bulk_action_bar;
+#[path = "../catalog/rust/backend/control/limits/bulkheads.rs"]
+pub mod bulkheads;
 #[path = "../catalog/rust/data/text/structured/byte_line_column.rs"]
 pub mod byte_line_column;
 #[path = "../catalog/rust/data/numeric/validated/byte_quantity.rs"]
@@ -213,8 +217,12 @@ pub mod checked_power_with_limit;
 pub mod checked_text_replace;
 #[path = "../catalog/rust/storage/events/checkpoints/checkpointed_projection.rs"]
 pub mod checkpointed_projection;
+#[path = "../catalog/rust/storage/io/writing/checksum_writer.rs"]
+pub mod checksum_writer;
 #[path = "../catalog/rust/data/windows/partitioning/chunk_ranges.rs"]
 pub mod chunk_ranges;
+#[path = "../catalog/rust/storage/streams/framing/chunk_reassembler.rs"]
+pub mod chunk_reassembler;
 #[path = "../catalog/rust/backend/control/retries/circuit_breaker.rs"]
 pub mod circuit_breaker;
 #[path = "../catalog/rust/data/measurements/statistics/classification_rates.rs"]
@@ -313,18 +321,24 @@ pub mod confusion_counts;
 pub mod connected_islands;
 #[path = "../catalog/rust/storage/events/checkpoints/consumer_cursor.rs"]
 pub mod consumer_cursor;
+#[path = "../catalog/rust/storage/events/checkpoints/consumer_group.rs"]
+pub mod consumer_group;
 #[path = "../catalog/rust/search/text/excerpts/context_range.rs"]
 pub mod context_range;
 #[path = "../catalog/rust/data/geometry/plane/convex_hull_vertices.rs"]
 pub mod convex_hull_vertices;
 #[path = "../catalog/rust/backend/coordination/lifecycle/correlation_table.rs"]
 pub mod correlation_table;
+#[path = "../catalog/rust/backend/control/limits/cost_budget.rs"]
+pub mod cost_budget;
 #[path = "../catalog/rust/data/collections/compact/count_min_counters.rs"]
 pub mod count_min_counters;
 #[path = "../catalog/rust/data/measurements/series/counter_deltas.rs"]
 pub mod counter_deltas;
 #[path = "../catalog/rust/data/measurements/series/counter_rates.rs"]
 pub mod counter_rates;
+#[path = "../catalog/rust/storage/io/reading/counting_reader.rs"]
+pub mod counting_reader;
 #[path = "../catalog/rust/data/intervals/coverage/coverage.rs"]
 pub mod coverage;
 #[path = "../catalog/rust/data/geometry/grid/covering_grid_tiles.rs"]
@@ -371,6 +385,10 @@ pub mod dag_path_count;
 pub mod dead_letter_queue;
 #[path = "../catalog/rust/backend/scheduling/placement/deadline_admission.rs"]
 pub mod deadline_admission;
+#[path = "../catalog/rust/backend/control/retries/deadline_backoff.rs"]
+pub mod deadline_backoff;
+#[path = "../catalog/rust/runtime/service/requests/deadline_budget.rs"]
+pub mod deadline_budget;
 #[path = "../catalog/rust/data/measurements/reliability/deadline_outcomes.rs"]
 pub mod deadline_outcomes;
 #[path = "../catalog/rust/backend/scheduling/queues/deadline_queue.rs"]
@@ -449,6 +467,8 @@ pub mod document_tabs;
 pub mod draft_history;
 #[path = "../catalog/rust/ui/egui/editors/draft_resolution.rs"]
 pub mod draft_resolution;
+#[path = "../catalog/rust/backend/coordination/lifecycle/drain_coordinator.rs"]
+pub mod drain_coordinator;
 #[path = "../catalog/rust/backend/threads/channels/drain_ready_channel.rs"]
 pub mod drain_ready_channel;
 #[path = "../catalog/rust/backend/coordination/admission/draining_group.rs"]
@@ -509,6 +529,8 @@ pub mod event_replay_window;
 pub mod event_time_buffer;
 #[path = "../catalog/rust/data/collections/permutations/exact_systematic_sample_positions.rs"]
 pub mod exact_systematic_sample_positions;
+#[path = "../catalog/rust/backend/state/workflows/exclusive_choice.rs"]
+pub mod exclusive_choice;
 #[path = "../catalog/rust/data/validation/constraints/exclusive_fields.rs"]
 pub mod exclusive_fields;
 #[path = "../catalog/rust/data/graphs/planning/execution_frontier.rs"]
@@ -599,6 +621,8 @@ pub mod fixed_hex_value;
 pub mod fixed_width_byte_fields;
 #[path = "../catalog/rust/data/import/fixed_width/fixed_width_scalar_fields.rs"]
 pub mod fixed_width_scalar_fields;
+#[path = "../catalog/rust/backend/coordination/health/flap_detector.rs"]
+pub mod flap_detector;
 #[path = "../catalog/rust/data/geometry/grid/flatten_ragged_rows.rs"]
 pub mod flatten_ragged_rows;
 #[path = "../catalog/rust/data/validation/records/foreign_key_issues.rs"]
@@ -647,6 +671,8 @@ pub mod freshness_transitions;
 pub mod freshness_window;
 #[path = "../catalog/rust/backend/coordination/ownership/front_item_lease.rs"]
 pub mod front_item_lease;
+#[path = "../catalog/rust/backend/control/retries/full_jitter.rs"]
+pub mod full_jitter;
 #[path = "../catalog/rust/data/collections/relational/full_key_join.rs"]
 pub mod full_key_join;
 #[path = "../catalog/rust/backend/coordination/phases/generation_barrier.rs"]
@@ -691,6 +717,8 @@ pub mod handler_chain;
 pub mod header_index;
 #[path = "../catalog/rust/data/import/planning/header_mapping.rs"]
 pub mod header_mapping;
+#[path = "../catalog/rust/backend/coordination/health/heartbeat_tracker.rs"]
+pub mod heartbeat_tracker;
 #[path = "../catalog/rust/data/measurements/resampling/held_mean.rs"]
 pub mod held_mean;
 #[path = "../catalog/rust/data/graphs/routing/heuristic_route.rs"]
@@ -727,6 +755,8 @@ pub mod include_exclude;
 pub mod indent_nonempty_lines;
 #[path = "../catalog/rust/storage/records/transactions/indexed_record_store.rs"]
 pub mod indexed_record_store;
+#[path = "../catalog/rust/backend/delivery/dispatch/inflight_window.rs"]
+pub mod inflight_window;
 #[path = "../catalog/rust/ui/egui/tables/inline_cell_editor.rs"]
 pub mod inline_cell_editor;
 #[path = "../catalog/rust/data/collections/fixed/inline_stack.rs"]
@@ -781,6 +811,8 @@ pub mod join_fanout;
 pub mod joined_display;
 #[path = "../catalog/rust/storage/journal/files/journal_file.rs"]
 pub mod journal_file;
+#[path = "../catalog/rust/storage/journal/framing/journal_retention.rs"]
+pub mod journal_retention;
 #[path = "../catalog/rust/ui/egui/navigation/jump_to_line.rs"]
 pub mod jump_to_line;
 #[path = "../catalog/rust/data/collections/permutations/k_way_merge_sorted.rs"]
@@ -1011,6 +1043,8 @@ pub mod occupancy_profile;
 pub mod offset_window;
 #[path = "../catalog/rust/data/collections/accumulators/online_lower_median.rs"]
 pub mod online_lower_median;
+#[path = "../catalog/rust/storage/records/transactions/optimistic_update.rs"]
+pub mod optimistic_update;
 #[path = "../catalog/rust/data/optimization/allocation/ordered_capacity_reservation.rs"]
 pub mod ordered_capacity_reservation;
 #[path = "../catalog/rust/backend/delivery/dispatch/ordered_emission.rs"]
@@ -1025,6 +1059,8 @@ pub mod ordered_quantity_match;
 pub mod ordinal_to_month_day;
 #[path = "../catalog/rust/data/geometry/plane/orientation_2d.rs"]
 pub mod orientation_2d;
+#[path = "../catalog/rust/backend/delivery/dispatch/outbox_relay.rs"]
+pub mod outbox_relay;
 #[path = "../catalog/rust/data/measurements/reliability/outcome_rate.rs"]
 pub mod outcome_rate;
 #[path = "../catalog/rust/ui/egui/navigation/outline_tree.rs"]
@@ -1051,6 +1087,8 @@ pub mod page_range;
 pub mod paired_latency;
 #[path = "../catalog/rust/ui/egui/workspace/pane_switcher.rs"]
 pub mod pane_switcher;
+#[path = "../catalog/rust/backend/state/workflows/parallel_join.rs"]
+pub mod parallel_join;
 #[path = "../catalog/rust/data/parsing/cursors/parse_alternative.rs"]
 pub mod parse_alternative;
 #[path = "../catalog/rust/data/validation/cells/parse_cell.rs"]
@@ -1079,6 +1117,8 @@ pub mod pcm_frame_count;
 pub mod peak_occupancy;
 #[path = "../catalog/rust/data/windows/aggregation/peak_window.rs"]
 pub mod peak_window;
+#[path = "../catalog/rust/storage/io/reading/peek_reader.rs"]
+pub mod peek_reader;
 #[path = "../catalog/rust/storage/io/writing/pending_write.rs"]
 pub mod pending_write;
 #[path = "../catalog/rust/data/measurements/distribution/percentile_ranks.rs"]
@@ -1155,6 +1195,8 @@ pub mod quantize_signal;
 pub mod quarantined_rows;
 #[path = "../catalog/rust/ui/egui/results/query_revision.rs"]
 pub mod query_revision;
+#[path = "../catalog/rust/backend/control/strategies/quorum_value.rs"]
+pub mod quorum_value;
 #[path = "../catalog/rust/backend/coordination/admission/quota_distribution.rs"]
 pub mod quota_distribution;
 #[path = "../catalog/rust/backend/coordination/admission/quota_rollover.rs"]
@@ -1295,6 +1337,8 @@ pub mod reservoir_sample_positions;
 pub mod resource_calendar;
 #[path = "../catalog/rust/backend/coordination/admission/resource_claims.rs"]
 pub mod resource_claims;
+#[path = "../catalog/rust/runtime/tasks/lifecycle/restart_policy.rs"]
+pub mod restart_policy;
 #[path = "../catalog/rust/ui/egui/results/results_view.rs"]
 pub mod results_view;
 #[path = "../catalog/rust/runtime/service/flow/retained_batch_receive.rs"]
@@ -1431,6 +1475,8 @@ pub mod section_card;
 pub mod section_subtotals;
 #[path = "../catalog/rust/storage/layout/planning/segment_offset_plan.rs"]
 pub mod segment_offset_plan;
+#[path = "../catalog/rust/storage/journal/framing/segment_rotation.rs"]
+pub mod segment_rotation;
 #[path = "../catalog/rust/ui/egui/forms/select_field.rs"]
 pub mod select_field;
 #[path = "../catalog/rust/data/binary/indexing/select_nth_set_bit.rs"]
@@ -1493,6 +1539,8 @@ pub mod signed_modular_distance;
 pub mod single_link_clusters;
 #[path = "../catalog/rust/data/windows/partitioning/sliding_ranges.rs"]
 pub mod sliding_ranges;
+#[path = "../catalog/rust/backend/control/limits/sliding_window_limit.rs"]
+pub mod sliding_window_limit;
 #[path = "../catalog/rust/data/collections/sequences/smallest_missing_positive.rs"]
 pub mod smallest_missing_positive;
 #[path = "../catalog/rust/storage/records/snapshots/snapshot_codec.rs"]
@@ -1507,6 +1555,8 @@ pub mod snapshot_index;
 pub mod snapshot_replace_guard;
 #[path = "../catalog/rust/storage/events/checkpoints/snapshot_replay_choice.rs"]
 pub mod snapshot_replay_choice;
+#[path = "../catalog/rust/storage/records/snapshots/snapshot_retention.rs"]
+pub mod snapshot_retention;
 #[path = "../catalog/rust/storage/layout/planning/sorted_byte_patch.rs"]
 pub mod sorted_byte_patch;
 #[path = "../catalog/rust/data/collections/sorted/sorted_cow_view.rs"]
@@ -1557,6 +1607,8 @@ pub mod stage_pipeline;
 pub mod status_badge;
 #[path = "../catalog/rust/ui/egui/chrome/status_line.rs"]
 pub mod status_line;
+#[path = "../catalog/rust/backend/state/workflows/step_attempt_ledger.rs"]
+pub mod step_attempt_ledger;
 #[path = "../catalog/rust/backend/state/workflows/step_dependencies.rs"]
 pub mod step_dependencies;
 #[path = "../catalog/rust/data/media/audio/stereo_pcm_to_mono.rs"]
@@ -1627,6 +1679,8 @@ pub mod task_slack;
 pub mod task_supervisor;
 #[path = "../catalog/rust/data/graphs/timing/task_windows.rs"]
 pub mod task_windows;
+#[path = "../catalog/rust/storage/io/writing/tee_writer.rs"]
+pub mod tee_writer;
 #[path = "../catalog/rust/search/text/terms/term_locations.rs"]
 pub mod term_locations;
 #[path = "../catalog/rust/search/text/indexing/term_postings.rs"]
@@ -1653,6 +1707,8 @@ pub mod time_buckets;
 pub mod time_window;
 #[path = "../catalog/rust/ui/egui/overlays/toast_stack.rs"]
 pub mod toast_stack;
+#[path = "../catalog/rust/backend/control/limits/token_bucket.rs"]
+pub mod token_bucket;
 #[path = "../catalog/rust/data/parsing/cursors/token_cursor.rs"]
 pub mod token_cursor;
 #[path = "../catalog/rust/data/text/formats/tokenize_quoted_fields.rs"]
@@ -1759,6 +1815,8 @@ pub mod validated_sorted_slice;
 pub mod validated_text_field;
 #[path = "../catalog/rust/ui/egui/forms/validation_gate.rs"]
 pub mod validation_gate;
+#[path = "../catalog/rust/backend/delivery/handlers/validation_pipeline.rs"]
+pub mod validation_pipeline;
 #[path = "../catalog/rust/data/layout/viewport/variable_row_offsets.rs"]
 pub mod variable_row_offsets;
 #[path = "../catalog/rust/storage/sync/replicas/version_vector.rs"]
@@ -1833,6 +1891,8 @@ pub mod workbench_titlebar;
 pub mod worker_group;
 #[path = "../catalog/rust/runtime/service/workers/worker_service.rs"]
 pub mod worker_service;
+#[path = "../catalog/rust/backend/state/workflows/workflow_deadline.rs"]
+pub mod workflow_deadline;
 #[path = "../catalog/rust/backend/state/workflows/workflow_retry_state.rs"]
 pub mod workflow_retry_state;
 #[path = "../catalog/rust/ui/egui/feedback/workflow_steps.rs"]

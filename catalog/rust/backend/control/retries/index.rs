@@ -79,4 +79,24 @@ modules! {
             "retry timestamps with exclusions",
         ],
     }
+    "backend.deadline_backoff@0.1.0" => "deadline_backoff.rs" {
+        binding: stringify!(use app_components::deadline_backoff::DeadlineBackoff;),
+        interface: "DeadlineBackoff::new(first_delay_ticks, max_delay_ticks, deadline_tick), next_attempt_tick(failed_at_tick) -> Option<u64>, attempts_made()",
+        name: "Deadline-bounded backoff",
+        purpose: "Double retry delays up to a cap and stop instead of scheduling past a deadline.",
+        assumption: "Deterministic and jitter-free. An attempt exactly at the deadline still runs.",
+        example: "Retry a downstream call only while the request deadline allows another attempt.",
+        requires: &[],
+        aliases: &["deadline backoff", "bounded retry schedule", "retry until deadline"],
+    }
+    "backend.full_jitter@0.1.0" => "full_jitter.rs" {
+        binding: stringify!(use app_components::full_jitter::full_jitter_delay;),
+        interface: "full_jitter_delay(cap_ticks, random) -> u64, equal_jitter_delay(cap_ticks, random) -> u64",
+        name: "Full and equal jitter delays",
+        purpose: "Map caller randomness into a retry delay spread below a cap, or in its upper half.",
+        assumption: "The caller supplies a uniform random u64. A zero cap yields zero; results never exceed the cap.",
+        example: "Spread retries from many clients so they do not stampede together.",
+        requires: &[],
+        aliases: &["full jitter", "equal jitter", "randomized backoff delay", "thundering herd"],
+    }
 }

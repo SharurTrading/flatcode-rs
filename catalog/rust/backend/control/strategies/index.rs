@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["strategy selection", "compare alternative plans", "highest scoring successful candidate", "ranked strategy", "retain candidate failures"],
     }
+    "backend.quorum_value@0.1.0" => "quorum_value.rs" {
+        binding: stringify!(use app_components::quorum_value::quorum_value;),
+        interface: "quorum_value(values, quorum) -> Option<&T>, quorum_count(values, value) -> usize",
+        name: "Quorum-agreeing value",
+        purpose: "Return the first value backed by at least a quorum of replies.",
+        assumption: "Suits small replica sets; the scan is quadratic. A zero quorum yields None.",
+        example: "Accept a read value that two of three replicas agree on.",
+        requires: &[],
+        aliases: &["quorum read", "majority value", "replica agreement"],
+    }
 }

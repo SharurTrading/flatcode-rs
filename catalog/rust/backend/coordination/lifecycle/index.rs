@@ -29,4 +29,14 @@ modules! {
         requires: &["backend.fence_counter@0.1.0"],
         aliases: &["coalesce active jobs", "latest pending work", "coalescing per key", "dirty while running"],
     }
+    "backend.drain_coordinator@0.1.0" => "drain_coordinator.rs" {
+        binding: stringify!(use app_components::drain_coordinator::DrainCoordinator;),
+        interface: "DrainCoordinator::try_enter() -> Option<DrainPermit>, exit(permit), begin_drain(), is_drained(), close(), in_flight(), state()",
+        name: "Graceful drain coordinator",
+        purpose: "Stop admitting new work, wait for in-flight permits to exit, then close.",
+        assumption: "Callers exit each permit exactly once; unknown or duplicate exits return false.",
+        example: "Drain a service on shutdown and close only once handlers finish.",
+        requires: &[],
+        aliases: &["graceful drain", "shutdown coordinator", "in-flight tracker", "connection draining"],
+    }
 }
