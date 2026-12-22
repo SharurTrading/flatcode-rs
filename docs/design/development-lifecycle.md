@@ -36,7 +36,7 @@ For example, 13 jobs at six per page give two full pages or three pages to displ
 
 ### Train tool selection
 
-The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [Gemma trial](../proof-of-concept.md#how-we-got-here) measured tool choice separately from Rust quality.
+The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [current pairing](../proof-of-concept.md#the-two-local-models) keeps navigation training separate from the coder.
 
 V4 teaches the same commands an agent uses in a generated project. From a trusted checkout, use Python 3.12 or newer and two fresh output directories. The [first generator](../../tools/tool_training.py) exercises the CLI in disposable projects. The [second](../../tools/worker_v4_data.py) adds [maintenance tasks](architecture-model.md#navigate-a-generated-project) and multi-turn recovery cases.
 
@@ -61,7 +61,7 @@ The scorer compares parsed arguments without executing proposals. Missing respon
 
 For live use, run [the guard](../../tools/tool_guard.py) from the generated root with one proposal on stdin. Writes and Cargo require the trusted caller to supply the independently approved argument list to `run_proposal`. The guard covers only routed calls. Keep the worker away from direct shell and filesystem access.
 
-The earlier [Gemma comparison](../proof-of-concept.md#how-we-got-here) used 9,155 conversations and the [V3 vocabulary](../../tools/worker_trial.py). Its score applies only to that experiment.
+The earlier [Gemma comparison](evaluation.md#earlier-measurements) used 9,155 conversations and the [V3 vocabulary](../../tools/worker_trial.py). Its score applies only to that experiment.
 
 ### Preview before generating
 

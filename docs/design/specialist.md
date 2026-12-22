@@ -2,7 +2,7 @@
 
 > A small model can learn the tools while the catalog grows independently.
 
-The [Gemma experiment](../proof-of-concept.md#how-we-got-here) retrieved five newly added components by ID and missed all five from descriptions alone. For now, supply the blueprint and known names. Use the [worker](development-lifecycle.md#train-tool-selection) for lookups and a coding model for business rules. Generation works without either model.
+In the [local model comparison](../proof-of-concept.md#the-two-local-models), Muse wrote the Rust and tests. A smaller model suggested read-only lookups. The architect can also use the same tools directly. Generation works without either model.
 
 The broader research role below is a design goal. It requires evidence that the specialist can distinguish similar contracts and ask for clarification when a choice would change behavior.
 
