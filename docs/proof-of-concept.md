@@ -39,6 +39,24 @@ We wanted the catalog to grow without retraining the model every time we add cod
 
 We added five components after training. Gemma fetched **all five** by catalog name. With descriptions alone it found **none**.
 
+## Can a smaller model help an architect navigate code?
+
+We gave [mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit](https://huggingface.co/mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit) a narrower job. It could suggest a project lookup, choose from six supplied options or flag a request that needed clarification. Nothing ran automatically.
+
+We compared two versions of our local tool on the same 144 new, synthetic requests. Both used the same base model. We shortened the lookup instructions and trained small classifiers on 3,056 examples, including variations of the same questions. We left snippet code out of training.
+
+| Correct responses | Earlier tool | Revised tool |
+| --- | ---: | ---: |
+| Navigate a project | 61/72 | 63/72 |
+| Pick a catalog entry | 12/24 | 15/24 |
+| Choose an architecture | 17/24 | 14/24 |
+| Choose a way to test code | 16/24 | 18/24 |
+| **Total** | **106/144** | **110/144** |
+
+**Wrong suggestions fell from seven to four.** Other misses included asking for clarification when the answer was available. A correct response required the exact command and arguments, the right option or the appropriate response to an unclear, unsupported or unmatched request. [Compare each answer](decision-model.csv).
+
+The clearest gain was navigation. Wrong lookup suggestions fell from four to one and median response time after startup fell from 96 to 52 milliseconds. Design choices got worse. In one case the model chose to refresh a page before it expired when the app needed to show an expired page immediately and refresh it afterward. We’d keep the architect in charge of those decisions.
+
 ## Stock and fine-tuned Gemma in the print shop
 
 We tried Gemma 4 E4B and 12B before and after one pass through the same 9,155 tool conversations (V3). **Both tuned models picked the right command for all eight requests.** We scored these separately. For the Flatcode builds, we supplied the correct interfaces regardless of the tool score.
