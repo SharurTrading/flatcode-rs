@@ -39,6 +39,8 @@ pub mod apply_permutation_in_place;
 pub mod apply_text_edit_batch;
 #[path = "../catalog/rust/data/intervals/calendars/appointment_options.rs"]
 pub mod appointment_options;
+#[path = "../catalog/rust/backend/state/workflows/approval_chain.rs"]
+pub mod approval_chain;
 #[path = "../catalog/rust/backend/state/workflows/approval_quorum.rs"]
 pub mod approval_quorum;
 #[path = "../catalog/rust/data/graphs/structure/articulation_vertices.rs"]
@@ -159,6 +161,8 @@ pub mod bucket_envelope;
 pub mod budget_windows;
 #[path = "../catalog/rust/backend/scheduling/policy/budgeted_chunks.rs"]
 pub mod budgeted_chunks;
+#[path = "../catalog/rust/backend/construction/factories/build_validated.rs"]
+pub mod build_validated;
 #[path = "../catalog/rust/ui/egui/tables/bulk_action_bar.rs"]
 pub mod bulk_action_bar;
 #[path = "../catalog/rust/backend/control/limits/bulkheads.rs"]
@@ -181,6 +185,8 @@ pub mod calendar_intervals;
 pub mod calendar_month_span;
 #[path = "../catalog/rust/runtime/service/requests/cancel_abandoned.rs"]
 pub mod cancel_abandoned;
+#[path = "../catalog/rust/runtime/service/requests/cancellation_registry.rs"]
+pub mod cancellation_registry;
 #[path = "../catalog/rust/data/import/inspection/candidate_cell_types.rs"]
 pub mod candidate_cell_types;
 #[path = "../catalog/rust/data/intervals/calendars/capacity_calendar.rs"]
@@ -193,6 +199,8 @@ pub mod case_style_words;
 pub mod ceil_product_ratio;
 #[path = "../catalog/rust/data/layout/viewport/center_content_span.rs"]
 pub mod center_content_span;
+#[path = "../catalog/rust/backend/state/updates/change_feed.rs"]
+pub mod change_feed;
 #[path = "../catalog/rust/ui/egui/inspector/change_review.rs"]
 pub mod change_review;
 #[path = "../catalog/rust/data/graphs/planning/change_schedule.rs"]
@@ -215,6 +223,8 @@ pub mod checked_postfix_expression;
 pub mod checked_power_with_limit;
 #[path = "../catalog/rust/data/text/validated/checked_text_replace.rs"]
 pub mod checked_text_replace;
+#[path = "../catalog/rust/storage/io/copying/checkpointed_copy.rs"]
+pub mod checkpointed_copy;
 #[path = "../catalog/rust/storage/events/checkpoints/checkpointed_projection.rs"]
 pub mod checkpointed_projection;
 #[path = "../catalog/rust/storage/io/writing/checksum_writer.rs"]
@@ -263,6 +273,8 @@ pub mod command_launcher;
 pub mod command_palette;
 #[path = "../catalog/rust/backend/state/workflows/command_result_replay.rs"]
 pub mod command_result_replay;
+#[path = "../catalog/rust/storage/journal/commits/commit_batcher.rs"]
+pub mod commit_batcher;
 #[path = "../catalog/rust/storage/journal/commits/commit_codec.rs"]
 pub mod commit_codec;
 #[path = "../catalog/rust/data/intervals/availability/common_availability.rs"]
@@ -333,6 +345,8 @@ pub mod correlation_table;
 pub mod cost_budget;
 #[path = "../catalog/rust/data/collections/compact/count_min_counters.rs"]
 pub mod count_min_counters;
+#[path = "../catalog/rust/backend/testing/doubles/countdown_latch.rs"]
+pub mod countdown_latch;
 #[path = "../catalog/rust/data/measurements/series/counter_deltas.rs"]
 pub mod counter_deltas;
 #[path = "../catalog/rust/data/measurements/series/counter_rates.rs"]
@@ -435,6 +449,8 @@ pub mod dependency_fronts;
 pub mod dependency_issues;
 #[path = "../catalog/rust/data/graphs/planning/dependency_layers.rs"]
 pub mod dependency_layers;
+#[path = "../catalog/rust/backend/coordination/lifecycle/dependency_readiness.rs"]
+pub mod dependency_readiness;
 #[path = "../catalog/rust/data/graphs/diagnostics/dependency_rows.rs"]
 pub mod dependency_rows;
 #[path = "../catalog/rust/data/graphs/dependencies/dependency_slice.rs"]
@@ -537,6 +553,8 @@ pub mod exclusive_fields;
 pub mod execution_frontier;
 #[path = "../catalog/rust/backend/caching/eviction/expiring_cache.rs"]
 pub mod expiring_cache;
+#[path = "../catalog/rust/runtime/background/latest/expiring_mailbox.rs"]
+pub mod expiring_mailbox;
 #[path = "../catalog/rust/backend/time/events/expiry.rs"]
 pub mod expiry;
 #[path = "../catalog/rust/data/export/formatting/export_schema.rs"]
@@ -737,6 +755,8 @@ pub mod horizontal_bars;
 pub mod hysteresis_events;
 #[path = "../catalog/rust/backend/state/updates/idempotency.rs"]
 pub mod idempotency;
+#[path = "../catalog/rust/backend/delivery/handlers/idempotent_dispatch.rs"]
+pub mod idempotent_dispatch;
 #[path = "../catalog/rust/data/import/batches/import_batch.rs"]
 pub mod import_batch;
 #[path = "../catalog/rust/data/import/planning/import_plan.rs"]
@@ -755,6 +775,8 @@ pub mod include_exclude;
 pub mod indent_nonempty_lines;
 #[path = "../catalog/rust/storage/records/transactions/indexed_record_store.rs"]
 pub mod indexed_record_store;
+#[path = "../catalog/rust/runtime/service/requests/inflight_dedup.rs"]
+pub mod inflight_dedup;
 #[path = "../catalog/rust/backend/delivery/dispatch/inflight_window.rs"]
 pub mod inflight_window;
 #[path = "../catalog/rust/ui/egui/tables/inline_cell_editor.rs"]
@@ -823,6 +845,8 @@ pub mod key_value_editor;
 pub mod keybinding_conflicts;
 #[path = "../catalog/rust/backend/control/limits/keyed_throttle.rs"]
 pub mod keyed_throttle;
+#[path = "../catalog/rust/backend/control/limits/keyed_token_buckets.rs"]
+pub mod keyed_token_buckets;
 #[path = "../catalog/rust/backend/coordination/admission/keyed_waitlist.rs"]
 pub mod keyed_waitlist;
 #[path = "../catalog/rust/runtime/service/workers/keyed_worker_group.rs"]
@@ -853,6 +877,10 @@ pub mod latest_ranked_slice;
 pub mod layered_setting;
 #[path = "../catalog/rust/data/optimization/sequences/lcs_matches.rs"]
 pub mod lcs_matches;
+#[path = "../catalog/rust/backend/control/limits/leaky_bucket.rs"]
+pub mod leaky_bucket;
+#[path = "../catalog/rust/backend/coordination/leases/lease_renewal.rs"]
+pub mod lease_renewal;
 #[path = "../catalog/rust/backend/coordination/leases/lease_table.rs"]
 pub mod lease_table;
 #[path = "../catalog/rust/backend/delivery/dispatch/leased_delivery_queue.rs"]
@@ -919,6 +947,8 @@ pub mod mailbox_capacity;
 pub mod majority_element;
 #[path = "../catalog/rust/data/geometry/grid/manhattan_distance.rs"]
 pub mod manhattan_distance;
+#[path = "../catalog/rust/backend/testing/doubles/manual_clock.rs"]
+pub mod manual_clock;
 #[path = "../catalog/rust/ui/egui/editors/match_cursor.rs"]
 pub mod match_cursor;
 #[path = "../catalog/rust/search/text/substring/match_fields.rs"]
@@ -1157,6 +1187,8 @@ pub mod point_on_segment;
 pub mod point_polygon_relation;
 #[path = "../catalog/rust/data/geometry/plane/polygon_twice_signed_area.rs"]
 pub mod polygon_twice_signed_area;
+#[path = "../catalog/rust/backend/scheduling/placement/power_of_two_choices.rs"]
+pub mod power_of_two_choices;
 #[path = "../catalog/rust/search/quality/ranking/precision_recall_counts_at_k.rs"]
 pub mod precision_recall_counts_at_k;
 #[path = "../catalog/rust/backend/scheduling/placement/preemption_candidates.rs"]
@@ -1273,6 +1305,8 @@ pub mod record_rename;
 pub mod record_revision_delta;
 #[path = "../catalog/rust/ui/egui/tables/record_split_view.rs"]
 pub mod record_split_view;
+#[path = "../catalog/rust/backend/testing/doubles/recording_sink.rs"]
+pub mod recording_sink;
 #[path = "../catalog/rust/backend/collections/processing/recoverable_front_queue.rs"]
 pub mod recoverable_front_queue;
 #[path = "../catalog/rust/backend/state/validated/recoverable_transition.rs"]
@@ -1297,6 +1331,8 @@ pub mod replace_preview_panel;
 pub mod replay_prefix;
 #[path = "../catalog/rust/storage/events/checkpoints/replay_projection_page.rs"]
 pub mod replay_projection_page;
+#[path = "../catalog/rust/storage/io/reading/replay_reader.rs"]
+pub mod replay_reader;
 #[path = "../catalog/rust/storage/sync/reconciliation/replica_checkpoint_table.rs"]
 pub mod replica_checkpoint_table;
 #[path = "../catalog/rust/storage/sync/replicas/replica_map.rs"]
@@ -1345,6 +1381,8 @@ pub mod results_view;
 pub mod retained_batch_receive;
 #[path = "../catalog/rust/storage/events/checkpoints/retained_event_log.rs"]
 pub mod retained_event_log;
+#[path = "../catalog/rust/storage/sync/delivery/retransmission_queue.rs"]
+pub mod retransmission_queue;
 #[path = "../catalog/rust/runtime/tasks/scheduling/retry_async.rs"]
 pub mod retry_async;
 #[path = "../catalog/rust/backend/delivery/routing/retry_batch_plan.rs"]
@@ -1357,6 +1395,8 @@ pub mod retry_credit;
 pub mod retry_plan;
 #[path = "../catalog/rust/backend/control/retries/retry_times.rs"]
 pub mod retry_times;
+#[path = "../catalog/rust/backend/delivery/dispatch/retrying_dispatcher.rs"]
+pub mod retrying_dispatcher;
 #[path = "../catalog/rust/backend/coordination/ownership/reusable_pool.rs"]
 pub mod reusable_pool;
 #[path = "../catalog/rust/data/graphs/dependencies/reverse_dependencies.rs"]
@@ -1385,6 +1425,8 @@ pub mod rgba_over_opaque;
 pub mod ring_buffer;
 #[path = "../catalog/rust/data/binary/layout/rle_decode.rs"]
 pub mod rle_decode;
+#[path = "../catalog/rust/backend/coordination/ownership/rollback_guard.rs"]
+pub mod rollback_guard;
 #[path = "../catalog/rust/data/windows/temporal/rolling_distinct.rs"]
 pub mod rolling_distinct;
 #[path = "../catalog/rust/data/windows/temporal/rolling_extrema.rs"]
@@ -1449,6 +1491,8 @@ pub mod scoped_capacity_permits;
 pub mod scoped_cpu_map;
 #[path = "../catalog/rust/backend/coordination/ownership/scoped_override.rs"]
 pub mod scoped_override;
+#[path = "../catalog/rust/backend/testing/doubles/scripted_failures.rs"]
+pub mod scripted_failures;
 #[path = "../catalog/rust/data/testing/scripted/scripted_port.rs"]
 pub mod scripted_port;
 #[path = "../catalog/rust/data/testing/io/scripted_reader.rs"]
@@ -1497,6 +1541,8 @@ pub mod sequence_inbox;
 pub mod sequence_outbox;
 #[path = "../catalog/rust/data/optimization/sequences/sequence_subsequence_indexes.rs"]
 pub mod sequence_subsequence_indexes;
+#[path = "../catalog/rust/backend/testing/doubles/sequential_ids.rs"]
+pub mod sequential_ids;
 #[path = "../catalog/rust/backend/scheduling/dispatch/serial_worker.rs"]
 pub mod serial_worker;
 #[path = "../catalog/rust/runtime/service/requests/serve_request.rs"]
@@ -1505,6 +1551,8 @@ pub mod serve_request;
 pub mod session_ranges;
 #[path = "../catalog/rust/data/windows/temporal/session_summary.rs"]
 pub mod session_summary;
+#[path = "../catalog/rust/backend/delivery/routing/shard_router.rs"]
+pub mod shard_router;
 #[path = "../catalog/rust/backend/state/sharing/shared_revision_snapshot.rs"]
 pub mod shared_revision_snapshot;
 #[path = "../catalog/rust/data/intervals/calendars/shared_slots.rs"]
@@ -1603,6 +1651,8 @@ pub mod stable_unique;
 pub mod stacked_distribution;
 #[path = "../catalog/rust/backend/delivery/handlers/stage_pipeline.rs"]
 pub mod stage_pipeline;
+#[path = "../catalog/rust/backend/construction/initialization/startup_sequence.rs"]
+pub mod startup_sequence;
 #[path = "../catalog/rust/ui/egui/feedback/status_badge.rs"]
 pub mod status_badge;
 #[path = "../catalog/rust/ui/egui/chrome/status_line.rs"]
@@ -1705,6 +1755,8 @@ pub mod tie_window;
 pub mod time_buckets;
 #[path = "../catalog/rust/backend/time/events/time_window.rs"]
 pub mod time_window;
+#[path = "../catalog/rust/backend/state/workflows/timeout_escalation.rs"]
+pub mod timeout_escalation;
 #[path = "../catalog/rust/ui/egui/overlays/toast_stack.rs"]
 pub mod toast_stack;
 #[path = "../catalog/rust/backend/control/limits/token_bucket.rs"]
@@ -1765,6 +1817,8 @@ pub mod try_sort_by_projected_key;
 pub mod two_machine_completion_times;
 #[path = "../catalog/rust/backend/scheduling/planning/two_machine_johnson_order.rs"]
 pub mod two_machine_johnson_order;
+#[path = "../catalog/rust/backend/coordination/phases/two_phase_commit.rs"]
+pub mod two_phase_commit;
 #[path = "../catalog/rust/data/collections/typed/typed_index_vec.rs"]
 pub mod typed_index_vec;
 #[path = "../catalog/rust/backend/coordination/phases/unanimous_preparation.rs"]
@@ -1819,10 +1873,14 @@ pub mod validation_gate;
 pub mod validation_pipeline;
 #[path = "../catalog/rust/data/layout/viewport/variable_row_offsets.rs"]
 pub mod variable_row_offsets;
+#[path = "../catalog/rust/storage/streams/parsing/varint_codec.rs"]
+pub mod varint_codec;
 #[path = "../catalog/rust/storage/sync/replicas/version_vector.rs"]
 pub mod version_vector;
 #[path = "../catalog/rust/storage/records/transactions/versioned_scan.rs"]
 pub mod versioned_scan;
+#[path = "../catalog/rust/backend/state/validated/versioned_value.rs"]
+pub mod versioned_value;
 #[path = "../catalog/rust/ui/egui/tables/virtual_table.rs"]
 pub mod virtual_table;
 #[path = "../catalog/rust/data/trees/forest/visible_forest_nodes.rs"]
@@ -1841,6 +1899,8 @@ pub mod weekday_from_epoch_days;
 pub mod weekday_nth_in_month;
 #[path = "../catalog/rust/data/time/civil/weekday_occurrences_in_span.rs"]
 pub mod weekday_occurrences_in_span;
+#[path = "../catalog/rust/backend/control/strategies/weighted_choice.rs"]
+pub mod weighted_choice;
 #[path = "../catalog/rust/data/optimization/sampling/weighted_choice_index.rs"]
 pub mod weighted_choice_index;
 #[path = "../catalog/rust/backend/scheduling/planning/weighted_completion_order.rs"]

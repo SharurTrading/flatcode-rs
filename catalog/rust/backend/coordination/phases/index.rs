@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["unanimous preparation"],
     }
+    "backend.two_phase_commit@0.1.0" => "two_phase_commit.rs" {
+        binding: stringify!(use app_components::two_phase_commit::TwoPhaseCommit;),
+        interface: "TwoPhaseCommit::add_participant(key), begin(vote_deadline_tick), vote(&key, commit) -> VoteOutcome, decision(now_tick) -> Decision",
+        name: "Two-phase commit votes",
+        purpose: "Collect participant votes and latch commit only on unanimous yes before a deadline.",
+        assumption: "Any no-vote aborts immediately. Passing the deadline with votes outstanding aborts; exactly at it is still undecided.",
+        example: "Commit a distributed update only when every shard votes yes.",
+        requires: &[],
+        aliases: &["two-phase commit", "2pc voting", "unanimous commit"],
+    }
 }

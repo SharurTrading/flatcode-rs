@@ -15,4 +15,14 @@ modules! {
             "partial write copy",
         ],
     }
+    "storage.checkpointed_copy@0.1.0" => "checkpointed_copy.rs" {
+        binding: stringify!(use app_components::checkpointed_copy::checkpointed_copy;),
+        interface: "checkpointed_copy(reader, writer, buffer, checkpoint_every_bytes, on_checkpoint) -> io::Result<u64>",
+        name: "Checkpointed stream copy",
+        purpose: "Copy a stream while reporting flushed checkpoint totals the caller can resume from.",
+        assumption: "The writer flushes before each checkpoint callback; exactly one final checkpoint reports the end total.",
+        example: "Copy a backup while persisting resumable progress.",
+        requires: &[],
+        aliases: &["checkpointed copy", "copy with checkpoints", "resumable copy"],
+    }
 }

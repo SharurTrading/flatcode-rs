@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["graceful drain", "shutdown coordinator", "in-flight tracker", "connection draining"],
     }
+    "backend.dependency_readiness@0.1.0" => "dependency_readiness.rs" {
+        binding: stringify!(use app_components::dependency_readiness::DependencyReadiness;),
+        interface: "DependencyReadiness::require(key), report_ready(&key) -> ReadyReport, report_unready(&key), is_ready(), unready()",
+        name: "Dependency readiness gate",
+        purpose: "Open only when every required dependency has reported ready, and close when one reports unready.",
+        assumption: "An empty requirement set is never ready. Readiness is explicit caller reporting, not probing.",
+        example: "Refuse traffic until database, cache, and queue all report ready.",
+        requires: &[],
+        aliases: &["dependency readiness", "readiness gate", "startup dependencies"],
+    }
 }

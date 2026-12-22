@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["validation pipeline", "collect all errors", "fail-fast validation", "validator chain"],
     }
+    "backend.idempotent_dispatch@0.1.0" => "idempotent_dispatch.rs" {
+        binding: stringify!(use app_components::idempotent_dispatch::IdempotentDispatch;),
+        interface: "IdempotentDispatch::new(capacity, max_key_bytes), dispatch(key, handler) -> Result<DispatchOutcome<R>, DispatchError<E>>, claimed_count()",
+        name: "Idempotent handler dispatch",
+        purpose: "Run a handler only on the first claim of an idempotency key; forget the claim when the handler fails.",
+        assumption: "Claims live as long as the dispatcher. A claim error never runs the handler.",
+        example: "Process a payment webhook once per delivery id.",
+        requires: &["backend.idempotency@0.1.0"],
+        aliases: &["idempotent dispatch", "exactly-once handler", "dedup dispatch"],
+    }
 }

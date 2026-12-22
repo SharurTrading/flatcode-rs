@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["create before replace", "fallible reconfiguration", "transactional resource replacement", "hot swap resource", "preserve active connection", "resource activation"],
     }
+    "backend.startup_sequence@0.1.0" => "startup_sequence.rs" {
+        binding: stringify!(use app_components::startup_sequence::run_startup;),
+        interface: "run_startup(state, steps) -> StartupReport<E>, StartupStep {name, start, stop}",
+        name: "Startup sequence with rollback",
+        purpose: "Start ordered steps and stop the already-started ones in reverse order on the first failure.",
+        assumption: "Stop functions must tolerate the state their start left behind. The report names every started and stopped step.",
+        example: "Start storage, then workers, then listeners, unwinding cleanly on failure.",
+        requires: &[],
+        aliases: &["startup sequence", "ordered startup", "startup rollback"],
+    }
 }

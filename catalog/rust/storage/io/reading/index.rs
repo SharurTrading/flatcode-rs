@@ -74,4 +74,14 @@ modules! {
         requires: &[],
         aliases: &["peek reader", "peekable reader", "one byte lookahead", "pushback reader"],
     }
+    "storage.replay_reader@0.1.0" => "replay_reader.rs" {
+        binding: stringify!(use app_components::replay_reader::ReplayReader;),
+        interface: "ReplayReader::new(inner, record_capacity_bytes), restart() -> bool, recorded_len(), can_replay(), into_parts()",
+        name: "Replayable prefix reader",
+        purpose: "Record a bounded prefix of a stream so it can be read again before continuing.",
+        assumption: "Reading past the record capacity forfeits replay. During replay the inner reader is untouched.",
+        example: "Sniff a header, restart, then parse the same bytes fully.",
+        requires: &[],
+        aliases: &["replay reader", "rewindable reader", "recording reader"],
+    }
 }

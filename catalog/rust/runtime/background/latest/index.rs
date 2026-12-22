@@ -43,4 +43,14 @@ modules! {
         requires: &["runtime.revision_mailbox@0.1.0"],
         aliases: &["async debounce", "debounced search", "coalesce rapid inputs", "wait for quiet period"],
     }
+    "runtime.expiring_mailbox@0.1.0" => "expiring_mailbox.rs" {
+        binding: stringify!(use app_components::expiring_mailbox::ExpiringMailbox;),
+        interface: "ExpiringMailbox::new(ttl_ticks), put(value, now_tick), take(now_tick), peek(now_tick), age_ticks(now_tick)",
+        name: "Expiring latest-value mailbox",
+        purpose: "Hold a single latest value that expires exactly when its age reaches the time to live.",
+        assumption: "Caller supplies nondecreasing ticks. Expired values drop lazily on mutable operations.",
+        example: "Keep the freshest sensor reading for thirty ticks of polls.",
+        requires: &[],
+        aliases: &["expiring mailbox", "ttl latest value", "stale-value mailbox"],
+    }
 }

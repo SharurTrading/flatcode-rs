@@ -100,4 +100,24 @@ modules! {
         requires: &[],
         aliases: &["cost budget", "spend quota", "credit pool", "unit allowance"],
     }
+    "backend.keyed_token_buckets@0.1.0" => "keyed_token_buckets.rs" {
+        binding: stringify!(use app_components::keyed_token_buckets::KeyedTokenBuckets;),
+        interface: "KeyedTokenBuckets::new(capacity_tokens, refill_tokens_per_tick, max_keys), try_acquire(&key, cost_tokens, now_tick) -> Result<KeyedAcquire, TokenBucketError>, remove_key(&key)",
+        name: "Keyed token buckets",
+        purpose: "Give each key its own token bucket under one shared refill policy and a bound on tracked keys.",
+        assumption: "Caller supplies nondecreasing ticks. New keys at the key limit are denied without creating a bucket.",
+        example: "Rate-limit each API client independently.",
+        requires: &["backend.token_bucket@0.1.0"],
+        aliases: &["keyed token buckets", "per-key rate limit", "per-client token bucket"],
+    }
+    "backend.leaky_bucket@0.1.0" => "leaky_bucket.rs" {
+        binding: stringify!(use app_components::leaky_bucket::LeakyBucket;),
+        interface: "LeakyBucket::new(capacity_units, leak_units_per_tick, now_tick), try_admit(units, now_tick) -> Result<Option<u64>, LeakyBucketError>, level(now_tick)",
+        name: "Leaky bucket traffic shaper",
+        purpose: "Admit work up to a water level that drains at a fixed rate, reporting when admitted units fully drain.",
+        assumption: "Caller supplies nondecreasing ticks. Denied admission still advances draining to the current tick.",
+        example: "Smooth a bursty producer into a steady send rate.",
+        requires: &[],
+        aliases: &["leaky bucket", "traffic shaping", "smooth outflow"],
+    }
 }

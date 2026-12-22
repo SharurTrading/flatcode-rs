@@ -89,4 +89,14 @@ modules! {
         requires: &["backend.delivery_batch_prefix@0.1.0", "backend.delivery_receipt_page@0.1.0"],
         aliases: &["partial delivery retry", "bounded retransmission"],
     }
+    "backend.shard_router@0.1.0" => "shard_router.rs" {
+        binding: stringify!(use app_components::shard_router::rendezvous_shard;),
+        interface: "shard_for_hash(hash, shard_count) -> Option<usize>, rendezvous_shard(key_hash, shard_hashes) -> Option<usize>",
+        name: "Shard routing by hash",
+        purpose: "Map keys to shards by remainder or by rendezvous hashing that remaps only a removed shard's keys.",
+        assumption: "The caller supplies well-distributed key and shard hashes. Score ties go to the lowest index.",
+        example: "Route tenants across partitions with minimal movement on resize.",
+        requires: &[],
+        aliases: &["shard router", "rendezvous hashing", "hrw hashing", "hash partitioning"],
+    }
 }

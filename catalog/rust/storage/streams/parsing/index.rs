@@ -9,4 +9,14 @@ modules! {
         requires: &[],
         aliases: &["borrowed byte cursor"],
     }
+    "storage.varint_codec@0.1.0" => "varint_codec.rs" {
+        binding: stringify!(use app_components::varint_codec::encode_u64_varint;),
+        interface: "encode_u64_varint(value, out), encoded_len(value), decode_u64_varint(input) -> Result<(u64, usize), VarintError>",
+        name: "Unsigned varint codec",
+        purpose: "Encode and decode canonical unsigned LEB128 varints with explicit incomplete, overflow, and non-canonical errors.",
+        assumption: "Decode reports bytes consumed and leaves trailing input untouched. Overlong encodings are rejected.",
+        example: "Frame journal records with variable-length headers.",
+        requires: &[],
+        aliases: &["varint codec", "leb128", "variable length integer"],
+    }
 }

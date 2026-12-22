@@ -36,6 +36,7 @@ folders! {
     "backend/state/updates",
     "backend/state/validated",
     "backend/state/workflows",
+    "backend/testing/doubles",
     "backend/threads/channels",
     "backend/threads/coordination",
     "backend/threads/scoped",

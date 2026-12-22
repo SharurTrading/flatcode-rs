@@ -37,4 +37,14 @@ modules! {
             "out of order snapshots",
         ],
     }
+    "backend.change_feed@0.1.0" => "change_feed.rs" {
+        binding: stringify!(use app_components::change_feed::ChangeFeed;),
+        interface: "ChangeFeed::new(capacity), publish(value) -> u64, read_since(cursor, max_entries) -> FeedBatch, latest_sequence()",
+        name: "Bounded change feed",
+        purpose: "Publish sequenced changes to a bounded ring and let readers resume from a cursor, flagging missed entries.",
+        assumption: "Oldest entries are overwritten at capacity; lagged readers are told instead of silently skipping changes.",
+        example: "Stream record changes to a projector that can fall behind safely.",
+        requires: &[],
+        aliases: &["change feed", "sequenced changes", "cursor feed", "change stream"],
+    }
 }

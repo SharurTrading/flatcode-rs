@@ -29,4 +29,14 @@ modules! {
             "changes since revision",
         ],
     }
+    "storage.commit_batcher@0.1.0" => "commit_batcher.rs" {
+        binding: stringify!(use app_components::commit_batcher::CommitBatcher;),
+        interface: "CommitBatcher::new(max_records, max_bytes), push(record, record_bytes) -> Option<Vec<T>>, flush(), pending_count()",
+        name: "Group commit batcher",
+        purpose: "Group records into batches bounded by count or bytes for group commit.",
+        assumption: "The caller supplies each record's encoded size. An oversized single record flushes alone.",
+        example: "Commit journal records in batches without unbounded buffering.",
+        requires: &[],
+        aliases: &["commit batcher", "group commit", "batch by bytes"],
+    }
 }

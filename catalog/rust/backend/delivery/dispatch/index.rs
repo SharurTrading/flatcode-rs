@@ -59,4 +59,14 @@ modules! {
         requires: &[],
         aliases: &["inflight window", "send window", "unacknowledged limit", "flow-control window"],
     }
+    "backend.retrying_dispatcher@0.1.0" => "retrying_dispatcher.rs" {
+        binding: stringify!(use app_components::retrying_dispatcher::RetryingDispatcher;),
+        interface: "RetryingDispatcher::new(max_attempts, dead_letter_capacity), dispatch(item, send) -> DispatchOutcome<T, E>, pop_dead_letter()",
+        name: "Retrying dispatcher with dead letters",
+        purpose: "Retry each send up to a bound, then park the item as a dead letter or hand it back when parking is full.",
+        assumption: "Retries are immediate; backoff timing belongs to the caller. The final error is kept with the dead letter.",
+        example: "Send an email up to three times, then park it for operator review.",
+        requires: &["backend.dead_letter_queue@0.1.0"],
+        aliases: &["retrying dispatcher", "retry then dead-letter", "bounded redelivery"],
+    }
 }

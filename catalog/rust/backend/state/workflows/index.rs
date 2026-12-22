@@ -129,4 +129,24 @@ modules! {
         requires: &[],
         aliases: &["loop bound", "iteration cap", "bounded cycle", "max loop passes"],
     }
+    "backend.approval_chain@0.1.0" => "approval_chain.rs" {
+        binding: stringify!(use app_components::approval_chain::ApprovalChain;),
+        interface: "ApprovalChain::new(approvers), current_approver(), approve(&key) -> ChainOutcome, reject(&key), status(), progress()",
+        name: "Sequential approval chain",
+        purpose: "Require a fixed ordered list of approvers to approve one by one; one rejection finishes the chain.",
+        assumption: "Approvers are fixed and duplicate-free at construction. Only the current approver may act.",
+        example: "Lead, manager, then director sign-off on a purchase.",
+        requires: &[],
+        aliases: &["approval chain", "sequential sign-off", "ordered approvals"],
+    }
+    "backend.timeout_escalation@0.1.0" => "timeout_escalation.rs" {
+        binding: stringify!(use app_components::timeout_escalation::TimeoutEscalation;),
+        interface: "TimeoutEscalation::new(level_after_ticks), start(now_tick), level(now_tick), next_level_at(now_tick), acknowledge()",
+        name: "Timeout escalation levels",
+        purpose: "Count how many increasing time thresholds an armed timer has crossed.",
+        assumption: "Caller supplies nondecreasing ticks. A zero threshold crosses immediately on start.",
+        example: "Escalate an unacknowledged alert after 5, 15, then 60 minutes.",
+        requires: &[],
+        aliases: &["timeout escalation", "escalation levels", "alert escalation"],
+    }
 }

@@ -96,4 +96,24 @@ modules! {
         requires: &[],
         aliases: &["deadline budget", "remaining time", "child deadline", "time-to-live budget"],
     }
+    "runtime.inflight_dedup@0.1.0" => "inflight_dedup.rs" {
+        binding: stringify!(use app_components::inflight_dedup::InflightDedup;),
+        interface: "InflightDedup::new(), begin(key) -> DedupRole, finish(&key) -> Option<usize>, waiter_count(&key)",
+        name: "In-flight request deduplication state",
+        purpose: "Elect one leader per in-flight key and count followers waiting on its outcome.",
+        assumption: "Pure state only; the caller runs the leader's work, shares the outcome, then finishes the key.",
+        example: "Collapse concurrent identical report requests into one computation.",
+        requires: &[],
+        aliases: &["inflight dedup", "request coalescing", "singleflight state"],
+    }
+    "runtime.cancellation_registry@0.1.0" => "cancellation_registry.rs" {
+        binding: stringify!(use app_components::cancellation_registry::CancellationRegistry;),
+        interface: "CancellationRegistry::register(request_id) -> CancelToken, cancel(request_id), is_cancelled(&token), finish(&token)",
+        name: "Generation-checked cancellation registry",
+        purpose: "Cancel registered requests by id while stale tokens from earlier registrations stay harmless.",
+        assumption: "Generations distinguish registrations only while an id stays registered; re-registering clears its cancelled flag.",
+        example: "Cancel a long search when its client disconnects.",
+        requires: &[],
+        aliases: &["cancellation registry", "cancel tokens", "request cancellation"],
+    }
 }

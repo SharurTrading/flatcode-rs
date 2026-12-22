@@ -79,4 +79,14 @@ modules! {
         requires: &[],
         aliases: &["preemption plan", "reclaim worker capacity"],
     }
+    "backend.power_of_two_choices@0.1.0" => "power_of_two_choices.rs" {
+        binding: stringify!(use app_components::power_of_two_choices::pick_less_loaded;),
+        interface: "pick_less_loaded(loads, first, second) -> Option<usize>, pick_among(loads, candidates) -> Option<usize>",
+        name: "Power of two choices placement",
+        purpose: "Pick the least loaded among a few sampled candidates instead of scanning every worker.",
+        assumption: "The caller draws candidates, typically two at random, and supplies current loads. Ties keep candidate order.",
+        example: "Place a job on the less loaded of two drawn workers.",
+        requires: &[],
+        aliases: &["power of two choices", "least loaded of two", "sampled load balancing"],
+    }
 }

@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["checked batch", "validate then apply"],
     }
+    "backend.versioned_value@0.1.0" => "versioned_value.rs" {
+        binding: stringify!(use app_components::versioned_value::VersionedValue;),
+        interface: "VersionedValue::new(value), get(), version(), update(expected_version, new_value), update_with(expected_version, make)",
+        name: "Optimistic versioned value",
+        purpose: "Update a value only when the caller names the version it based the change on.",
+        assumption: "Stale writers get their value back with the current version. The maker closure runs only after the version check.",
+        example: "Guard a shared configuration document against lost updates.",
+        requires: &[],
+        aliases: &["versioned value", "optimistic locking", "stale version check"],
+    }
 }

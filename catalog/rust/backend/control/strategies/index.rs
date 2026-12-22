@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["quorum read", "majority value", "replica agreement"],
     }
+    "backend.weighted_choice@0.1.0" => "weighted_choice.rs" {
+        binding: stringify!(use app_components::weighted_choice::weighted_index;),
+        interface: "weighted_index(weights, random) -> Option<usize>, total_weight(weights) -> Option<u64>",
+        name: "Weighted random choice",
+        purpose: "Pick an index with probability proportional to its weight using caller randomness.",
+        assumption: "The caller supplies a uniform random u64. Zero-weight entries are never chosen; weight overflow yields None.",
+        example: "Send twice as much traffic to a canary backend.",
+        requires: &[],
+        aliases: &["weighted choice", "weighted random", "proportional selection"],
+    }
 }

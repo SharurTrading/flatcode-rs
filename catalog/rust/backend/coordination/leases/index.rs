@@ -29,4 +29,14 @@ modules! {
         requires: &["backend.fence_counter@0.1.0"],
         aliases: &["fenced write", "stale owner rejection", "lease generation revision", "prevent stale writes"],
     }
+    "backend.lease_renewal@0.1.0" => "lease_renewal.rs" {
+        binding: stringify!(use app_components::lease_renewal::LeaseRenewal;),
+        interface: "LeaseRenewal::new(granted_at_tick, duration_ticks, renew_before_ticks), state(now_tick) -> LeaseState, renew(now_tick), remaining_ticks(now_tick)",
+        name: "Lease renewal schedule",
+        purpose: "Track when a lease enters its renewal window and extend it without losing time on early renewal.",
+        assumption: "Renewal extends from the old expiry, one duration per renew call. Expired leases cannot renew.",
+        example: "Renew a worker lease before it lapses.",
+        requires: &[],
+        aliases: &["lease renewal", "renewal window", "lease expiry schedule"],
+    }
 }
