@@ -60,8 +60,21 @@ This was one local trial per setup. We scored tool requests separately and gave 
 
 Fine-tuned Gemma handled all four lookups, but returned commands when asked for Rust. Given those lookups, the original Gemma E4B and 12B models each needed two corrections to get three functions right. Muse passed on its first try. All three used Flatcode.
 
+### Finding bugs in existing apps
+
+Two apps each passed all 44 tests. One allowed empty film reels to be exported. The other admitted passengers to a full coach. Some tests asked the faulty rule itself what the right answer should be.
+
+In [blind investigations](design/evaluation.md#blind-maintenance-comparison), separate Sol agents found both bugs with ordinary search and with Flatcode. Both methods identified the affected code and missing tests. Flatcode returned less text but took more commands.
+
+| Investigation | Ordinary search | Flatcode |
+| --- | ---: | ---: |
+| Empty reels | 4 commands, 22.1 kB | 9 commands, 18.5 kB |
+| Full coach | 5 commands, 26.5 kB | 8 commands, 13.7 kB |
+
+One investigation per method per app. We counted the reported commands and replayed them to measure output bytes. These figures measure neither model tokens nor cost. We added source-word search and caller excerpts after the first task, then grouped file reads after the second.
+
 ## What we’re investigating next
 
-Can a small, fine-tuned model use the [project index](design/architecture-model.md#navigate-a-generated-project) to save the architect several rounds of `grep`? We’ll check whether it finds the right files, callers and tests when a business rule changes.
+Can a small model [trained on the new tools](design/development-lifecycle.md#train-tool-selection) save the architect several rounds of `grep`? We’ll check whether it finds the right files, callers and tests when a business rule changes.
 
 Can we supply the connections automatically and let a small model focus on one business rule at a time? For Gemma 12B we’ll compare the original model and the tool-trained version on the same tasks. We’ll count successful builds, correct prices and repairs separately.

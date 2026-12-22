@@ -14,6 +14,12 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Blind maintenance comparison
+
+Give fresh agents identical copies of a generated app with an undisclosed defect, the same symptom and an independent business rule. Withhold the patch and scoring key. Compare ordinary search and file reads, direct project queries and, after training, queries selected by the small model. Alternate tasks with and without a known symbol.
+
+Before any edits, score the cause, smallest safe fix, affected callers, unaffected behavior, relevant tests and missing independent cases. Record commands, returned bytes and available usage separately. A single file read can include several files. Fewer commands alone cannot establish a cost saving. For a repair trial, apply each proposed fix in isolation and check it against the same hidden business cases.
+
 ## First measurable slice
 
 Use **two local coding models, two tasks and three paired trials** per model and task. Each pair runs once with Flatcode and once without it. That gives 24 runs. Use the models available on the test machine and record the exact builds before starting.

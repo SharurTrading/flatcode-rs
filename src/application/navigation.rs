@@ -41,6 +41,7 @@ pub struct ProjectIndex {
     pub(crate) project: String,
     pub(crate) files: BTreeMap<String, Source>,
     pub(crate) issues: BTreeSet<String>,
+    pub(crate) changes: BTreeMap<String, String>,
 }
 
 #[derive(Default)]
@@ -48,6 +49,9 @@ pub(crate) struct Source {
     pub managed: bool,
     pub binding: Option<Binding>,
     pub symbols: Vec<Symbol>,
+    pub text: String,
+    pub readable: bool,
+    pub proof_spec: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -64,8 +68,11 @@ pub(crate) struct Symbol {
     pub qualified: String,
     pub signature: String,
     pub line: usize,
+    pub end_line: usize,
+    pub range: std::ops::Range<usize>,
+    pub docs: String,
     pub test: bool,
-    pub references: BTreeSet<String>,
+    pub references: BTreeMap<String, Option<usize>>,
 }
 
 #[derive(Clone, Copy)]
@@ -114,6 +121,14 @@ impl<'a> Entry<'a> {
         self.selected()
             .flat_map(|s| [s.name.as_str(), s.qualified.as_str()])
     }
+
+    pub(crate) fn reference_line(self, target: Self) -> Option<usize> {
+        let references = &self.symbol?.references;
+        target
+            .names()
+            .filter_map(|name| references.get(name).copied().flatten())
+            .min()
+    }
 }
 
 impl ProjectIndex {
@@ -125,7 +140,7 @@ impl ProjectIndex {
         })
     }
 
-    fn symbols(&self) -> impl Iterator<Item = Entry<'_>> {
+    pub(crate) fn symbols(&self) -> impl Iterator<Item = Entry<'_>> {
         self.entries().flat_map(|file| {
             file.source.symbols.iter().map(move |s| Entry {
                 symbol: Some(s),
@@ -135,8 +150,39 @@ impl ProjectIndex {
     }
 
     pub(crate) fn resolve(&self, name: &str) -> Result<Entry<'_>, String> {
-        if let Some(file) = self.entries().find(|e| e.path == name || e.name() == name) {
+        if let Some(file) = self.entries().find(|e| e.path == name) {
             return Ok(file);
+        }
+        let exact: Vec<_> = self
+            .entries()
+            .filter(|e| e.name() == name)
+            .chain(self.symbols().filter(|e| {
+                e.symbol.is_some_and(|s| s.qualified == name)
+                    || (name.starts_with(e.path) && e.location() == name)
+            }))
+            .collect();
+        if !exact.is_empty() {
+            return select_entry(name, &exact);
+        }
+        if let Some((path, line)) = name.rsplit_once(':')
+            && let Ok(line) = line.parse::<usize>()
+            && let Some((path, entry)) = self.files.get_key_value(path)
+        {
+            let containing = entry
+                .symbols
+                .iter()
+                .filter(|s| (s.line..=s.end_line).contains(&line));
+            if let Some(length) = containing.clone().map(|s| s.range.len()).min() {
+                let matches: Vec<_> = containing
+                    .filter(|s| s.range.len() == length)
+                    .map(|s| Entry {
+                        path,
+                        source: entry,
+                        symbol: Some(s),
+                    })
+                    .collect();
+                return select_entry(name, &matches);
+            }
         }
         let mut matches = Vec::new();
         for file in self.entries() {
@@ -146,78 +192,48 @@ impl ProjectIndex {
                     .is_some_and(|(_, short)| short == name)
             });
             let before = matches.len();
-            for s in &file.source.symbols {
-                if s.name == name
-                    || (name.starts_with(file.path) && name == format!("{}:{}", file.path, s.line))
-                {
-                    matches.push(Entry {
+            matches.extend(
+                file.source
+                    .symbols
+                    .iter()
+                    .filter(|s| s.name == name)
+                    .map(|s| Entry {
                         symbol: Some(s),
                         ..file
-                    });
-                }
-            }
+                    }),
+            );
             if binding && matches.len() == before {
                 matches.push(file);
             }
         }
-        match matches.as_slice() {
-            [] => Err(format!("unknown name {name:?}, try flatcode find {name:?}")),
-            [entry] => Ok(*entry),
-            _ => Err(format!(
-                "ambiguous {name:?}, select a location: {}",
-                matches
-                    .iter()
-                    .map(|e| e.location())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )),
-        }
+        select_entry(name, &matches)
     }
 
     pub(crate) fn find(&self, query: &str) -> Vec<Entry<'_>> {
-        let query = query.to_lowercase();
-        let words: Vec<_> = query
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|s| !s.is_empty())
+        super::project_search::find(self, query)
+    }
+
+    pub(crate) fn referenced_symbols<'a>(
+        &'a self,
+        start: Entry<'a>,
+    ) -> impl Iterator<Item = Entry<'a>> + 'a {
+        let refs: BTreeSet<_> = start
+            .selected()
+            .flat_map(|s| s.references.keys().map(String::as_str))
             .collect();
-        if words.is_empty() {
-            return Vec::new();
-        }
-        let mut results = Vec::new();
-        for entry in self.symbols().chain(self.entries()) {
-            let name = entry.name().to_lowercase();
-            let detail = entry.symbol.map_or_else(
-                || entry.source.binding.as_ref().map_or("", |b| &b.detail),
-                |s| s.signature.as_str(),
-            );
-            let contains = |text: &str| words.iter().all(|w| text.contains(w));
-            let score = if name == query {
-                0
-            } else if contains(&name) {
-                1
-            } else if contains(&format!("{} {} {}", entry.path, name, detail).to_lowercase()) {
-                2
-            } else {
-                continue;
-            };
-            results.push((score, entry.source.managed, entry.path, entry));
-        }
-        results.sort_by_key(|&(score, managed, path, _)| (score, managed, path));
-        results.into_iter().map(|(_, _, _, e)| e).collect()
+        self.symbols().filter(move |entry| {
+            (start.symbol.is_some() || entry.path != start.path)
+                && entry.names().any(|key| refs.contains(key))
+        })
     }
 
     pub(crate) fn dependencies<'a>(&'a self, start: Entry<'a>) -> Vec<Entry<'a>> {
-        let refs: BTreeSet<_> = start
-            .selected()
-            .flat_map(|s| s.references.iter().map(String::as_str))
-            .collect();
-        self.symbols()
+        self.referenced_symbols(start)
             .filter(|entry| {
-                (entry.path != start.path
-                    || start
-                        .symbol
-                        .is_some_and(|s| entry.symbol.is_some_and(|other| !std::ptr::eq(s, other))))
-                    && entry.names().any(|key| refs.contains(key))
+                !start
+                    .symbol
+                    .zip(entry.symbol)
+                    .is_some_and(|(root, target)| std::ptr::eq(root, target))
             })
             .collect()
     }
@@ -231,7 +247,7 @@ impl ProjectIndex {
         let mut references: BTreeMap<&str, Vec<Entry<'_>>> = BTreeMap::new();
         for entry in self.symbols() {
             if let Some(s) = entry.symbol {
-                for name in &s.references {
+                for name in s.references.keys() {
                     references.entry(name).or_default().push(entry);
                 }
             }
@@ -264,5 +280,20 @@ impl ProjectIndex {
             }
         }
         result
+    }
+}
+
+fn select_entry<'a>(name: &str, matches: &[Entry<'a>]) -> Result<Entry<'a>, String> {
+    match matches {
+        [] => Err(format!("unknown name {name:?}, try flatcode find {name:?}")),
+        [entry] => Ok(*entry),
+        _ => Err(format!(
+            "ambiguous {name:?}, select a location: {}",
+            matches
+                .iter()
+                .map(|entry| format!("{} ({})", entry.location(), entry.name()))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
     }
 }

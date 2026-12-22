@@ -15,17 +15,24 @@ Use `flatcode --help` for current commands, `flatcode apply --help` for a starte
 
 ## Maintain a generated project
 
-Run the smallest useful query from the generated root. If you know the rule, start with `show`. Use `map` for orientation, `find` for unfamiliar terms, `impact` for downstream callers and tests, and `issues` for changed files or unfinished starters. Stop once the answer is sufficient. Search silently and summarize once.
+From the generated root, ask for `context NAME` when investigating a rule. Use `find` if you only know business terms. Pick the smallest useful query below, stop when you have the answer and summarize once.
 
 ```sh
 flatcode map
 flatcode find eligibility
+flatcode context ready_for_dispatch
 flatcode show ready_for_dispatch
+flatcode read ready_for_dispatch
+flatcode trace prepare_dispatch
 flatcode impact ready_for_dispatch
+flatcode tests ready_for_dispatch
+flatcode evidence ready_for_dispatch
+flatcode changes
 flatcode issues
+flatcode diagnose 'src/policies/ready_for_dispatch.rs:4:1'
 ```
 
-Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
+Use `trace` for inputs and `impact` for callers. Check the source lines in `context` first. If you need more, group the relevant implementations and tests in one `read NAME [NAME ...]` request. Use `changes` to compare with the scaffold, `issues` for unfinished work and `diagnose` for an existing error location. Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
 
 ## Find the work
 

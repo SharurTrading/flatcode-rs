@@ -87,23 +87,27 @@ Apply checks formatting, Clippy, inherited cases, generated bindings and doctest
 
 ## Navigate a generated project
 
-From the generated root, ask for the smallest view that answers the question. For example, a change to print eligibility can affect pickup searches and scheduling.
+From the generated root, try `flatcode context ready_to_print`. It puts the intended rule beside the current implementation, inputs, likely callers and related tests. If you only know the business terms, start with `flatcode find 'print eligibility'`. Stop when you have enough information.
 
 | Question | Read-only command |
 | --- | --- |
-| How does the application fit together? | `flatcode map` |
-| Where is pricing defined? | `flatcode find pricing` |
-| What does this rule currently look like and who refers to it? | `flatcode show ready_to_print` |
-| Which downstream callers and tests might change? | `flatcode impact ready_to_print` |
-| Are starters untouched, files missing, generated files edited or sources unparseable? | `flatcode issues` |
+| How does the project fit together? | `flatcode map` |
+| Which file or declaration matches these words? | `flatcode find 'print eligibility'` |
+| What is the signature and who calls it directly? | `flatcode show ready_to_print` |
+| What is the exact current source? | `flatcode read ready_to_print` |
+| What does a workflow depend on? | `flatcode trace plan_production` |
+| Who might be affected downstream? | `flatcode impact ready_to_print` |
+| Which tests should I inspect? | `flatcode tests ready_to_print` |
+| What was required and what evidence is available? | `flatcode evidence module.costing` |
+| Which files differ from the scaffold? | `flatcode changes` |
+| Which starters, missing files or parse errors need attention? | `flatcode issues` |
+| Where does this diagnostic point? | `flatcode diagnose 'src/policies/ready_to_print.rs:4:1'` |
 
-A focused `show` includes possible dependencies as well as callers. Use a qualified binding like `policy.ready_to_print`, a file or a returned `path:line` to narrow a name. `find` matches words in names, signatures, paths and applied descriptions. It returns up to 16 matches and reports truncation. In `impact`, `+1` means a direct reference and `+2` means one more hop.
+**Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file and labels these matches separately. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Use `flatcode read ready_to_print src/main.rs` to open several selections together. Grouped reads label each location in request order and return no source if any selection fails. Context excerpts flag truncation.
 
-**Applied design.** Generation saves names, relationships, handoff details and starter fingerprints in the existing `.flatcode.json`. The outline describes the last apply. It also supplies the assignment and call lists for `task` and `show` when the blueprint lives elsewhere. Run `flatcode show NAME --plan FILE` for a proposed blueprint. The project index requires the current manifest format. Generate into a new directory if the manifest is incompatible.
+**Applied design and current files.** Generation saves names, relationships, handoff details and starter fingerprints in `.flatcode.json`. Use `--plan FILE` with `task` or `show` for a draft. Generate into a fresh directory for an incompatible manifest. Each query inspects current files without executing project code. `changes` compares managed files and initial starters, lists additional local sources and identifies planned callers. It has no Git history. `diagnose` takes an existing message containing a project-relative location. It displays nearby lines and possible tests, even if a build cannot start.
 
-**Current source.** Each request reads the working tree, including local Rust edits under `src/`, `tests/` and `benches/`. It checks managed file hashes and parses Rust syntax without executing project code. A test declaration tells you where to look. It gives no pass result. Use the approved plan and independent checks for verification.
-
-**Limits.** Names and module paths suggest possible references. Aliases, dynamic dispatch, conditional compilation and macro expansion can hide or add matches. Confirm important links in source or with Rust tooling. The reader skips symlink entries, rejects linked source roots and leaves the tree unchanged. The wider [reconciliation design](#intended-observed-and-reconciliation) remains planned.
+**Limits.** Trace follows the applied design and source references separately, up to six levels and 48 links each. Impact follows references in reverse. `+1` means a direct link. Aliases, methods, conditional compilation and macros can hide or add matches. Confirm important references in source or with compiler tooling. A test declaration or proof file gives a location to inspect. The index cannot establish that the working tree passed. Use the trusted plan and independent checks for verification.
 
 ## Application contracts
 

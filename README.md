@@ -6,7 +6,7 @@
 
 A small model can learn how to use a few tools while the catalog grows independently. The blueprint describes the architecture. Flatcode supplies the selected implementations and their checks. The model needs only the interfaces and business rules for its assignment.
 
-What might break if we change when a job is ready to print? With [`flatcode impact ready_to_print`](docs/design/architecture-model.md#navigate-a-generated-project), a small model can point the architect to likely callers and tests in one lookup, saving repeated `grep` searches and file reads.
+What might break if we change when a job is ready to print? [`flatcode context ready_to_print`](docs/design/architecture-model.md#navigate-a-generated-project) gives an agent the rule, current code, likely callers and tests in one lookup. The aim is to save the architect repeated `grep` searches and file reads.
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 

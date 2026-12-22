@@ -88,3 +88,47 @@ class WorkerApprovals(unittest.TestCase):
         ):
             run_proposal(self.binary, self.workspace, command)
             self.assertEqual(self.launch.call_args.args[0], [self.binary, *shlex.split(command)[1:]])
+
+    def test_native_maintenance_queries_are_read_only(self):
+        for command in (
+            "flatcode map",
+            "flatcode find 'invoice total'",
+            "flatcode show policy.valid_invoice",
+            "flatcode impact invoice_total",
+            "flatcode issues",
+            "flatcode read src/invoices.rs:42",
+            "flatcode read src/invoices.rs:42 policy.valid_invoice 'tests/old invoices.rs'",
+            "flatcode context invoice_total",
+            "flatcode trace service.active_invoices",
+            "flatcode tests invoice_total",
+            "flatcode evidence module.invoices",
+            "flatcode changes",
+            "flatcode diagnose 'src/invoices.rs:42:7: error[E0308]: mismatched types'",
+        ):
+            with self.subTest(command=command):
+                run_proposal(self.binary, self.workspace, command)
+                self.assertEqual(self.launch.call_args.args[0], [self.binary, *shlex.split(command)[1:]])
+                self.assertFalse(self.launch.call_args.kwargs.get("shell"))
+
+    def test_maintenance_queries_cannot_enable_writes_or_checks(self):
+        for command in (
+            "flatcode read",
+            "flatcode read ' '",
+            "flatcode read foo ''",
+            "flatcode read foo --",
+            "flatcode read foo --run",
+            "flatcode read foo --out file",
+            "flatcode context foo --run",
+            "flatcode trace --execute",
+            "flatcode tests foo --run",
+            "flatcode tests foo --filter",
+            "flatcode evidence foo --verify",
+            "flatcode changes --apply",
+            "flatcode diagnose src/main.rs:1:1 error",
+            "flatcode diagnose 'src/main.rs:1:1: error' && cargo test --locked",
+            "flatcode diagnose 'error\nnext line'",
+            "flatcode verify blueprint.toml --out app",
+        ):
+            with self.subTest(command=command), self.assertRaises(PermissionError):
+                run_proposal(self.binary, self.workspace, command, approved=tuple(command.split()))
+        self.launch.assert_not_called()

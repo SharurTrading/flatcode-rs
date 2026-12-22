@@ -30,7 +30,17 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
         let path = match kind {
             "record" => format!("src/domain/{}.rs", render::record_module(id)),
             "module" => format!("src/{id}.rs"),
-            "policy" => format!("src/policies/{id}.rs"),
+            "policy" => {
+                uses.extend(
+                    plan.services
+                        .values()
+                        .filter(|service| service.policy.as_deref() == Some(id))
+                        .map(|service| format!("record.{}", service.record)),
+                );
+                uses.sort_unstable();
+                uses.dedup();
+                format!("src/policies/{id}.rs")
+            }
             "workflow" => {
                 uses.extend(
                     plan.workflows[id]
@@ -99,6 +109,17 @@ fn read(root: &Path) -> io::Result<Option<ProjectIndex>> {
         sync::validate_name(&path)?;
         index.files.entry(path).or_default().binding = Some(binding);
     }
+    for path in hashes.keys() {
+        if let Some(module) = path
+            .strip_prefix("proofs/")
+            .and_then(|name| name.strip_suffix(".verus"))
+        {
+            let source = format!("src/patterns/{module}.rs");
+            if hashes.contains_key(&source) {
+                index.files.entry(source).or_default().proof_spec = Some(path.clone());
+            }
+        }
+    }
     let paths = source_paths(root, &hashes, &mut index)?;
     inspect_paths(root, paths, &mut hashes, &mut index)?;
     symbols::link(&mut index);
@@ -164,6 +185,9 @@ fn inspect_paths(
             index
                 .issues
                 .insert(format!("{path} missing application file"));
+            index
+                .changes
+                .insert(path.clone(), "missing application".into());
         }
     }
     for path in paths {
@@ -176,14 +200,35 @@ fn inspect_paths(
             index
                 .issues
                 .insert(format!("{path} generated file changed"));
+            index
+                .changes
+                .insert(path.clone(), "modified generated".into());
         }
         if rust_source(&path) {
             let source = index.files.entry(path.clone()).or_default();
             source.managed = managed.is_some();
-            if source.binding.as_ref().and_then(|b| b.starter.as_ref()) == Some(&hash) {
-                index.issues.insert(format!("{path} unchanged starter"));
+            if let Some(starter) = source.binding.as_ref().and_then(|b| b.starter.as_ref()) {
+                if starter == &hash {
+                    index.issues.insert(format!("{path} unchanged starter"));
+                } else {
+                    index
+                        .changes
+                        .insert(path.clone(), "modified starter".into());
+                }
+            } else if managed.is_none() {
+                index.changes.insert(path.clone(), "local".into());
             }
-            match symbols::parse(&path, &bytes) {
+            match String::from_utf8(bytes) {
+                Ok(text) => {
+                    source.text = text;
+                    source.readable = true;
+                }
+                Err(error) => {
+                    index.issues.insert(format!("{path} {error}"));
+                    continue;
+                }
+            }
+            match symbols::parse(&path, &source.text) {
                 Ok(symbols) => {
                     if let Some(binding) = &source.binding
                         && let Some(name) = binding.name.strip_prefix("policy.")
@@ -203,8 +248,11 @@ fn inspect_paths(
         index
             .issues
             .insert(format!("{path} missing generated file"));
-        if let Some(source) = index.files.get_mut(path) {
-            source.managed = true;
+        index
+            .changes
+            .insert(path.clone(), "missing generated".into());
+        if rust_source(path) {
+            index.files.entry(path.clone()).or_default().managed = true;
         }
     }
     Ok(())

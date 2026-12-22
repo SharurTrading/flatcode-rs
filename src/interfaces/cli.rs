@@ -36,11 +36,14 @@ pub fn run(
             super::projects::print_result(Ok(format!("flatcode {}", crate::version())))
         }
         ("-h" | "--help", []) => help(),
-        ("map" | "issues" | "show" | "task", []) => inspect(projects, action, ""),
-        ("find" | "impact" | "show" | "task", [name])
+        ("map" | "issues" | "changes" | "show" | "task", []) => inspect(projects, action, rest),
+        ("read", [_, ..]) if rest.iter().all(|name| !name.starts_with('-') && !name.trim().is_empty()) => {
+            inspect(projects, action, rest)
+        }
+        ("find" | "impact" | "show" | "task" | "trace" | "context" | "tests" | "evidence" | "diagnose", [name])
             if !name.starts_with('-') && !name.trim().is_empty() =>
         {
-            inspect(projects, action, name)
+            inspect(projects, action, rest)
         }
         ("apply", [flag]) if flag == "--capabilities" => {
             super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
@@ -116,8 +119,14 @@ fn read_design(
     run_plan(file, ".", delivery, projects)
 }
 
-fn inspect(projects: &(impl ProjectReader + BlueprintStore), action: &str, name: &str) -> ExitCode {
+fn inspect(
+    projects: &(impl ProjectReader + BlueprintStore),
+    action: &str,
+    args: &[String],
+) -> ExitCode {
+    let name = args.first().map_or("", String::as_str);
     let result = match projects.read_project() {
+        Ok(Some(index)) if action == "read" => super::project_context::read(&index, args),
         Ok(Some(index)) => super::project_map::query(&index, action, name),
         Ok(None) if matches!(action, "task" | "show") => {
             return read_design(
@@ -130,7 +139,13 @@ fn inspect(projects: &(impl ProjectReader + BlueprintStore), action: &str, name:
         Ok(None) => Err("run in a generated project containing .flatcode.json".into()),
         Err(error) => Err(error),
     };
-    super::projects::print_result(result)
+    match result {
+        Ok(source) if action == "read" => match io::stdout().lock().write_all(source.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        },
+        other => super::projects::print_result(other),
+    }
 }
 
 fn run_plan(

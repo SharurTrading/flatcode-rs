@@ -4,9 +4,16 @@ use std::fmt::Write as _;
 
 pub(super) const HELP: &str = "In a generated project (read only):
     flatcode map                  Applied design and local files
-    flatcode find 'TERMS'         Names, contracts and paths
+    flatcode find 'TERMS'         Names, contracts, paths and source words
     flatcode show NAME            Current declaration, intent and direct references
+    flatcode read NAME [NAME ...] Current source for declarations or files
+    flatcode context NAME         Assignment, implementation, inputs and related checks
+    flatcode trace NAME           Dependencies in the design and current source
     flatcode impact NAME          Possible downstream callers and tests
+    flatcode tests NAME           Related test declarations
+    flatcode evidence NAME        Declared obligations and evidence limits
+    flatcode changes              Files differing from the scaffold
+    flatcode diagnose 'PATH:LINE' Source and check locations for a pasted diagnostic
     flatcode issues               Changed, missing, starter or unreadable source
     NAME can also be a path or path:line from find. References use syntax, not type resolution.";
 
@@ -26,6 +33,12 @@ pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<St
     }
     match action {
         "map" => overview(index, &mut report),
+        "changes" => return Ok(super::project_diagnostics::changes(index)),
+        "diagnose" => return super::project_diagnostics::diagnose(index, name),
+        "trace" => return super::project_trace::trace(index, name),
+        "context" | "tests" | "evidence" => {
+            return super::project_context::query(index, action, name);
+        }
         "issues" => {
             for issue in &index.issues {
                 let _ = writeln!(report, "{issue}");
@@ -36,9 +49,13 @@ pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<St
             report.push_str("Inspection only. No checks run.");
         }
         "find" => {
-            let results = index.find(name);
+            let mut results = index.find(name);
             if results.is_empty() {
-                return Err(format!("no project match for {name:?}"));
+                results = index.source_matches(name);
+                if results.is_empty() {
+                    return Err(format!("no project match for {name:?}"));
+                }
+                report.push_str("All words in the same file. No declaration matched.\n");
             }
             for entry in results.iter().take(16) {
                 let _ = writeln!(

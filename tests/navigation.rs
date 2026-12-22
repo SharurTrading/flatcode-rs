@@ -143,3 +143,79 @@ fn links_cannot_extend_the_scan_beyond_the_project() {
     symlink(outside.path(), project.path().join("tests")).unwrap();
     assert!(query(project.path(), &["map"]).is_err());
 }
+
+#[test]
+fn a_pasted_diagnostic_finds_the_enclosing_rule_and_its_tests_without_compiling() {
+    let project = project();
+    let root = project.path();
+    let path = root.join("src/price.rs");
+    fs::write(
+        &path,
+        "fn packs(quantity: u64) -> u64 {\n    quantity / 50\n}\n#[test] fn bills_partial_packs() { assert_eq!(packs(51), 2); }",
+    )
+    .unwrap();
+    let report = query(
+        root,
+        &[
+            "diagnose",
+            "error[E0308] mismatched types --> src/price.rs:2:5",
+        ],
+    )
+    .unwrap();
+    assert!(report.contains("local packs"), "{report}");
+    assert!(report.contains("> 2     quantity / 50"));
+    assert!(report.contains("bills_partial_packs src/price.rs:4"));
+    assert!(report.contains("No checks run"));
+    for bad in [
+        "../src/price.rs:2",
+        "/tmp/src/price.rs:2",
+        "src/price.rs:0",
+        "src/price.rs:42",
+        "E0308",
+    ] {
+        assert!(query(root, &["diagnose", bad]).is_err(), "{bad}");
+    }
+    fs::write(&path, "fn packs(\n").unwrap();
+    let broken = query(root, &["diagnose", "./src/price.rs:1"]).unwrap();
+    assert!(broken.contains("> 1 fn packs("));
+    assert!(!broken.contains("bills_partial_packs"));
+}
+
+#[test]
+fn changes_distinguishes_local_files_from_edits_to_generated_and_business_files() {
+    let project = project();
+    let root = project.path();
+    let manifest = root.join(".flatcode.json");
+    assert!(
+        query(root, &["changes"])
+            .unwrap()
+            .contains("No differences")
+    );
+    fs::write(&manifest, r#"{
+        "version":2,
+        "managed":{"src/lib.rs":"previous","src/services/rating.rs":"previous"},
+        "seeds":["src/pricing.rs"],
+        "outline":{"project":"checkout","files":{
+            "src/pricing.rs":{"name":"module.pricing","uses":[],"detail":"price","starter":"starter"},
+            "src/services/rating.rs":{"name":"service.rating","uses":["module.pricing"],"detail":"rate","starter":null}
+        }}
+    }"#).unwrap();
+    fs::write(root.join("src/lib.rs"), "mod pricing;").unwrap();
+    fs::write(root.join("src/pricing.rs"), "fn price() {}").unwrap();
+    fs::write(root.join("src/local.rs"), "fn taxes() {}").unwrap();
+    let report = query(root, &["changes"]).unwrap();
+    for expected in [
+        "local src/local.rs",
+        "modified generated src/lib.rs",
+        "missing generated src/services/rating.rs",
+        "modified starter src/pricing.rs module.pricing | planned callers service.rating",
+    ] {
+        assert!(report.contains(expected), "{report}");
+    }
+    fs::remove_file(root.join("src/pricing.rs")).unwrap();
+    assert!(
+        query(root, &["changes"])
+            .unwrap()
+            .contains("missing application src/pricing.rs")
+    );
+}

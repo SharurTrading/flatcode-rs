@@ -1,14 +1,14 @@
 //! Extract declared Rust items without running build scripts, expanding macros or loading imports.
 use crate::application::navigation::{ProjectIndex, Symbol};
-use proc_macro2::{TokenStream, TokenTree};
-use std::collections::BTreeSet;
+use proc_macro2::{Span, TokenStream, TokenTree};
+use std::collections::{BTreeMap, BTreeSet};
 use syn::{
+    parse::Parser,
     spanned::Spanned,
     visit::{self, Visit},
 };
 
-pub(super) fn parse(path: &str, bytes: &[u8]) -> Result<Vec<Symbol>, String> {
-    let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+pub(super) fn parse(path: &str, text: &str) -> Result<Vec<Symbol>, String> {
     let file = syn::parse_file(text).map_err(|e| format!("line {}: {e}", e.span().start().line))?;
     let mut reader = Reader {
         text,
@@ -29,18 +29,34 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn item(&mut self, id: &syn::Ident, kind: &str, references: References) {
+    fn item(
+        &mut self,
+        id: &syn::Ident,
+        kind: &str,
+        attributes: &[syn::Attribute],
+        span: Span,
+        references: References,
+    ) {
         self.symbols.push(Symbol {
             name: id.to_string(),
             qualified: format!("{}::{id}", self.module),
             line: id.span().start().line,
+            end_line: span.end().line,
+            range: span.byte_range(),
+            docs: docs(attributes),
             signature: format!("{kind} {id}"),
             test: false,
             references: references.0,
         });
     }
 
-    fn function(&mut self, attrs: &[syn::Attribute], sig: &syn::Signature, block: &syn::Block) {
+    fn function(
+        &mut self,
+        attrs: &[syn::Attribute],
+        sig: &syn::Signature,
+        block: &syn::Block,
+        span: Span,
+    ) {
         let mut refs = References::default();
         refs.visit_signature(sig);
         refs.visit_block(block);
@@ -55,6 +71,9 @@ impl Reader<'_> {
             name: sig.ident.to_string(),
             qualified: format!("{}::{}", self.module, sig.ident),
             line: sig.ident.span().start().line,
+            end_line: span.end().line,
+            range: span.byte_range(),
+            docs: docs(attrs),
             test: attrs
                 .iter()
                 .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test")),
@@ -66,50 +85,81 @@ impl Reader<'_> {
 
 impl<'ast> Visit<'ast> for Reader<'_> {
     fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
-        self.function(&f.attrs, &f.sig, &f.block);
+        self.function(&f.attrs, &f.sig, &f.block, f.span());
     }
     fn visit_impl_item_fn(&mut self, f: &'ast syn::ImplItemFn) {
-        self.function(&f.attrs, &f.sig, &f.block);
+        self.function(&f.attrs, &f.sig, &f.block, f.span());
     }
     fn visit_item_struct(&mut self, item: &'ast syn::ItemStruct) {
         let mut refs = References::default();
         refs.visit_fields(&item.fields);
-        self.item(&item.ident, "struct", refs);
+        self.item(&item.ident, "struct", &item.attrs, item.span(), refs);
     }
     fn visit_item_enum(&mut self, item: &'ast syn::ItemEnum) {
         let mut refs = References::default();
         refs.visit_item_enum(item);
-        self.item(&item.ident, "enum", refs);
+        self.item(&item.ident, "enum", &item.attrs, item.span(), refs);
     }
     fn visit_item_trait(&mut self, item: &'ast syn::ItemTrait) {
         let mut refs = References::default();
         refs.visit_item_trait(item);
-        self.item(&item.ident, "trait", refs);
+        self.item(&item.ident, "trait", &item.attrs, item.span(), refs);
     }
     fn visit_item_type(&mut self, item: &'ast syn::ItemType) {
         let mut refs = References::default();
         refs.visit_type(&item.ty);
-        self.item(&item.ident, "type", refs);
+        self.item(&item.ident, "type", &item.attrs, item.span(), refs);
     }
     fn visit_item_const(&mut self, item: &'ast syn::ItemConst) {
         let mut refs = References::default();
         refs.visit_item_const(item);
-        self.item(&item.ident, "const", refs);
+        self.item(&item.ident, "const", &item.attrs, item.span(), refs);
     }
 }
 
+fn docs(attributes: &[syn::Attribute]) -> String {
+    attributes
+        .iter()
+        .filter(|attr| attr.path().is_ident("doc"))
+        .filter_map(|attr| {
+            let syn::Meta::NameValue(value) = &attr.meta else {
+                return None;
+            };
+            let syn::Expr::Lit(expr) = &value.value else {
+                return None;
+            };
+            let syn::Lit::Str(text) = &expr.lit else {
+                return None;
+            };
+            Some(text.value().trim().to_owned())
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 #[derive(Default)]
-struct References(BTreeSet<String>);
+struct References(BTreeMap<String, Option<usize>>);
 
 impl References {
-    // Assertion macros can contain the only reference to a function under test.
-    fn arguments(&mut self, tokens: TokenStream) {
+    fn record(&mut self, name: String, line: Option<usize>) {
+        self.0
+            .entry(name)
+            .and_modify(|previous| {
+                if let Some(line) = line {
+                    *previous = Some(previous.map_or(line, |old| old.min(line)));
+                }
+            })
+            .or_insert(line);
+    }
+
+    // Opaque tokens retain name candidates without claiming an observed use.
+    fn opaque_arguments(&mut self, tokens: TokenStream) {
         for token in tokens {
             match token {
                 TokenTree::Ident(id) => {
-                    self.0.insert(id.to_string());
+                    self.record(id.to_string(), None);
                 }
-                TokenTree::Group(group) => self.arguments(group.stream()),
+                TokenTree::Group(group) => self.opaque_arguments(group.stream()),
                 TokenTree::Punct(_) | TokenTree::Literal(_) => {}
             }
         }
@@ -120,20 +170,30 @@ impl<'ast> Visit<'ast> for References {
     fn visit_path(&mut self, path: &'ast syn::Path) {
         let mut names = path.segments.iter().rev().map(|s| &s.ident);
         if let Some(name) = names.next() {
-            if let Some(parent) = names.next() {
-                self.0.insert(format!("{parent}::{name}"));
-            } else {
-                self.0.insert(name.to_string());
-            }
+            let reference = names
+                .next()
+                .map_or_else(|| name.to_string(), |parent| format!("{parent}::{name}"));
+            self.record(reference, Some(name.span().start().line));
         }
         visit::visit_path(self, path);
     }
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
-        self.0.insert(call.method.to_string());
+        self.record(
+            call.method.to_string(),
+            Some(call.method.span().start().line),
+        );
         visit::visit_expr_method_call(self, call);
     }
     fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
-        self.arguments(invocation.tokens.clone());
+        let expressions =
+            syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
+        if let Ok(arguments) = expressions.parse2(invocation.tokens.clone()) {
+            for argument in &arguments {
+                self.visit_expr(argument);
+            }
+        } else {
+            self.opaque_arguments(invocation.tokens.clone());
+        }
     }
 }
 
@@ -146,24 +206,24 @@ pub(super) fn link(index: &mut ProjectIndex) {
         .map(|s| s.qualified.clone())
         .collect();
     for source in index.files.values_mut() {
-        let local: std::collections::BTreeMap<_, _> = source
+        let local: BTreeMap<_, _> = source
             .symbols
             .iter()
             .map(|s| (s.name.clone(), s.qualified.clone()))
             .collect();
         for symbol in &mut source.symbols {
-            symbol.references = std::mem::take(&mut symbol.references)
-                .into_iter()
-                .map(|reference| {
-                    if known.contains(&reference) {
-                        return reference;
-                    }
-                    if let Some((_, name)) = reference.rsplit_once("::") {
-                        return name.to_owned();
-                    }
+            let mut linked = References::default();
+            for (reference, line) in std::mem::take(&mut symbol.references) {
+                let name = if known.contains(&reference) {
+                    reference
+                } else if let Some((_, name)) = reference.rsplit_once("::") {
+                    name.to_owned()
+                } else {
                     local.get(&reference).cloned().unwrap_or(reference)
-                })
-                .collect();
+                };
+                linked.record(name, line);
+            }
+            symbol.references = linked.0;
         }
     }
 }
