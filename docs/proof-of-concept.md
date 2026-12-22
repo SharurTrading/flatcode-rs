@@ -1,6 +1,6 @@
 # Can a small AI build more reliable apps with tested code?
 
-**Flatcode helped two models avoid failures when we tested a print shop app.** A third model passed every check either way. We also taught a small AI on a Mac to fetch code it had never seen. It still needed help choosing the right piece.
+**Flatcode helped Muse and Luna avoid failures in a print shop app.** Sol passed every check either way. In a separate trial, fine-tuning Gemma 4 E4B helped it choose tools. Both versions of Gemma struggled to turn the pieces into a working app.
 
 ## The idea
 
@@ -33,13 +33,28 @@ Each model generated less text and finished sooner with Flatcode. The hosted mod
 
 ## Fine-tuned Gemma 4 E4B for tool selection
 
-We wanted the catalog to grow without having to teach the AI every new piece of code. We [trained Gemma to use the tools](design/development-lifecycle.md#train-tool-selection) with 9,155 examples containing no snippet implementations. We loaded the training and validation files into Unsloth Studio and ran one training pass. The run took **about 58 minutes on a 32 GB M2 Max**.
-
-Gemma picked the right command on **191 of 204 requests**. This was a separate tool test. Gemma didn’t build the print shop apps above.
+We wanted the catalog to grow without retraining the model every time we add code. We [trained Gemma on 9,155 tool conversations](design/development-lifecycle.md#train-tool-selection) without including snippet implementations. We loaded two files into Unsloth Studio and ran one training pass in **about 58 minutes on a 32 GB M2 Max**. Gemma picked the right command on **191 of 204 requests**.
 
 ### Can the catalog grow without retraining?
 
-We added five components after training. Gemma fetched **all five** when given their catalog names. With only a description of what each should do, it found **none**.
+We added five components after training. Gemma fetched **all five** by catalog name. With descriptions alone it found **none**.
+
+### Stock and fine-tuned Gemma in the print shop
+
+We gave both versions of E4B the same work, one function at a time. Each tried plain Rust and Flatcode. **None of the four builds compiled after two repair rounds.** Both versions struggled with search. With Flatcode they called the generated search service incorrectly, even with the interface in the prompt.
+
+We then supplied the connections between the Flatcode services ourselves. That let us test the models’ rules for which jobs could run and what to charge.
+
+| Task | Stock E4B | Fine-tuned E4B |
+| --- | ---: | ---: |
+| Pick the right tool for eight print shop requests | 5/8 | **8/8** |
+| Original rules, first attempt with connections supplied | **65/67** | 10/67 |
+| Same rules after compiler and lint feedback | **67/67** | 10/67 |
+| Add volume pricing, first attempt with connections supplied | **21/73** | 14/73 |
+
+The shop charges for every started pack of 50. Fine-tuned Gemma counted only full packs. When we added a discount after two packs, stock Gemma billed even a one-pack order for two. Replacing only the pricing function with a reference implementation passed all 73 checks. Both models passed the separate 12,000-job scheduling check at each stage using Flatcode’s scheduler.
+
+This was one local trial per setup. We scored tool requests separately and gave both models the same correct interface information for the Flatcode builds. These checks measure business rules inside a working app. They don’t count as completed app builds. [E4B measurements](gemma-e4b.csv)
 
 ### Repair shop
 
@@ -47,4 +62,4 @@ Fine-tuned Gemma handled all four lookups, but returned commands when asked for 
 
 ## What we’re investigating next
 
-Can an architect give a small model enough information to choose the right parts and change an app safely? We’ll judge that by the mistakes independent tests catch, how often a person has to intervene, and whether another engineer can understand and change the result.
+Can we supply the connections automatically and let a small model focus on one business rule at a time? For Gemma 12B we’ll compare the original model and the tool-trained version on the same tasks. We’ll count successful builds, correct prices and repairs separately.

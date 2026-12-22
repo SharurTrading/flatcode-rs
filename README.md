@@ -8,7 +8,7 @@ A small model can learn how to use a few tools while the catalog grows independe
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — We fine-tuned Gemma 4 E4B locally in about 58 minutes on a 32 GB M2 Max. It chose the right command on 191 of 204 requests (93.6%). It retrieved five new components by ID without retraining and missed all five from descriptions alone. See the Gemma and Muse repair shop results and the paired comparison with plain Rust.
+**[Proof of concept](docs/proof-of-concept.md)** — We fine-tuned Gemma 4 E4B in about 58 minutes on a 32 GB M2 Max. It chose the right command on 191 of 204 requests. In the [print shop trial](docs/proof-of-concept.md#stock-and-fine-tuned-gemma-in-the-print-shop), fine-tuning improved tool selection, but stock Gemma handled pricing better. Neither version finished the app on its own.
 
 ## Development
 

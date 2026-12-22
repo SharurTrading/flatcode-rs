@@ -1,0 +1,19 @@
+flatcode_revision,gemma_4_e4b_mlx_4bit,task,passed,total,input_tokens,output_tokens,generation_seconds,model_calls,scope
+9b5bf75,stock,tool requests,5,8,486,60,2.22,8,compared guarded tool results
+9b5bf75,stock,plain Rust build,0,1,32323,11549,229.36,17,includes two repair rounds
+9b5bf75,stock,Flatcode build,0,1,19088,4664,92.72,8,includes two repair rounds
+9b5bf75,stock,original rules,65,67,3400,321,7.56,2,subset of Flatcode build calls with connections supplied for grading
+9b5bf75,stock,long schedule with original rules,1,1,,,,,no additional generation
+9b5bf75,stock,original rules after feedback,67,67,5884,628,14.98,3,cumulative subset of Flatcode build calls with connections supplied for grading
+9b5bf75,stock,long schedule after feedback,1,1,,,,,no additional generation
+9b5bf75,stock,volume pricing,21,73,2367,683,12.67,1,one new pricing call with connections supplied for grading
+9b5bf75,stock,long schedule after change,1,1,,,,,no additional generation
+9b5bf75,V3,tool requests,8,8,486,62,2.43,8,compared guarded tool results
+9b5bf75,V3,plain Rust build,0,1,27663,6371,164.58,17,includes two repair rounds
+9b5bf75,V3,Flatcode build,0,1,16372,2686,83.97,7,includes two repair rounds
+9b5bf75,V3,original rules,10,67,3400,344,12.99,2,subset of Flatcode build calls with connections supplied for grading
+9b5bf75,V3,long schedule with original rules,1,1,,,,,no additional generation
+9b5bf75,V3,original rules after feedback,10,67,5690,624,22.12,3,cumulative subset of Flatcode build calls with connections supplied for grading
+9b5bf75,V3,long schedule after feedback,1,1,,,,,no additional generation
+9b5bf75,V3,volume pricing,14,73,2340,579,13.9,1,one new pricing call with connections supplied for grading
+9b5bf75,V3,long schedule after change,1,1,,,,,no additional generation
