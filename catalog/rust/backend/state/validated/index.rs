@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["versioned value", "optimistic locking", "stale version check"],
     }
+    "backend.undo_history@0.1.0" => "undo_history.rs" {
+        binding: stringify!(use app_components::undo_history::UndoHistory;),
+        interface: "UndoHistory::new(initial, capacity), current(), record(next), undo() -> Option<&T>, redo() -> Option<&T>",
+        name: "Bounded undo history",
+        purpose: "Keep bounded undo and redo stacks of snapshot states around a current value.",
+        assumption: "Recording a new state clears redo. Undo depth is capped; the oldest states drop first.",
+        example: "Offer undo in an editor without unbounded memory.",
+        requires: &[],
+        aliases: &["undo history", "undo redo stack", "state history"],
+    }
 }

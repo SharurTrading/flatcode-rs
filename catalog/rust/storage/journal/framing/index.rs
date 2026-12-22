@@ -81,4 +81,14 @@ modules! {
         requires: &[],
         aliases: &["journal retention", "deletable segments", "segment cleanup", "checkpoint retention"],
     }
+    "storage.journal_recovery_scan@0.1.0" => "journal_recovery_scan.rs" {
+        binding: stringify!(use app_components::journal_recovery_scan::recover_valid_prefix;),
+        interface: "recover_valid_prefix(input, max_payload) -> RecoveryScan",
+        name: "Journal valid-prefix recovery",
+        purpose: "Recover every framed payload before the first invalid frame and report where recovery stopped and why.",
+        assumption: "Input must start at a frame boundary. No resynchronization past a bad frame is attempted.",
+        example: "Salvage confirmed records from a journal with a torn tail.",
+        requires: &["storage.read_record_frame@0.1.0", "storage.record_frame@0.1.0"],
+        aliases: &["valid prefix recovery", "journal recovery", "torn tail scan"],
+    }
 }

@@ -77,4 +77,24 @@ modules! {
             "concurrent edits",
         ],
     }
+    "storage.grow_only_set@0.1.0" => "grow_only_set.rs" {
+        binding: stringify!(use app_components::grow_only_set::GrowOnlySet;),
+        interface: "GrowOnlySet::new(), insert(value) -> bool, merge(&other) -> usize, contains(&value), is_subset_of(&other)",
+        name: "Grow-only set CRDT",
+        purpose: "A set replicas converge on by union, reporting how many elements a merge added.",
+        assumption: "Elements are never removed. Merge is set union: commutative and idempotent.",
+        example: "Merge seen message ids from two replicas.",
+        requires: &[],
+        aliases: &["g-set", "grow only set", "crdt set"],
+    }
+    "storage.pn_counter@0.1.0" => "pn_counter.rs" {
+        binding: stringify!(use app_components::pn_counter::PnCounter;),
+        interface: "PnCounter::new(), increment(node, by), decrement(node, by), value() -> i128, merge(&other)",
+        name: "PN-Counter CRDT",
+        purpose: "Count up and down across replicas with per-node tallies merged by maximum.",
+        assumption: "Each node only increases its own tallies. Zero amounts create no entry.",
+        example: "Track a replicated balance that converges after a partition.",
+        requires: &[],
+        aliases: &["pn counter", "crdt counter", "replicated counter"],
+    }
 }

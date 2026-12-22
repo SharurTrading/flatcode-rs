@@ -44,4 +44,16 @@ modules! {
         requires: &["runtime.shutdown_signal@0.1.0"],
         aliases: &["periodic async job", "interval worker", "scheduled refresh", "skip missed ticks"],
     }
+    "runtime.timeout_task@0.1.0" => "timeout_task.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0"],
+        binding: stringify!(use app_components::timeout_task::with_timeout;),
+        interface: "with_timeout(task, deadline).await -> TimeoutOutcome<T>",
+        name: "Deadline-bounded owned task",
+        purpose: "Join an owned task or abort it at a caller deadline so nothing outlives the call.",
+        assumption: "Tokio runtime. A timed-out task is aborted and its join outcome observed before returning.",
+        example: "Cap a background computation at the request deadline.",
+        requires: &["runtime.owned_task@0.1.0"],
+        aliases: &["task timeout", "abort after deadline", "deadline-bounded join"],
+    }
 }

@@ -149,4 +149,24 @@ modules! {
         requires: &[],
         aliases: &["timeout escalation", "escalation levels", "alert escalation"],
     }
+    "backend.human_task_pool@0.1.0" => "human_task_pool.rs" {
+        binding: stringify!(use app_components::human_task_pool::HumanTaskPool;),
+        interface: "HumanTaskPool::new(), offer(tag, task) -> u64, claim(worker_tags, now_tick, lease_ticks), complete(id), release(id)",
+        name: "Human task pool",
+        purpose: "Offer tag-labelled tasks that workers claim under a lease and complete or release.",
+        assumption: "Claims pick the oldest matching unclaimed or lease-expired task. Empty worker tags claim nothing.",
+        example: "Route review tasks to workers holding the right skill tags.",
+        requires: &[],
+        aliases: &["human task queue", "skill-tagged work pool", "claim with lease"],
+    }
+    "backend.saga_step_executor@0.1.0" => "saga_step_executor.rs" {
+        binding: stringify!(use app_components::saga_step_executor::execute_saga;),
+        interface: "execute_saga(state, steps) -> SagaReport<E>, SagaStep {name, run, compensate}",
+        name: "Saga step executor",
+        purpose: "Run ordered saga steps, compensating completed ones in reverse when a step fails.",
+        assumption: "Compensation failures are collected and never stop earlier compensations. Steps share one mutable state.",
+        example: "Book flight, hotel, and car, undoing bookings when one leg fails.",
+        requires: &["backend.compensating_workflow@0.1.0"],
+        aliases: &["saga executor", "saga runner", "compensating steps runner"],
+    }
 }

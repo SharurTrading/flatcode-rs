@@ -89,4 +89,14 @@ modules! {
         requires: &["backend.weighted_eviction@0.1.0"],
         aliases: &["weighted cache", "FIFO size eviction"],
     }
+    "backend.read_through_cache@0.1.0" => "read_through_cache.rs" {
+        binding: stringify!(use app_components::read_through_cache::ReadThroughCache;),
+        interface: "ReadThroughCache::new(capacity), get_or_load(&key, load) -> Result<V, E>, get(&key) -> Option<V>, insert(key, value)",
+        name: "Read-through LRU cache",
+        purpose: "Load missing values once through a caller loader and cache successes in an LRU cache.",
+        assumption: "Loader errors are never cached. Hits return a clone without invoking the loader.",
+        example: "Cache rendered pages and load each at most once.",
+        requires: &["backend.lru_cache@0.1.0"],
+        aliases: &["read-through cache", "cache loader", "load on miss"],
+    }
 }

@@ -99,4 +99,14 @@ modules! {
         requires: &[],
         aliases: &["consumer group", "group offset", "member lag", "committed offsets"],
     }
+    "storage.snapshot_trigger@0.1.0" => "snapshot_trigger.rs" {
+        binding: stringify!(use app_components::snapshot_trigger::SnapshotTrigger;),
+        interface: "SnapshotTrigger::new(every_events, every_bytes, every_ticks), record_append(events, bytes, now), should_snapshot(now), mark_snapshot(now)",
+        name: "Snapshot trigger policy",
+        purpose: "Fire when appends since the last snapshot reach an event, byte, or tick threshold.",
+        assumption: "A zero threshold disables that dimension. An idle trigger never fires on ticks alone.",
+        example: "Snapshot a projection every ten thousand events or five minutes.",
+        requires: &[],
+        aliases: &["snapshot policy", "snapshot threshold", "checkpoint trigger"],
+    }
 }

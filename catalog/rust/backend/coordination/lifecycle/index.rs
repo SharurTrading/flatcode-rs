@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["dependency readiness", "readiness gate", "startup dependencies"],
     }
+    "backend.generation_guard@0.1.0" => "generation_guard.rs" {
+        binding: stringify!(use app_components::generation_guard::GenerationGuard;),
+        interface: "GenerationGuard::new(), begin() -> Generation, current() -> Generation, is_current(token) -> bool",
+        name: "Generation guard",
+        purpose: "Invalidate earlier work tokens whenever a newer generation begins.",
+        assumption: "Beginning a generation invalidates every earlier token. The counter saturates.",
+        example: "Ignore search results that belong to an older keystroke.",
+        requires: &[],
+        aliases: &["generation token", "stale result rejection", "epoch guard"],
+    }
 }

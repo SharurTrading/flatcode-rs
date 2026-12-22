@@ -53,4 +53,15 @@ modules! {
         requires: &[],
         aliases: &["expiring mailbox", "ttl latest value", "stale-value mailbox"],
     }
+    "runtime.revision_watcher@0.1.0" => "revision_watcher.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::revision_watcher::revision_watcher;),
+        interface: "revision_watcher(initial) -> (RevisionPublisher<T>, RevisionWatcher<T>), publish(value) -> u64, wait_for_revision(after).await",
+        name: "Revisioned watch channel",
+        purpose: "Publish latest values with a revision counter watchers can await.",
+        assumption: "Tokio watch channel. Waiting ends with None when the publisher is dropped.",
+        example: "Wake renderers only when state actually revisions forward.",
+        requires: &[],
+        aliases: &["revisioned watch channel", "wait for revision", "versioned latest value"],
+    }
 }

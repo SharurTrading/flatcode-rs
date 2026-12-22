@@ -9,4 +9,14 @@ modules! {
         requires: &[],
         aliases: &["bounded owned vec"],
     }
+    "backend.bounded_map@0.1.0" => "bounded_map.rs" {
+        binding: stringify!(use app_components::bounded_map::BoundedMap;),
+        interface: "BoundedMap::new(capacity), insert(key, value) -> (Option<V>, Option<(K, V)>), get(&key), remove(&key)",
+        name: "Bounded FIFO map",
+        purpose: "Cap map size by evicting the oldest inserted key, returning every eviction.",
+        assumption: "Replacement keeps the original insertion order; this is FIFO eviction, not LRU.",
+        example: "Hold the most recent thousand session entries without growth.",
+        requires: &[],
+        aliases: &["bounded map", "fifo map", "capped map"],
+    }
 }

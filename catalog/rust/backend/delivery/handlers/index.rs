@@ -49,4 +49,24 @@ modules! {
         requires: &["backend.idempotency@0.1.0"],
         aliases: &["idempotent dispatch", "exactly-once handler", "dedup dispatch"],
     }
+    "backend.rate_limited_handler@0.1.0" => "rate_limited_handler.rs" {
+        binding: stringify!(use app_components::rate_limited_handler::RateLimitedHandler;),
+        interface: "RateLimitedHandler::new(capacity_tokens, refill_tokens_per_tick, now_tick), handle(cost_tokens, now_tick, handler)",
+        name: "Rate-limited handler",
+        purpose: "Spend token-bucket tokens before running a handler, reporting rate limiting without running it.",
+        assumption: "Tokens pay for the attempt: handler failure does not refund. Caller supplies nondecreasing ticks.",
+        example: "Throttle an expensive endpoint per token cost.",
+        requires: &["backend.token_bucket@0.1.0"],
+        aliases: &["rate-limited handler", "throttled handler", "handler token bucket"],
+    }
+    "backend.circuit_breaking_handler@0.1.0" => "circuit_breaking_handler.rs" {
+        binding: stringify!(use app_components::circuit_breaking_handler::CircuitBreakingHandler;),
+        interface: "CircuitBreakingHandler::new(failure_threshold, cooldown_ticks), handle(now_tick, handler) -> CircuitOutcome<R, E>",
+        name: "Circuit-breaking handler",
+        purpose: "Refuse to run a handler while its circuit breaker is open, feeding outcomes back to the breaker.",
+        assumption: "Every handler error counts as a failure; map benign errors before wrapping if they must not trip the breaker.",
+        example: "Fail fast while a downstream dependency is known-bad.",
+        requires: &["backend.circuit_breaker@0.1.0"],
+        aliases: &["circuit breaker handler", "fail-fast handler gate"],
+    }
 }

@@ -116,4 +116,15 @@ modules! {
         requires: &[],
         aliases: &["cancellation registry", "cancel tokens", "request cancellation"],
     }
+    "runtime.send_before_deadline@0.1.0" => "send_before_deadline.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::send_before_deadline::send_before_deadline;),
+        interface: "send_before_deadline(&sender, item, deadline).await -> Result<(), SendBeforeDeadlineError<T>>",
+        name: "Send before deadline",
+        purpose: "Send on a bounded channel before a deadline, always returning the item on timeout or close.",
+        assumption: "Tokio mpsc. Capacity is reserved first, so a successful reserve makes the send itself infallible.",
+        example: "Enqueue a job only if space frees up before the client deadline.",
+        requires: &[],
+        aliases: &["send with timeout", "deadline send", "timed enqueue"],
+    }
 }

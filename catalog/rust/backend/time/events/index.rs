@@ -45,4 +45,14 @@ modules! {
             "inclusive deadline",
         ],
     }
+    "backend.throttled_notifier@0.1.0" => "throttled_notifier.rs" {
+        binding: stringify!(use app_components::throttled_notifier::ThrottledNotifier;),
+        interface: "ThrottledNotifier::new(interval_ticks), notify(now_tick) -> bool, poll(now_tick) -> bool, pending()",
+        name: "Leading/trailing throttled notifier",
+        purpose: "Fire at most once per interval, coalescing bursts into one trailing notification.",
+        assumption: "Backward ticks count as not yet elapsed. The first notification fires immediately.",
+        example: "Refresh a status view at most twice a second under bursty updates.",
+        requires: &[],
+        aliases: &["throttle notifications", "leading trailing throttle", "coalesced trailing call"],
+    }
 }

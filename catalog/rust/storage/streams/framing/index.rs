@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["chunk reassembler", "reassemble chunks", "out of order chunks", "multipart assembly"],
     }
+    "storage.cobs_codec@0.1.0" => "cobs_codec.rs" {
+        binding: stringify!(use app_components::cobs_codec::cobs_encode;),
+        interface: "cobs_encode(input, out), cobs_decode(input) -> Result<Vec<u8>, CobsError>",
+        name: "COBS codec",
+        purpose: "Encode bytes so the output never contains zero, and decode them back exactly.",
+        assumption: "No trailing zero delimiter is emitted or expected; the caller adds one if its framing needs it.",
+        example: "Stuff packets so zero delimits them on a serial stream.",
+        requires: &[],
+        aliases: &["cobs", "byte stuffing", "zero elimination"],
+    }
 }

@@ -65,4 +65,14 @@ modules! {
         requires: &[],
         aliases: &["tee writer", "mirror writer", "dual sink writer"],
     }
+    "storage.length_prefixed_writer@0.1.0" => "length_prefixed_writer.rs" {
+        binding: stringify!(use app_components::length_prefixed_writer::write_length_prefixed_frame;),
+        interface: "write_length_prefixed_frame(writer, payload, max_payload) -> Result<(), FrameWriteError>",
+        name: "Length-prefixed frame writer",
+        purpose: "Write one bounded frame in the format the length-prefixed reader reads.",
+        assumption: "Oversize payloads write nothing. A mid-frame I/O error leaves a partial frame for the caller to discard.",
+        example: "Frame each record appended to a stream file.",
+        requires: &[],
+        aliases: &["length prefixed write", "frame writer", "u32 length header"],
+    }
 }

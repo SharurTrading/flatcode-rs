@@ -99,4 +99,24 @@ modules! {
         requires: &[],
         aliases: &["optimistic update", "compare and swap retry", "cas loop", "optimistic concurrency"],
     }
+    "storage.transactional_map@0.1.0" => "transactional_map.rs" {
+        binding: stringify!(use app_components::transactional_map::TransactionalMap;),
+        interface: "TransactionalMap::new(), begin(), commit(), rollback(), insert(key, value), get(&key), in_transaction()",
+        name: "Single-level transactional map",
+        purpose: "Stage map writes in a cloned working copy and commit or discard them atomically.",
+        assumption: "Beginning clones the committed map, suiting small maps. Outside a transaction, writes apply directly.",
+        example: "Stage a batch of record edits and roll them all back on a validation failure.",
+        requires: &[],
+        aliases: &["transactional map", "staged writes", "rollback map"],
+    }
+    "storage.savepoint_stack@0.1.0" => "savepoint_stack.rs" {
+        binding: stringify!(use app_components::savepoint_stack::SavepointMap;),
+        interface: "SavepointMap::new(), begin(), savepoint(), rollback_to_savepoint(), release_savepoint(), commit(), depth()",
+        name: "Savepoint-stack transactional map",
+        purpose: "Nest savepoints inside one map transaction and roll back or release them independently.",
+        assumption: "Each snapshot clones the map. Commit requires depth exactly one; release keeps the top state.",
+        example: "Try an optional sub-batch inside a transaction and roll back only that savepoint.",
+        requires: &[],
+        aliases: &["savepoints", "nested transaction map", "savepoint stack"],
+    }
 }

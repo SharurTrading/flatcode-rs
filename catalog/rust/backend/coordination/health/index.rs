@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["flap detection", "oscillation detector", "instability detector"],
     }
+    "backend.recovery_tracker@0.1.0" => "recovery_tracker.rs" {
+        binding: stringify!(use app_components::recovery_tracker::RecoveryTracker;),
+        interface: "RecoveryTracker::new(successes_to_recover, probe_interval_ticks), mark_down(key, now), probe_due(&key, now), record_probe(&key, success, now)",
+        name: "Probe-based recovery tracker",
+        purpose: "Keep resources down until they pass enough spaced health probes in a row.",
+        assumption: "One failed probe resets recovery progress. Unknown keys are neither up nor down.",
+        example: "Return a replica to rotation only after three good probes.",
+        requires: &[],
+        aliases: &["recovery probes", "probe-based recovery", "health restoration"],
+    }
 }

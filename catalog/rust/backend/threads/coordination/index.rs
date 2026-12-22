@@ -70,4 +70,14 @@ modules! {
             "fair thread semaphore",
         ],
     }
+    "backend.sync_broadcast@0.1.0" => "sync_broadcast.rs" {
+        binding: stringify!(use app_components::sync_broadcast::SyncBroadcast;),
+        interface: "SyncBroadcast::new(capacity), publish(value) -> u64, subscribe() -> BroadcastReceiver<T>, recv_timeout(timeout)",
+        name: "Thread broadcast with lag detection",
+        purpose: "Publish cloned values to many receivers with bounded retained history and explicit lag reports.",
+        assumption: "Receivers see only values published after subscribing. A lagging receiver learns how many values it missed.",
+        example: "Fan configuration changes out to worker threads.",
+        requires: &[],
+        aliases: &["sync broadcast", "thread broadcast", "broadcast channel"],
+    }
 }

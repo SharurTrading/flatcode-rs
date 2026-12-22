@@ -99,4 +99,14 @@ modules! {
         requires: &[],
         aliases: &["full jitter", "equal jitter", "randomized backoff delay", "thundering herd"],
     }
+    "backend.budgeted_retry_scheduler@0.1.0" => "budgeted_retry_scheduler.rs" {
+        binding: stringify!(use app_components::budgeted_retry_scheduler::BudgetedRetryScheduler;),
+        interface: "BudgetedRetryScheduler::new(retry_budget, deadline_backoff), next_attempt_tick(failed_at_tick) -> Option<u64>",
+        name: "Budgeted retry scheduler",
+        purpose: "Schedule retries that must satisfy both a shared retry budget and a deadline backoff.",
+        assumption: "Budget is consumed only when an attempt is actually scheduled.",
+        example: "Stop retrying when the service-wide retry budget or the deadline runs out.",
+        requires: &["backend.retry_budget@0.1.0", "backend.deadline_backoff@0.1.0"],
+        aliases: &["budgeted retries", "retry budget scheduler", "deadline retry budget"],
+    }
 }

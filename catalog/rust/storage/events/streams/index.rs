@@ -45,4 +45,14 @@ modules! {
             "global event sequence",
         ],
     }
+    "storage.event_store@0.1.0" => "event_store.rs" {
+        binding: stringify!(use app_components::event_store::EventStore;),
+        interface: "EventStore::new(), append(stream, expected_version, events), read_stream(&stream, from_version, max), read_all(from_position, max)",
+        name: "In-memory event store",
+        purpose: "Append event batches under optimistic-concurrency expectations with per-stream versions and global order.",
+        assumption: "Versions count events; an absent stream is version 0. Every append error returns the batch unchanged.",
+        example: "Append to an order stream only at the version the handler read.",
+        requires: &[],
+        aliases: &["event store", "optimistic append", "expected version"],
+    }
 }

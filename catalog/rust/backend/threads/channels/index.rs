@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["drain ready channel"],
     }
+    "backend.work_deque@0.1.0" => "work_deque.rs" {
+        binding: stringify!(use app_components::work_deque::WorkDeque;),
+        interface: "WorkDeque::new(), push(item), pop() -> Option<T>, steal() -> Option<T>, len()",
+        name: "Work-stealing deque",
+        purpose: "Let an owner pop its newest work while thieves steal the oldest, under one lock.",
+        assumption: "Single-lock deque for modest contention. Pop is LIFO for the owner; steal is FIFO.",
+        example: "Balance a thread pool where idle workers steal queued jobs.",
+        requires: &[],
+        aliases: &["work deque", "work stealing", "steal queue"],
+    }
 }

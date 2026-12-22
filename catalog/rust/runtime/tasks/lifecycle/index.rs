@@ -55,4 +55,16 @@ modules! {
         requires: &[],
         aliases: &["restart policy", "restart budget", "crash-loop guard", "stability reset"],
     }
+    "runtime.shutdown_coordinator@0.1.0" => "shutdown_coordinator.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0", "runtime.task_grace_period@0.1.0"],
+        binding: stringify!(use app_components::shutdown_coordinator::coordinate_shutdown;),
+        interface: "coordinate_shutdown(&trigger, tasks, make_deadline).await -> Vec<GraceOutcome<T>>",
+        name: "Coordinated graceful shutdown",
+        purpose: "Signal drain once, then give each owned task its own grace deadline before abort.",
+        assumption: "Tokio runtime. Grace applies per task sequentially; outcomes are reported in task order.",
+        example: "Shut a worker service down without dropping in-flight work silently.",
+        requires: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0", "runtime.task_grace_period@0.1.0"],
+        aliases: &["coordinated shutdown", "drain all tasks", "graceful shutdown sequence"],
+    }
 }
