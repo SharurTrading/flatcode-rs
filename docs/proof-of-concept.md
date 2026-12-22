@@ -62,7 +62,7 @@ Fine-tuned Gemma handled all four lookups, but returned commands when asked for 
 
 ### Finding bugs in existing apps
 
-Two apps each passed all 44 tests. One allowed empty film reels to be exported. The other admitted passengers to a full coach. Some tests asked the faulty rule itself what the right answer should be.
+Two apps each passed all 44 tests. One allowed empty film reels to be exported. The other admitted passengers to a full coach. Some tests asked the faulty rule itself what the right answer should be. We added an independent test to each app. Both failed before the fixes and passed afterward.
 
 In [blind investigations](design/evaluation.md#blind-maintenance-comparison), separate Sol agents found both bugs with ordinary search and with Flatcode. Both methods identified the affected code and missing tests. Flatcode returned less text but took more commands.
 

@@ -97,7 +97,7 @@ fn context(index: &ProjectIndex, entry: Entry<'_>, report: &mut String) {
                     let _ = writeln!(report, "Planned input {} {}", input.name, file.path);
                     if input.name.starts_with("record.") {
                         for detail in input.detail.lines() {
-                            if !binding.detail.contains(detail) && !detail.starts_with("use ") {
+                            if !binding.detail.lines().any(|line| line == detail) {
                                 let _ = writeln!(report, "{detail}");
                             }
                         }

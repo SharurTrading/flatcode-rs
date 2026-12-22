@@ -300,3 +300,37 @@ fn grouped_reads_label_each_selection_in_request_order_or_return_no_source() {
         assert_eq!(failed.stdout, b"");
     }
 }
+
+#[test]
+fn source_offsets_follow_file_prefixes_without_stripping_attributes_or_newlines() {
+    let project = project();
+    let root = project.path();
+    let item = "pub fn price() -> u32 { 7 }";
+    let record = "struct Invoice;";
+    for prefix in [
+        "\u{feff}",
+        "#!/usr/bin/env rust-script\n",
+        "\u{feff}#!/usr/bin/env rust-script\r\n",
+        "#![allow(dead_code)]\n",
+    ] {
+        let text = format!("{prefix}{item}\n{record}\n");
+        fs::write(root.join("src/input.rs"), &text).unwrap();
+        assert_eq!(query(root, "read", "src/input.rs").unwrap(), text);
+        assert_eq!(query(root, "read", "price").unwrap(), item);
+        let show = query(root, "show", "price").unwrap();
+        assert!(show.contains("fn price() -> u32"), "{show}");
+        let group = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+            .args(["read", "price", "Invoice"])
+            .current_dir(root)
+            .output()
+            .unwrap();
+        let (line, next) = if prefix.ends_with('\n') {
+            (2, 3)
+        } else {
+            (1, 2)
+        };
+        let expected =
+            format!("== src/input.rs:{line} ==\n{item}\n== src/input.rs:{next} ==\n{record}\n");
+        assert_eq!(String::from_utf8(group.stdout).unwrap(), expected);
+    }
+}

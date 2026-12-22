@@ -10,8 +10,16 @@ use syn::{
 
 pub(super) fn parse(path: &str, text: &str) -> Result<Vec<Symbol>, String> {
     let file = syn::parse_file(text).map_err(|e| format!("line {}: {e}", e.span().start().line))?;
+    // syn removes these prefixes before computing spans, retaining the shebang's newline.
+    let content = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let parsed = file
+        .shebang
+        .as_deref()
+        .and_then(|prefix| content.strip_prefix(prefix))
+        .unwrap_or(content);
+    let prefix_len = text.len().saturating_sub(parsed.len());
     let mut reader = Reader {
-        text,
+        text: parsed,
         module: std::path::Path::new(path)
             .file_stem()
             .and_then(|s| s.to_str())
@@ -19,6 +27,12 @@ pub(super) fn parse(path: &str, text: &str) -> Result<Vec<Symbol>, String> {
         symbols: Vec::new(),
     };
     reader.visit_file(&file);
+    if prefix_len != 0 {
+        for symbol in &mut reader.symbols {
+            symbol.range.start = symbol.range.start.saturating_add(prefix_len);
+            symbol.range.end = symbol.range.end.saturating_add(prefix_len);
+        }
+    }
     Ok(reader.symbols)
 }
 
