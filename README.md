@@ -107,7 +107,7 @@ In Codex, use [`$flatcode-architect`](.agents/skills/flatcode-architect/SKILL.md
 | Fewer output tokens | Does one blueprint replace repeated searches, imports and wiring across the life of the project? |
 | Less duplicated validation | Can projects reuse the checks and evidence appropriate to their inputs and still catch integration mistakes? |
 
-This is an experimental Rust MVP. For a single file, try `flatcode get backend.sync_bounded_queue`. The [Rust catalog](catalog/rust/README.md) contains development components with tests. [Registry publication](registry/README.md) requires separate review and evidence. Project certification and model-quality comparisons are separate from scaffold checks.
+This is an experimental Rust MVP. For a single file, try `flatcode get backend.sync_bounded_queue`. The Rust [catalog](catalog/rust/README.md) contains development components with tests. [Registry publication](registry/README.md) requires separate review and evidence. Project certification and model-quality comparisons are separate from scaffold checks.
 
 [Build plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp) · [Design](docs/design/README.md) · [License](LICENSE)
 

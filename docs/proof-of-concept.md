@@ -83,7 +83,9 @@ pub fn assign_shift(records: Vec<Repair>, bench: &SyncBoundedQueue<u64>) -> Vec<
 
 ## Print shop with and without Flatcode
 
-Each model built a Rust app to search print jobs, schedule work around missing parts and cycles, and calculate prices. A fresh session added pickup search and volume pricing without grader feedback. Both sides received the architect’s plan and acceptance criteria. The assisted side also generated Rust from a prepared blueprint.
+**Where is fine-tuned Gemma?** E4B took a separate [tool selection test](#fine-tuned-gemma-4-e4b-for-tool-selection). It scored 21/24 on structured print shop requests. It did not build the paired apps, so we have no comparable application score for it.
+
+Each model below built a Rust app to search print jobs, schedule work around missing parts and cycles, and calculate prices. A fresh session added pickup search and volume pricing without grader feedback. Both sides received the architect’s plan and acceptance criteria. The assisted side also generated Rust from a prepared blueprint.
 
 Each cell compares **plain Rust → Flatcode** across the build and change. The last column measures how many injected business faults the maintained project’s own tests caught.
 
