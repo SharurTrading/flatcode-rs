@@ -62,4 +62,14 @@ modules! {
         requires: &[],
         aliases: &["batch by cost", "byte limited batches", "weight partition", "budgeted chunk ranges"],
     }
+    "backend.adaptive_batch_size@0.1.0" => "adaptive_batch_size.rs" {
+        binding: stringify!(use app_components::adaptive_batch_size::AdaptiveBatchSize;),
+        interface: "AdaptiveBatchSize::new(min, max, initial, increase_step), current(), record_success(), record_failure()",
+        name: "Adaptive batch size",
+        purpose: "Grow batch size additively on success and halve it on failure within bounds.",
+        assumption: "Failure halves with integer division floored at the minimum.",
+        example: "Tune bulk-write batches to what a store currently accepts.",
+        requires: &[],
+        aliases: &["adaptive batch size", "aimd batching", "batch tuning"],
+    }
 }

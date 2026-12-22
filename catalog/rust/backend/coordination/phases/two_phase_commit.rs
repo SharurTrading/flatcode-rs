@@ -220,14 +220,6 @@ impl<K: Eq + Hash + Clone> TwoPhaseCommit<K> {
 mod tests {
     use super::*;
 
-    fn begun() -> TwoPhaseCommit<&'static str> {
-        let mut commit = TwoPhaseCommit::new();
-        commit.add_participant("a").expect("first participant");
-        commit.add_participant("b").expect("second participant");
-        commit.begin(10).expect("has participants");
-        commit
-    }
-
     #[test]
     fn duplicate_and_late_participants_return_their_key() {
         let mut commit = TwoPhaseCommit::new();
@@ -287,5 +279,13 @@ mod tests {
         assert_eq!(commit.vote(&"a", true), VoteOutcome::Recorded);
         assert_eq!(commit.decision(10), Decision::Undecided { pending: 1 });
         assert_eq!(commit.decision(11), Decision::Abort);
+    }
+
+    fn begun() -> TwoPhaseCommit<&'static str> {
+        let mut commit = TwoPhaseCommit::new();
+        commit.add_participant("a").expect("first participant");
+        commit.add_participant("b").expect("second participant");
+        commit.begin(10).expect("has participants");
+        commit
     }
 }

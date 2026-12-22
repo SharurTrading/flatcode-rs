@@ -3,12 +3,6 @@
 /// Returns the summed weight, or `None` when the sum overflows.
 ///
 /// An empty slice sums to `Some(0)`.
-///
-/// ```
-/// use app_components::weighted_choice::total_weight;
-/// assert_eq!(total_weight(&[1, 2, 3]), Some(6));
-/// assert_eq!(total_weight(&[u64::MAX, 1]), None);
-/// ```
 #[must_use]
 pub fn total_weight(weights: &[u64]) -> Option<u64> {
     let mut total = 0_u64;
@@ -26,7 +20,9 @@ pub fn total_weight(weights: &[u64]) -> Option<u64> {
 /// total, or a total that overflows.
 ///
 /// ```
-/// use app_components::weighted_choice::weighted_index;
+/// use app_components::weighted_choice::{total_weight, weighted_index};
+/// assert_eq!(total_weight(&[1, 2, 3]), Some(6));
+/// assert_eq!(total_weight(&[u64::MAX, 1]), None);
 /// assert_eq!(weighted_index(&[0, 5, 5], 0), Some(1));
 /// assert_eq!(weighted_index(&[0, 5, 5], 9), Some(2));
 /// assert_eq!(weighted_index(&[], 0), None);

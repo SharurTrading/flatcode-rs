@@ -79,4 +79,14 @@ modules! {
         requires: &[],
         aliases: &["replay deduplication", "contiguous event validation"],
     }
+    "storage.causal_ready@0.1.0" => "causal_ready.rs" {
+        binding: stringify!(use app_components::causal_ready::event_is_ready;),
+        interface: "event_is_ready(applied, origin, event_vector) -> bool, next_expected(applied, origin) -> Option<u64>",
+        name: "Causal delivery readiness",
+        purpose: "Decide whether an event is next from its origin with every dependency already applied.",
+        assumption: "Missing counters count as zero. Readiness is exact-next from the origin, not merely not-from-the-future.",
+        example: "Hold a replicated operation until its causal predecessors arrive.",
+        requires: &["storage.version_vector@0.1.0"],
+        aliases: &["causal delivery", "vector clock readiness", "dependency check"],
+    }
 }

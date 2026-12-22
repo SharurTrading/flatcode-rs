@@ -119,4 +119,24 @@ modules! {
         requires: &[],
         aliases: &["savepoints", "nested transaction map", "savepoint stack"],
     }
+    "storage.repository@0.1.0" => "repository.rs" {
+        binding: stringify!(use app_components::repository::Repository;),
+        interface: "Repository::new(feed_capacity), insert(key, value), remove(&key), get(&key), begin(), commit(), rollback(), changes()",
+        name: "Transactional repository with change feed",
+        purpose: "Stage record writes in a transaction and publish committed changes to a feed in call order.",
+        assumption: "Staged changes are not coalesced and publish only on commit. Beginning clones the committed map.",
+        example: "Publish record edits only when their transaction commits.",
+        requires: &["storage.transactional_map@0.1.0", "backend.change_feed@0.1.0"],
+        aliases: &["transactional repository", "change publishing repository", "record change feed"],
+    }
+    "storage.secondary_index@0.1.0" => "secondary_index.rs" {
+        binding: stringify!(use app_components::secondary_index::SecondaryIndex;),
+        interface: "SecondaryIndex::new(), insert(primary, index_key) -> Option<I>, remove(&primary), lookup(&index_key) -> Vec<&K>",
+        name: "Non-unique secondary index",
+        purpose: "Group primaries under index keys, moving a primary cleanly when its index key changes.",
+        assumption: "Each primary carries exactly one index key. Lookup order is unspecified.",
+        example: "Find all records sharing a status.",
+        requires: &[],
+        aliases: &["secondary index", "inverted index", "index key lookup"],
+    }
 }

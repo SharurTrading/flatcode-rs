@@ -97,4 +97,14 @@ modules! {
         requires: &[],
         aliases: &["pn counter", "crdt counter", "replicated counter"],
     }
+    "storage.observed_remove_set@0.1.0" => "observed_remove_set.rs" {
+        binding: stringify!(use app_components::observed_remove_set::ObservedRemoveSet;),
+        interface: "ObservedRemoveSet::new(), add(value, node, counter) -> bool, remove(&value) -> usize, contains(&value), merge(&other)",
+        name: "Observed-remove set CRDT",
+        purpose: "Remove only the add tags already observed, so concurrent adds survive merges.",
+        assumption: "The caller supplies a fresh tag per add, strictly increasing per node. Tombstones are retained.",
+        example: "Merge a shared tag set across offline replicas.",
+        requires: &[],
+        aliases: &["or-set", "observed remove set", "crdt set"],
+    }
 }

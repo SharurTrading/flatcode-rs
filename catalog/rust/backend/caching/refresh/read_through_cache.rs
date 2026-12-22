@@ -11,7 +11,7 @@ use crate::lru_cache::{InsertOutcome, LruCache, ZeroCapacity};
 /// ```
 /// use app_components::read_through_cache::ReadThroughCache;
 /// let mut cache = ReadThroughCache::new(2)?;
-/// let loaded = cache.get_or_load(&"a", || Ok::<u32, ()>(7))?;
+/// let loaded = cache.get_or_load(&"a", || Ok::<u32, std::io::Error>(7))?;
 /// assert_eq!(loaded, 7);
 /// assert_eq!(cache.get(&"a"), Some(7));
 /// # Ok::<(), Box<dyn std::error::Error>>(())

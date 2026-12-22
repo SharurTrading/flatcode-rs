@@ -47,4 +47,14 @@ modules! {
         requires: &[],
         aliases: &["change feed", "sequenced changes", "cursor feed", "change stream"],
     }
+    "backend.feed_projector@0.1.0" => "feed_projector.rs" {
+        binding: stringify!(use app_components::feed_projector::FeedProjector;),
+        interface: "FeedProjector::new(), poll(feed, max_entries, apply) -> PollOutcome, resync(oldest_sequence), cursor()",
+        name: "Change feed projector",
+        purpose: "Apply change-feed entries in order from a cursor, refusing to skip entries lost to overwrite.",
+        assumption: "A lagged poll applies nothing; the caller rebuilds state and resyncs before polling again.",
+        example: "Keep a read model current from a bounded change feed safely.",
+        requires: &["backend.change_feed@0.1.0"],
+        aliases: &["feed projector", "change projection", "cursor projector"],
+    }
 }

@@ -14,4 +14,14 @@ modules! {
             "replay transaction",
         ],
     }
+    "storage.projection_runner@0.1.0" => "projection_runner.rs" {
+        binding: stringify!(use app_components::projection_runner::ProjectionRunner;),
+        interface: "ProjectionRunner::new(trigger), run_available(store, max_events, now_tick, apply) -> RunReport, mark_snapshot(now), position()",
+        name: "Bounded projection runner",
+        purpose: "Apply event-store events in global order in bounded runs and report when a snapshot is due.",
+        assumption: "Position is the last applied global position. Byte thresholds never fire; events record as zero bytes.",
+        example: "Catch a read model up in bounded slices and checkpoint its position.",
+        requires: &["storage.event_store@0.1.0", "storage.snapshot_trigger@0.1.0"],
+        aliases: &["projection runner", "event replay runner", "read model driver"],
+    }
 }

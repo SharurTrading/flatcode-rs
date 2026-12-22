@@ -59,4 +59,14 @@ modules! {
         requires: &[],
         aliases: &["generation token", "stale result rejection", "epoch guard"],
     }
+    "backend.service_lifecycle@0.1.0" => "service_lifecycle.rs" {
+        binding: stringify!(use app_components::service_lifecycle::ServiceLifecycle;),
+        interface: "ServiceLifecycle::begin_start(), start_succeeded(), begin_stop(), stop_succeeded(), fail(), reset(), state(), history()",
+        name: "Service lifecycle states",
+        purpose: "Move a service through named start, run, stop, and failure states, rejecting illegal moves.",
+        assumption: "History records every entered state for the service's lifetime.",
+        example: "Guard service start and shutdown sequencing.",
+        requires: &[],
+        aliases: &["service lifecycle", "lifecycle states", "start stop states"],
+    }
 }

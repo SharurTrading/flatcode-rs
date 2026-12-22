@@ -9,4 +9,14 @@ modules! {
         requires: &[],
         aliases: &["event time buffer"],
     }
+    "backend.stream_watermarks@0.1.0" => "stream_watermarks.rs" {
+        binding: stringify!(use app_components::stream_watermarks::StreamWatermarks;),
+        interface: "StreamWatermarks::advance(stream, watermark_tick, now_tick) -> bool, global_watermark(now, idle_timeout_ticks) -> Option<u64>",
+        name: "Multi-stream watermark",
+        purpose: "Track the minimum watermark across streams that are not idle.",
+        assumption: "Per-stream watermarks never move backward. Idle streams stop holding the global watermark back.",
+        example: "Release event-time windows once every active input passes them.",
+        requires: &[],
+        aliases: &["stream watermarks", "global watermark", "event time progress"],
+    }
 }

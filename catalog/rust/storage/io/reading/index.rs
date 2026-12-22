@@ -84,4 +84,14 @@ modules! {
         requires: &[],
         aliases: &["replay reader", "rewindable reader", "recording reader"],
     }
+    "storage.frame_iterator@0.1.0" => "frame_iterator.rs" {
+        binding: stringify!(use app_components::frame_iterator::LengthPrefixedFrames;),
+        interface: "LengthPrefixedFrames::new(reader, max_payload), Iterator<Item = Result<Vec<u8>, FrameReadError>>, into_inner()",
+        name: "Length-prefixed frame iterator",
+        purpose: "Iterate length-prefixed frames until a clean end or the first error, yielded exactly once.",
+        assumption: "After an error the stream cannot resynchronize, so iteration stays finished.",
+        example: "Read every record from a framed file with collect.",
+        requires: &["storage.read_length_prefixed_frame@0.1.0"],
+        aliases: &["frame iterator", "framed reader iterator", "length prefixed stream"],
+    }
 }

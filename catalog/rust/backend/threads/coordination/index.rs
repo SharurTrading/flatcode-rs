@@ -80,4 +80,24 @@ modules! {
         requires: &[],
         aliases: &["sync broadcast", "thread broadcast", "broadcast channel"],
     }
+    "backend.sync_rendezvous@0.1.0" => "sync_rendezvous.rs" {
+        binding: stringify!(use app_components::sync_rendezvous::SyncRendezvous;),
+        interface: "SyncRendezvous::new(), send(item, timeout), recv(timeout)",
+        name: "Thread rendezvous handoff",
+        purpose: "Hand one item directly from a sending thread to a receiving thread with no buffering.",
+        assumption: "One sender at a time. Timeouts return the unhanded item to the sender.",
+        example: "Pass work between two threads that must stay in lockstep.",
+        requires: &[],
+        aliases: &["rendezvous channel", "zero capacity handoff", "sync exchange"],
+    }
+    "backend.sync_generation_cell@0.1.0" => "sync_generation_cell.rs" {
+        binding: stringify!(use app_components::sync_generation_cell::SyncGenerationCell;),
+        interface: "SyncGenerationCell::new(), begin() -> u64, current() -> u64, is_current(token) -> bool",
+        name: "Atomic generation cell",
+        purpose: "Issue and check generation tokens from many threads with one atomic counter.",
+        assumption: "The counter saturates instead of wrapping. Tokens compare by equality only.",
+        example: "Let worker threads drop results from superseded requests.",
+        requires: &[],
+        aliases: &["atomic generation", "thread-safe epoch", "generation cell"],
+    }
 }

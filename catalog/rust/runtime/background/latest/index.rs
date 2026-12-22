@@ -64,4 +64,16 @@ modules! {
         requires: &[],
         aliases: &["revisioned watch channel", "wait for revision", "versioned latest value"],
     }
+    "runtime.coalescing_refresh_worker@0.1.0" => "coalescing_refresh_worker.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.revision_watcher@0.1.0"],
+        binding: stringify!(use app_components::coalescing_refresh_worker::coalescing_refresh_worker;),
+        interface: "coalescing_refresh_worker(watcher, refresh).await -> u64",
+        name: "Coalescing refresh worker",
+        purpose: "Refresh from the latest revision, collapsing bursts that arrive during a refresh into one more run.",
+        assumption: "Tokio runtime. The initial revision refreshes once at startup; the loop ends when the publisher drops.",
+        example: "Rebuild a view after state changes without refreshing per change.",
+        requires: &["runtime.revision_watcher@0.1.0"],
+        aliases: &["coalescing refresh", "latest revision worker", "debounced rebuild"],
+    }
 }

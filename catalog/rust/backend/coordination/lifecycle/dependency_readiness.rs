@@ -30,7 +30,7 @@ pub enum ReadyReport {
 /// assert_eq!(readiness.report_ready(&"db"), ReadyReport::Ready);
 /// assert_eq!(readiness.report_ready(&"cache"), ReadyReport::AllReady);
 /// assert!(readiness.is_ready());
-/// # Ok::<(), &'static str>(())
+/// Ok::<(), &str>(())
 /// ```
 #[derive(Debug)]
 pub struct DependencyReadiness<K: Eq + Hash + Clone> {
@@ -135,13 +135,6 @@ impl<K: Eq + Hash + Clone> DependencyReadiness<K> {
 mod tests {
     use super::*;
 
-    fn tracker() -> DependencyReadiness<&'static str> {
-        let mut readiness = DependencyReadiness::new();
-        readiness.require("db").expect("new key");
-        readiness.require("cache").expect("new key");
-        readiness
-    }
-
     #[test]
     fn empty_tracker_is_never_ready() {
         let readiness: DependencyReadiness<&str> = DependencyReadiness::new();
@@ -199,5 +192,12 @@ mod tests {
         readiness.require("queue").expect("new key");
         assert_eq!(readiness.report_ready(&"cache"), ReadyReport::Ready);
         assert_eq!(readiness.unready(), ["db", "queue"]);
+    }
+
+    fn tracker() -> DependencyReadiness<&'static str> {
+        let mut readiness = DependencyReadiness::new();
+        readiness.require("db").expect("new key");
+        readiness.require("cache").expect("new key");
+        readiness
     }
 }

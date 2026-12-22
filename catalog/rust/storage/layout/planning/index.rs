@@ -69,4 +69,14 @@ modules! {
         requires: &[],
         aliases: &["file part span"],
     }
+    "storage.page_map@0.1.0" => "page_map.rs" {
+        binding: stringify!(use app_components::page_map::PageMap;),
+        interface: "PageMap::new(page_count), allocate(logical) -> Result<u32, PageMapError>, free(logical), translate(logical)",
+        name: "Logical to physical page map",
+        purpose: "Allocate physical pages from a fixed pool, reusing the lowest freed page first.",
+        assumption: "Logical ids are unbounded; the physical pool is fixed at construction.",
+        example: "Track which file pages hold record pages.",
+        requires: &[],
+        aliases: &["page map", "page table", "page allocation"],
+    }
 }

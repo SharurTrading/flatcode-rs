@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["bounded map", "fifo map", "capped map"],
     }
+    "backend.bounded_stack@0.1.0" => "bounded_stack.rs" {
+        binding: stringify!(use app_components::bounded_stack::BoundedStack;),
+        interface: "BoundedStack::new(capacity), push(item) -> Result<(), StackFull<T>>, pop(), peek(), peek_mut()",
+        name: "Bounded stack",
+        purpose: "A LIFO stack that returns items it cannot hold instead of growing without bound.",
+        assumption: "Capacity counts items. A rejected push changes nothing.",
+        example: "Bound a parser or undo stack explicitly.",
+        requires: &[],
+        aliases: &["bounded stack", "capped stack", "lifo limit"],
+    }
 }

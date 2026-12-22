@@ -25,4 +25,14 @@ modules! {
         requires: &[],
         aliases: &["checkpointed copy", "copy with checkpoints", "resumable copy"],
     }
+    "storage.verified_copy@0.1.0" => "verified_copy.rs" {
+        binding: stringify!(use app_components::verified_copy::verified_copy;),
+        interface: "copy_with_checksum(reader, writer) -> io::Result<CopyReceipt>, verified_copy(reader, writer, expected_checksum)",
+        name: "Checksummed stream copy",
+        purpose: "Copy a stream while counting bytes and computing its CRC-32, optionally verified against an expected value.",
+        assumption: "On mismatch the bytes were already written; verification detects after the fact.",
+        example: "Copy a downloaded artifact and reject it when its checksum differs.",
+        requires: &["storage.counting_reader@0.1.0", "storage.checksum_writer@0.1.0"],
+        aliases: &["verified copy", "checksum copy", "copy receipt"],
+    }
 }

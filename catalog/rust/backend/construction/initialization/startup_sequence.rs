@@ -107,49 +107,6 @@ pub fn run_startup<S, E>(state: &mut S, steps: &[StartupStep<S, E>]) -> StartupR
 mod tests {
     use super::*;
 
-    type Log = Vec<&'static str>;
-
-    fn record_start(log: &mut Log, entry: &'static str) -> Result<(), &'static str> {
-        if log.contains(&entry) {
-            return Err("step started twice");
-        }
-        log.push(entry);
-        Ok(())
-    }
-
-    fn start_one(log: &mut Log) -> Result<(), &'static str> {
-        record_start(log, "start one")
-    }
-
-    fn stop_one(log: &mut Log) {
-        log.push("stop one");
-    }
-
-    fn start_two(log: &mut Log) -> Result<(), &'static str> {
-        record_start(log, "start two")
-    }
-
-    fn stop_two(log: &mut Log) {
-        log.push("stop two");
-    }
-
-    fn fail_two(log: &mut Log) -> Result<(), &'static str> {
-        log.push("start two");
-        Err("two unavailable")
-    }
-
-    fn fail_one(_log: &mut Log) -> Result<(), &'static str> {
-        Err("one unavailable")
-    }
-
-    fn start_three(log: &mut Log) -> Result<(), &'static str> {
-        record_start(log, "start three")
-    }
-
-    fn stop_three(log: &mut Log) {
-        log.push("stop three");
-    }
-
     #[test]
     fn empty_steps_succeed() {
         let mut log: Log = Vec::new();
@@ -265,5 +222,48 @@ mod tests {
         let report = run_startup(&mut log, &steps);
         assert_eq!(report.stopped(), ["two", "one"]);
         assert_eq!(log, ["start one", "start two", "stop two", "stop one"]);
+    }
+
+    type Log = Vec<&'static str>;
+
+    fn record_start(log: &mut Log, entry: &'static str) -> Result<(), &'static str> {
+        if log.contains(&entry) {
+            return Err("step started twice");
+        }
+        log.push(entry);
+        Ok(())
+    }
+
+    fn start_one(log: &mut Log) -> Result<(), &'static str> {
+        record_start(log, "start one")
+    }
+
+    fn stop_one(log: &mut Log) {
+        log.push("stop one");
+    }
+
+    fn start_two(log: &mut Log) -> Result<(), &'static str> {
+        record_start(log, "start two")
+    }
+
+    fn stop_two(log: &mut Log) {
+        log.push("stop two");
+    }
+
+    fn fail_two(log: &mut Log) -> Result<(), &'static str> {
+        log.push("start two");
+        Err("two unavailable")
+    }
+
+    fn fail_one(_log: &mut Log) -> Result<(), &'static str> {
+        Err("one unavailable")
+    }
+
+    fn start_three(log: &mut Log) -> Result<(), &'static str> {
+        record_start(log, "start three")
+    }
+
+    fn stop_three(log: &mut Log) {
+        log.push("stop three");
     }
 }

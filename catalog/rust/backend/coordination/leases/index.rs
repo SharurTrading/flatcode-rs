@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["lease renewal", "renewal window", "lease expiry schedule"],
     }
+    "backend.fenced_lease_manager@0.1.0" => "fenced_lease_manager.rs" {
+        binding: stringify!(use app_components::fenced_lease_manager::FencedLeaseManager;),
+        interface: "FencedLeaseManager::acquire(resource, holder, expires_at_tick), validate(resource, token, now_tick), release(resource, holder)",
+        name: "Fenced lease manager",
+        purpose: "Issue a fresh fencing token with every lease so stale holders can be rejected.",
+        assumption: "Validation needs the current token and an unexpired lease for the same holder.",
+        example: "Stop a paused worker from writing after its lease moved on.",
+        requires: &["backend.fence_counter@0.1.0", "backend.lease_table@0.1.0"],
+        aliases: &["fenced leases", "lease fencing token", "stale holder rejection"],
+    }
 }

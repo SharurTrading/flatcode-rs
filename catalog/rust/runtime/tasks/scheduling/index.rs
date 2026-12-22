@@ -56,4 +56,16 @@ modules! {
         requires: &["runtime.owned_task@0.1.0"],
         aliases: &["task timeout", "abort after deadline", "deadline-bounded join"],
     }
+    "runtime.bounded_spawn_gate@0.1.0" => "bounded_spawn_gate.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0"],
+        binding: stringify!(use app_components::bounded_spawn_gate::BoundedSpawnGate;),
+        interface: "BoundedSpawnGate::new(max_concurrent), spawn(future).await -> OwnedTask<T>, try_spawn(future) -> Option<OwnedTask<T>>",
+        name: "Bounded task spawn gate",
+        purpose: "Spawn owned tasks only while a concurrency permit is available, held for the task's whole life.",
+        assumption: "Tokio runtime. The permit frees when the task future is dropped, including after abort and join.",
+        example: "Cap how many background jobs run at once.",
+        requires: &["runtime.owned_task@0.1.0"],
+        aliases: &["bounded spawn", "spawn gate", "task concurrency cap"],
+    }
 }

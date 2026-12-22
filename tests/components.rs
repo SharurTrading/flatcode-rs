@@ -9,12 +9,16 @@ pub mod active_filters;
 pub mod active_resource;
 #[path = "../catalog/rust/ui/egui/inspector/activity_timeline.rs"]
 pub mod activity_timeline;
+#[path = "../catalog/rust/backend/scheduling/policy/adaptive_batch_size.rs"]
+pub mod adaptive_batch_size;
 #[path = "../catalog/rust/backend/coordination/admission/admission_hysteresis.rs"]
 pub mod admission_hysteresis;
 #[path = "../catalog/rust/backend/coordination/lifecycle/admission_tracker.rs"]
 pub mod admission_tracker;
 #[path = "../catalog/rust/data/graphs/dependencies/affected_consumers.rs"]
 pub mod affected_consumers;
+#[path = "../catalog/rust/backend/scheduling/dispatch/affinity_dispatcher.rs"]
+pub mod affinity_dispatcher;
 #[path = "../catalog/rust/data/measurements/robust/aggregate_confusion_matrix.rs"]
 pub mod aggregate_confusion_matrix;
 #[path = "../catalog/rust/backend/scheduling/policy/aging_priority.rs"]
@@ -41,6 +45,8 @@ pub mod apply_text_edit_batch;
 pub mod appointment_options;
 #[path = "../catalog/rust/backend/state/workflows/approval_chain.rs"]
 pub mod approval_chain;
+#[path = "../catalog/rust/backend/state/workflows/approval_escalation.rs"]
+pub mod approval_escalation;
 #[path = "../catalog/rust/backend/state/workflows/approval_quorum.rs"]
 pub mod approval_quorum;
 #[path = "../catalog/rust/data/graphs/structure/articulation_vertices.rs"]
@@ -81,6 +87,8 @@ pub mod base36_unsigned_encode;
 pub mod basis_points;
 #[path = "../catalog/rust/backend/buffering/queues/batch_buffer.rs"]
 pub mod batch_buffer;
+#[path = "../catalog/rust/backend/delivery/dispatch/batch_dispatcher.rs"]
+pub mod batch_dispatcher;
 #[path = "../catalog/rust/backend/construction/validated/batch_limits.rs"]
 pub mod batch_limits;
 #[path = "../catalog/rust/backend/control/strategies/best_success.rs"]
@@ -141,6 +149,10 @@ pub mod bounded_queue;
 pub mod bounded_read_to_end;
 #[path = "../catalog/rust/storage/io/copying/bounded_relay.rs"]
 pub mod bounded_relay;
+#[path = "../catalog/rust/runtime/tasks/scheduling/bounded_spawn_gate.rs"]
+pub mod bounded_spawn_gate;
+#[path = "../catalog/rust/backend/collections/bounded/bounded_stack.rs"]
+pub mod bounded_stack;
 #[path = "../catalog/rust/data/collections/interning/bounded_string_interner.rs"]
 pub mod bounded_string_interner;
 #[path = "../catalog/rust/data/export/reporting/bounded_table_preview.rs"]
@@ -199,6 +211,8 @@ pub mod capacity_calendar;
 pub mod capacity_windows;
 #[path = "../catalog/rust/data/text/structured/case_style_words.rs"]
 pub mod case_style_words;
+#[path = "../catalog/rust/storage/sync/reconciliation/causal_ready.rs"]
+pub mod causal_ready;
 #[path = "../catalog/rust/data/numeric/integer/ceil_product_ratio.rs"]
 pub mod ceil_product_ratio;
 #[path = "../catalog/rust/data/layout/viewport/center_content_span.rs"]
@@ -245,6 +259,8 @@ pub mod circuit_breaking_handler;
 pub mod classification_rates;
 #[path = "../catalog/rust/data/intervals/operations/clip_intervals.rs"]
 pub mod clip_intervals;
+#[path = "../catalog/rust/backend/caching/eviction/clock_cache.rs"]
+pub mod clock_cache;
 #[path = "../catalog/rust/data/time/formats/clock_time.rs"]
 pub mod clock_time;
 #[path = "../catalog/rust/ui/egui/editors/close_guard.rs"]
@@ -255,6 +271,8 @@ pub mod coalesce_mutations;
 pub mod coalesced_replies;
 #[path = "../catalog/rust/backend/scheduling/queues/coalescing_queue.rs"]
 pub mod coalescing_queue;
+#[path = "../catalog/rust/runtime/background/latest/coalescing_refresh_worker.rs"]
+pub mod coalescing_refresh_worker;
 #[path = "../catalog/rust/backend/coordination/lifecycle/coalescing_work.rs"]
 pub mod coalescing_work;
 #[path = "../catalog/rust/storage/streams/framing/cobs_codec.rs"]
@@ -341,6 +359,8 @@ pub mod conflicting_revisions;
 pub mod confusion_counts;
 #[path = "../catalog/rust/data/graphs/traversal/connected_islands.rs"]
 pub mod connected_islands;
+#[path = "../catalog/rust/backend/delivery/routing/consistent_hash_ring.rs"]
+pub mod consistent_hash_ring;
 #[path = "../catalog/rust/storage/events/checkpoints/consumer_cursor.rs"]
 pub mod consumer_cursor;
 #[path = "../catalog/rust/storage/events/checkpoints/consumer_group.rs"]
@@ -423,6 +443,8 @@ pub mod debounce;
 pub mod debounce_latest;
 #[path = "../catalog/rust/data/numeric/fixed/decimal_ratio_digits.rs"]
 pub mod decimal_ratio_digits;
+#[path = "../catalog/rust/backend/state/workflows/decision_table.rs"]
+pub mod decision_table;
 #[path = "../catalog/rust/data/binary/encoding/decode_base64_standard.rs"]
 pub mod decode_base64_standard;
 #[path = "../catalog/rust/data/binary/layout/decode_boolean_bitmap.rs"]
@@ -599,8 +621,12 @@ pub mod fallible_batches;
 pub mod fanout_receipts;
 #[path = "../catalog/rust/backend/coordination/health/fault_threshold.rs"]
 pub mod fault_threshold;
+#[path = "../catalog/rust/backend/state/updates/feed_projector.rs"]
+pub mod feed_projector;
 #[path = "../catalog/rust/backend/coordination/leases/fence_counter.rs"]
 pub mod fence_counter;
+#[path = "../catalog/rust/backend/coordination/leases/fenced_lease_manager.rs"]
+pub mod fenced_lease_manager;
 #[path = "../catalog/rust/backend/coordination/leases/fenced_value.rs"]
 pub mod fenced_value;
 #[path = "../catalog/rust/data/collections/accumulators/fenwick_sums.rs"]
@@ -693,6 +719,8 @@ pub mod formula_text;
 pub mod fraction_above_threshold;
 #[path = "../catalog/rust/data/measurements/streaming/fractional_rate_accumulator.rs"]
 pub mod fractional_rate_accumulator;
+#[path = "../catalog/rust/storage/io/reading/frame_iterator.rs"]
+pub mod frame_iterator;
 #[path = "../catalog/rust/data/ranking/selection/frequency_rank.rs"]
 pub mod frequency_rank;
 #[path = "../catalog/rust/data/measurements/reliability/freshness_transitions.rs"]
@@ -751,6 +779,8 @@ pub mod handler_chain;
 pub mod header_index;
 #[path = "../catalog/rust/data/import/planning/header_mapping.rs"]
 pub mod header_mapping;
+#[path = "../catalog/rust/backend/coordination/health/health_aggregator.rs"]
+pub mod health_aggregator;
 #[path = "../catalog/rust/backend/coordination/health/heartbeat_tracker.rs"]
 pub mod heartbeat_tracker;
 #[path = "../catalog/rust/data/measurements/resampling/held_mean.rs"]
@@ -855,6 +885,8 @@ pub mod journal_file;
 pub mod journal_recovery_scan;
 #[path = "../catalog/rust/storage/journal/framing/journal_retention.rs"]
 pub mod journal_retention;
+#[path = "../catalog/rust/storage/journal/files/journal_writer.rs"]
+pub mod journal_writer;
 #[path = "../catalog/rust/ui/egui/navigation/jump_to_line.rs"]
 pub mod jump_to_line;
 #[path = "../catalog/rust/data/collections/permutations/k_way_merge_sorted.rs"]
@@ -905,6 +937,8 @@ pub mod lease_renewal;
 pub mod lease_table;
 #[path = "../catalog/rust/backend/delivery/dispatch/leased_delivery_queue.rs"]
 pub mod leased_delivery_queue;
+#[path = "../catalog/rust/backend/scheduling/dispatch/least_connections.rs"]
+pub mod least_connections;
 #[path = "../catalog/rust/backend/scheduling/placement/least_loaded_worker.rs"]
 pub mod least_loaded_worker;
 #[path = "../catalog/rust/storage/streams/framing/length_frame_accumulator.rs"]
@@ -1091,6 +1125,8 @@ pub mod normalized_range_set;
 pub mod notification_center;
 #[path = "../catalog/rust/ui/egui/forms/numeric_field.rs"]
 pub mod numeric_field;
+#[path = "../catalog/rust/storage/sync/replicas/observed_remove_set.rs"]
+pub mod observed_remove_set;
 #[path = "../catalog/rust/data/intervals/occupancy/occupancy_profile.rs"]
 pub mod occupancy_profile;
 #[path = "../catalog/rust/data/ranking/offset/offset_window.rs"]
@@ -1113,6 +1149,8 @@ pub mod ordered_quantity_match;
 pub mod ordinal_to_month_day;
 #[path = "../catalog/rust/data/geometry/plane/orientation_2d.rs"]
 pub mod orientation_2d;
+#[path = "../catalog/rust/backend/delivery/dispatch/outbox_dispatcher.rs"]
+pub mod outbox_dispatcher;
 #[path = "../catalog/rust/backend/delivery/dispatch/outbox_relay.rs"]
 pub mod outbox_relay;
 #[path = "../catalog/rust/data/measurements/reliability/outcome_rate.rs"]
@@ -1135,6 +1173,8 @@ pub mod pack_boolean_bitmap;
 pub mod page_controls;
 #[path = "../catalog/rust/ui/egui/workspace/page_header.rs"]
 pub mod page_header;
+#[path = "../catalog/rust/storage/layout/planning/page_map.rs"]
+pub mod page_map;
 #[path = "../catalog/rust/data/ranking/pages/page_range.rs"]
 pub mod page_range;
 #[path = "../catalog/rust/data/measurements/reliability/paired_latency.rs"]
@@ -1241,6 +1281,8 @@ pub mod progress_ring;
 pub mod progress_track;
 #[path = "../catalog/rust/backend/caching/sharing/projection_memo.rs"]
 pub mod projection_memo;
+#[path = "../catalog/rust/storage/events/projections/projection_runner.rs"]
+pub mod projection_runner;
 #[path = "../catalog/rust/ui/egui/inspector/property_comparison.rs"]
 pub mod property_comparison;
 #[path = "../catalog/rust/ui/egui/inspector/property_list.rs"]
@@ -1377,6 +1419,8 @@ pub mod replica_register;
 pub mod replica_watermark;
 #[path = "../catalog/rust/data/export/reporting/report_sections.rs"]
 pub mod report_sections;
+#[path = "../catalog/rust/storage/records/transactions/repository.rs"]
+pub mod repository;
 #[path = "../catalog/rust/runtime/service/requests/request_client.rs"]
 pub mod request_client;
 #[path = "../catalog/rust/backend/coordination/mediation/request_mediator.rs"]
@@ -1429,6 +1473,8 @@ pub mod retry_plan;
 pub mod retry_times;
 #[path = "../catalog/rust/backend/delivery/dispatch/retrying_dispatcher.rs"]
 pub mod retrying_dispatcher;
+#[path = "../catalog/rust/backend/delivery/handlers/retrying_handler.rs"]
+pub mod retrying_handler;
 #[path = "../catalog/rust/backend/coordination/ownership/reusable_pool.rs"]
 pub mod reusable_pool;
 #[path = "../catalog/rust/data/graphs/dependencies/reverse_dependencies.rs"]
@@ -1551,6 +1597,8 @@ pub mod search_result_groups;
 pub mod searchable_destinations;
 #[path = "../catalog/rust/ui/egui/inspector/searchable_properties.rs"]
 pub mod searchable_properties;
+#[path = "../catalog/rust/storage/records/transactions/secondary_index.rs"]
+pub mod secondary_index;
 #[path = "../catalog/rust/ui/egui/workspace/section_card.rs"]
 pub mod section_card;
 #[path = "../catalog/rust/data/export/reporting/section_subtotals.rs"]
@@ -1587,6 +1635,8 @@ pub mod sequential_ids;
 pub mod serial_worker;
 #[path = "../catalog/rust/runtime/service/requests/serve_request.rs"]
 pub mod serve_request;
+#[path = "../catalog/rust/backend/coordination/lifecycle/service_lifecycle.rs"]
+pub mod service_lifecycle;
 #[path = "../catalog/rust/data/windows/temporal/session_ranges.rs"]
 pub mod session_ranges;
 #[path = "../catalog/rust/data/windows/temporal/session_summary.rs"]
@@ -1715,6 +1765,8 @@ pub mod stream_events;
 pub mod stream_lag;
 #[path = "../catalog/rust/data/collections/accumulators/stream_top_values.rs"]
 pub mod stream_top_values;
+#[path = "../catalog/rust/backend/time/watermarks/stream_watermarks.rs"]
+pub mod stream_watermarks;
 #[path = "../catalog/rust/data/measurements/streaming/stream_window_sum.rs"]
 pub mod stream_window_sum;
 #[path = "../catalog/rust/data/measurements/signal/strict_local_extrema.rs"]
@@ -1741,10 +1793,14 @@ pub mod suggest_terms;
 pub mod sync_bounded_queue;
 #[path = "../catalog/rust/backend/threads/coordination/sync_broadcast.rs"]
 pub mod sync_broadcast;
+#[path = "../catalog/rust/backend/threads/coordination/sync_generation_cell.rs"]
+pub mod sync_generation_cell;
 #[path = "../catalog/rust/backend/threads/coordination/sync_latest_value.rs"]
 pub mod sync_latest_value;
 #[path = "../catalog/rust/backend/threads/coordination/sync_once_init.rs"]
 pub mod sync_once_init;
+#[path = "../catalog/rust/backend/threads/coordination/sync_rendezvous.rs"]
+pub mod sync_rendezvous;
 #[path = "../catalog/rust/backend/threads/coordination/sync_semaphore.rs"]
 pub mod sync_semaphore;
 #[path = "../catalog/rust/backend/threads/coordination/sync_shutdown_signal.rs"]
@@ -1931,6 +1987,10 @@ pub mod validation_pipeline;
 pub mod variable_row_offsets;
 #[path = "../catalog/rust/storage/streams/parsing/varint_codec.rs"]
 pub mod varint_codec;
+#[path = "../catalog/rust/storage/streams/framing/varint_frame_accumulator.rs"]
+pub mod varint_frame_accumulator;
+#[path = "../catalog/rust/storage/io/copying/verified_copy.rs"]
+pub mod verified_copy;
 #[path = "../catalog/rust/storage/sync/replicas/version_vector.rs"]
 pub mod version_vector;
 #[path = "../catalog/rust/storage/records/transactions/versioned_scan.rs"]

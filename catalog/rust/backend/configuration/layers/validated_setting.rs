@@ -106,24 +106,6 @@ impl<T, E> ValidatedSetting<T, E> {
 mod tests {
     use super::*;
 
-    #[allow(clippy::trivially_copy_pass_by_ref)]
-    fn at_most_hundred(value: &u32) -> Result<(), &'static str> {
-        if *value <= 100 {
-            Ok(())
-        } else {
-            Err("above 100")
-        }
-    }
-
-    #[allow(clippy::ptr_arg)]
-    fn non_empty(value: &String) -> Result<(), &'static str> {
-        if value.is_empty() {
-            Err("empty")
-        } else {
-            Ok(())
-        }
-    }
-
     #[test]
     fn accepts_valid_initial_value_at_boundary() {
         let setting = ValidatedSetting::new(100, at_most_hundred).expect("boundary is valid");
@@ -180,5 +162,23 @@ mod tests {
     fn error_display_names_validation_failure() {
         let rejected = ValidatedSetting::new(101, at_most_hundred).expect_err("invalid initial");
         assert!(rejected.to_string().contains("validation"));
+    }
+
+    #[allow(clippy::trivially_copy_pass_by_ref)]
+    fn at_most_hundred(value: &u32) -> Result<(), &'static str> {
+        if *value <= 100 {
+            Ok(())
+        } else {
+            Err("above 100")
+        }
+    }
+
+    #[allow(clippy::ptr_arg)]
+    fn non_empty(value: &String) -> Result<(), &'static str> {
+        if value.is_empty() {
+            Err("empty")
+        } else {
+            Ok(())
+        }
     }
 }

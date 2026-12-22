@@ -52,4 +52,24 @@ modules! {
         requires: &[],
         aliases: &["rebalance partitions", "partition assignment", "balanced worker assignment", "minimize movement"],
     }
+    "backend.least_connections@0.1.0" => "least_connections.rs" {
+        binding: stringify!(use app_components::least_connections::LeastConnections;),
+        interface: "LeastConnections::register(key), pick() -> Option<&K>, begin(&key) -> Option<ConnectionPermit<K>>, end(permit), pick_and_begin()",
+        name: "Least-connections balancer",
+        purpose: "Track active counts per backend and pick the least busy, breaking ties by registration order.",
+        assumption: "A dropped permit without end leaks its count. Picks do not reserve; begin does.",
+        example: "Spread connections over equally capable backends.",
+        requires: &[],
+        aliases: &["least connections", "connection balancing", "least busy backend"],
+    }
+    "backend.affinity_dispatcher@0.1.0" => "affinity_dispatcher.rs" {
+        binding: stringify!(use app_components::affinity_dispatcher::AffinityDispatcher;),
+        interface: "AffinityDispatcher::new(shard_hashes, queue_capacity), dispatch(key_hash, item) -> Result<usize, QueueFull<T>>, take(shard)",
+        name: "Key-affinity sharded queues",
+        purpose: "Route items to one bounded queue per shard by rendezvous hashing on the key.",
+        assumption: "Same key hash always lands on the same shard while shard hashes are unchanged.",
+        example: "Keep per-key ordering by pinning keys to shard queues.",
+        requires: &["backend.shard_router@0.1.0", "backend.bounded_queue@0.1.0"],
+        aliases: &["affinity dispatch", "sharded queues", "keyed queues"],
+    }
 }

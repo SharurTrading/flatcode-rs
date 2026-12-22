@@ -169,4 +169,24 @@ modules! {
         requires: &["backend.compensating_workflow@0.1.0"],
         aliases: &["saga executor", "saga runner", "compensating steps runner"],
     }
+    "backend.decision_table@0.1.0" => "decision_table.rs" {
+        binding: stringify!(use app_components::decision_table::evaluate_first;),
+        interface: "evaluate_first(value, rows) -> Option<&R>, evaluate_all(value, rows) -> Vec<&R>, DecisionRow {conditions, outcome}",
+        name: "First-match decision table",
+        purpose: "Pick the outcome of the first row whose conditions all hold for a value.",
+        assumption: "A row with no conditions matches everything. Conditions are pure function pointers.",
+        example: "Encode ordered eligibility rules as data instead of nested branches.",
+        requires: &[],
+        aliases: &["decision table", "first match rules", "rule rows"],
+    }
+    "backend.approval_escalation@0.1.0" => "approval_escalation.rs" {
+        binding: stringify!(use app_components::approval_escalation::ApprovalEscalation;),
+        interface: "ApprovalEscalation::new(approvers, level_after_ticks, start_tick), approve(&key, now_tick), reject(&key), escalation_level(now_tick)",
+        name: "Approval chain with escalation",
+        purpose: "Track how long the current approver has waited as an escalation level that resets on advance.",
+        assumption: "Finished chains report no escalation level. Approver rules follow the approval chain.",
+        example: "Escalate a purchase stuck with one approver.",
+        requires: &["backend.approval_chain@0.1.0", "backend.timeout_escalation@0.1.0"],
+        aliases: &["approval escalation", "stuck approval", "approver timeout"],
+    }
 }

@@ -59,4 +59,14 @@ modules! {
         requires: &[],
         aliases: &["cobs", "byte stuffing", "zero elimination"],
     }
+    "storage.varint_frame_accumulator@0.1.0" => "varint_frame_accumulator.rs" {
+        binding: stringify!(use app_components::varint_frame_accumulator::VarintFrameAccumulator;),
+        interface: "VarintFrameAccumulator::new(max_frame_bytes), push(bytes), next_frame() -> Result<Option<Vec<u8>>, FrameError>",
+        name: "Varint length frame accumulator",
+        purpose: "Frame arbitrarily chunked bytes by canonical varint length prefixes under a size limit.",
+        assumption: "The first corrupt or oversized prefix poisons the stream; no resynchronization is attempted.",
+        example: "Split a socket stream into length-prefixed messages.",
+        requires: &["storage.varint_codec@0.1.0"],
+        aliases: &["varint framing", "leb128 frames", "incremental frame parser"],
+    }
 }

@@ -69,4 +69,24 @@ modules! {
         requires: &["backend.dead_letter_queue@0.1.0"],
         aliases: &["retrying dispatcher", "retry then dead-letter", "bounded redelivery"],
     }
+    "backend.batch_dispatcher@0.1.0" => "batch_dispatcher.rs" {
+        binding: stringify!(use app_components::batch_dispatcher::BatchDispatcher;),
+        interface: "BatchDispatcher::new(max_items, max_age_ticks), offer(item, now_tick, send), poll(now_tick, send)",
+        name: "Batching dispatcher",
+        purpose: "Flush buffered items to a sender by size or age, returning failed batches to the caller.",
+        assumption: "Failed batches are not rebuffered; the returned batch is the caller's to retry.",
+        example: "Send telemetry in batches without losing a failed batch silently.",
+        requires: &["backend.batch_buffer@0.1.0"],
+        aliases: &["batch dispatcher", "batched send", "flush batches"],
+    }
+    "backend.outbox_dispatcher@0.1.0" => "outbox_dispatcher.rs" {
+        binding: stringify!(use app_components::outbox_dispatcher::OutboxDispatcher;),
+        interface: "OutboxDispatcher::new(max_attempts), enqueue(id, payload), dispatch_cycle(batch_size, now_tick, lease_ticks, send) -> DispatchReport",
+        name: "Outbox dispatch cycle",
+        purpose: "Lease one outbox batch, send each entry, and ack or nack it into retry or dead state.",
+        assumption: "One leased batch per cycle. Send errors nack; dead-lettering follows the relay attempt limit.",
+        example: "Pump a transactional outbox toward a broker in bounded cycles.",
+        requires: &["backend.outbox_relay@0.1.0"],
+        aliases: &["outbox dispatcher", "outbox pump", "relay cycle"],
+    }
 }

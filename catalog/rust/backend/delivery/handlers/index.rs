@@ -69,4 +69,14 @@ modules! {
         requires: &["backend.circuit_breaker@0.1.0"],
         aliases: &["circuit breaker handler", "fail-fast handler gate"],
     }
+    "backend.retrying_handler@0.1.0" => "retrying_handler.rs" {
+        binding: stringify!(use app_components::retrying_handler::RetryingHandler;),
+        interface: "RetryingHandler::new(first_delay_ticks, max_delay_ticks, deadline_tick), attempt(now_tick, handler) -> AttemptOutcome<R, E>",
+        name: "Deadline retrying handler",
+        purpose: "Run a handler and report either completion, the tick to retry at, or exhaustion.",
+        assumption: "The caller owns waiting between attempts; this state machine never sleeps.",
+        example: "Drive retries from an event loop without blocking it.",
+        requires: &["backend.deadline_backoff@0.1.0"],
+        aliases: &["retrying handler", "retry state machine", "retry at tick"],
+    }
 }

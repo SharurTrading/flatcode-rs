@@ -44,4 +44,14 @@ modules! {
         requires: &["storage.local_store@0.1.0", "storage.mutation@0.1.0", "backend.tracked_worker@0.1.0"],
         aliases: &["background save", "save without blocking", "persist edits", "dirty document", "save session"],
     }
+    "storage.journal_writer@0.1.0" => "journal_writer.rs" {
+        binding: stringify!(use app_components::journal_writer::JournalWriter;),
+        interface: "JournalWriter::new(writer, policy, opened_at_tick, max_payload), append(payload), should_rotate(next_payload_len, now), rotate(next, now)",
+        name: "Rotating journal segment writer",
+        purpose: "Append checksummed record frames to one segment and ask the rotation policy before the next record.",
+        assumption: "Framing adds twelve bytes per record. The caller flushes before rotating.",
+        example: "Append commit records and roll segments at the size limit.",
+        requires: &["storage.record_frame@0.1.0", "storage.segment_rotation@0.1.0"],
+        aliases: &["journal writer", "segment writer", "log append"],
+    }
 }

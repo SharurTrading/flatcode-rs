@@ -99,4 +99,14 @@ modules! {
         requires: &[],
         aliases: &["shard router", "rendezvous hashing", "hrw hashing", "hash partitioning"],
     }
+    "backend.consistent_hash_ring@0.1.0" => "consistent_hash_ring.rs" {
+        binding: stringify!(use app_components::consistent_hash_ring::ConsistentHashRing;),
+        interface: "ConsistentHashRing::add_node(node, vnode_hashes), remove_node(&node), route(key_hash) -> Option<&K>",
+        name: "Consistent hash ring",
+        purpose: "Route key hashes to the next virtual node clockwise on a hash ring.",
+        assumption: "The caller supplies virtual node hashes. Failed additions change nothing.",
+        example: "Spread keys over cache nodes that join and leave.",
+        requires: &[],
+        aliases: &["consistent hashing", "hash ring", "virtual nodes"],
+    }
 }

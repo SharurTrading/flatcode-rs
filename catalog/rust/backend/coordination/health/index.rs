@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["recovery probes", "probe-based recovery", "health restoration"],
     }
+    "backend.health_aggregator@0.1.0" => "health_aggregator.rs" {
+        binding: stringify!(use app_components::health_aggregator::HealthAggregator;),
+        interface: "HealthAggregator::new(transition_threshold, flap_window_ticks, stale_timeout_ticks), report(key, is_up, now), health(&key, now) -> Health",
+        name: "Per-key health aggregator",
+        purpose: "Combine heartbeats and flap detection into one health verdict per key.",
+        assumption: "Precedence: unknown, then stale, then flapping, then last reported up or down.",
+        example: "Summarize fleet health from heartbeat streams.",
+        requires: &["backend.heartbeat_tracker@0.1.0", "backend.flap_detector@0.1.0"],
+        aliases: &["health aggregator", "fleet health", "health verdict"],
+    }
 }
