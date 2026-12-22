@@ -60,4 +60,14 @@ modules! {
             "dangling reference",
         ],
     }
+    "data.missingness_matrix@0.1.0" => "missingness_matrix.rs" {
+        binding: stringify!(use app_components::missingness_matrix::missingness_summary;),
+        interface: "missingness_summary(matrix: &[Vec<CellState>], width: usize) -> Result<MissingnessSummary, MatrixShapeError>",
+        name: "Missing vs invalid completeness matrix",
+        purpose: "Summarize present, missing and invalid cell counts per row, per column and overall in floor basis points.",
+        assumption: "Missing and invalid stay distinct. Every row must match the declared width.",
+        example: "missingness_summary(&rows, width)",
+        requires: &[],
+        aliases: &["data completeness", "null profile", "invalid cell rate", "quality matrix"],
+    }
 }

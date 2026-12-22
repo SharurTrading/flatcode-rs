@@ -50,4 +50,34 @@ modules! {
         requires: &[],
         aliases: &["step progress", "task pipeline", "workflow status"],
     }
+    "ui.egui.activity_strip@0.1.0" => "activity_strip.rs" {
+        binding: stringify!(use app_components::activity_strip::activity_strip;),
+        interface: "activity_strip(ui, WorkbenchTheme, &[ActivityItem]) -> Option<u64>",
+        name: "Background activity strip",
+        purpose: "Show active background task progress, concurrent task count and a cancel trigger when work is in flight.",
+        assumption: "Renders nothing when idle. Percentages above 100 clamp cleanly.",
+        example: "activity_strip(ui, theme, &active_tasks)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["background tasks", "activity indicator", "status spinner"],
+    }
+    "ui.egui.error_banner@0.1.0" => "error_banner.rs" {
+        binding: stringify!(use app_components::error_banner::error_banner;),
+        interface: "error_banner(ui, id, WorkbenchTheme, summary, detail, can_retry) -> Option<ErrorBannerEvent>",
+        name: "Recoverable error banner",
+        purpose: "Display a calm error summary with collapsible technical details, retry and dismiss actions.",
+        assumption: "Caller handles retry and dismiss events.",
+        example: "error_banner(ui, id, theme, \"Save failed\", Some(detail), true)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["error alert", "retry banner", "recoverable error"],
+    }
+    "ui.egui.loading_skeleton@0.1.0" => "loading_skeleton.rs" {
+        binding: stringify!(use app_components::loading_skeleton::loading_skeleton_rows;),
+        interface: "loading_skeleton_rows(ui, WorkbenchTheme, rows: usize, row_height: f32)",
+        name: "Loading skeleton rows",
+        purpose: "Reserve steady vertical row geometry with understated placeholder bars while async content loads.",
+        assumption: "Minimum rendered row height is 12 logical points.",
+        example: "loading_skeleton_rows(ui, theme, 6, 26.0)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["skeleton loader", "loading placeholder", "shimmer rows"],
+    }
 }

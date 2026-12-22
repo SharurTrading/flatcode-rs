@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["fenwick sums"],
     }
+    "data.incremental_group_stats@0.1.0" => "incremental_group_stats.rs" {
+        binding: stringify!(use app_components::incremental_group_stats::IncrementalGroupStats;),
+        interface: "IncrementalGroupStats<G: Ord + Clone>::default() · replace(id: u64, group: G, value: i64), remove(id), group(&G) -> Option<GroupSummary>, summaries()",
+        name: "Retractable group aggregates",
+        purpose: "Maintain exact per-group count, i128 sum, min and max across inserts, updates, group moves and deletions.",
+        assumption: "Uses a multiplicity map per group so extrema stay exact after deleting duplicates. Empty groups are pruned.",
+        example: "stats.replace(1, \"north\", 40)",
+        requires: &[],
+        aliases: &["online group by", "retractable aggregation", "running min max sum"],
+    }
 }

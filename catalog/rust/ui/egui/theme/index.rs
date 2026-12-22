@@ -17,7 +17,7 @@ modules! {
         assumption: "The host selects the appearance and applies palette roles consistently.",
         example: "Use matching canvas and sidebar colors.",
         requires: &[],
-        aliases: &["theme tokens", "dark light", "color system"],
+        aliases: &["semantic colors", "dark light", "color system"],
     }
     "ui.egui.workbench_style@0.1.0" => "workbench_style.rs" {
         binding: stringify!(use app_components::workbench_style::workbench_style;),
@@ -28,5 +28,25 @@ modules! {
         example: "Style a native desktop workspace.",
         requires: &["ui.egui.workbench_palette@0.1.0"],
         aliases: &["desktop typography", "spacing", "dark light theme", "dark desktop styling", "egui design system"],
+    }
+    "ui.egui.theme_tokens@0.1.0" => "theme_tokens.rs" {
+        binding: stringify!(use app_components::theme_tokens::ThemeTokens;),
+        interface: "ThemeTokens::for_density(UiDensity) -> ThemeTokens",
+        name: "Desktop density and spacing tokens",
+        purpose: "Share coordinated chrome height, row height, control targets, padding and radii across Compact and Comfortable presets.",
+        assumption: "Apply consistently alongside WorkbenchPalette and workbench_style.",
+        example: "let tokens = ThemeTokens::for_density(UiDensity::Compact);",
+        requires: &[],
+        aliases: &["spacing tokens", "compact density", "design tokens", "ui scale", "theme tokens"],
+    }
+    "ui.egui.contrast_check@0.1.0" => "contrast_check.rs" {
+        binding: stringify!(use app_components::contrast_check::contrast_ratio;),
+        interface: "relative_luminance(Color32) -> f64, contrast_ratio(fg, bg) -> f64, accessible_foreground(bg, dark, light) -> Color32",
+        name: "WCAG contrast checker",
+        purpose: "Compute sRGB relative luminance and WCAG 2.1 contrast ratios and pick readable foreground colors automatically.",
+        assumption: "Treats inputs as opaque sRGB colors (alpha ignored).",
+        example: "assert!(contrast_ratio(fg, bg) >= WCAG_AA_TEXT);",
+        requires: &[],
+        aliases: &["wcag contrast", "accessible color", "luminance ratio"],
     }
 }

@@ -69,4 +69,24 @@ modules! {
         requires: &["data.group_reductions@0.1.0"],
         aliases: &["aggregate reconciliation", "grouped discrepancies", "compare group totals"],
     }
+    "data.anti_join@0.1.0" => "anti_join.rs" {
+        binding: stringify!(use app_components::anti_join::anti_join;),
+        interface: "anti_join(left, right, left_key, right_key) -> Vec<&L>, semi_join(left, right, left_key, right_key) -> Vec<&L>",
+        name: "Order-preserving anti-join and semi-join",
+        purpose: "Filter left rows by absence or presence of their key in right while keeping left order and multiplicity.",
+        assumption: "Duplicate keys in right do not multiply left rows. Output borrows from left.",
+        example: "anti_join(&orders, &shipped, |o| o.0, |id| *id)",
+        requires: &[],
+        aliases: &["anti join", "semi join", "unmatched rows", "filter by key set"],
+    }
+    "data.record_reconciliation@0.1.0" => "record_reconciliation.rs" {
+        binding: stringify!(use app_components::record_reconciliation::reconcile_records;),
+        interface: "reconcile_records(left, right, left_key, right_key, left_payload, right_payload) -> Result<ReconciliationDiff, ReconcileError>",
+        name: "Heterogeneous record reconciliation",
+        purpose: "Align two unique-keyed collections of distinct record types via caller payload projections into unchanged, changed, left-only and right-only buckets in key order.",
+        assumption: "Duplicate keys on either side return a side-tagged error with exact DuplicatePosition indices. Left duplicates are checked first.",
+        example: "reconcile_records(&source, &target, lk, rk, lp, rp)",
+        requires: &["data.unique_key_index@0.1.0"],
+        aliases: &["heterogeneous reconciliation", "projected record diff", "sync comparison", "cross type diff"],
+    }
 }

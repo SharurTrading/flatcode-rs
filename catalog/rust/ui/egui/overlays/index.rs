@@ -27,7 +27,7 @@ modules! {
         assumption: "Supply stable unique notification IDs and caller-owned read state.",
         example: "Review recent record changes.",
         requires: &[],
-        aliases: &["notification inbox", "unread activity", "notification history"],
+        aliases: &["notification inbox", "unread activity", "notification list"],
     }
     "ui.egui.shortcuts_dialog@0.1.0" => "shortcuts_dialog.rs" {
         binding: stringify!(use app_components::shortcuts_dialog::shortcuts_dialog;),
@@ -48,5 +48,25 @@ modules! {
         example: "Announce a saved record or failed action.",
         requires: &["ui.egui.workbench_palette@0.1.0"],
         aliases: &["toast notifications", "transient alerts", "expiry"],
+    }
+    "ui.egui.notification_history@0.1.0" => "notification_history.rs" {
+        binding: stringify!(use app_components::notification_history::NotificationHistory;),
+        interface: "NotificationHistory::new(max_entries) · len, is_empty, push, mark_read, mark_all_read, dismiss, unread_count, visible(HistoryFilter)",
+        name: "Bounded notification history log",
+        purpose: "Retain deduplicated newest-first notifications under a fixed cap with unread, alert filtering and read acknowledgement.",
+        assumption: "Caller supplies unique IDs and formatted timestamps. Zero capacity retains no items.",
+        example: "let unread = history.visible(HistoryFilter::Unread);",
+        requires: &[],
+        aliases: &["notification log", "alert history", "bounded inbox", "notification history"],
+    }
+    "ui.egui.context_menu_actions@0.1.0" => "context_menu_actions.rs" {
+        binding: stringify!(use app_components::context_menu_actions::context_menu_items;),
+        interface: "context_menu_items(ui, WorkbenchTheme, &[ContextMenuEntry]) -> Option<u64>",
+        name: "Declarative context menu",
+        purpose: "Render grouped menu actions with separators, shortcut hints, disabled states and destructive emphasis.",
+        assumption: "Leading and duplicate separators are collapsed automatically.",
+        example: "context_menu_items(ui, theme, &entries)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["context menu", "right click menu", "action popup"],
     }
 }

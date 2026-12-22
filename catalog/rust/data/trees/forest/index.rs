@@ -119,4 +119,14 @@ modules! {
         requires: &["data.forest_preorder@0.1.0"],
         aliases: &["forest leaf paths"],
     }
+    "data.hierarchical_rollup@0.1.0" => "hierarchical_rollup.rs" {
+        binding: stringify!(use app_components::hierarchical_rollup::hierarchical_rollup_u64;),
+        interface: "hierarchical_rollup_u64(parents, values) -> Result<Vec<u64>, RollupError>, hierarchical_rollup_i128(parents, values) -> Result<Vec<i128>, RollupError>",
+        name: "Checked forest rollup",
+        purpose: "Sum node values bottom-up through a validated parent-index forest using checked arithmetic.",
+        assumption: "Parent links must form an acyclic forest matching values.len(). Children accumulate sequentially in ascending child-index postorder so intermediate i128 sums must fit.",
+        example: "hierarchical_rollup_u64(&parents, &own_values)",
+        requires: &["data.forest_postorder@0.1.0"],
+        aliases: &["tree aggregation", "subtree sum", "org rollup", "budget rollup"],
+    }
 }

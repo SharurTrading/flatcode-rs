@@ -29,4 +29,24 @@ modules! {
         requires: &[],
         aliases: &["token offsets", "unicode words", "word boundaries"],
     }
+    "search.fuzzy_term_match@0.1.0" => "fuzzy_term_match.rs" {
+        binding: stringify!(use app_components::fuzzy_term_match::fuzzy_rank_terms;),
+        interface: "osa_distance_within(query: &str, candidate: &str, max_distance: usize) -> Option<usize>, fuzzy_rank_terms(query: &str, candidates: &[&str], max_distance: usize, limit: usize) -> Vec<FuzzyMatch>",
+        name: "Bounded fuzzy term matcher",
+        purpose: "Compute optimal string alignment edit distance with early exit and rank typo-tolerant candidates.",
+        assumption: "Adjacent transposition counts as one edit. ASCII case-insensitive ranking preserves original candidate text.",
+        example: "fuzzy_rank_terms(\"flie\", &[\"file\", \"flag\"], 1, 5)",
+        requires: &[],
+        aliases: &["fuzzy search", "typo tolerance", "damerau levenshtein", "command palette match"],
+    }
+    "search.normalized_tokens@0.1.0" => "normalized_tokens.rs" {
+        binding: stringify!(use app_components::normalized_tokens::normalized_tokens;),
+        interface: "normalized_tokens(text: &str, options: &TokenOptions) -> Vec<NormalizedToken>",
+        name: "Stop-word aware tokenizer",
+        purpose: "Tokenize alphanumeric runs with lowercase normalization, stop-word exclusion, minimum scalar length and original byte spans.",
+        assumption: "Stop words are supplied pre-lowercased. Spans always slice the original UTF-8 text safely.",
+        example: "normalized_tokens(\"The Book of Rust\", &opts)",
+        requires: &["search.term_spans@0.1.0"],
+        aliases: &["stop word tokenizer", "search tokenization", "minimum token length"],
+    }
 }

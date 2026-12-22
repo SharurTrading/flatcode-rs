@@ -59,4 +59,34 @@ modules! {
         requires: &[],
         aliases: &["audit trail", "retain recent versions", "record history"],
     }
+    "data.optimistic_patch@0.1.0" => "optimistic_patch.rs" {
+        binding: stringify!(use app_components::optimistic_patch::apply_optimistic_patch;),
+        interface: "apply_optimistic_patch(store, key: &K, expected_revision, next_value) -> Result<(u64, V), PatchError<V>>",
+        name: "Optimistic revision-guarded patch",
+        purpose: "Update a versioned entry only when its stored revision matches, returning rejected values intact on conflict.",
+        assumption: "Revisions advance by one with checked u64 arithmetic. Store stays unchanged on every error.",
+        example: "apply_optimistic_patch(&mut store, &1, 2, next)",
+        requires: &[],
+        aliases: &["compare and swap", "optimistic concurrency", "etag patch", "stale revision"],
+    }
+    "data.delta_changelog@0.1.0" => "delta_changelog.rs" {
+        binding: stringify!(use app_components::delta_changelog::build_changelog;),
+        interface: "build_changelog(events: &[(K, u64, Option<V>)]) -> Result<Vec<ChangeEvent<&K, &V>>, ChangelogOrderError>",
+        name: "Minimal revision changelog",
+        purpose: "Emit Inserted, Updated and Deleted events from monotonic snapshots without cloning keys while suppressing no-op updates and redundant deletes.",
+        assumption: "Revisions per key must strictly increase. None marks a deletion tombstone.",
+        example: "build_changelog(&events)",
+        requires: &[],
+        aliases: &["change data capture", "delta log", "diff history", "tombstone changelog"],
+    }
+    "data.canonical_dedup_report@0.1.0" => "canonical_dedup_report.rs" {
+        binding: stringify!(use app_components::canonical_dedup_report::canonical_dedup_report;),
+        interface: "canonical_dedup_report(rows, canonical_key, payload) -> DedupReport { canonical, conflicts }",
+        name: "Canonical deduplication with provenance",
+        purpose: "Merge identical records sharing a normalized key with absorbed row positions and quarantine disagreeing payloads.",
+        assumption: "First row represents each clean canonical group. Caller defines normalization and payload equality.",
+        example: "canonical_dedup_report(&rows, norm_key, payload)",
+        requires: &[],
+        aliases: &["entity deduplication", "merge provenance", "normalized duplicates"],
+    }
 }

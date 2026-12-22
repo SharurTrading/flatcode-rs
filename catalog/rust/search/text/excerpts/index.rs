@@ -29,4 +29,14 @@ modules! {
         requires: &["search.phrase_spans@0.1.0", "search.context_range@0.1.0", "search.highlight_segments@0.1.0"],
         aliases: &["search preview", "phrase highlights", "matching excerpt"],
     }
+    "search.multi_match_excerpt@0.1.0" => "multi_match_excerpt.rs" {
+        binding: stringify!(use app_components::multi_match_excerpt::multi_match_excerpt;),
+        interface: "multi_match_excerpt(text: &str, hits: &[Range<usize>], radius: usize, max_windows: usize) -> Vec<ExcerptWindow>",
+        name: "Multi-window search excerpts",
+        purpose: "Expand nearby match spans by Unicode scalar radius, merge overlapping windows and cap the returned window count.",
+        assumption: "Invalid UTF-8 hit ranges are skipped. Contained hit ranges are sorted and coalesced.",
+        example: "multi_match_excerpt(body, &spans, 24, 3)",
+        requires: &["search.context_range@0.1.0"],
+        aliases: &["multiple snippets", "coalesced excerpts", "search hit windows"],
+    }
 }

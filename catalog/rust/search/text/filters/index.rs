@@ -29,4 +29,35 @@ modules! {
         requires: &["search.all_terms@0.1.0", "search.term_postings@0.1.0", "search.phrase_spans@0.1.0"],
         aliases: &["exact phrase search", "multi word highlights", "phrase verification"],
     }
+    "search.query_clauses@0.1.0" => "query_clauses.rs" {
+        binding: stringify!(use app_components::query_clauses::parse_query_clauses;),
+        interface: "parse_query_clauses(input: &str) -> ParsedQuery { clauses: Vec<QueryClause>, issues: Vec<QueryIssue> }",
+        name: "Structured query parser",
+        purpose: "Parse optional, required (+), excluded (-), quoted phrase and field:value clauses while keeping syntax diagnostics.",
+        assumption: "Zero-copy borrowing from input. Unclosed quotes and dangling operators emit explicit issues without dropping valid clauses.",
+        example: "parse_query_clauses(\"status:open +rust -legacy\")",
+        requires: &[],
+        aliases: &["search query syntax", "query parser", "boolean query parser", "field qualifier"],
+    }
+    "search.range_filter@0.1.0" => "range_filter.rs" {
+        binding: stringify!(use app_components::range_filter::RangeFilter;),
+        interface: "RangeFilter<K>::default() · replace(id: u64, key: K), remove(id), ids_in_range(bounds), narrow(candidates, bounds)",
+        name: "Sorted range filter index",
+        purpose: "Maintain an updatable ordered key index for inclusive, exclusive and unbounded range filtering.",
+        assumption: "One key per document ID. Reversed or empty bounds return empty sets without panicking.",
+        example: "prices.narrow(&scope, (Bound::Included(100), Bound::Excluded(500)))",
+        requires: &[],
+        aliases: &["numeric range filter", "date range index", "ordered key filter"],
+    }
+    "search.composite_filter@0.1.0" => "composite_filter.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::composite_filter::composite_filter;),
+        interface: "composite_filter(terms, scope, range_index, range, query, lookup_text) -> CompositeOutcome { matched, field_filters, issues }",
+        name: "Structured search filter pipeline",
+        purpose: "Evaluate parsed query clauses, exact phrases, exclusions and range bounds together with deferred field filters and diagnostics.",
+        assumption: "lookup_text reflects the same snapshot as terms. Exclusions always win. Unhandled field:value pairs are returned for caller policies.",
+        example: "composite_filter(&terms, &scope, Some((&years, bounds)), query, lookup)",
+        requires: &["search.all_terms@0.1.0", "search.phrase_candidates@0.1.0", "search.query_clauses@0.1.0", "search.range_filter@0.1.0", "search.term_locations@0.1.0", "search.term_postings@0.1.0"],
+        aliases: &["combined search filter", "query pipeline", "phrase and range search"],
+    }
 }

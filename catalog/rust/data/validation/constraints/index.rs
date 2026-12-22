@@ -79,4 +79,14 @@ modules! {
         requires: &[],
         aliases: &["total cross check", "control total"],
     }
+    "data.batch_validation_gate@0.1.0" => "batch_validation_gate.rs" {
+        binding: stringify!(use app_components::batch_validation_gate::validate_batch_all_or_nothing;),
+        interface: "validate_batch_all_or_nothing(items: Vec<T>, key, check) -> Result<Vec<T>, BatchGateError<T, E>>",
+        name: "All-or-nothing batch validation",
+        purpose: "Validate per-item rules and batch-wide key uniqueness together, returning the original owned batch intact on failure.",
+        assumption: "Every rule runs before returning; duplicate keys record the first matching index.",
+        example: "validate_batch_all_or_nothing(items, key, check)",
+        requires: &[],
+        aliases: &["atomic batch validation", "transactional validation", "batch gate"],
+    }
 }

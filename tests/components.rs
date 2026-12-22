@@ -7,6 +7,8 @@ pub mod action_toolbar;
 pub mod active_filters;
 #[path = "../catalog/rust/backend/construction/initialization/active_resource.rs"]
 pub mod active_resource;
+#[path = "../catalog/rust/ui/egui/feedback/activity_strip.rs"]
+pub mod activity_strip;
 #[path = "../catalog/rust/ui/egui/inspector/activity_timeline.rs"]
 pub mod activity_timeline;
 #[path = "../catalog/rust/backend/coordination/admission/admission_hysteresis.rs"]
@@ -33,6 +35,8 @@ pub mod allocated_shares;
 pub mod allowed_transitions;
 #[path = "../catalog/rust/data/media/raster/alpha_bounding_box.rs"]
 pub mod alpha_bounding_box;
+#[path = "../catalog/rust/data/collections/relational/anti_join.rs"]
+pub mod anti_join;
 #[path = "../catalog/rust/data/collections/permutations/apply_permutation_in_place.rs"]
 pub mod apply_permutation_in_place;
 #[path = "../catalog/rust/data/text/validated/apply_text_edit_batch.rs"]
@@ -81,6 +85,8 @@ pub mod basis_points;
 pub mod batch_buffer;
 #[path = "../catalog/rust/backend/construction/validated/batch_limits.rs"]
 pub mod batch_limits;
+#[path = "../catalog/rust/data/validation/constraints/batch_validation_gate.rs"]
+pub mod batch_validation_gate;
 #[path = "../catalog/rust/backend/control/strategies/best_success.rs"]
 pub mod best_success;
 #[path = "../catalog/rust/data/numeric/integer/binomial_coefficient.rs"]
@@ -91,6 +97,8 @@ pub mod bipartition_graph;
 pub mod bit_width_signed;
 #[path = "../catalog/rust/storage/layout/planning/block_padding_length.rs"]
 pub mod block_padding_length;
+#[path = "../catalog/rust/search/text/indexing/bm25_scores.rs"]
+pub mod bm25_scores;
 #[path = "../catalog/rust/data/collections/permutations/borrow_permuted.rs"]
 pub mod borrow_permuted;
 #[path = "../catalog/rust/data/geometry/grid/borrow_ragged_rows.rs"]
@@ -179,6 +187,8 @@ pub mod calendar_month_span;
 pub mod cancel_abandoned;
 #[path = "../catalog/rust/data/import/inspection/candidate_cell_types.rs"]
 pub mod candidate_cell_types;
+#[path = "../catalog/rust/data/records/resolution/canonical_dedup_report.rs"]
+pub mod canonical_dedup_report;
 #[path = "../catalog/rust/data/intervals/calendars/capacity_calendar.rs"]
 pub mod capacity_calendar;
 #[path = "../catalog/rust/data/intervals/occupancy/capacity_windows.rs"]
@@ -279,6 +289,8 @@ pub mod competition_positions;
 pub mod component_family;
 #[path = "../catalog/rust/data/collections/permutations/compose_permutations.rs"]
 pub mod compose_permutations;
+#[path = "../catalog/rust/search/text/filters/composite_filter.rs"]
+pub mod composite_filter;
 #[path = "../catalog/rust/data/validation/records/compound_duplicates.rs"]
 pub mod compound_duplicates;
 #[path = "../catalog/rust/data/measurements/robust/concordant_pair_counts.rs"]
@@ -313,8 +325,12 @@ pub mod confusion_counts;
 pub mod connected_islands;
 #[path = "../catalog/rust/storage/events/checkpoints/consumer_cursor.rs"]
 pub mod consumer_cursor;
+#[path = "../catalog/rust/ui/egui/overlays/context_menu_actions.rs"]
+pub mod context_menu_actions;
 #[path = "../catalog/rust/search/text/excerpts/context_range.rs"]
 pub mod context_range;
+#[path = "../catalog/rust/ui/egui/theme/contrast_check.rs"]
+pub mod contrast_check;
 #[path = "../catalog/rust/data/geometry/plane/convex_hull_vertices.rs"]
 pub mod convex_hull_vertices;
 #[path = "../catalog/rust/backend/coordination/lifecycle/correlation_table.rs"]
@@ -367,6 +383,12 @@ pub mod cyclic_shift_match;
 pub mod dag_longest_edge_distance;
 #[path = "../catalog/rust/data/graphs/optimization/dag_path_count.rs"]
 pub mod dag_path_count;
+#[path = "../catalog/rust/ui/egui/workspace/dashboard_shell.rs"]
+pub mod dashboard_shell;
+#[path = "../catalog/rust/ui/egui/workspace/data_explorer_shell.rs"]
+pub mod data_explorer_shell;
+#[path = "../catalog/rust/ui/egui/tables/data_grid_toolbar.rs"]
+pub mod data_grid_toolbar;
 #[path = "../catalog/rust/backend/delivery/dispatch/dead_letter_queue.rs"]
 pub mod dead_letter_queue;
 #[path = "../catalog/rust/backend/scheduling/placement/deadline_admission.rs"]
@@ -409,6 +431,8 @@ pub mod delivery_quorum;
 pub mod delivery_receipt_page;
 #[path = "../catalog/rust/backend/delivery/receipts/delivery_tracker.rs"]
 pub mod delivery_tracker;
+#[path = "../catalog/rust/data/records/resolution/delta_changelog.rs"]
+pub mod delta_changelog;
 #[path = "../catalog/rust/data/export/reporting/dense_pivot.rs"]
 pub mod dense_pivot;
 #[path = "../catalog/rust/data/graphs/paths/dependency_fronts.rs"]
@@ -485,6 +509,8 @@ pub mod encode_unsigned_leb128;
 pub mod epoch_days_gregorian_date;
 #[path = "../catalog/rust/search/sorted_slice/bounds/equal_range.rs"]
 pub mod equal_range;
+#[path = "../catalog/rust/ui/egui/feedback/error_banner.rs"]
+pub mod error_banner;
 #[path = "../catalog/rust/data/measurements/quality/error_budget.rs"]
 pub mod error_budget;
 #[path = "../catalog/rust/data/text/structured/escaped_join.rs"]
@@ -649,6 +675,8 @@ pub mod freshness_window;
 pub mod front_item_lease;
 #[path = "../catalog/rust/data/collections/relational/full_key_join.rs"]
 pub mod full_key_join;
+#[path = "../catalog/rust/search/text/terms/fuzzy_term_match.rs"]
+pub mod fuzzy_term_match;
 #[path = "../catalog/rust/backend/coordination/phases/generation_barrier.rs"]
 pub mod generation_barrier;
 #[path = "../catalog/rust/backend/collections/handles/generational_slots.rs"]
@@ -695,6 +723,8 @@ pub mod header_mapping;
 pub mod held_mean;
 #[path = "../catalog/rust/data/graphs/routing/heuristic_route.rs"]
 pub mod heuristic_route;
+#[path = "../catalog/rust/data/trees/forest/hierarchical_rollup.rs"]
+pub mod hierarchical_rollup;
 #[path = "../catalog/rust/search/text/excerpts/highlight_segments.rs"]
 pub mod highlight_segments;
 #[path = "../catalog/rust/data/measurements/statistics/histogram_quantile_bin.rs"]
@@ -713,6 +743,8 @@ pub mod idempotency;
 pub mod import_batch;
 #[path = "../catalog/rust/data/import/planning/import_plan.rs"]
 pub mod import_plan;
+#[path = "../catalog/rust/ui/egui/workspace/import_review_shell.rs"]
+pub mod import_review_shell;
 #[path = "../catalog/rust/data/import/assembly/import_row_audit.rs"]
 pub mod import_row_audit;
 #[path = "../catalog/rust/data/import/assembly/import_row_numbers.rs"]
@@ -723,6 +755,10 @@ pub mod incident_profile;
 pub mod incident_spans;
 #[path = "../catalog/rust/search/text/filters/include_exclude.rs"]
 pub mod include_exclude;
+#[path = "../catalog/rust/search/text/indexing/incremental_field_index.rs"]
+pub mod incremental_field_index;
+#[path = "../catalog/rust/data/collections/accumulators/incremental_group_stats.rs"]
+pub mod incremental_group_stats;
 #[path = "../catalog/rust/data/text/structured/indent_nonempty_lines.rs"]
 pub mod indent_nonempty_lines;
 #[path = "../catalog/rust/storage/records/transactions/indexed_record_store.rs"]
@@ -855,6 +891,8 @@ pub mod linear_regression_integer_moments;
 pub mod linear_samples;
 #[path = "../catalog/rust/ui/egui/editors/literal_replace.rs"]
 pub mod literal_replace;
+#[path = "../catalog/rust/ui/egui/feedback/loading_skeleton.rs"]
+pub mod loading_skeleton;
 #[path = "../catalog/rust/storage/journal/files/local_store.rs"]
 pub mod local_store;
 #[path = "../catalog/rust/ui/egui/navigation/location_history.rs"]
@@ -887,6 +925,8 @@ pub mod mailbox_capacity;
 pub mod majority_element;
 #[path = "../catalog/rust/data/geometry/grid/manhattan_distance.rs"]
 pub mod manhattan_distance;
+#[path = "../catalog/rust/ui/egui/workspace/master_detail_shell.rs"]
+pub mod master_detail_shell;
 #[path = "../catalog/rust/ui/egui/editors/match_cursor.rs"]
 pub mod match_cursor;
 #[path = "../catalog/rust/search/text/substring/match_fields.rs"]
@@ -949,6 +989,8 @@ pub mod minimum_terms;
 pub mod missing_dependencies;
 #[path = "../catalog/rust/storage/sync/reconciliation/missing_sequence_ranges.rs"]
 pub mod missing_sequence_ranges;
+#[path = "../catalog/rust/data/validation/records/missingness_matrix.rs"]
+pub mod missingness_matrix;
 #[path = "../catalog/rust/backend/time/sources/monotonic_tick_source.rs"]
 pub mod monotonic_tick_source;
 #[path = "../catalog/rust/data/time/civil/month_offset.rs"]
@@ -963,6 +1005,8 @@ pub mod move_selected;
 pub mod move_visible;
 #[path = "../catalog/rust/data/measurements/signal/moving_median_i64.rs"]
 pub mod moving_median_i64;
+#[path = "../catalog/rust/search/text/excerpts/multi_match_excerpt.rs"]
+pub mod multi_match_excerpt;
 #[path = "../catalog/rust/search/sequences/matching/multi_pattern_byte_search.rs"]
 pub mod multi_pattern_byte_search;
 #[path = "../catalog/rust/ui/egui/forms/multi_select_field.rs"]
@@ -979,6 +1023,8 @@ pub mod navigation_list;
 pub mod navigation_rail;
 #[path = "../catalog/rust/ui/egui/navigation/navigation_sidebar.rs"]
 pub mod navigation_sidebar;
+#[path = "../catalog/rust/search/quality/ranking/ndcg_basis_points.rs"]
+pub mod ndcg_basis_points;
 #[path = "../catalog/rust/data/media/raster/nearest_neighbor_resample.rs"]
 pub mod nearest_neighbor_resample;
 #[path = "../catalog/rust/data/geometry/plane/nearest_plane_point.rs"]
@@ -1001,8 +1047,12 @@ pub mod normalize_headers;
 pub mod normalize_newlines;
 #[path = "../catalog/rust/data/intervals/validated/normalized_range_set.rs"]
 pub mod normalized_range_set;
+#[path = "../catalog/rust/search/text/terms/normalized_tokens.rs"]
+pub mod normalized_tokens;
 #[path = "../catalog/rust/ui/egui/overlays/notification_center.rs"]
 pub mod notification_center;
+#[path = "../catalog/rust/ui/egui/overlays/notification_history.rs"]
+pub mod notification_history;
 #[path = "../catalog/rust/ui/egui/forms/numeric_field.rs"]
 pub mod numeric_field;
 #[path = "../catalog/rust/data/intervals/occupancy/occupancy_profile.rs"]
@@ -1011,6 +1061,8 @@ pub mod occupancy_profile;
 pub mod offset_window;
 #[path = "../catalog/rust/data/collections/accumulators/online_lower_median.rs"]
 pub mod online_lower_median;
+#[path = "../catalog/rust/data/records/resolution/optimistic_patch.rs"]
+pub mod optimistic_patch;
 #[path = "../catalog/rust/data/optimization/allocation/ordered_capacity_reservation.rs"]
 pub mod ordered_capacity_reservation;
 #[path = "../catalog/rust/backend/delivery/dispatch/ordered_emission.rs"]
@@ -1125,6 +1177,8 @@ pub mod preemption_candidates;
 pub mod prefix_function;
 #[path = "../catalog/rust/search/text/prefix/prefix_range.rs"]
 pub mod prefix_range;
+#[path = "../catalog/rust/search/text/prefix/prefix_trie.rs"]
+pub mod prefix_trie;
 #[path = "../catalog/rust/data/media/raster/premultiply_rgba.rs"]
 pub mod premultiply_rgba;
 #[path = "../catalog/rust/data/numeric/integer/prime_factorization.rs"]
@@ -1153,6 +1207,8 @@ pub mod publish_bytes;
 pub mod quantize_signal;
 #[path = "../catalog/rust/data/import/inspection/quarantined_rows.rs"]
 pub mod quarantined_rows;
+#[path = "../catalog/rust/search/text/filters/query_clauses.rs"]
+pub mod query_clauses;
 #[path = "../catalog/rust/ui/egui/results/query_revision.rs"]
 pub mod query_revision;
 #[path = "../catalog/rust/backend/coordination/admission/quota_distribution.rs"]
@@ -1165,6 +1221,8 @@ pub mod quota_writer;
 pub mod quoted_display;
 #[path = "../catalog/rust/data/text/parsing/quoted_text_value.rs"]
 pub mod quoted_text_value;
+#[path = "../catalog/rust/search/text/filters/range_filter.rs"]
+pub mod range_filter;
 #[path = "../catalog/rust/data/collections/accumulators/range_minimum_index.rs"]
 pub mod range_minimum_index;
 #[path = "../catalog/rust/data/measurements/robust/rank_average_twice.rs"]
@@ -1217,6 +1275,8 @@ pub mod recent_destinations;
 pub mod reconcile_rows;
 #[path = "../catalog/rust/data/collections/relational/reconcile_totals.rs"]
 pub mod reconcile_totals;
+#[path = "../catalog/rust/ui/egui/workspace/reconciliation_shell.rs"]
+pub mod reconciliation_shell;
 #[path = "../catalog/rust/ui/egui/results/record_browser.rs"]
 pub mod record_browser;
 #[path = "../catalog/rust/storage/journal/framing/record_checksum.rs"]
@@ -1225,6 +1285,8 @@ pub mod record_checksum;
 pub mod record_frame;
 #[path = "../catalog/rust/search/records/indexing/record_index.rs"]
 pub mod record_index;
+#[path = "../catalog/rust/data/collections/relational/record_reconciliation.rs"]
+pub mod record_reconciliation;
 #[path = "../catalog/rust/storage/records/transactions/record_rename.rs"]
 pub mod record_rename;
 #[path = "../catalog/rust/storage/sync/reconciliation/record_revision_delta.rs"]
@@ -1423,6 +1485,8 @@ pub mod search_page;
 pub mod search_result_groups;
 #[path = "../catalog/rust/ui/egui/navigation/searchable_destinations.rs"]
 pub mod searchable_destinations;
+#[path = "../catalog/rust/search/records/indexing/searchable_history_index.rs"]
+pub mod searchable_history_index;
 #[path = "../catalog/rust/ui/egui/inspector/searchable_properties.rs"]
 pub mod searchable_properties;
 #[path = "../catalog/rust/ui/egui/workspace/section_card.rs"]
@@ -1431,6 +1495,8 @@ pub mod section_card;
 pub mod section_subtotals;
 #[path = "../catalog/rust/storage/layout/planning/segment_offset_plan.rs"]
 pub mod segment_offset_plan;
+#[path = "../catalog/rust/ui/egui/chrome/segmented_control.rs"]
+pub mod segmented_control;
 #[path = "../catalog/rust/ui/egui/forms/select_field.rs"]
 pub mod select_field;
 #[path = "../catalog/rust/data/binary/indexing/select_nth_set_bit.rs"]
@@ -1459,6 +1525,10 @@ pub mod serve_request;
 pub mod session_ranges;
 #[path = "../catalog/rust/data/windows/temporal/session_summary.rs"]
 pub mod session_summary;
+#[path = "../catalog/rust/ui/egui/forms/settings_section.rs"]
+pub mod settings_section;
+#[path = "../catalog/rust/ui/egui/workspace/settings_shell.rs"]
+pub mod settings_shell;
 #[path = "../catalog/rust/backend/state/sharing/shared_revision_snapshot.rs"]
 pub mod shared_revision_snapshot;
 #[path = "../catalog/rust/data/intervals/calendars/shared_slots.rs"]
@@ -1533,6 +1603,8 @@ pub mod sparse_extent_coverage;
 pub mod sparse_matrix_vector;
 #[path = "../catalog/rust/data/numeric/matrices/sparse_to_csr.rs"]
 pub mod sparse_to_csr;
+#[path = "../catalog/rust/ui/egui/chrome/split_button.rs"]
+pub mod split_button;
 #[path = "../catalog/rust/data/time/civil/split_epoch_seconds.rs"]
 pub mod split_epoch_seconds;
 #[path = "../catalog/rust/data/numeric/allocation/split_equal_chunks.rs"]
@@ -1543,6 +1615,8 @@ pub mod split_escaped_delimiter;
 pub mod split_panel_widths;
 #[path = "../catalog/rust/data/geometry/plane/squared_distance_to_rectangle.rs"]
 pub mod squared_distance_to_rectangle;
+#[path = "../catalog/rust/data/records/ordering/stable_multi_sort.rs"]
+pub mod stable_multi_sort;
 #[path = "../catalog/rust/data/collections/permutations/stable_multiset_subtract.rs"]
 pub mod stable_multiset_subtract;
 #[path = "../catalog/rust/data/collections/permutations/stable_sort_permutation.rs"]
@@ -1639,6 +1713,8 @@ pub mod term_spans;
 pub mod text_area;
 #[path = "../catalog/rust/data/validation/cells/text_constraints.rs"]
 pub mod text_constraints;
+#[path = "../catalog/rust/ui/egui/theme/theme_tokens.rs"]
+pub mod theme_tokens;
 #[path = "../catalog/rust/storage/sync/replicas/three_way_merge.rs"]
 pub mod three_way_merge;
 #[path = "../catalog/rust/data/measurements/quality/threshold_runs.rs"]
@@ -1653,6 +1729,8 @@ pub mod time_buckets;
 pub mod time_window;
 #[path = "../catalog/rust/ui/egui/overlays/toast_stack.rs"]
 pub mod toast_stack;
+#[path = "../catalog/rust/ui/egui/forms/toggle_row.rs"]
+pub mod toggle_row;
 #[path = "../catalog/rust/data/parsing/cursors/token_cursor.rs"]
 pub mod token_cursor;
 #[path = "../catalog/rust/data/text/formats/tokenize_quoted_fields.rs"]
@@ -1791,6 +1869,8 @@ pub mod weighted_completion_order;
 pub mod weighted_distances;
 #[path = "../catalog/rust/backend/caching/refresh/weighted_eviction.rs"]
 pub mod weighted_eviction;
+#[path = "../catalog/rust/search/text/indexing/weighted_field_postings.rs"]
+pub mod weighted_field_postings;
 #[path = "../catalog/rust/backend/caching/refresh/weighted_fifo_cache.rs"]
 pub mod weighted_fifo_cache;
 #[path = "../catalog/rust/data/optimization/assignment/weighted_interval_selection.rs"]
@@ -1855,46 +1935,3 @@ pub mod zero_crossing_indexes;
 pub mod zigzag_to_integer;
 #[path = "../catalog/rust/data/iterators/validated/zip_exact.rs"]
 pub mod zip_exact;
-
-// Resolve every advertised import against the same modules that run the contracts.
-extern crate self as app_components;
-
-macro_rules! modules {
-    ($($pin:literal => $file:literal {
-        $(proof: ($file_name:literal, $claim:literal),)?
-        $(boundary: $boundary:ident,)?
-        $(overflow: $overflow:ident,)?
-        $(architecture: $shape:literal,)?
-        $(completion: $mode:ident,)?
-        $(async_inputs: $inputs:expr,)?
-        binding: stringify!(use $path:path;), $($rest:tt)*
-    })*) => {
-        $(pub use $path;)*
-    };
-}
-
-macro_rules! folders {
-    ($($folder:literal,)*) => {
-        $(include!(concat!($folder, "/index.rs"));)*
-    };
-}
-
-include!("../catalog/rust/index.rs");
-
-#[path = "scenarios/callers.rs"]
-mod callers;
-
-#[path = "scenarios/capacity.rs"]
-mod capacity;
-
-#[path = "scenarios/change_schedule.rs"]
-mod change_schedule_scenario;
-
-#[path = "scenarios/graph.rs"]
-mod graph;
-
-#[path = "scenarios/offline.rs"]
-mod offline;
-
-#[path = "scenarios/round_trips.rs"]
-mod round_trips;

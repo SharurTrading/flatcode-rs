@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["rank displacement counts"],
     }
+    "search.ndcg_basis_points@0.1.0" => "ndcg_basis_points.rs" {
+        binding: stringify!(use app_components::ndcg_basis_points::ndcg_basis_points_at_k;),
+        interface: "ndcg_basis_points_at_k(observed_grades: &[u32], ideal_grades: &[u32], k: usize) -> Option<u16>",
+        name: "NDCG@k in basis points",
+        purpose: "Measure ranking quality against an ideal grade order scaled deterministically to 0..=10000 basis points.",
+        assumption: "Grades above 30 are capped to avoid exponent overflow. Returns None instead of NaN when k is zero or ideal DCG is zero.",
+        example: "ndcg_basis_points_at_k(&[3, 2, 1], &[3, 2, 1], 3)",
+        requires: &[],
+        aliases: &["ndcg", "ranking quality metric", "dcg evaluation", "search evaluation"],
+    }
 }

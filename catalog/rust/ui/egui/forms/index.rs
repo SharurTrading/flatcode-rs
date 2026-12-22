@@ -130,4 +130,24 @@ modules! {
         requires: &[],
         aliases: &["wizard steps", "multi-step form"],
     }
+    "ui.egui.toggle_row@0.1.0" => "toggle_row.rs" {
+        binding: stringify!(use app_components::toggle_row::toggle_row;),
+        interface: "toggle_row(ui, id, WorkbenchTheme, ToggleRowSpec, &mut bool) -> ToggleRowResponse",
+        name: "Settings toggle row",
+        purpose: "Render a title, description, modified-from-default dot, reset trigger and aligned toggle switch.",
+        assumption: "Caller supplies a stable Id, owns the boolean setting and reacts to changed/reset flags.",
+        example: "toggle_row(ui, id, theme, spec, &mut compact_mode)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["settings switch", "preference toggle", "reset default toggle"],
+    }
+    "ui.egui.settings_section@0.1.0" => "settings_section.rs" {
+        binding: stringify!(use app_components::settings_section::settings_section;),
+        interface: "settings_section(ui, id, WorkbenchTheme, title, description, modified_count, content) -> bool",
+        name: "Grouped settings section",
+        purpose: "Frame related settings rows with a heading, modified-count pill and section reset trigger.",
+        assumption: "Caller supplies a stable Id, computes modified_count and applies reset when true is returned.",
+        example: "settings_section(ui, id, theme, \"Appearance\", desc, count, body)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["settings group", "preferences card", "reset section"],
+    }
 }

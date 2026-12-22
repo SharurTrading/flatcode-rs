@@ -49,4 +49,24 @@ modules! {
         requires: &["ui.egui.window_chrome@0.1.0", "ui.egui.command_launcher@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0"],
         aliases: &["app header", "title bar", "desktop chrome"],
     }
+    "ui.egui.segmented_control@0.1.0" => "segmented_control.rs" {
+        binding: stringify!(use app_components::segmented_control::segmented_control;),
+        interface: "segmented_control(ui, id, WorkbenchTheme, &[SegmentOption], selected: u64) -> Option<u64>",
+        name: "Segmented pill switcher",
+        purpose: "Render a compact bordered mode switcher with keyboard arrow navigation and disabled segments.",
+        assumption: "Caller supplies a stable Id, owns selected ID and updates state when a new ID is returned.",
+        example: "segmented_control(ui, id, theme, &options, active_id)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["segmented control", "mode switcher", "pill tabs"],
+    }
+    "ui.egui.split_button@0.1.0" => "split_button.rs" {
+        binding: stringify!(use app_components::split_button::split_button;),
+        interface: "split_button(ui, id, WorkbenchTheme, primary_label, enabled, &[SplitMenuItem]) -> Option<SplitButtonEvent>",
+        name: "Primary split button",
+        purpose: "Pair a primary action button with an attached dropdown menu chevron sharing height, border and disabled state.",
+        assumption: "Supply stable unique ID and menu item IDs.",
+        example: "split_button(ui, id, theme, \"Save\", true, &items)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["split button", "action dropdown", "primary menu button"],
+    }
 }

@@ -79,4 +79,14 @@ modules! {
         requires: &[],
         aliases: &["column chooser", "table preferences"],
     }
+    "ui.egui.data_grid_toolbar@0.1.0" => "data_grid_toolbar.rs" {
+        binding: stringify!(use app_components::data_grid_toolbar::data_grid_toolbar;),
+        interface: "data_grid_toolbar(ui, id, WorkbenchTheme, &mut String, active_filters, &mut UiDensity, primary_label) -> Option<GridToolbarEvent>",
+        name: "Compact data grid toolbar",
+        purpose: "Combine search, active filter count badge, density toggle, column picker trigger and primary action in a wrapping row.",
+        assumption: "Caller supplies a stable Id and owns query string, filter clearing, density state and column popup.",
+        example: "data_grid_toolbar(ui, id, theme, &mut query, 2, &mut density, Some(\"New\"))",
+        requires: &["ui.egui.theme_tokens@0.1.0", "ui.egui.workbench_palette@0.1.0"],
+        aliases: &["table toolbar", "grid header bar", "density switcher"],
+    }
 }
