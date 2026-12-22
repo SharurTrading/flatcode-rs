@@ -111,4 +111,6 @@ This is an experimental Rust MVP. For a single file, try `flatcode get backend.s
 
 [Build plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp) · [Design](docs/design/README.md) · [License](LICENSE)
 
-Copyright (C) 2026 Kevin Monaghan. All rights reserved. Flatcode is source-available. You may use and modify it, share it at no charge, and sell software you build with it. Selling Flatcode or repackaged catalogs, or charging for hosted access to Flatcode, requires the Licensor's written permission. Third-party materials retain their own licenses.
+Copyright © 2026 Kevin Monaghan · [Flatcode Source-Available License](LICENSE)
+
+You can use, modify and share Flatcode for free, and sell the apps you build with it. Selling Flatcode or its catalogs, or charging for hosted access to either, requires written permission. Third-party materials keep their own licenses.

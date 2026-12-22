@@ -1,5 +1,5 @@
 <!--
-Copyright (C) 2026 Kevin Monaghan. All rights reserved.
+Copyright © 2026 Kevin Monaghan
 
 Use, modification and distribution of this file are governed by the Flatcode
 source-available license in the repository's LICENSE file.
