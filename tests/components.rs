@@ -133,6 +133,8 @@ pub mod bounded_owned_vec;
 pub mod bounded_queue;
 #[path = "../catalog/rust/storage/io/reading/bounded_read_to_end.rs"]
 pub mod bounded_read_to_end;
+#[path = "../catalog/rust/storage/io/copying/bounded_relay.rs"]
+pub mod bounded_relay;
 #[path = "../catalog/rust/data/collections/interning/bounded_string_interner.rs"]
 pub mod bounded_string_interner;
 #[path = "../catalog/rust/data/export/reporting/bounded_table_preview.rs"]
@@ -1203,6 +1205,8 @@ pub mod read_length_prefixed_frame;
 pub mod read_record_frame;
 #[path = "../catalog/rust/storage/records/transactions/read_set_validation.rs"]
 pub mod read_set_validation;
+#[path = "../catalog/rust/storage/io/reading/read_until_bounded.rs"]
+pub mod read_until_bounded;
 #[path = "../catalog/rust/data/graphs/planning/rebuild_plan.rs"]
 pub mod rebuild_plan;
 #[path = "../catalog/rust/runtime/service/requests/receive_batch.rs"]
@@ -1587,8 +1591,12 @@ pub mod subtract_intervals;
 pub mod suffix_array_matches;
 #[path = "../catalog/rust/search/text/indexing/suggest_terms.rs"]
 pub mod suggest_terms;
+#[path = "../catalog/rust/backend/threads/coordination/sync_bounded_queue.rs"]
+pub mod sync_bounded_queue;
 #[path = "../catalog/rust/backend/threads/coordination/sync_latest_value.rs"]
 pub mod sync_latest_value;
+#[path = "../catalog/rust/backend/threads/coordination/sync_shutdown_signal.rs"]
+pub mod sync_shutdown_signal;
 #[path = "../catalog/rust/ui/egui/tables/table_columns.rs"]
 pub mod table_columns;
 #[path = "../catalog/rust/ui/egui/tables/table_selection.rs"]
@@ -1833,6 +1841,8 @@ pub mod workspace_history_bar;
 pub mod wrap_grid_point;
 #[path = "../catalog/rust/storage/io/writing/write_all_counted.rs"]
 pub mod write_all_counted;
+#[path = "../catalog/rust/storage/io/writing/write_all_vectored_counted.rs"]
+pub mod write_all_vectored_counted;
 #[path = "../catalog/rust/backend/caching/refresh/writeback_tracker.rs"]
 pub mod writeback_tracker;
 #[path = "../catalog/rust/data/measurements/signal/zero_crossing_indexes.rs"]

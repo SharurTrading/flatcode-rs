@@ -10,8 +10,8 @@ These are the unpublished modules built into Flatcode. Open a folder’s `index.
 | Construction | [Staged builders](backend/construction/builders/), [initialization](backend/construction/initialization/), [resource leases](backend/coordination/ownership/), [shared objects](backend/caching/sharing/) |
 | Request handling | [Handler chains](backend/delivery/handlers/), [strategies](backend/control/strategies/), [messages](backend/delivery/messaging/), [typed dispatch](backend/coordination/mediation/) |
 | Services | [Workers](runtime/service/workers/), [background work](runtime/background/latest/), [scheduling](backend/scheduling/), [coordination](backend/coordination/), [delivery](backend/delivery/) |
-| Rust idioms | [Validated collections](data/collections/validated/), [recoverable iterators](data/iterators/validated/), [thread handoffs](backend/threads/), [test doubles](data/testing/) |
-| Streams | [Bounded reads](storage/io/reading/), [partial writes](storage/io/writing/), [framing](storage/streams/framing/), [binary formats](data/binary/) |
+| Rust idioms | [Validated collections](data/collections/validated/), [recoverable iterators](data/iterators/validated/), [thread queues and shutdown](backend/threads/coordination/), [test doubles](data/testing/) |
+| Streams | [Bounded reads](storage/io/reading/), [stream relays](storage/io/copying/), [partial and vectored writes](storage/io/writing/), [framing](storage/streams/framing/), [binary formats](data/binary/) |
 | Layout and media | [Viewport](data/layout/viewport/), [geometry](data/geometry/), [raster](data/media/raster/), [audio](data/media/audio/) |
 | Storage | [Journal](storage/journal/), [snapshots](storage/records/snapshots/), [events](storage/events/), [synchronization](storage/sync/) |
 | Data processing | [Import](data/import/), [export](data/export/), [validation](data/validation/), [graphs](data/graphs/), [measurements](data/measurements/) |

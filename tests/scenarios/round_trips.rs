@@ -101,3 +101,156 @@ fn retry_after_a_short_write_commits_each_byte_once() {
     assert_eq!(printer.bytes(), b"label");
     assert!(label.is_complete());
 }
+
+#[test]
+fn bounded_relay_preserves_every_byte_across_scripted_interrupts_and_short_writes() {
+    use crate::{
+        bounded_relay::{BoundedRelay, RelayError},
+        scripted_reader::{ReadStep, ScriptedReader},
+        scripted_writer::{ScriptedWriter, WriteStep},
+    };
+    use std::{io::ErrorKind, num::NonZeroUsize};
+
+    let mut source = ScriptedReader::new(
+        [
+            ReadStep::Error(ErrorKind::Interrupted),
+            ReadStep::Bytes(b"pack-".iter().copied().collect()),
+            ReadStep::Bytes(b"1234".iter().copied().collect()),
+            ReadStep::End,
+        ]
+        .into(),
+    );
+    let mut spool = ScriptedWriter::new(
+        [
+            WriteStep::Accept(NonZeroUsize::new(2).unwrap()),
+            WriteStep::Error(ErrorKind::WouldBlock),
+            WriteStep::Accept(NonZeroUsize::new(10).unwrap()),
+            WriteStep::Accept(NonZeroUsize::new(10).unwrap()),
+        ]
+        .into(),
+    );
+    let mut relay = BoundedRelay::new(9, NonZeroUsize::new(5).unwrap());
+
+    let err = relay.relay(&mut source, &mut spool).unwrap_err();
+    assert!(matches!(
+        err,
+        RelayError::Write(ref failure)
+            if failure.written == 2 && failure.cause.kind() == ErrorKind::WouldBlock
+    ));
+    assert_eq!(spool.bytes(), b"pa");
+    assert_eq!(relay.pending(), b"ck-");
+
+    let copied = relay.relay(&mut source, &mut spool).unwrap();
+    assert_eq!(copied, 9);
+    assert_eq!(spool.bytes(), b"pack-1234");
+    assert_eq!(relay.pending(), []);
+}
+
+#[test]
+fn bounded_queue_preserves_order_and_ownership_for_two_distinct_callers() {
+    use crate::bounded_queue::BoundedQueue;
+
+    let mut orders = BoundedQueue::new(2).unwrap();
+    orders.try_push(String::from("valve")).unwrap();
+    orders.try_push(String::from("pump")).unwrap();
+    let held_order = String::from("flush");
+    let order_ptr = held_order.as_ptr();
+    let returned_order = orders.try_push(held_order).unwrap_err().into_item();
+    assert_eq!(returned_order.as_ptr(), order_ptr);
+    let first_order = orders.pop().unwrap();
+    orders.try_push(returned_order).unwrap();
+    assert_eq!(
+        [first_order, orders.pop().unwrap(), orders.pop().unwrap()],
+        ["valve", "pump", "flush"]
+    );
+
+    let mut parcels = BoundedQueue::new(2).unwrap();
+    parcels.try_push(10_u64).unwrap();
+    parcels.try_push(11_u64).unwrap();
+    let returned_parcel = parcels.try_push(12_u64).unwrap_err().into_item();
+    let first_parcel = parcels.pop().unwrap();
+    parcels.try_push(returned_parcel).unwrap();
+    assert_eq!(
+        [first_parcel, parcels.pop().unwrap(), parcels.pop().unwrap()],
+        [10, 11, 12]
+    );
+}
+
+#[test]
+fn vectored_frames_round_trip_through_read_until_bounded_and_relay() {
+    use crate::{
+        bounded_relay::BoundedRelay,
+        read_until_bounded::{DelimitedRecord, read_until_bounded},
+        write_all_vectored_counted::write_all_vectored_counted,
+    };
+    use std::{io::Cursor, num::NonZeroUsize};
+
+    let mut wire = Vec::new();
+    for (tag, body) in [(b"ok:", b"alpha"), (b"er:", b"short")] {
+        write_all_vectored_counted(&mut wire, &[tag, body, b"\n"]).unwrap();
+    }
+
+    let mut relayed = Vec::new();
+    let mut relay = BoundedRelay::new(32, NonZeroUsize::new(5).unwrap());
+    assert_eq!(
+        relay.relay(&mut Cursor::new(&wire), &mut relayed).unwrap(),
+        wire.len()
+    );
+
+    let mut reader = Cursor::new(relayed);
+    assert_eq!(
+        read_until_bounded(&mut reader, b'\n', 8).unwrap(),
+        Some(DelimitedRecord {
+            bytes: b"ok:alpha".to_vec(),
+            terminated: true,
+        })
+    );
+    assert_eq!(
+        read_until_bounded(&mut reader, b'\n', 8).unwrap(),
+        Some(DelimitedRecord {
+            bytes: b"er:short".to_vec(),
+            terminated: true,
+        })
+    );
+    assert_eq!(read_until_bounded(&mut reader, b'\n', 8).unwrap(), None);
+}
+
+#[test]
+fn sync_bounded_queue_and_shutdown_signal_account_for_every_job_on_abort() {
+    use crate::{
+        sync_bounded_queue::{PushError, SyncBoundedQueue},
+        sync_shutdown_signal::{ShutdownMode, sync_shutdown_signal},
+    };
+    use std::{sync::Arc, thread};
+
+    let queue = Arc::new(SyncBoundedQueue::new(2).unwrap());
+    let (trigger, listener) = sync_shutdown_signal();
+
+    queue.try_push(String::from("first")).unwrap();
+    queue.try_push(String::from("second")).unwrap();
+    let rejected = queue
+        .try_push(String::from("third"))
+        .unwrap_err()
+        .into_item();
+    assert_eq!(rejected, "third");
+
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+    let late = {
+        let q = Arc::clone(&queue);
+        let l = listener.clone();
+        thread::spawn(move || {
+            entered_tx.send(()).unwrap();
+            assert_eq!(l.wait_for_shutdown(), ShutdownMode::Abort);
+            q.try_push(String::from("late")).unwrap_err().into_item()
+        })
+    };
+    entered_rx.recv().unwrap();
+    let unstarted = queue.abort().unwrap();
+    trigger.abort();
+    assert_eq!(unstarted, ["first", "second"]);
+    assert_eq!(late.join().unwrap(), "late");
+    assert!(matches!(
+        queue.push(String::from("after")),
+        Err(PushError::Closed(_))
+    ));
+}

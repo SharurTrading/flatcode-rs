@@ -27,6 +27,8 @@ flatcode apply blueprint.toml --out app --preview
 
 The starter leaves eligibility open. Ask for the missing rule before implementing it. For a handoff, supply the full plan, owned file, signature, callers, expected behavior and a failure case. Keep the approved plan and acceptance checks independent.
 
+When using a model trained only to select tools, give its lookup results to a coding model. For a small change, provide the imports, local module names and exact function signature. Ask for the body, then compile it in the real project. Include the compiler diagnostic and surrounding code in a repair request.
+
 ## Generate and verify
 
 Review the preview. For authorized generation, omit `--preview`. Change the blueprint to update managed files. Preserve `.flatcode.json`, inherited checks and local edits. Implement business logic in application-owned files.

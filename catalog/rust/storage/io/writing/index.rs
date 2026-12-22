@@ -29,4 +29,20 @@ modules! {
         requires: &["storage.write_all_counted@0.1.0"],
         aliases: &["pending write", "retry short write", "resume partial write"],
     }
+    "storage.write_all_vectored_counted@0.1.0" => "write_all_vectored_counted.rs" {
+        binding: stringify!(use app_components::write_all_vectored_counted::write_all_vectored_counted;),
+        interface: "write_all_vectored_counted(writer:&mut impl Write,slices:&[&[u8]])->Result<usize,WriteFailure>",
+        name: "Write all vectored counted",
+        purpose: "Write disjoint byte slices via vectored I/O while returning the exact acknowledged prefix length on failure.",
+        assumption: "Skips empty slices and retries Interrupted. Zero writes and invalid counts fail. The caller owns flushing and durability.",
+        example: "write_all_vectored_counted(&mut writer, &[&header, payload])",
+        requires: &["storage.write_all_counted@0.1.0"],
+        aliases: &[
+            "write all vectored",
+            "vectored write",
+            "scatter gather write",
+            "write slices without copy",
+            "header and body write",
+        ],
+    }
 }

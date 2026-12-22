@@ -39,4 +39,19 @@ modules! {
         requires: &["storage.read_exact_or_end@0.1.0"],
         aliases: &["read length prefixed frame"],
     }
+    "storage.read_until_bounded@0.1.0" => "read_until_bounded.rs" {
+        binding: stringify!(use app_components::read_until_bounded::read_until_bounded;),
+        interface: "read_until_bounded(reader:&mut impl BufRead,delimiter:u8,limit:usize)->Result<Option<DelimitedRecord>,ReadUntilError>",
+        name: "Read until bounded",
+        purpose: "Read one delimited record from a buffered reader under a strict payload byte limit without silent truncation.",
+        assumption: "Delimiter is excluded from limit and payload; clean EOF before any byte returns Ok(None); Interrupted is retried; errors retain the accepted prefix and Limit leaves excess bytes unread.",
+        example: "read_until_bounded(&mut reader, b'\\n', max_bytes)",
+        requires: &[],
+        aliases: &[
+            "bounded read line",
+            "read until limit",
+            "bounded delimiter read",
+            "safe read_until",
+        ],
+    }
 }

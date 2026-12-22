@@ -164,6 +164,7 @@ folders! {
     "storage/events/checkpoints",
     "storage/events/projections",
     "storage/events/streams",
+    "storage/io/copying",
     "storage/io/position",
     "storage/io/reading",
     "storage/io/writing",
