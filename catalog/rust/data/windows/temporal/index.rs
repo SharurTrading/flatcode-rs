@@ -109,4 +109,19 @@ modules! {
             "late event rejection",
         ],
     }
+    "data.ewma_anomaly_detector@0.1.0" => "ewma_anomaly_detector.rs" {
+        binding: stringify!(use app_components::ewma_anomaly_detector::EwmaAnomalyDetector;),
+        interface: "EwmaAnomalyDetector::new(EwmaConfig::new(alpha_bps, warmup, threshold_bps, min_deviation)?) · observe(value) -> Result<EwmaReading, EwmaOverflowError>, reset()",
+        name: "Integer EWMA anomaly detector",
+        purpose: "Track fixed-point EWMA mean and mean absolute deviation to flag spikes against prior state without floating-point drift or overflow corruption.",
+        assumption: "Alpha and threshold are expressed in basis points (10_000 = 1.0). Evaluates each sample before updating state; overflow leaves state unchanged.",
+        example: "detector.observe(150)",
+        requires: &[],
+        aliases: &[
+            "ewma anomaly",
+            "spike detector",
+            "exponential moving average",
+            "integer drift monitor",
+        ],
+    }
 }

@@ -201,4 +201,15 @@ modules! {
         requires: &["ui.egui.status_line@0.1.0", "ui.egui.theme_tokens@0.1.0", "ui.egui.tool_drawer@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
         aliases: &["tree explorer", "ide shell", "collapsible sidebar workspace"],
     }
+    "ui.egui.search_workspace_shell@0.1.0" => "search_workspace_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::search_workspace_shell::search_workspace_shell;),
+        interface: "search_workspace_shell(ui, id, &mut SearchWorkspaceState, &mut String, &SearchWorkspaceView, SearchWorkspaceSlots) -> SearchWorkspaceResponse",
+        name: "Search workspace shell",
+        purpose: "Compose single-row query chrome, collapsible facet sidebar (modal below 680pt), optional preview pane (>= 900pt), loading/error/empty states and status line.",
+        assumption: "Start with search_workspace_shell::desktop_viewport(). No app title is shown in chrome. Host executes search and updates results_state.",
+        example: "search_workspace_shell(ui, id, &mut state, &mut query, &view, slots)",
+        requires: &["ui.egui.empty_state@0.1.0", "ui.egui.error_banner@0.1.0", "ui.egui.loading_skeleton@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.theme_tokens@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["search shell", "results workspace", "faceted search ui", "query workspace"],
+    }
 }

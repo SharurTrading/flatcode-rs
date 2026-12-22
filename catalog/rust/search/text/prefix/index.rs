@@ -45,4 +45,15 @@ modules! {
         requires: &["search.prefix_trie@0.1.0"],
         aliases: &["weighted autocomplete", "ranked typeahead", "popular prefix completions"],
     }
+    "search.query_suggestion_ranker@0.1.0" => "query_suggestion_ranker.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::query_suggestion_ranker::QuerySuggestionRanker;),
+        interface: "QuerySuggestionRanker::default() · insert(term, popularity), get(term), remove(term), suggest(query, max_distance, limit) -> Vec<QuerySuggestion<'_>>",
+        name: "Prefix and fuzzy suggestion ranker",
+        purpose: "Combine PrefixTrie exact prefix completion with bounded fuzzy fallback, popularity weighting and deduplication across tiers.",
+        assumption: "Exact prefix hits always rank before fuzzy fallback hits. Case-insensitive Unicode lowercase matching preserves caller casing.",
+        example: "ranker.suggest(\"billng/\", 1, 5)",
+        requires: &["search.prefix_trie@0.1.0", "search.fuzzy_term_match@0.1.0"],
+        aliases: &["query suggestions", "typo tolerant autocomplete", "command palette suggestions", "typeahead ranker"],
+    }
 }

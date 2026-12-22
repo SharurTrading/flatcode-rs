@@ -561,6 +561,8 @@ pub mod event_projection;
 pub mod event_replay_window;
 #[path = "../catalog/rust/backend/time/watermarks/event_time_buffer.rs"]
 pub mod event_time_buffer;
+#[path = "../catalog/rust/data/windows/temporal/ewma_anomaly_detector.rs"]
+pub mod ewma_anomaly_detector;
 #[path = "../catalog/rust/data/collections/permutations/exact_systematic_sample_positions.rs"]
 pub mod exact_systematic_sample_positions;
 #[path = "../catalog/rust/data/validation/constraints/exclusive_fields.rs"]
@@ -1279,6 +1281,8 @@ pub mod quarantined_rows;
 pub mod query_clauses;
 #[path = "../catalog/rust/ui/egui/results/query_revision.rs"]
 pub mod query_revision;
+#[path = "../catalog/rust/search/text/prefix/query_suggestion_ranker.rs"]
+pub mod query_suggestion_ranker;
 #[path = "../catalog/rust/backend/coordination/admission/quota_distribution.rs"]
 pub mod quota_distribution;
 #[path = "../catalog/rust/backend/coordination/admission/quota_rollover.rs"]
@@ -1565,6 +1569,8 @@ pub mod search_field;
 pub mod search_page;
 #[path = "../catalog/rust/ui/egui/results/search_result_groups.rs"]
 pub mod search_result_groups;
+#[path = "../catalog/rust/ui/egui/workspace/search_workspace_shell.rs"]
+pub mod search_workspace_shell;
 #[path = "../catalog/rust/ui/egui/navigation/searchable_destinations.rs"]
 pub mod searchable_destinations;
 #[path = "../catalog/rust/search/records/indexing/searchable_history_index.rs"]
