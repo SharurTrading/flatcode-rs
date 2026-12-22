@@ -155,6 +155,7 @@ impl BoundedRelay {
 
         loop {
             if self.copied == self.limit {
+                self.pending = PendingWrite::new(Vec::new());
                 return self.probe_eof(reader);
             }
             let remaining_budget = self.limit.saturating_sub(self.copied);
@@ -296,7 +297,10 @@ mod tests {
         // Second pause inside the already-buffered chunk retains the remaining suffix.
         writer.fail_after = Some(5);
         let err = relay.relay(&mut reader, &mut writer).unwrap_err();
-        assert!(matches!(err, RelayError::Write(_)));
+        assert!(matches!(
+            err,
+            RelayError::Write(ref failure) if failure.written == 2
+        ));
         assert_eq!(relay.copied(), 5);
         assert_eq!(relay.pending(), b"f");
         assert_eq!(writer.output, b"abcde");
@@ -315,6 +319,7 @@ mod tests {
         let mut exact = BoundedRelay::new(5, NonZeroUsize::new(2).unwrap());
         assert_eq!(exact.relay(&mut &b"12345"[..], &mut exact_out).unwrap(), 5);
         assert_eq!(exact_out, b"12345");
+        assert_eq!(exact.into_pending().into_parts(), (Vec::new(), 0));
 
         let mut excess_out = Vec::new();
         let mut excess = BoundedRelay::new(5, NonZeroUsize::new(2).unwrap());
@@ -422,6 +427,17 @@ mod tests {
         assert_eq!(relay.copied(), 5);
         assert_eq!(relay.pending(), b"f");
         assert!(err.to_string().contains("5 bytes"));
+
+        // Resume pending "f" (1 byte) and read/fail mid-way through next chunk (2 bytes).
+        writer.fail_after = Some(8);
+        let err = relay.relay(&mut &b"ghij"[..], &mut writer).unwrap_err();
+        assert!(matches!(
+            err,
+            RelayError::Write(ref failure)
+                if failure.written == 3 && failure.cause.kind() == io::ErrorKind::WouldBlock
+        ));
+        assert_eq!(relay.copied(), 8);
+        assert_eq!(relay.pending(), b"i");
     }
 
     #[test]

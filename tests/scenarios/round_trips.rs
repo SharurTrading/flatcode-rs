@@ -254,3 +254,71 @@ fn sync_bounded_queue_and_shutdown_signal_account_for_every_job_on_abort() {
         Err(PushError::Closed(_))
     ));
 }
+
+#[test]
+fn lazy_shared_semaphore_limits_concurrent_sync_queue_workers() {
+    use crate::{
+        sync_bounded_queue::SyncBoundedQueue, sync_once_init::SyncOnceInit,
+        sync_semaphore::SyncSemaphore,
+    };
+    use std::{
+        collections::BTreeSet,
+        num::NonZeroUsize,
+        sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        },
+        thread,
+    };
+
+    let limiter = Arc::new(SyncOnceInit::new());
+    let init_calls = Arc::new(AtomicUsize::new(0));
+    let active = Arc::new(AtomicUsize::new(0));
+    let peak = Arc::new(AtomicUsize::new(0));
+    let queue = Arc::new(SyncBoundedQueue::new(4).unwrap());
+
+    let workers: Vec<_> = (0..3)
+        .map(|_| {
+            let limiter = Arc::clone(&limiter);
+            let init_calls = Arc::clone(&init_calls);
+            let active = Arc::clone(&active);
+            let peak = Arc::clone(&peak);
+            let queue = Arc::clone(&queue);
+            thread::spawn(move || {
+                let mut done = Vec::new();
+                while let Some(job) = queue.pop().unwrap() {
+                    let sem = limiter
+                        .get_or_try_init(|| {
+                            init_calls.fetch_add(1, Ordering::SeqCst);
+                            Ok::<_, ()>(SyncSemaphore::new(2))
+                        })
+                        .unwrap();
+                    let _permit = sem.acquire(NonZeroUsize::MIN).unwrap();
+                    let now_active = active.fetch_add(1, Ordering::SeqCst).saturating_add(1);
+                    peak.fetch_max(now_active, Ordering::SeqCst);
+                    thread::yield_now();
+                    done.push(job);
+                    active.fetch_sub(1, Ordering::SeqCst);
+                }
+                done
+            })
+        })
+        .collect();
+
+    for job in 0_u32..6 {
+        queue.push(job).unwrap();
+    }
+    queue.close().unwrap();
+
+    let mut completed = BTreeSet::new();
+    for worker in workers {
+        for job in worker.join().unwrap() {
+            assert!(completed.insert(job), "job {job} ran twice");
+        }
+    }
+    assert_eq!(init_calls.load(Ordering::SeqCst), 1);
+    assert!(peak.load(Ordering::SeqCst) <= 2);
+    assert_eq!(active.load(Ordering::SeqCst), 0);
+    assert_eq!(completed, (0_u32..6).collect());
+    assert_eq!(limiter.get().unwrap().unwrap().available(), Ok(2));
+}

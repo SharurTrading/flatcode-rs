@@ -260,7 +260,7 @@ impl<T> SyncBoundedQueue<T> {
     pub fn abort(&self) -> Result<Vec<T>, QueuePoisoned> {
         let mut state = self.state.lock().map_err(|_| QueuePoisoned)?;
         state.closed = true;
-        let mut drained = Vec::new();
+        let mut drained = Vec::with_capacity(state.queue.len());
         while let Some(item) = state.queue.pop() {
             drained.push(item);
         }

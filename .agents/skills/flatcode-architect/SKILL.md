@@ -11,7 +11,7 @@ Read the full blueprint, existing application and acceptance conditions. Respect
 
 Sketch the rule in pseudocode before choosing patterns. For example, “Keep the latest revision of each order, then exclude cancelled orders.” Filtering first could bring an old order back. Capture that case as an independent check.
 
-Use `flatcode --help` for current commands, `flatcode apply --help` for a starter and `flatcode apply --capabilities` for supported designs. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. Let Flatcode resolve dependencies. For one standalone component, use `flatcode get` with a short engineering term and choose a fresh file for `--out`.
+Use `flatcode --help` for current commands, `flatcode apply --help` for a starter and `flatcode apply --capabilities` for supported designs. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. Let Flatcode resolve dependencies. For a standalone component, pass the known ID to `flatcode get`. If you only know the engineering term, check the returned identity and assumptions before choosing a fresh file for `--out`. Give the next agent the resolved ID.
 
 ## Find the work
 

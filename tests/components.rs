@@ -1595,6 +1595,10 @@ pub mod suggest_terms;
 pub mod sync_bounded_queue;
 #[path = "../catalog/rust/backend/threads/coordination/sync_latest_value.rs"]
 pub mod sync_latest_value;
+#[path = "../catalog/rust/backend/threads/coordination/sync_once_init.rs"]
+pub mod sync_once_init;
+#[path = "../catalog/rust/backend/threads/coordination/sync_semaphore.rs"]
+pub mod sync_semaphore;
 #[path = "../catalog/rust/backend/threads/coordination/sync_shutdown_signal.rs"]
 pub mod sync_shutdown_signal;
 #[path = "../catalog/rust/ui/egui/tables/table_columns.rs"]

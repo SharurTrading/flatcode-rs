@@ -2,7 +2,9 @@
 
 > Can smaller models deliver higher-quality code within the same budget?
 
-The [Rust pilot](../scope.md#rust-mvp) tests feasibility. Hosted trials guide design. The local comparison below remains a separate experiment. [Performance](performance.md) covers runtime budgets for the software it produces.
+The [proof of concept](../proof-of-concept.md) reports completed trials. Score tool selection, discovery from descriptions and application correctness separately. Compare ID and descriptive requests against the same newly added components with a frozen model. Check which implementation was delivered even when a command succeeded.
+
+The repeated [Rust pilot](../scope.md#rust-mvp) below remains a separate study. [Performance](performance.md) covers runtime budgets for the generated software.
 
 Score correctness first. Save the caller at its first build and at the agreed cutoff. Run the same independent checks on both. Report first-pass behavior, first-pass success including lint and caller tests, repairs and final acceptance separately. A failed solution still costs tokens. Include failed attempts and repairs in the cost per accepted task. If none pass, report the spend and zero acceptances.
 

@@ -1,8 +1,10 @@
 # Specialist
 
-> A small local model helps an agent turn a plain-language request into a compatible set of parts.
+> A small model can learn the tools while the catalog grows independently.
 
-The [Rust pilot](../scope.md#rust-mvp) starts with the typed API and a known package ID. As the catalog grows, test direct [search](snippets.md#discovery-and-compatibility) first. Later, teach the specialist how to query Flatcode, compare results and ask a useful question. Retrieve package facts from the pinned catalog on every request. Adding a package should require an index update without retraining.
+The [Gemma experiment](../proof-of-concept.md#can-the-catalog-grow-without-retraining) retrieved five newly added components by ID and missed all five from descriptions alone. For now, supply the blueprint and known names. Use the [worker](development-lifecycle.md#train-tool-selection) for lookups and a coding model for business rules. Generation works without either model.
+
+The broader research role below is a design goal. It requires evidence that the specialist can distinguish similar contracts and ask for clarification when a choice would change behavior.
 
 ## At a glance
 

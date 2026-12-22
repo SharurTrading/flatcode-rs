@@ -321,6 +321,16 @@ mod tests {
     }
 
     #[test]
+    fn capacity_error_reports_allocation_failure_without_an_io_cause() {
+        let error = ReadUntilError {
+            prefix: b"partial".to_vec(),
+            reason: ReadUntilStop::Capacity,
+        };
+        assert_eq!(error.to_string(), "record buffer allocation failed");
+        assert!(std::error::Error::source(&error).is_none());
+    }
+
+    #[test]
     fn io_error_exposes_display_and_error_source() {
         let mut reader = ChunkedBufReader {
             chunks: vec![Ok(b"hi"), Err(io::ErrorKind::TimedOut)],

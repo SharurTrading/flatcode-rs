@@ -4,7 +4,7 @@
 
 The `domain` layer defines the language-neutral model and invariants that the outer layers may depend on. It is the innermost layer and has no I/O, process, filesystem, network, database, UI, model-provider or language-tooling dependencies.
 
-[Snippet contracts](snippets/contract.rs) validate declarations and check mappings. The remaining subareas describe planned boundaries.
+[Snippet contracts](snippets/contract.rs) validate declarations and check mappings. [Blueprints](blueprint.rs) describe the design, [features](features.rs) describe reusable capabilities and [contracts](contracts.rs) record application obligations.
 
 ## What it owns
 

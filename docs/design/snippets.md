@@ -2,7 +2,9 @@
 
 > Choose the smallest reusable part whose contract and checks cover the task.
 
-Start the [Rust pilot](../scope.md#first-working-change) with one known package. A snippet carries its assumptions, guarantees, implementation, documentation and required checks together. The engine binds the same names, types and values to all of them. Publication adds reviewed, versioned evidence.
+The [development catalog](../../catalog/rust/README.md) supplies Rust and named tests. Blueprints resolve reusable features and their dependencies. For a standalone component, pass a known ID to `flatcode get` and inspect the returned assumptions before integration.
+
+[Publication](../../registry/README.md) requires a reviewed package with guarantees and evidence. The design below binds the same names, types and values to the implementation and its required checks.
 
 ## At a glance
 

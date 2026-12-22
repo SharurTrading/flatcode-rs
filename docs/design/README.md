@@ -1,8 +1,8 @@
 # Design documents
 
-> The working design and the smallest part of each mechanism needed for the Rust pilot.
+> Start with a blueprint, generate Rust and hand off the business rules.
 
-Start with the [blueprint vocabulary](architecture-model.md#blueprint-vocabulary). Use the pilot results to guide [egui and backend coverage](../scope.md#beyond-the-pilot). These are decisions for implementation. The [quick start](../../README.md#development) generates a Rust project. Read the page for the mechanism you are changing.
+The [quick start](../../README.md#development) and [blueprint vocabulary](architecture-model.md#blueprint-vocabulary) cover the working interface. The [experiments](../proof-of-concept.md) measure tool selection and application quality. The designs below also describe longer-term goals, including [egui and backend coverage](../scope.md#beyond-the-pilot).
 
 ## At a glance
 
@@ -17,7 +17,7 @@ Start with the [blueprint vocabulary](architecture-model.md#blueprint-vocabulary
 | [Documentation](documentation.md) | Render names, units and examples from the same bindings as the code. | A reader misunderstands a rule or its failure mode. |
 | [Performance](performance.md) | Test capacity and ordering. Measure speed only for a named decision. | A real workload or budget requires a comparison. |
 | [Evaluation](evaluation.md) | Compare identical tasks with and without the scaffold. | Review the results before adding more patterns. |
-| [Specialist](specialist.md) | Use direct typed calls. Leave the optional research agent out. | Finding a compatible part becomes a measured bottleneck. |
+| [Specialist](specialist.md) | Train on tool use and retrieve current component facts by ID. | A descriptive request selects a plausible but incompatible part. |
 
 ## Revising a decision
 

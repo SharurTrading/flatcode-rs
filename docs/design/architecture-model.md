@@ -2,7 +2,7 @@
 
 > How Flatcode records intended architecture, gives meaningful entities identity and ownership, enforces constraints, and reconciles design with real source.
 
-The [dispatch blueprint](../../examples/blueprints/dispatch.toml) is the working Rust example for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). The longer design below describes the broader architecture model.
+The [dispatch blueprint](../../examples/blueprints/dispatch.toml) is the working Rust example for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). Use `flatcode task` to locate application-owned work and `flatcode show` to inspect generated interfaces before writing code. The longer design below describes the broader architecture model.
 
 ## Blueprint vocabulary
 

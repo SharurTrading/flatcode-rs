@@ -9,7 +9,9 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 | I want to | Start with |
 | --- | --- |
 | Generate a Rust project | [Quick start](../README.md#development) and [blueprint vocabulary](design/architecture-model.md#blueprint-vocabulary) |
-| Build the first working change | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
+| See the results | [Fine-tuned Gemma, new components and paired Rust trials](proof-of-concept.md) |
+| Train a tool specialist | [Generate the V3 dataset and guard proposals](design/development-lifecycle.md#train-tool-selection) |
+| Understand the roadmap | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
 | Teach an architect to use a scaffold | [Business names and slot handoff](design/development-lifecycle.md#how-to-brief-the-architect) |
 | Plan a Rust snippet batch | [Choose gaps, review candidates and test delivery](../catalog/rust/README.md#plan-the-next-batch) |
 | Decide how much testing to do | [Snippet and architecture checks](design/snippets.md#how-much-validation-is-enough) and [benchmark policy](design/performance.md#performance-requirements-and-policies) |

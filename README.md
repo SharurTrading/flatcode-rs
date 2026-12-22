@@ -4,7 +4,11 @@
 
 **Write the architecture once. Generate an ordinary Rust project.** An architect names the business records, picks service patterns and describes how they fit together. Flatcode resolves the components, writes their Rust and tests, and updates only the files that changed.
 
+A small model can learn how to use a few tools while the catalog grows independently. The blueprint describes the architecture. Flatcode supplies the selected implementations and their checks. The model needs only the interfaces and business rules for its assignment.
+
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
+
+**[Proof of concept](docs/proof-of-concept.md)** — Fine-tuned Gemma 4 E4B chose the right command on 191 of 204 requests (93.6%). It retrieved five new components by ID without retraining and missed all five from descriptions alone. See the Gemma and Muse repair shop results and the paired comparison with plain Rust.
 
 ## Development
 
@@ -93,7 +97,7 @@ In Codex, use [`$flatcode-architect`](.agents/skills/flatcode-architect/SKILL.md
 
 > Read the full plan and its checks first. If you are designing the blueprint, start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
 
-[Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)
+[Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml)
 
 ## What we are trying to achieve
 
@@ -103,7 +107,7 @@ In Codex, use [`$flatcode-architect`](.agents/skills/flatcode-architect/SKILL.md
 | Fewer output tokens | Does one blueprint replace repeated searches, imports and wiring across the life of the project? |
 | Less duplicated validation | Can projects reuse the checks and evidence appropriate to their inputs and still catch integration mistakes? |
 
-This is an experimental Rust MVP. The earlier single-file command `flatcode get` remains available. The [catalog](catalog/rust/README.md) contains development fixtures. Project certification and model-quality comparisons are separate from scaffold checks.
+This is an experimental Rust MVP. For a single file, try `flatcode get backend.sync_bounded_queue`. The [Rust catalog](catalog/rust/README.md) contains development components with tests. [Registry publication](registry/README.md) requires separate review and evidence. Project certification and model-quality comparisons are separate from scaffold checks.
 
 [Build plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp) · [Design](docs/design/README.md) · [License](LICENSE)
 

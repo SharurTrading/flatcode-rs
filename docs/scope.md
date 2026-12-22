@@ -10,7 +10,9 @@ Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on
 
 ## Rust MVP
 
-The current [blueprint experiment](design/architecture-model.md#blueprint-vocabulary) moves component selection and wiring into a deterministic compiler. Test a fresh business change and a second handoff before expanding the catalog. The original milestone plan follows.
+The [blueprint](design/architecture-model.md#blueprint-vocabulary) is the starting point. The architect specifies the design and acceptance conditions. Flatcode resolves dependencies and generates Rust with tests. A coding agent implements the business rules. A [tool specialist](design/development-lifecycle.md#train-tool-selection) can retrieve assignments and interfaces as the catalog grows.
+
+The [proof of concept](proof-of-concept.md) reports what we measured. The original pilot below sets broader targets for publication, the job runner and repeated comparisons.
 
 Can a small local model produce better-tested, more maintainable Rust within the same development budget? Start with a job list, add a worker, then reuse the backend in a service and an egui app. Track progress on [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) after [M1 closeout](#definition-of-done).
 
@@ -80,7 +82,7 @@ Report accepted cases and the subset solved entirely by composition against the 
 
 Keep the [engine design](design/README.md) broader than the pilot. Build the smallest path that meets the current claim. Add another pattern when a task exposes a repeated gap. Revisit a boundary when a business change repeatedly crosses it. Fix misleading names or missing context before adding more agent roles.
 
-The egui target is an application built with Flatcode. Flatcode’s own GUI, parallel agents, a trained specialist, distributed execution, additional languages and a hosted registry service remain outside the pilot. The core must work without an inference provider. [Hosted repository enforcement](https://github.com/SharurTrading/flatcode-rs/issues/2) follows the MVP.
+The egui target is an application built with Flatcode. Flatcode’s own GUI, parallel agents, a production specialist service, distributed execution, additional languages and a hosted registry service remain outside the pilot. The core must work without an inference provider. [Hosted repository enforcement](https://github.com/SharurTrading/flatcode-rs/issues/2) follows the MVP.
 
 ## M1 scope
 

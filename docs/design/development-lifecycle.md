@@ -36,27 +36,31 @@ For example, 13 jobs at six per page give two full pages or three pages to displ
 
 ### Train tool selection
 
-The [training experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) asks for one command per turn. An architect supplies the plan. A worker can list assignments, inspect one rule, look up existing types and calls, preview or generate a project, export a requested feature and run local checks. Application acceptance stays with the reviewer.
+The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [Gemma trial](../proof-of-concept.md#fine-tuned-gemma-4-e4b-for-tool-selection) measured tool choice separately from Rust quality.
 
-From the checkout, choose a new output directory and run the [generator](../../tools/tool_training.py) with Python 3.12 or newer.
+From the checkout, use Python 3.12 or newer and two fresh output paths. The [first generator](../../tools/tool_training.py) exercises the CLI in disposable projects. The [second](../../tools/worker_data.py) translates those examples into the V3 worker vocabulary and adds handoffs and recovery cases.
 
 ```sh
 cargo build --locked --bin flatcode
 python3 tools/tool_training.py target/tool-data
+python3 tools/worker_data.py target/tool-data target/worker-v3
 ```
 
-The generator runs commands in disposable projects. [Practice questions](../../tools/tool_practice.py) and [scenarios](../../tools/tool_scenarios.py) reuse successful commands from the same project. The worker learns to choose a tool, resolve similar names, recover after a rename and distinguish a preview from an approved write. Examples exclude snippet source, catalog identifiers, chat logs and grader code.
+Use only the files in `target/worker-v3` for V3. The 8,715 earlier training examples are already included. Use the base model’s chat template on the `messages` conversations. The targets are commands. No snippet source is needed.
 
 | File | Rows | Use |
 | --- | ---: | --- |
-| `train.jsonl` | 8,715 | Train from the base model. This includes all 900 original examples. |
-| `valid.jsonl` | 204 | Monitor validation loss on separate businesses and phrasing. |
-| `test.jsonl` | 204 | Repeat the original comparison after training. |
-| `challenge.jsonl` | 102 | Check generalisation on four new businesses and unseen requests. |
+| `train.jsonl` | 9,155 | Fine-tune tool choice and argument handling. |
+| `valid.jsonl` | 204 | Monitor loss on separate businesses and phrasing. |
+| `evaluation/test.jsonl` | 204 | Compare first commands against the baseline. |
+| `evaluation/challenge.jsonl` | 102 | Check unfamiliar requests. |
+| `evaluation/recovery.jsonl` | 20 | Check recovery after feedback. |
 
-Each row contains a user request and one assistant command in `messages`. Use the model's chat template. Keep both test files out of training and validation. Score command arguments and side effects separately from training loss. Test application quality independently.
+Keep the entire evaluation directory out of training and validation. Score the requested operation, arguments and unintended effects separately.
 
-Pass the worker's reply to the [guard](../../tools/tool_guard.py) on standard input from a trusted workspace. For example, run `python3 tools/tool_guard.py < reply.txt` from this checkout. The guard runs supported inspections and previews without a shell. It refuses project writes, file exports and Cargo checks by default. To authorise one such operation, the trusted caller supplies the exact argument tuple to `run_proposal` as `approved`. Never derive approval from the model reply. Keep the worker away from direct shell and filesystem access. The guard only covers calls routed through it.
+The experimental [V3 worker](../../tools/worker_trial.py) translates `tasks` to `task`, `inspect` to `show`, `preview` to `apply --preview` and `generate` to `apply`. The regular CLI uses the latter names. Both accept `get`.
+
+From a trusted checkout, pass one proposal to `python3 tools/worker_trial.py < reply.txt`. The [guard](../../tools/tool_guard.py) allows supported read-only requests by default. Writes and Cargo require the trusted caller to supply the exact independently approved worker arguments to `run_turn`. Never derive approval from the reply. Keep the worker away from direct shell and filesystem access. The guard covers only calls routed through it.
 
 ### Preview before generating
 
@@ -92,13 +96,11 @@ A ready slot has all prerequisites satisfied. Independent ready slots can be ass
 
 ### One stage, three roles
 
-The architect or human gives the stage a goal, caller types, constraints and independent acceptance cases. Keep the business brief separate from the short request for a reusable operation. For registry triage, ask for groups of mutually dependent packages. The application decides which groups block a release.
+1. **Architect.** Sketch the business flow, give state a single owner and describe the features in the blueprint. Keep an independent copy of the plan and executable acceptance cases. Flatcode resolves the dependencies.
+2. **Implementer.** Read the full plan. Use `flatcode task` for assignments and `flatcode show` for generated interfaces. A tool specialist can supply those lookups. Give the coding model the owned file, imports, signature and a failure case. Implement the business rule and test it in the generated project.
+3. **Reviewer.** Check the combined application against the approved plan. Send the failing case and diagnostic back to the implementer. Return architecture mismatches to the architect. Accept only after required checks and review pass.
 
-1. **Flatcode agent.** A low-cost model chooses the folder layout and a component for each requested operation. It can return a choice and a new file path, or ask one question when the difference matters. Only the harness writes the selected files and runs their checks. The agent cannot supply code, overwrite files, edit contracts or approve work.
-2. **Business agent.** Give it the brief, files, callable interfaces, assumptions and remaining decisions. It wires the modules into the application, uses domain names and tests its rules. For example, import `strong_components` as `dependency_groups`. Keep validated files intact for reuse. A changed implementation needs fresh checks.
-3. **Architect or human.** Run CI against the combined project, including independent acceptance. Return a wrong component or layout to the Flatcode agent and a failed business rule to the business agent. Include the failing case and expected behavior. Accept only after required checks and review pass.
-
-The client coordinates the roles. A message can carry the request and reply without exposing tool commands to either agent. The [registry trial](../proof-of-concept.md) used fresh agents for both roles. The [coordinator](../../src/interfaces/stage.rs) holds the session open, submits one layout reply and keeps the original inventory outside the editable project for CI.
+The [repair shop](../proof-of-concept.md#repair-shop) used separate models for tool choice and implementation. The earlier [stage coordinator](../../src/interfaces/stage.rs) supports a separate experiment with file layout and delivery.
 
 For parallel features, fix shared types and state ownership once. Start each agent from the same revision with its own files. For a shared library, send the relevant `flatcode-dev handoff DIRECTORY MODULE…` output. Return interface conflicts to the architect. In Rust, check a shared function with a caller-owned signature such as `const _: SelectPage = dispatch::select_page;` and run `cargo test` and `cargo clippy --all-targets -- -D warnings` across feature boundaries.
 

@@ -40,4 +40,34 @@ modules! {
             "graceful drain signal",
         ],
     }
+    "backend.sync_once_init@0.1.0" => "sync_once_init.rs" {
+        binding: stringify!(use app_components::sync_once_init::SyncOnceInit;),
+        interface: "SyncOnceInit<T>::new(), get()->Result<Option<Arc<T>>,InitPoisoned>, get_or_try_init(init)->Result<Arc<T>,InitError<E>>",
+        name: "Sync fallible once initializer",
+        purpose: "Initialize a shared value lazily across threads with singleflight waiting, retry after error, and unwind-safe reset on panic.",
+        assumption: "Stable alternative to OnceLock::get_or_try_init without unsafe code. Do not call get_or_try_init reentrantly from inside init.",
+        example: "cell.get_or_try_init(|| open_resource())",
+        requires: &[],
+        aliases: &[
+            "once lock try init",
+            "fallible lazy init",
+            "singleflight init",
+            "retryable once cell",
+        ],
+    }
+    "backend.sync_semaphore@0.1.0" => "sync_semaphore.rs" {
+        binding: stringify!(use app_components::sync_semaphore::SyncSemaphore;),
+        interface: "SyncSemaphore::new(limit), try_acquire(units), acquire(units), acquire_timeout(units,timeout), close(), available(), limit(), is_closed()",
+        name: "Sync weighted FIFO semaphore",
+        purpose: "Bound concurrent weighted capacity across synchronous threads with FIFO fairness, close wakeup, and scoped RAII permits.",
+        assumption: "Zero-dependency std::sync semaphore. Requests above limit fail immediately; waiters are served strictly in arrival order; forgetting a permit holds capacity.",
+        example: "let _permit = semaphore.acquire(units)?;",
+        requires: &[],
+        aliases: &[
+            "sync semaphore",
+            "counting semaphore",
+            "weighted permit",
+            "fair thread semaphore",
+        ],
+    }
 }
