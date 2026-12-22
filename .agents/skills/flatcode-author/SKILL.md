@@ -1,0 +1,34 @@
+---
+name: flatcode-author
+description: Use when adding, reviewing or batch-testing reusable Rust snippets and compositions in Flatcode's development catalog. For an application that consumes Flatcode, use flatcode-architect.
+---
+
+# Flatcode Author
+
+Read the checkout's [repository rules](../../../AGENTS.md), [Rust review guide](../../../docs/rust-idioms-and-patterns-review.md) and [batch plan](../../../catalog/rust/README.md#plan-the-next-batch). Confirm the tracking issue and scope before editing.
+
+## Start with a failure
+
+Name the caller, the engineering pattern and a bug the caller could ship. Check Rust's standard library and search the current catalog for the nearest implementation. Use the CLI built from this checkout.
+
+For example, can a full queue return a job for retry? Inspect the exported operation and its tests.
+
+```sh
+flatcode get bounded_queue
+```
+
+If the behavior exists, reuse it. If only the interaction is untested, add a scenario. Compose existing modules when different callers repeat the same wiring.
+
+## Build the smallest useful component
+
+- Keep business decisions in the caller. Use readable Rust, explicit units and names that show who owns a value after failure.
+- Follow the nearest leaf's [component layout](../../../catalog/rust/README.md#write-a-component). Keep the implementation and named behavior tests together. Register the import, assumptions, search terms and pinned dependencies in the adjacent `index.rs`. Check the folder index and test crate.
+- For parallel batches, split ownership by folder and give one integrator the shared indexes. Keep independent acceptance cases separate.
+
+## Check what ships
+
+Match each guarantee to [evidence appropriate to the risk](../../../docs/design/snippets.md#how-much-validation-is-enough). Cover boundaries and failures. Compare state transitions with a reference. Exercise relevant shutdown and interleaving cases. Benchmark measurable performance claims. Use Verus for precise invariants and report the proof's scope.
+
+Export each candidate with `flatcode get`. Pin the batch in a disposable blueprint's top-level `components`. Generate, test the wiring and regenerate to check local edits survive. Report what was reused, added or rejected and which checks ran. Keep [registry publication](../../../registry/batches/README.md) separate.
+
+When a change affects an agent's instructions, update the affected skill and its [CLI examples](../../../tests/cli.rs) together. Run `./check` before pushing and follow the [review workflow](../../../docs/workflow.md).

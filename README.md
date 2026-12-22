@@ -89,6 +89,8 @@ Both commands read the design. They work before generation and never run project
 
 ## What to tell your coding agent
 
+In Codex, use [`$flatcode-architect`](.agents/skills/flatcode-architect/SKILL.md) to build an application or [`$flatcode-author`](.agents/skills/flatcode-author/SKILL.md) to extend the Rust catalog. For other agents, start with this prompt.
+
 > Read the full plan and its checks first. If you are designing the blueprint, start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
 
 [Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml) · [What we tested](docs/proof-of-concept.md)

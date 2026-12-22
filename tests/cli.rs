@@ -6,6 +6,60 @@ fn flatcode() -> Command {
     Command::new(env!("CARGO_BIN_EXE_flatcode"))
 }
 
+fn skill_example(skill: &str, directory: &std::path::Path, args: &[&str]) -> String {
+    let example = format!("flatcode {}", args.join(" "));
+    assert!(
+        skill.lines().any(|line| line == example),
+        "Missing {example}"
+    );
+    let output = flatcode()
+        .current_dir(directory)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{example} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn author_example_exports_the_queue_with_its_behavior_tests() {
+    let skill = include_str!("../.agents/skills/flatcode-author/SKILL.md");
+    let project = tempfile::tempdir().unwrap();
+
+    let source = skill_example(skill, project.path(), &["get", "bounded_queue"]);
+
+    assert!(source.contains("pub struct BoundedQueue"));
+    assert!(source.contains("fn full_queue_returns_original_owned_item_for_retry()"));
+    assert_eq!(project.path().read_dir().unwrap().count(), 0);
+}
+
+#[test]
+fn architect_examples_locate_the_policy_and_workflow_before_generation() {
+    let skill = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let starter = flatcode().args(["apply", "--help"]).output().unwrap();
+    assert!(starter.status.success());
+    std::fs::write(root.join("blueprint.toml"), starter.stdout).unwrap();
+
+    let task = skill_example(skill, root, &["task", "policy.ready_for_dispatch"]);
+    let call = skill_example(skill, root, &["show", "workflow.prepare_dispatch"]);
+    let preview = skill_example(
+        skill,
+        root,
+        &["apply", "blueprint.toml", "--out", "app", "--preview"],
+    );
+
+    assert!(task.contains("src/policies/ready_for_dispatch.rs"));
+    assert!(call.contains("dispatch::workflows::prepare_dispatch(&source)"));
+    assert!(preview.contains("add src/policies/ready_for_dispatch.rs"));
+    assert!(!root.join("app").exists());
+}
+
 #[test]
 fn version_reports_the_package_version() {
     let output = flatcode().arg("--version").output().expect("run flatcode");

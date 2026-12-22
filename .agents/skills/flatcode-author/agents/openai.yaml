@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flatcode Author"
+  short_description: "Design and validate Rust catalog components"
+  default_prompt: "Use $flatcode-author to check a proposed Flatcode component for reuse, failure cases and validation."
