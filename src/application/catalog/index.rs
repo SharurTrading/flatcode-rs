@@ -10,6 +10,7 @@ use super::{Attribute, Constraint, Package, PackageKind, PackagePin};
 #[derive(Debug)]
 pub struct Catalog {
     pub(super) packages: BTreeMap<PackagePin, Package>,
+    pub(super) keywords: std::sync::OnceLock<super::keywords::Keywords>,
     pub(super) terms: BTreeMap<PackagePin, SearchTerms>,
 }
 
@@ -65,7 +66,11 @@ impl Catalog {
             .keys()
             .map(|pin| (pin.clone(), index_package(pin, &packages)))
             .collect();
-        Ok(Self { packages, terms })
+        Ok(Self {
+            packages,
+            terms,
+            keywords: std::sync::OnceLock::new(),
+        })
     }
 
     /// Apply a new authoritative snapshot, reindexing only changed pins and their ancestors.
@@ -107,6 +112,9 @@ impl Catalog {
         for pin in &reindexed {
             self.terms
                 .insert(pin.clone(), index_package(pin, &packages));
+        }
+        if !affected.is_empty() {
+            self.keywords.take();
         }
         self.packages = packages;
         Ok(ReindexReport { reindexed, removed })

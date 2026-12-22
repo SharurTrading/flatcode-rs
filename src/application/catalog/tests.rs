@@ -736,3 +736,32 @@ fn a_mutable_faceted_search_index_owns_more_than_a_posting_list() {
     request.modules_only = true;
     assert!(catalog.addition(&request).is_err());
 }
+
+#[test]
+fn exact_queries_skip_keyword_indexing_and_catalog_updates_invalidate_postings() {
+    let mut packages = pilot::packages();
+    let mut catalog = Catalog::new(&packages).unwrap();
+    for name in [
+        "backend.bounded_queue@0.1.0",
+        "backend.bounded_queue@9.9.9",
+        "BoundedQueue",
+        "bounded_queue",
+    ] {
+        let mut request = SearchRequest::new(name);
+        request.modules_only = true;
+        assert_eq!(catalog.shortlist(&request), catalog.search(&request));
+    }
+    assert!(catalog.keywords.get().is_none());
+    let mut description = SearchRequest::new("Bounded queue that retains rejected work");
+    description.modules_only = true;
+    description.limit = 6;
+    let _ = catalog.shortlist(&description);
+    assert!(catalog.keywords.get().is_some());
+    packages.retain(|p| p.pin.id != "backend.bounded_queue");
+    catalog.refresh(&packages).unwrap();
+    assert!(catalog.keywords.get().is_none());
+    assert_eq!(
+        catalog.shortlist(&description),
+        Catalog::new(&packages).unwrap().shortlist(&description)
+    );
+}

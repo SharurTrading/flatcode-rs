@@ -1,10 +1,11 @@
 //! Compact project views for agents. Names and locations double as selectors.
-use crate::application::navigation::{Entry, ProjectIndex};
+use crate::application::navigation::{AppliedPattern, Call, Entry, ProjectIndex};
 use std::fmt::Write as _;
 
 pub(super) const HELP: &str = "In a generated project (read only):
     flatcode map                  Applied design and local files
     flatcode find 'TERMS'         Names, contracts, paths and source words
+    flatcode find ID@VERSION      Applied pattern, generated calls and local candidates
     flatcode show NAME            Current declaration, intent and direct references
     flatcode read NAME [NAME ...] Current source for declarations or files
     flatcode context NAME         Assignment, implementation, inputs and related checks
@@ -48,6 +49,9 @@ pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<St
             }
             report.push_str("Inspection only. No checks run.");
         }
+        "find" if let Some(pattern) = index.pattern(name.trim())? => {
+            pattern_locations(index, pattern, &mut report);
+        }
         "find" => {
             let mut results = index.find(name);
             if results.is_empty() {
@@ -60,10 +64,15 @@ pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<St
             for entry in results.iter().take(16) {
                 let _ = writeln!(
                     report,
-                    "{} {} {}",
+                    "{} {} {}{}",
                     entry.kind(),
                     entry.name(),
-                    entry.location()
+                    entry.location(),
+                    index
+                        .patterns
+                        .iter()
+                        .find(|p| p.path == entry.path)
+                        .map_or_else(String::new, |p| format!(" {}", p.pin))
                 );
             }
             if results.len() > 16 {
@@ -77,6 +86,64 @@ pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<St
         let _ = write!(report, "{} notices | flatcode issues", index.issues.len());
     }
     Ok(report.trim_end().to_owned())
+}
+
+fn call_location(report: &mut String, kind: &str, name: &str, path: &str, call: &Call) {
+    let _ = writeln!(
+        report,
+        "{kind} {name} {path}:{}-{} column {}",
+        call.line, call.end_line, call.column
+    );
+}
+
+fn pattern_locations(index: &ProjectIndex, pattern: &AppliedPattern, report: &mut String) {
+    let _ = writeln!(report, "{} pattern.{}", pattern.pin, pattern.module);
+    if pattern.component {
+        report.push_str("Selected component\n");
+    }
+    for parent in &index.patterns {
+        if parent.requires.contains(&pattern.pin) {
+            let _ = writeln!(report, "Required by {}", parent.pin);
+        }
+    }
+    let definition = index.current_generated(&pattern.path);
+    if let Some(source) = definition {
+        for symbol in &source.symbols {
+            if !symbol.test && pattern.declarations.contains(&symbol.name) {
+                let _ = writeln!(
+                    report,
+                    "definition {} {}:{}-{}",
+                    symbol.qualified, pattern.path, symbol.line, symbol.end_line
+                );
+            }
+        }
+    } else {
+        let _ = writeln!(report, "definition unavailable or changed {}", pattern.path);
+    }
+    for (path, target) in &pattern.consumers {
+        let Some(target) = target else {
+            let _ = writeln!(report, "indirect selection {path}");
+            continue;
+        };
+        let mut calls = index.generated_calls(pattern, path, target).peekable();
+        if calls.peek().is_none() {
+            let _ = writeln!(
+                report,
+                "applied selection {path} (call unavailable or changed)"
+            );
+        }
+        for (symbol, call) in calls {
+            call_location(report, "generated call", &symbol.qualified, path, call);
+        }
+    }
+    for (caller, call) in index.candidate_calls(pattern) {
+        let kind = match caller.kind() {
+            "generated" => "dependency candidate",
+            "test" => "test candidate",
+            _ => "local candidate",
+        };
+        call_location(report, kind, caller.name(), caller.path, call);
+    }
 }
 
 fn overview(index: &ProjectIndex, report: &mut String) {

@@ -408,7 +408,7 @@ impl Catalog {
         Some(graph.selected.into_values().collect())
     }
 
-    fn preview<'a>(
+    pub(super) fn preview<'a>(
         &'a self,
         package: &'a Package,
         variant: &'a Variant,

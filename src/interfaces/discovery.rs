@@ -500,11 +500,25 @@ pub(super) fn search(action: &str, args: &[String]) -> Result<String, String> {
     if action == "explore" {
         return Ok(explore(&catalog, &request, structured));
     }
-    let report = catalog.search(&request);
+    let report = catalog.shortlist(&request);
     if action == "find" {
         return find(&catalog, &request, &report);
     }
-    let mut output = render(&report, &request, structured, details);
+    // A one-row page must not hide a tie or turn a fallback into a selection.
+    let selected = if structured
+        && action == "search"
+        && request.modules_only
+        && request.offset == 0
+        && !request.query.trim().is_empty()
+        && request.target().is_none()
+    {
+        let mut selection = request.clone();
+        selection.limit = 3;
+        catalog.addition(&selection).ok().map(|module| module.pin)
+    } else {
+        None
+    };
+    let mut output = render(&report, &request, structured, details, selected);
     if details
         && report.total_matches == 1
         && let [hit] = report.results.as_slice()
@@ -647,11 +661,13 @@ fn render(
     request: &SearchRequest,
     structured: bool,
     details: bool,
+    selected: Option<&str>,
 ) -> String {
     let offset = request.offset;
     if structured {
         return serde_json::json!({
             "total":report.total_matches,
+            "selected":selected,
             "offset":offset,
             "conflicts":report.conflicts.iter().map(ToString::to_string).collect::<Vec<_>>(),
             "results":report.results.iter().map(json).collect::<Vec<_>>()

@@ -1,11 +1,13 @@
 //! Keep design notes with the existing generation manifest. Never use notes to choose files to read.
 use super::{handoff, render, symbols, sync};
 use crate::{
-    adapters::projects::{LocalProjects, snapshot::invalid},
+    adapters::projects::{LocalProjects, library, snapshot::invalid},
     application::{
-        blueprint::ResolvedBlueprint,
-        navigation::{Binding, ProjectIndex, ProjectReader},
+        blueprint::{QUEUE, ResolvedBlueprint, pattern_id},
+        catalog::Item,
+        navigation::{AppliedPattern, Binding, ProjectIndex, ProjectReader},
     },
+    domain::blueprint::Pattern,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -18,6 +20,75 @@ use std::{
 pub(super) struct Outline {
     project: String,
     files: BTreeMap<String, Binding>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    patterns: Vec<AppliedPattern>,
+}
+
+fn patterns(resolved: &ResolvedBlueprint) -> io::Result<Vec<AppliedPattern>> {
+    let plan = resolved.design();
+    let components = plan
+        .components
+        .iter()
+        .map(|id| {
+            Item::lookup(id)
+                .map(|item| item.pin)
+                .ok_or_else(|| invalid("unknown applied component"))
+        })
+        .collect::<io::Result<BTreeSet<_>>>()?;
+    let mut patterns = BTreeMap::new();
+    for pin in resolved.library().pins() {
+        let item = Item::lookup(pin).ok_or_else(|| invalid("unknown resolved pattern"))?;
+        let module = library::module(pin)?;
+        let names = |values: &[&str]| values.iter().map(|&s| s.to_owned()).collect();
+        patterns.insert(
+            item.id(),
+            AppliedPattern {
+                pin: pin.to_owned(),
+                module: module.to_owned(),
+                path: format!("src/patterns/{module}.rs"),
+                declarations: names(item.declarations()),
+                requires: names(item.requires()),
+                component: components.contains(pin),
+                consumers: BTreeMap::new(),
+                via: None,
+            },
+        );
+    }
+    for (name, service) in &plan.services {
+        let pattern = patterns
+            .get_mut(pattern_id(service.pattern))
+            .ok_or_else(|| invalid("missing service pattern"))?;
+        // Match the emitted path, including the search re-export. Changes uses the history service.
+        let target = match service.pattern {
+            Pattern::Lookup | Pattern::History => Some(vec![pattern.module.clone()]),
+            Pattern::Latest | Pattern::Consensus | Pattern::Schedule => {
+                let module = &pattern.module;
+                Some(vec![module.clone(), module.clone()])
+            }
+            Pattern::Search => {
+                pattern.via = Some("src/search.rs".into());
+                Some(
+                    ["crate", "search", "SearchResults", "new"]
+                        .map(str::to_owned)
+                        .into(),
+                )
+            }
+            Pattern::Changes => None,
+        };
+        pattern
+            .consumers
+            .insert(format!("src/services/{name}.rs"), target);
+    }
+    for name in plan.factories.keys() {
+        let pattern = patterns
+            .get_mut(QUEUE)
+            .ok_or_else(|| invalid("missing factory pattern"))?;
+        pattern.consumers.insert(
+            format!("src/factories/{name}.rs"),
+            Some(vec!["BoundedQueue".into(), "new".into()]),
+        );
+    }
+    Ok(patterns.into_values().collect())
 }
 
 pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io::Result<Outline> {
@@ -96,6 +167,7 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
     Ok(Outline {
         project: plan.project.clone(),
         files,
+        patterns: patterns(resolved)?,
     })
 }
 
@@ -117,6 +189,7 @@ fn read(root: &Path) -> io::Result<Option<ProjectIndex>> {
     };
     let mut index = ProjectIndex {
         project: outline.project,
+        patterns: outline.patterns,
         ..ProjectIndex::default()
     };
     for (path, binding) in outline.files {

@@ -1,5 +1,5 @@
 //! Extract declared Rust items without running build scripts, expanding macros or loading imports.
-use crate::application::navigation::{ProjectIndex, Symbol};
+use crate::application::navigation::{Call, ProjectIndex, Symbol};
 use proc_macro2::{Span, TokenStream, TokenTree};
 use std::collections::{BTreeMap, BTreeSet};
 use syn::{
@@ -60,7 +60,8 @@ impl Reader<'_> {
             docs: docs(attributes),
             signature: format!("{kind} {id}"),
             test: false,
-            references: references.0,
+            references: references.names,
+            calls: references.calls,
         });
     }
 
@@ -92,7 +93,8 @@ impl Reader<'_> {
                 .iter()
                 .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test")),
             signature,
-            references: refs.0,
+            references: refs.names,
+            calls: refs.calls,
         });
     }
 }
@@ -152,11 +154,14 @@ fn docs(attributes: &[syn::Attribute]) -> String {
 }
 
 #[derive(Default)]
-struct References(BTreeMap<String, Option<usize>>);
+struct References {
+    names: BTreeMap<String, Option<usize>>,
+    calls: Vec<Call>,
+}
 
 impl References {
     fn record(&mut self, name: String, line: Option<usize>) {
-        self.0
+        self.names
             .entry(name)
             .and_modify(|previous| {
                 if let Some(line) = line {
@@ -181,6 +186,24 @@ impl References {
 }
 
 impl<'ast> Visit<'ast> for References {
+    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(function) = &*call.func {
+            let start = function.path.span().start();
+            self.calls.push(Call {
+                target: function
+                    .path
+                    .segments
+                    .iter()
+                    .map(|s| s.ident.to_string())
+                    .collect(),
+                line: start.line,
+                column: start.column.saturating_add(1),
+                end_line: call.span().end().line,
+            });
+        }
+        visit::visit_expr_call(self, call);
+    }
+
     fn visit_path(&mut self, path: &'ast syn::Path) {
         let mut names = path.segments.iter().rev().map(|s| &s.ident);
         if let Some(name) = names.next() {
@@ -237,7 +260,7 @@ pub(super) fn link(index: &mut ProjectIndex) {
                 };
                 linked.record(name, line);
             }
-            symbol.references = linked.0;
+            symbol.references = linked.names;
         }
     }
 }

@@ -260,3 +260,73 @@ fn the_record_entry_point_keeps_map_inputs_and_timing_outputs_discoverable() {
         assert_eq!(catalog.search(&request).total_matches, 1, "{name}");
     }
 }
+
+#[test]
+fn description_search_keeps_the_front_of_the_list_and_finds_more_useful_alternatives() {
+    let catalog = Catalog::pilot().unwrap();
+    let mut baseline = 0;
+    let mut enriched = 0;
+    for line in include_str!("fixtures/description_lookup.tsv").lines() {
+        let (expected, query) = line.split_once('\t').unwrap();
+        let mut request = SearchRequest::new(query);
+        request.modules_only = true;
+        request.limit = 6;
+        let original = catalog.search(&request);
+        let expanded = catalog.shortlist(&request);
+        assert!(
+            original
+                .results
+                .iter()
+                .take(3)
+                .eq(expanded.results.iter().take(3)),
+            "{query}"
+        );
+        baseline += usize::from(
+            original
+                .results
+                .iter()
+                .any(|hit| hit.package.pin.id == expected),
+        );
+        enriched += usize::from(
+            expanded
+                .results
+                .iter()
+                .any(|hit| hit.package.pin.id == expected),
+        );
+    }
+    assert!(
+        enriched > baseline,
+        "expected more than {baseline} intended modules, found {enriched}"
+    );
+}
+
+#[test]
+fn alternative_matches_respect_filters_and_pagination() {
+    use flatcode::application::catalog::{Compatibility, Completion};
+    use std::collections::BTreeSet;
+    let catalog = Catalog::pilot().unwrap();
+    let mut request = SearchRequest::new("Limit concurrent work and return items on deadline");
+    request.modules_only = true;
+    request.folder = Some("runtime".into());
+    request.completion = Some(Completion::Asynchronous);
+    request.limit = 8;
+    let page = catalog.shortlist(&request);
+    assert_eq!(page.results.len(), 8);
+    let pins = page
+        .results
+        .iter()
+        .map(|hit| &hit.package.pin)
+        .collect::<BTreeSet<_>>();
+    assert_eq!(pins.len(), page.results.len());
+    assert!(
+        page.results
+            .iter()
+            .all(|hit| hit.compatibility == Compatibility::Compatible
+                && hit.package.pin.id.starts_with("runtime."))
+    );
+    request.offset = 3;
+    request.limit = 5;
+    let next = catalog.shortlist(&request);
+    assert_eq!(next.total_matches, page.total_matches);
+    assert_eq!(next.results, page.results[3..]);
+}

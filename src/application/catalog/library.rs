@@ -57,6 +57,10 @@ impl Item {
         self.source_info().map_or(&[], |source| source.tests)
     }
 
+    pub(crate) fn declarations(&self) -> &'static [&'static str] {
+        self.source_info().map_or(&[], |source| source.declarations)
+    }
+
     pub(crate) fn caller_example(&self) -> Option<&'static str> {
         let (_, example) = self.source_info()?.caller_example?;
         let (binding, body) = example.split_once('\n')?;

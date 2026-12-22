@@ -1,0 +1,24 @@
+storage.bounded_utf8_read	I need a capped text reader that tells invalid UTF8 apart from an IO problem.
+storage.checkpointed_copy	During a large transfer report how many bytes have safely flushed so I can restart from there.
+storage.record_checksum	Calculate CRC32 on each saved record so we can detect accidental damage.
+storage.varint_frame_accumulator	Our packets arrive in chunks and start with a variable length integer describing the payload size.
+storage.line_accumulator	Collect incomplete input until a newline arrives and keep a hard bound on memory.
+storage.segment_rotation	Before appending decide if the current log file is too old or too big and needs replacing.
+storage.delimiter_accumulator	Split a byte stream using a separator that might begin in one network read and finish in another.
+storage.stream_lag	How far behind is this subscriber and can it still catch up from retained events?
+runtime.timeout_task	Wait for my background job to finish and abort it on timeout so it cannot keep running.
+runtime.send_before_deadline	Try pushing an item into a bounded channel and give it back if the deadline passes or the receiver leaves.
+runtime.async_token_bucket	Suspend requests until the next timed refill gives us enough tokens.
+runtime.shutdown_signal	Tell all workers to drain then escalate to an irreversible abort if necessary.
+runtime.bounded_fanout	Each listener gets its own bounded queue. Count how many were full and how many went away.
+runtime.retrying_client	Keep retrying failed sends until we exhaust the supplied waits and count each attempt.
+runtime.retained_batch_receive	If I cancel the batch read I want the messages already collected to be there for the next read.
+runtime.bounded_blocking	Enforce a cap on blocking tasks even when the async future waiting for them gets dropped.
+search.fuzzy_term_match	Order misspelled alternatives by edit distance and stop work early for poor matches.
+search.kmp_match_positions	Show every offset where the pattern occurs even when adjacent hits overlap.
+search.facet_range_buckets	Tally signed numbers in half open bins including counts below and above the configured cutoffs.
+search.wildcard_scalar_match	Match the whole string using star for any sequence and question mark for one character.
+search.multi_match_excerpt	Give me a few snippets around hits and combine overlapping stretches without splitting Unicode characters.
+search.query_clauses	Recognize quoted phrases and mandatory and forbidden words in a fielded search expression.
+search.rank_displacement_counts	Tell me how each shared item moved up or down between two result lists.
+search.search_batch_transaction	Reject duplicate IDs before applying a group of record changes and deletions to the index in one go.

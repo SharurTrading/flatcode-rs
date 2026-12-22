@@ -39,9 +39,24 @@ pub(crate) fn select_binding<'a>(
 #[derive(Default)]
 pub struct ProjectIndex {
     pub(crate) project: String,
+    pub(crate) patterns: Vec<AppliedPattern>,
     pub(crate) files: BTreeMap<String, Source>,
     pub(crate) issues: BTreeSet<String>,
     pub(crate) changes: BTreeMap<String, String>,
+}
+
+#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AppliedPattern {
+    pub pin: String,
+    pub module: String,
+    pub path: String,
+    pub declarations: Vec<String>,
+    pub requires: Vec<String>,
+    pub component: bool,
+    // A selection can be indirect, with no direct call in the generated consumer.
+    pub consumers: BTreeMap<String, Option<Vec<String>>>,
+    pub via: Option<String>,
 }
 
 #[derive(Default)]
@@ -73,6 +88,14 @@ pub(crate) struct Symbol {
     pub docs: String,
     pub test: bool,
     pub references: BTreeMap<String, Option<usize>>,
+    pub calls: Vec<Call>,
+}
+
+pub(crate) struct Call {
+    pub target: Vec<String>,
+    pub line: usize,
+    pub column: usize,
+    pub end_line: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -132,6 +155,93 @@ impl<'a> Entry<'a> {
 }
 
 impl ProjectIndex {
+    pub(crate) fn pattern(&self, query: &str) -> Result<Option<&AppliedPattern>, String> {
+        let mut matches = self.patterns.iter().filter(|pattern| {
+            pattern.pin == query
+                || pattern
+                    .pin
+                    .split_once('@')
+                    .is_some_and(|(id, _)| id == query)
+                || query.strip_prefix("pattern.") == Some(pattern.module.as_str())
+        });
+        let found = matches.next();
+        if matches.next().is_some() {
+            return Err(format!("ambiguous applied pattern {query:?}"));
+        }
+        if found.is_none() && query.contains('@') && !query.contains(char::is_whitespace) {
+            if self.patterns.is_empty() {
+                return Err("pattern pins unavailable in this applied manifest".into());
+            }
+            return Err(format!("no applied pattern pin {query:?}"));
+        }
+        Ok(found)
+    }
+
+    pub(crate) fn current_generated(&self, path: &str) -> Option<&Source> {
+        self.files
+            .get(path)
+            .filter(|source| source.managed && source.readable && !self.changes.contains_key(path))
+    }
+
+    pub(crate) fn generated_calls<'a>(
+        &'a self,
+        pattern: &AppliedPattern,
+        path: &str,
+        target: &'a [String],
+    ) -> impl Iterator<Item = (&'a Symbol, &'a Call)> {
+        self.current_generated(&pattern.path)
+            .filter(|_| {
+                pattern
+                    .via
+                    .as_deref()
+                    .is_none_or(|via| self.current_generated(via).is_some())
+            })
+            .and_then(|_| self.current_generated(path))
+            .into_iter()
+            .flat_map(|source| &source.symbols)
+            .filter(|symbol| !symbol.test)
+            .flat_map(move |symbol| {
+                symbol
+                    .calls
+                    .iter()
+                    .filter(move |call| call.target == target)
+                    .map(move |call| (symbol, call))
+            })
+    }
+
+    pub(crate) fn candidate_calls<'a>(
+        &'a self,
+        pattern: &'a AppliedPattern,
+    ) -> impl Iterator<Item = (Entry<'a>, &'a Call)> {
+        let dependents: BTreeSet<_> = self
+            .patterns
+            .iter()
+            .filter(|parent| parent.requires.contains(&pattern.pin))
+            .map(|parent| parent.path.as_str())
+            .collect();
+        self.symbols()
+            .filter(move |caller| {
+                !caller.source.managed
+                    || caller.kind() == "test"
+                    || dependents.contains(caller.path)
+            })
+            .flat_map(move |caller| {
+                caller
+                    .symbol
+                    .into_iter()
+                    .flat_map(|symbol| &symbol.calls)
+                    .filter_map(move |call| {
+                        // Match a named function or the owner of an associated function.
+                        call.target
+                            .iter()
+                            .rev()
+                            .take(2)
+                            .any(|name| pattern.declarations.contains(name))
+                            .then_some((caller, call))
+                    })
+            })
+    }
+
     pub(crate) fn entries(&self) -> impl Iterator<Item = Entry<'_>> {
         self.files.iter().map(|(path, source)| Entry {
             path,

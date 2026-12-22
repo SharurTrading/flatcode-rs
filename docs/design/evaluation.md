@@ -14,6 +14,14 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Bounded catalog choices
+
+Use `flatcode-dev search --modules --json --limit 6 "DESCRIPTION"`. The first three positions retain the original ranking. For longer descriptions, later positions also consider words and character fragments in IDs, names, purposes and assumptions. The result is advisory. Export still uses its original resolver.
+
+The optional [local selector](../../tools/module_choice.py) takes a trusted executable path, a request and a callback. It skips inference for a resolved pin or fewer than two eligible options. The callback receives the request and a map from `Choice` to a pin and purpose. Return an offered enum value, `Choice.NONE` or `Choice.CLARIFY`. Only the engine can return `selected`. The callback can add a `suggested` pin without reordering results or running code.
+
+The [description trial](../proof-of-concept.md#can-it-pick-the-right-snippet-from-a-description) used the [24 saved prompts](../../tests/fixtures/description_lookup.tsv) once per configuration against the release CLI at baseline `b87a20b` and the new index. The earlier classifier from the 144-request trial scored the same candidate descriptions with full IDs or letter labels. A score below 0.80 deferred the choice. Treat these prompts as regressions in later rounds.
+
 ## Blind maintenance comparison
 
 Give fresh agents identical copies of a generated app with an undisclosed defect, the same symptom and an independent business rule. Withhold the patch and scoring key. Compare ordinary search and file reads, direct project queries and, after training, queries selected by the small model. Alternate tasks with and without a known symbol.

@@ -1,0 +1,25 @@
+description,intended_module,rank_before_top_six,rank_after_top_six,cold_before_ms,cold_after_ms,with_ids,letters_only
+I need a capped text reader that tells invalid UTF8 apart from an IO problem.,storage.bounded_utf8_read,4,4,33.13,200.71,clarify,defer
+During a large transfer report how many bytes have safely flushed so I can restart from there.,storage.checkpointed_copy,3,3,24.15,192.26,storage.checkpointed_copy@0.1.0,storage.checkpointed_copy@0.1.0
+Calculate CRC32 on each saved record so we can detect accidental damage.,storage.record_checksum,1,1,22.68,188.91,storage.record_checksum@0.1.0,storage.record_checksum@0.1.0
+Our packets arrive in chunks and start with a variable length integer describing the payload size.,storage.varint_frame_accumulator,5,absent,22.41,196.13,clarify,defer
+Collect incomplete input until a newline arrives and keep a hard bound on memory.,storage.line_accumulator,absent,absent,23.18,194.4,none,data.encode_csv_record@0.1.0
+Before appending decide if the current log file is too old or too big and needs replacing.,storage.segment_rotation,1,1,24.28,192.07,storage.segment_rotation@0.1.0,storage.segment_rotation@0.1.0
+Split a byte stream using a separator that might begin in one network read and finish in another.,storage.delimiter_accumulator,absent,absent,22.71,195.16,none,defer
+How far behind is this subscriber and can it still catch up from retained events?,storage.stream_lag,absent,5,22.24,186.71,storage.stream_lag@0.1.0,storage.stream_lag@0.1.0
+Wait for my background job to finish and abort it on timeout so it cannot keep running.,runtime.timeout_task,2,2,22.5,192.47,runtime.task_grace_period@0.1.0,runtime.task_grace_period@0.1.0
+Try pushing an item into a bounded channel and give it back if the deadline passes or the receiver leaves.,runtime.send_before_deadline,2,2,23.11,194.99,runtime.send_before_deadline@0.1.0,runtime.send_before_deadline@0.1.0
+Suspend requests until the next timed refill gives us enough tokens.,runtime.async_token_bucket,1,1,22.68,193.66,runtime.async_token_bucket@0.1.0,runtime.async_token_bucket@0.1.0
+Tell all workers to drain then escalate to an irreversible abort if necessary.,runtime.shutdown_signal,2,2,22.54,189.96,clarify,defer
+Each listener gets its own bounded queue. Count how many were full and how many went away.,runtime.bounded_fanout,absent,absent,22.67,191.77,clarify,defer
+Keep retrying failed sends until we exhaust the supplied waits and count each attempt.,runtime.retrying_client,absent,4,22.28,192.4,runtime.retrying_client@0.1.0,runtime.retrying_client@0.1.0
+If I cancel the batch read I want the messages already collected to be there for the next read.,runtime.retained_batch_receive,absent,4,22.55,194.64,runtime.retained_batch_receive@0.1.0,runtime.retained_batch_receive@0.1.0
+Enforce a cap on blocking tasks even when the async future waiting for them gets dropped.,runtime.bounded_blocking,absent,4,23.82,194.77,runtime.bounded_blocking@0.1.0,runtime.bounded_blocking@0.1.0
+Order misspelled alternatives by edit distance and stop work early for poor matches.,search.fuzzy_term_match,absent,4,23.46,194.35,search.fuzzy_term_match@0.1.0,search.fuzzy_term_match@0.1.0
+Show every offset where the pattern occurs even when adjacent hits overlap.,search.kmp_match_positions,absent,4,23.31,191.07,search.kmp_match_positions@0.1.0,search.kmp_match_positions@0.1.0
+Tally signed numbers in half open bins including counts below and above the configured cutoffs.,search.facet_range_buckets,1,1,22.5,191.75,search.facet_range_buckets@0.1.0,search.facet_range_buckets@0.1.0
+Match the whole string using star for any sequence and question mark for one character.,search.wildcard_scalar_match,1,1,23.23,197.33,search.wildcard_scalar_match@0.1.0,search.wildcard_scalar_match@0.1.0
+Give me a few snippets around hits and combine overlapping stretches without splitting Unicode characters.,search.multi_match_excerpt,1,1,22.47,190.0,clarify,defer
+Recognize quoted phrases and mandatory and forbidden words in a fielded search expression.,search.query_clauses,absent,5,22.29,190.54,search.query_clauses@0.1.0,search.query_clauses@0.1.0
+Tell me how each shared item moved up or down between two result lists.,search.rank_displacement_counts,absent,absent,23.69,193.38,clarify,defer
+Reject duplicate IDs before applying a group of record changes and deletions to the index in one go.,search.search_batch_transaction,1,1,23.13,188.97,search.search_batch_transaction@0.1.0,search.search_batch_transaction@0.1.0

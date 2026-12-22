@@ -57,6 +57,16 @@ We compared two versions of our local tool on the same 144 new, synthetic reques
 
 The clearest gain was navigation. Wrong lookup suggestions fell from four to one and median response time after startup fell from 96 to 52 milliseconds. Design choices got worse. In one case the model chose to refresh a page before it expired when the app needed to show an expired page immediately and refresh it afterward. We’d keep the architect in charge of those decisions.
 
+### Can it pick the right snippet from a description?
+
+We tried [24 new requests](shortlist.csv) against 1,233 Rust modules. For example, one asked for a way to tell how far behind a subscriber was and whether it could still catch up. The old search missed `storage.stream_lag`. The new search put it fifth.
+
+**The intended snippet appeared in the first six results 19 times, up from 13.** Seven answers entered the list and one dropped out. The first three places stayed unchanged. Each question had one intended ID, so another useful answer could count as a miss.
+
+We let the same local model choose from those six or decline. With names and descriptions it got **15 right, one wrong and deferred eight**. With only letters and descriptions it got 15 right, two wrong and deferred seven. We kept the names visible and limited replies to the choices on offer. A suggestion never installs code.
+
+There’s a cost to rebuilding the index. Median time for a fresh command rose from 23 to 192 ms. Reusing the loaded Rust catalog took about 2 ms per lookup, excluding startup and model time. On [59 familiar searches](../tests/fixtures/coverage.tsv) with known answers, the first result was already acceptable every time. We’d use that ranking directly.
+
 ## Stock and fine-tuned Gemma in the print shop
 
 We tried Gemma 4 E4B and 12B before and after one pass through the same 9,155 tool conversations (V3). **Both tuned models picked the right command for all eight requests.** We scored these separately. For the Flatcode builds, we supplied the correct interfaces regardless of the tool score.
@@ -95,8 +105,10 @@ In [blind investigations](design/evaluation.md#blind-maintenance-comparison), se
 
 One investigation per method per app. We counted the reported commands and replayed them to measure output bytes. These figures measure neither model tokens nor cost. We added source-word search and caller excerpts after the first task, then grouped file reads after the second.
 
+In an earlier navigation trial, stock Muse chose 72 of 75 commands correctly and tool-tuned E4B chose 52. E4B had learned an older interface. Those requests supplied every required argument.
+
 ## What we’re investigating next
 
-Does Flatcode help more than a small Rust starter containing the same tested components? We’ve moved the [connection between schedules and agreed prices](design/architecture-model.md#scheduled-totals) into generated code. The next [comparison](design/evaluation.md#compare-against-a-rust-starter) asks a local model to change one rule at a time. We’ll count working changes, defects caught and how much help the model needed.
+**Can an agent fix a bug when all it gets is the symptom?** Suppose a customer sees an old order after a newer one was cancelled. Flatcode can now [show where a particular snippet is used](design/architecture-model.md#navigate-a-generated-project), down to the line and column. We’ll compare that with ordinary search and count correct fixes, missed callers and how much code the agent had to read.
 
-In a separate navigation trial, stock Muse got 72/75 commands right and tool-tuned E4B got 52/75. E4B had learned an older interface. Every required argument appeared in the request. We still need to measure whether the index helps an agent find and fix a bug from a symptom alone.
+We’ll also test when a small local model should choose between similar snippets and when it should ask the architect. The key measure is how often the finished change passes an independent test on the first try.

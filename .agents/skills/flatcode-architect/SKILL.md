@@ -20,6 +20,7 @@ From the generated root, ask for `context NAME` when investigating a rule. Use `
 ```sh
 flatcode map
 flatcode find eligibility
+flatcode find data.latest_by_key@0.1.0
 flatcode context ready_for_dispatch
 flatcode show ready_for_dispatch
 flatcode read ready_for_dispatch
@@ -32,7 +33,9 @@ flatcode issues
 flatcode diagnose 'src/policies/ready_for_dispatch.rs:4:1'
 ```
 
-Use `trace` for inputs and `impact` for callers. Check the source lines in `context` first. If you need more, group the relevant implementations and tests in one `read NAME [NAME ...]` request. Use `changes` to compare with the scaffold, `issues` for unfinished work and `diagnose` for an existing error location. Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
+Use an applied pin with `find` for exact generated uses. Inspect local and test candidates before editing. Feed the first line of a returned range to `read`. Use `trace` for inputs and `impact` for callers. Check the source lines in `context` first. If you need more, group the relevant implementations and tests in one `read NAME [NAME ...]` request. Use `changes` to compare with the scaffold, `issues` for unfinished work and `diagnose` for an existing error location. Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
+
+If a feature description is ambiguous, `flatcode-dev search --modules --json --limit 6 "DESCRIPTION"` includes keyword alternatives. A non-null `selected` identifies the engine’s choice. An optional local selector can suggest one of the remaining candidates. Check the purpose and assumptions before using its ID.
 
 ## Find the work
 

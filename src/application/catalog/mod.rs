@@ -2,6 +2,7 @@
 
 mod capabilities;
 mod index;
+mod keywords;
 mod library;
 mod lookup;
 mod model;

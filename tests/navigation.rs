@@ -219,3 +219,122 @@ fn changes_distinguishes_local_files_from_edits_to_generated_and_business_files(
             .contains("missing application src/pricing.rs")
     );
 }
+
+#[test]
+fn older_outlines_keep_navigation_without_guessing_a_pin() {
+    let project = project();
+    let root = project.path();
+    fs::write(root.join("src/report.rs"), "fn latest_by_key() {}").unwrap();
+    assert!(
+        query(root, &["find", "latest_by_key"])
+            .unwrap()
+            .contains("local latest_by_key")
+    );
+    assert!(
+        query(root, &["find", "data.latest_by_key@0.1.0"])
+            .unwrap_err()
+            .contains("pins unavailable")
+    );
+}
+
+#[test]
+fn applied_pins_distinguish_shared_calls_selections_and_current_candidates() {
+    let project = tempfile::tempdir().unwrap();
+    let plan = format!(
+        "components = ['data.page_range@0.1.0']\n{}{}",
+        include_str!("../examples/blueprints/dispatch.toml"),
+        r#"
+[services.lookup_orders]
+pattern = "lookup"
+record = "WorkOrder"
+key = "order_id"
+
+[services.order_versions]
+pattern = "history"
+record = "WorkOrder"
+key = "order_id"
+revision = "revision"
+
+[services.order_changes]
+pattern = "changes"
+from = "order_versions"
+"#
+    );
+    fs::write(project.path().join("plan.toml"), plan).unwrap();
+    query(project.path(), &["apply", "plan.toml", "--out", "app"]).unwrap();
+    let app = project.path().join("app");
+    let find = |name| query(&app, &["find", name]).unwrap();
+    let pin = "data.latest_by_key@0.1.0";
+    let report = find(pin);
+    assert_eq!(report, find("pattern.latest_by_key"));
+    assert_eq!(report, find("data.latest_by_key"));
+    assert!(find("highest revision").contains(pin));
+    assert!(query(&app, &["find", "data.latest_by_key@9.9.9"]).is_err());
+    assert!(
+        report.contains("src/patterns/latest_by_key.rs:13-37"),
+        "{report}"
+    );
+    assert_eq!(report.matches("generated call").count(), 2, "{report}");
+    for name in ["current_orders", "lookup_orders"] {
+        assert!(
+            report.contains(&format!("src/services/{name}.rs:7-7 column 5")),
+            "{report}"
+        );
+    }
+    assert!(find("search.snapshot_index").contains("src/services/find_orders.rs:11-15"));
+    assert!(find("backend.bounded_queue").contains("src/factories/incoming_orders.rs:"));
+    let groups = find("data.group_by_key");
+    assert!(groups.contains("indirect selection src/services/order_changes.rs"));
+    assert_eq!(groups.matches("generated call").count(), 1);
+    let dependency = find("data.root_blockers");
+    assert!(dependency.contains("Required by data.partial_plan@0.1.0"));
+    assert!(
+        dependency.contains("dependency candidate partial_plan src/patterns/partial_plan.rs:25-25")
+    );
+    let explicit = find("data.page_range");
+    assert!(explicit.contains("Selected component"));
+    assert!(!explicit.contains("generated call"));
+
+    let report_path = app.join("src/report.rs");
+    let calls = "latest_by_key(); ".repeat(17);
+    fs::write(&report_path, format!("fn report() {{\n{calls}\n}}\n#[test] fn check() {{ latest_by_key(); }}\n// latest_by_key()")).unwrap();
+    let candidates = find(pin);
+    assert_eq!(
+        candidates.matches("local candidate").count(),
+        17,
+        "{candidates}"
+    );
+    assert!(candidates.contains("src/report.rs:2-2 column 1\n"));
+    assert!(candidates.contains("src/report.rs:2-2 column 18\n"));
+    assert_eq!(
+        candidates
+            .matches("test candidate check src/report.rs:4-4 ")
+            .count(),
+        1
+    );
+    assert_eq!(
+        candidates
+            .lines()
+            .filter(|line| line.starts_with("test candidate ")
+                && line.contains("src/patterns/latest_by_key.rs:"))
+            .count(),
+        3
+    );
+    assert_eq!(candidates.matches("test candidate").count(), 4);
+    fs::write(report_path, "fn report() {}").unwrap();
+    fs::write(app.join("src/search.rs"), "// removed re-export").unwrap();
+    assert!(!find("search.snapshot_index").contains("generated call"));
+    fs::write(
+        app.join("src/services/current_orders.rs"),
+        "fn current_orders() { latest_by_key(); }",
+    )
+    .unwrap();
+    let drift = find(pin);
+    assert!(!drift.contains("local candidate"));
+    assert_eq!(drift.matches("generated call").count(), 1);
+    assert!(drift.contains("applied selection src/services/current_orders.rs"));
+    fs::remove_file(app.join("src/patterns/latest_by_key.rs")).unwrap();
+    let missing = find(pin);
+    assert!(missing.contains("definition unavailable"));
+    assert!(!missing.contains("generated call"));
+}

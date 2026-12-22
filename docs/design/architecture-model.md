@@ -93,6 +93,7 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 | --- | --- |
 | How does the project fit together? | `flatcode map` |
 | Which file or declaration matches these words? | `flatcode find 'print eligibility'` |
+| Where does this exact snippet appear? | `flatcode find data.latest_by_key@0.1.0` |
 | What is the signature and who calls it directly? | `flatcode show ready_to_print` |
 | What is the exact current source? | `flatcode read ready_to_print` |
 | What does a workflow depend on? | `flatcode trace plan_production` |
@@ -102,6 +103,8 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 | Which files differ from the scaffold? | `flatcode changes` |
 | Which starters, missing files or parse errors need attention? | `flatcode issues` |
 | Where does this diagnostic point? | `flatcode diagnose 'src/policies/ready_to_print.rs:4:1'` |
+
+**Finding every recorded use.** Search by the full pin, `data.latest_by_key` or `pattern.latest_by_key`. The result separates definitions, generated calls, indirect selections and possible local, test or dependency calls. Ranges are inclusive. Use the start line with `read`. A changed or missing generated file can invalidate an exact location. Keyword matches on pattern files include their pins. Reapply the blueprint to record pins for older projects. Copied files and standalone exports have no recorded identity.
 
 **Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file and labels these matches separately. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Use `flatcode read ready_to_print src/main.rs` to open several selections together. Grouped reads label each location in request order and return no source if any selection fails. Context excerpts flag truncation.
 
