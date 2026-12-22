@@ -73,7 +73,7 @@ impl Error for FrameError {
 /// let mut frames = VarintFrameAccumulator::new(4)?;
 /// frames.push(&[2, b'a']);
 /// assert_eq!(frames.next_frame()?, None);
-/// frames.push(&[b'b']);
+/// frames.push(b"b");
 /// assert_eq!(frames.next_frame()?, Some(b"ab".to_vec()));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
