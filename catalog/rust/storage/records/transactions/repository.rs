@@ -47,7 +47,8 @@ pub enum RecordChange<K, V> {
 /// nothing.
 ///
 /// ```
-/// use app_components::repository::{RecordChange, Repository};
+/// use app_components::repository::Repository;
+/// use app_components::repository::RecordChange;
 /// let mut records = Repository::new(8)?;
 /// records.insert("a", 1);
 /// records.begin()?;
@@ -151,6 +152,13 @@ impl<K: Eq + Hash + Clone, V: Clone> Repository<K, V> {
         self.map.rollback()?;
         self.staged.clear();
         Ok(())
+    }
+
+    /// Borrows changes staged by the open transaction in mutation order.
+    /// The slice is empty outside a transaction and is independent of feed capacity.
+    #[must_use]
+    pub fn staged_changes(&self) -> &[RecordChange<K, V>] {
+        &self.staged
     }
 
     /// Returns the feed of committed changes, oldest retained first by sequence.

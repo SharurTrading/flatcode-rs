@@ -33,13 +33,16 @@ pub struct DurableJournal {
 impl DurableJournal {
     /// Opens or creates the journal at `path`, truncating any torn tail.
     ///
-    /// The whole file is scanned once: when the valid frame prefix is shorter
-    /// than the file (a truncated or corrupt tail frame), the file is cut
-    /// back to the end of that prefix and appending continues there.
+    /// The file is scanned for its valid frame prefix: when a truncated or
+    /// corrupt tail follows that prefix, the file is cut
+    /// back to the end of that prefix and appending continues there. A valid
+    /// frame exceeding the requested payload limit is a configuration error,
+    /// so the existing file is left intact.
     ///
     /// # Errors
     ///
-    /// Reports file creation, read, truncation and seek failures.
+    /// Reports file creation, read, truncation and seek failures, or
+    /// `InvalidInput` when the new limit excludes a valid existing frame.
     pub fn open(path: &Path, max_payload: NonZeroU32) -> io::Result<Self> {
         let mut file = OpenOptions::new()
             .read(true)
@@ -52,6 +55,20 @@ impl DurableJournal {
         let scan = recover_valid_prefix(&bytes, max_payload);
         let recovered_records = scan.records.len();
         let valid_len = u64::try_from(scan.valid_bytes).unwrap_or(u64::MAX);
+        if matches!(scan.stop, RecoveryStop::Corrupt { .. }) {
+            let tail = &bytes[scan.valid_bytes..];
+            // A second scan is bounded by the bytes actually present, not the corrupt length.
+            let available = u32::try_from(tail.len()).unwrap_or(u32::MAX);
+            if let Some(wider_limit) = NonZeroU32::new(available)
+                && wider_limit > max_payload
+                && !recover_valid_prefix(tail, wider_limit).records.is_empty()
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "existing journal record exceeds payload limit",
+                ));
+            }
+        }
         if scan.stop != RecoveryStop::CleanEnd || scan.valid_bytes < bytes.len() {
             file.set_len(valid_len)?;
         }
@@ -230,6 +247,82 @@ mod tests {
         journal.append(b"abc")?;
         assert_eq!(journal.len_bytes(), 15);
         drop(journal);
+        std::fs::remove_file(path)
+    }
+
+    #[test]
+    fn reopening_with_smaller_limit_preserves_valid_records() -> io::Result<()> {
+        let path = temp_path("smaller-reopen-limit");
+        let original_limit = NonZeroU32::new(4).expect("positive payload limit");
+        let smaller_limit = NonZeroU32::new(3).expect("positive payload limit");
+        let mut journal = DurableJournal::open(&path, original_limit)?;
+        journal.append(b"abcd")?;
+        journal.commit()?;
+        drop(journal);
+        let original = std::fs::read(&path)?;
+        assert_eq!(
+            DurableJournal::open(&path, smaller_limit)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(std::fs::read(&path)?, original);
+        let journal = DurableJournal::open(&path, original_limit)?;
+        assert_eq!(journal.recovered_records(), 1);
+        drop(journal);
+        assert_eq!(
+            read_journal(&path, original_limit)?.records,
+            [b"abcd".to_vec()]
+        );
+        std::fs::remove_file(path)
+    }
+
+    #[test]
+    fn a_smaller_limit_preserves_valid_oversized_records_after_a_prefix() -> io::Result<()> {
+        let path = temp_path("smaller-limit-after-prefix");
+        let smaller_limit = NonZeroU32::new(3).expect("positive payload limit");
+        let mut journal = DurableJournal::open(&path, limit())?;
+        journal.append(b"ok")?;
+        journal.append(b"abcd")?;
+        journal.commit()?;
+        drop(journal);
+        let original = std::fs::read(&path)?;
+        assert_eq!(
+            DurableJournal::open(&path, smaller_limit)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(std::fs::read(&path)?, original);
+        let journal = DurableJournal::open(&path, limit())?;
+        assert_eq!(journal.recovered_records(), 2);
+        drop(journal);
+        std::fs::remove_file(path)
+    }
+
+    #[test]
+    fn incomplete_oversized_tail_is_still_truncated() -> io::Result<()> {
+        let path = temp_path("oversized-torn-tail");
+        let smaller_limit = NonZeroU32::new(3).expect("positive payload limit");
+        let mut journal = DurableJournal::open(&path, limit())?;
+        journal.append(b"ok")?;
+        journal.commit()?;
+        let valid_len = journal.len_bytes();
+        drop(journal);
+        let mut tail = record_frame(b"abcd", limit())?;
+        tail.pop();
+        OpenOptions::new()
+            .append(true)
+            .open(&path)?
+            .write_all(&tail)?;
+        let journal = DurableJournal::open(&path, smaller_limit)?;
+        assert_eq!(journal.recovered_records(), 1);
+        assert_eq!(journal.len_bytes(), valid_len);
+        drop(journal);
+        assert_eq!(
+            read_journal(&path, smaller_limit)?.records,
+            [b"ok".to_vec()]
+        );
         std::fs::remove_file(path)
     }
 

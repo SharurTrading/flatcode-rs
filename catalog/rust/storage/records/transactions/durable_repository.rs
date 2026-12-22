@@ -1,4 +1,4 @@
-//! A transactional repository made durable by journaling its change feed.
+//! A transactional repository made durable by journaling committed changes.
 
 pub use crate::durable_journal::DurableJournal;
 use crate::durable_journal::read_journal;
@@ -13,12 +13,13 @@ const DRAIN_BATCH: usize = 64;
 
 /// A [`Repository`] whose committed changes are appended to a durable journal.
 ///
-/// Every mutation delegates to the repository, then the changes it
-/// published are drained from the feed, encoded by the caller's
-/// `encode`, appended to the journal and synchronized with one
-/// [`DurableJournal::commit`]. Outside a transaction that happens per
-/// call; inside one, nothing is journaled until [`DurableRepository::commit`]
-/// publishes the staged changes, and a rollback journals nothing.
+/// Every mutation delegates to the repository. Outside a transaction,
+/// published changes are drained from the feed and journaled per call.
+/// Inside a transaction, [`DurableRepository::commit`] encodes the full
+/// staged change sequence before publishing it to the bounded feed, so
+/// feed eviction cannot lose changes. Both paths append the encoded
+/// records and synchronize with one [`DurableJournal::commit`]. A rollback
+/// journals nothing.
 ///
 /// Opening replays the journal's valid prefix into a fresh repository
 /// before appending resumes. Replay goes through the repository's own
@@ -141,12 +142,24 @@ impl<K: Eq + Hash + Clone, V: Clone> DurableRepository<K, V> {
     /// # Errors
     /// Returns `InvalidInput` when no transaction is open. A journal
     /// failure leaves the transaction committed in memory but not
-    /// durable; reopen to reconcile.
+    /// durable; reopen to reconcile. An outstanding unpublished journal
+    /// record from an earlier failure prevents commit.
     pub fn commit(&mut self) -> io::Result<()> {
+        if self.feed_cursor != self.repo.changes().latest_sequence() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "journal is behind the repository; reopen before committing",
+            ));
+        }
+        let payloads: Vec<Vec<u8>> = self.repo.staged_changes().iter().map(self.encode).collect();
         self.repo
             .commit()
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "no transaction open"))?;
-        self.journal_committed()
+        for payload in payloads {
+            self.journal.append(&payload)?;
+            self.feed_cursor = self.feed_cursor.saturating_add(1);
+        }
+        self.journal.commit()
     }
 
     /// Discard the transaction; nothing it staged is journaled.
@@ -215,23 +228,21 @@ impl<K: Eq + Hash + Clone, V: Clone> DurableRepository<K, V> {
             return Ok(());
         }
         loop {
-            let batch: Vec<(u64, RecordChange<K, V>)> = self
+            let batch = self
                 .repo
                 .changes()
-                .read_since(self.feed_cursor, DRAIN_BATCH)
-                .entries()
-                .iter()
-                .map(|(sequence, change)| (*sequence, (*change).clone()))
-                .collect();
-            if batch.is_empty() {
-                break;
+                .read_since(self.feed_cursor, DRAIN_BATCH);
+            if batch.lagged() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "journal cursor lagged behind the change feed; reopen the repository",
+                ));
             }
-            let drained = batch.len();
-            for (sequence, change) in batch {
-                self.journal.append(&(self.encode)(&change))?;
+            for &(sequence, change) in batch.entries() {
+                self.journal.append(&(self.encode)(change))?;
                 self.feed_cursor = sequence;
             }
-            if drained < DRAIN_BATCH {
+            if batch.entries().len() < DRAIN_BATCH {
                 break;
             }
         }
@@ -348,6 +359,74 @@ mod tests {
         drop(repo);
         let repo = open(&path)?;
         assert_eq!(repo.get(&"x".to_owned()), Some(&1));
+        std::fs::remove_file(path)
+    }
+
+    #[test]
+    fn transaction_preserves_every_change_when_feed_evicts_entries() -> io::Result<()> {
+        let path = temp_path("commit-small-feed");
+        let mut repo = DurableRepository::open(&path, limit(), 1, encode, decode)?;
+        repo.begin()?;
+        repo.insert("first".to_owned(), 1)?;
+        repo.insert("second".to_owned(), 2)?;
+        repo.insert("first".to_owned(), 3)?;
+        assert_eq!(repo.journal().len_bytes(), 0);
+        repo.commit()?;
+        assert_eq!(repo.feed_cursor(), 3);
+        assert_eq!(repo.repo().changes().len(), 1);
+        assert!(repo.repo().changes().read_since(0, 3).lagged());
+        drop(repo);
+
+        let changes: Vec<_> = read_journal(&path, limit())?
+            .records
+            .iter()
+            .map(|payload| decode(payload).expect("recoverable encoded change"))
+            .collect();
+        assert_eq!(
+            changes,
+            [
+                RecordChange::Inserted {
+                    key: "first".to_owned(),
+                    value: 1
+                },
+                RecordChange::Inserted {
+                    key: "second".to_owned(),
+                    value: 2
+                },
+                RecordChange::Updated {
+                    key: "first".to_owned(),
+                    old: 1,
+                    new: 3
+                },
+            ]
+        );
+        let mut repo = DurableRepository::open(&path, limit(), 1, encode, decode)?;
+        assert_eq!(repo.get(&"first".to_owned()), Some(&3));
+        assert_eq!(repo.get(&"second".to_owned()), Some(&2));
+        assert_eq!(repo.feed_cursor(), 3);
+        repo.remove(&"second".to_owned())?;
+        drop(repo);
+        let repo = open(&path)?;
+        assert_eq!(repo.get(&"first".to_owned()), Some(&3));
+        assert_eq!(repo.get(&"second".to_owned()), None);
+        std::fs::remove_file(path)
+    }
+
+    #[test]
+    fn outstanding_failed_append_blocks_transaction_commit() -> io::Result<()> {
+        let path = temp_path("outstanding-failed-append");
+        let small_limit = NonZeroU32::new(12).expect("positive payload limit");
+        let mut repo = DurableRepository::open(&path, small_limit, 1, encode, decode)?;
+        assert_eq!(
+            repo.insert("oversized".to_owned(), 1).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        repo.begin()?;
+        repo.insert("a".to_owned(), 2)?;
+        assert_eq!(repo.commit().unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert!(repo.in_transaction());
+        assert_eq!(repo.journal().len_bytes(), 0);
+        drop(repo);
         std::fs::remove_file(path)
     }
 

@@ -9,6 +9,11 @@ pub enum ReassemblerConfigError {
     ZeroChunks,
     /// The total byte limit is zero.
     ZeroByteLimit,
+    /// The requested number of chunk slots cannot be allocated.
+    SlotCapacityUnavailable {
+        /// Requested number of chunk slots.
+        total_chunks: usize,
+    },
 }
 
 impl fmt::Display for ReassemblerConfigError {
@@ -16,6 +21,9 @@ impl fmt::Display for ReassemblerConfigError {
         match self {
             Self::ZeroChunks => formatter.write_str("total chunk count must be positive"),
             Self::ZeroByteLimit => formatter.write_str("total byte limit must be positive"),
+            Self::SlotCapacityUnavailable { total_chunks } => {
+                write!(formatter, "cannot allocate {total_chunks} chunk slots")
+            }
         }
     }
 }
@@ -94,7 +102,8 @@ impl ChunkReassembler {
     /// Create a reassembler for `total_chunks` chunks.
     ///
     /// # Errors
-    /// Returns an error if `total_chunks` or `max_total_bytes` is zero.
+    /// Returns an error if `total_chunks` or `max_total_bytes` is zero,
+    /// or if storage for the requested chunk slots cannot be allocated.
     pub fn new(
         total_chunks: usize,
         max_total_bytes: usize,
@@ -105,8 +114,13 @@ impl ChunkReassembler {
         if max_total_bytes == 0 {
             return Err(ReassemblerConfigError::ZeroByteLimit);
         }
+        let mut slots = Vec::new();
+        slots
+            .try_reserve_exact(total_chunks)
+            .map_err(|_| ReassemblerConfigError::SlotCapacityUnavailable { total_chunks })?;
+        slots.resize_with(total_chunks, || None);
         Ok(Self {
-            slots: vec![None; total_chunks],
+            slots,
             max_total_bytes,
             stored_bytes: 0,
             received_count: 0,
@@ -191,6 +205,16 @@ mod tests {
         assert!(matches!(
             ChunkReassembler::new(2, 0),
             Err(ReassemblerConfigError::ZeroByteLimit)
+        ));
+    }
+
+    #[test]
+    fn impossible_chunk_count_returns_a_configuration_error() {
+        assert!(matches!(
+            ChunkReassembler::new(usize::MAX, 10),
+            Err(ReassemblerConfigError::SlotCapacityUnavailable {
+                total_chunks: usize::MAX,
+            })
         ));
     }
 
