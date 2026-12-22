@@ -10,7 +10,7 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 | --- | --- |
 | Generate a Rust project | [Quick start](../README.md#development) and [blueprint vocabulary](design/architecture-model.md#blueprint-vocabulary) |
 | Maintain a generated app | [Trace a rule to files, callers and tests](design/architecture-model.md#navigate-a-generated-project) |
-| See the results | [Fine-tuned Gemma, new components and paired Rust trials](proof-of-concept.md) |
+| See the results | [How local models added a feature and repaired two bugs](proof-of-concept.md) |
 | Train a tool specialist | [Generate V4 tool examples and score held-out replies](design/development-lifecycle.md#train-tool-selection) |
 | Understand the roadmap | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
 | Teach an architect to use a scaffold | [Business names and slot handoff](design/development-lifecycle.md#how-to-brief-the-architect) |

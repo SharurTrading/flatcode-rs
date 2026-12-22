@@ -2,7 +2,7 @@
 
 > A small model can learn the tools while the catalog grows independently.
 
-The [Gemma experiment](../proof-of-concept.md#can-the-catalog-grow-without-retraining) retrieved five newly added components by ID and missed all five from descriptions alone. For now, supply the blueprint and known names. Use the [worker](development-lifecycle.md#train-tool-selection) for lookups and a coding model for business rules. Generation works without either model.
+The [Gemma experiment](../proof-of-concept.md#how-we-got-here) retrieved five newly added components by ID and missed all five from descriptions alone. For now, supply the blueprint and known names. Use the [worker](development-lifecycle.md#train-tool-selection) for lookups and a coding model for business rules. Generation works without either model.
 
 The broader research role below is a design goal. It requires evidence that the specialist can distinguish similar contracts and ask for clarification when a choice would change behavior.
 

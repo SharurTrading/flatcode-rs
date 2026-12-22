@@ -10,7 +10,7 @@ What might break if we change when a job is ready to print? [`flatcode context r
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — A local 3-bit Muse model fixed two bugs on the first try with ordinary search and with Flatcode. With Flatcode it used 55% fewer input tokens. Both approaches produced identical patches. [Fine-tuned Gemma](docs/proof-of-concept.md#fine-tuned-gemma-4-e4b-for-tool-selection) learned to use the tools in about 58 minutes on a 32 GB M2 Max, but still struggled to write business logic.
+**[Proof of concept](docs/proof-of-concept.md)** — A local model added freight billing in eight requests with Flatcode and twelve with ordinary file search. Both versions passed all 18 independent checks. Adding a second model for navigation gave no further improvement in correctness on this task.
 
 ## Development
 

@@ -14,13 +14,30 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Freight feature comparison
+
+We ran `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` locally on identical copies of the [fulfillment scaffold](../../examples/blueprints/fulfillment.toml). All copies already contained the same scheduler and quote agreement services. This measures navigation while extending an existing project. It cannot tell us whether generating the original project helped.
+
+Each run started a fresh process with greedy decoding, its own working directory and a ten-lookup allowance. The model had to implement the shipping policy, a capped handling fee and an invoice grouped by carrier. We required at least two unit tests. We scored the first submitted code, without compiler or test feedback. Ordinary search asked to read the scheduler’s result type at the ten-lookup limit. We resumed the conversation in a fresh process and allowed two more reads, covering the scheduler and quote agreement. The measurements include the original turns and repeated input from the restart, with extra calls and time identified separately.
+
+- Ordinary search offered file listing, ripgrep and file reads.
+- Direct access offered read-only Flatcode navigation with one argument per request. The selector could group several file paths into one read. This difference in the trial harness limits what we can attribute to the selector.
+- The optional assistant run exposed both the selector and direct navigation. Muse bypassed the selector on all ten lookups.
+- We then ran a separate comparison requiring natural language requests to the selector first. Each deferral unlocked one direct lookup. This additional condition followed the observed bypass.
+
+The selector used the locally retrained navigation classifier on `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit`. In the selector-first run, the two models were loaded together and used 13.34 GB of peak MLX memory. They shared no weights or context. Of five questions, three produced grouped reads and two needed clarification. Two further direct requests were rejected by the experiment’s routing rule.
+
+The [measurements](../freight.csv) count all coder tokens, including reused input prefixes and all generated tokens. Attempts include deferrals and rejected requests. Fresh input excludes prefix reuse. The selector’s input is separate. Times include tool calls and inference, excluding loading and grading. Each result applies to one run. Some grading of earlier submissions overlapped later runs on the Mac, so timing is approximate.
+
+We checked 18 independent cases against a reference implementation. To measure the submitted tests, we introduced six faults individually in disposable copies. They allowed cancelled or unpaid orders, rounded down, raised the fee cap by one cent, dropped unpriced orders or erased carrier totals. We counted only failures in the model’s own tests. Formatting and strict Clippy were scored separately. All four submissions needed rustfmt and manually reimplemented integer ceiling division. The supplied empty binary entry point also triggered unused-code warnings in some runs.
+
 ## Bounded catalog choices
 
 Use `flatcode-dev search --modules --json --limit 6 "DESCRIPTION"`. The first three positions retain the original ranking. For longer descriptions, later positions also consider words and character fragments in IDs, names, purposes and assumptions. The result is advisory. Export still uses its original resolver.
 
 The optional [local selector](../../tools/module_choice.py) takes a trusted executable path, a request and a callback. It skips inference for a resolved pin or fewer than two eligible options. The callback receives the request and a map from `Choice` to a pin and purpose. Return an offered enum value, `Choice.NONE` or `Choice.CLARIFY`. Only the engine can return `selected`. The callback can add a `suggested` pin without reordering results or running code.
 
-The [description trial](../proof-of-concept.md#can-it-pick-the-right-snippet-from-a-description) used the [24 saved prompts](../../tests/fixtures/description_lookup.tsv) once per configuration against the release CLI at baseline `b87a20b` and the new index. The earlier classifier from the 144-request trial scored the same candidate descriptions with full IDs or letter labels. A score below 0.80 deferred the choice. Treat these prompts as regressions in later rounds.
+The [description trial](../shortlist.csv) used the [24 saved prompts](../../tests/fixtures/description_lookup.tsv) once per configuration against the release CLI at baseline `b87a20b` and the new index. The earlier classifier from the 144-request trial scored the same candidate descriptions with full IDs or letter labels. A score below 0.80 deferred the choice. Treat these prompts as regressions in later rounds.
 
 ## Blind maintenance comparison
 
@@ -41,6 +58,10 @@ The [navigation comparison](../navigation.csv) scores exact arguments as well as
 On the same 32 GB M2 Max we measured each model separately with a 400-token Rust prompt and 96 generated tokens. After one warm-up, median decode speed over three samples was 20.0 tokens/s for `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` and 20.7 for `mlx-community/Muse-Glimmer-1.5-30B-MLX-4bit`. Peak MLX memory was 12.42 GB and 15.90 GB respectively. Only LayerFit attempted these repairs.
 
 For the purchase order project we alternated release CLI queries with and without the SQLite cache. After one warm-up, the median of 15 runs fell from 16.0 to 9.8 ms for policy context, 16.6 to 10.3 ms for an exact snippet and 19.8 to 14.0 ms for a symptom. All three outputs matched byte for byte. These timings include CLI startup.
+
+### Earlier measurements
+
+The [print shop](../pressroom.csv), [Gemma E4B](../gemma-e4b.csv), [Gemma 12B](../gemma-12b.csv) and [decision model](../decision-model.csv) trials used earlier interfaces or tasks. Use them to trace design decisions. Their scores do not measure the current tools.
 
 ## Compare against a Rust starter
 
