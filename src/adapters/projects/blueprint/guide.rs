@@ -132,6 +132,22 @@ pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::syn
             review.push(name.as_str());
         }
     }
+    workflow_impact(report, plan, changes, &review);
+    if !policies.is_empty() {
+        let _ = write!(
+            report,
+            "\nReview application policies {}.",
+            policies.into_iter().collect::<Vec<_>>().join(", ")
+        );
+    }
+}
+
+fn workflow_impact(
+    report: &mut String,
+    plan: &Blueprint,
+    changes: &super::sync::Report,
+    review: &[&str],
+) {
     if !review.is_empty() {
         let _ = write!(
             report,
@@ -149,13 +165,6 @@ pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::syn
                 "\nRecheck {module} with scheduled records and accepted matches."
             );
         }
-    }
-    if !policies.is_empty() {
-        let _ = write!(
-            report,
-            "\nReview application policies {}.",
-            policies.into_iter().collect::<Vec<_>>().join(", ")
-        );
     }
 }
 
