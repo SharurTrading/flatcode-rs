@@ -54,10 +54,10 @@ modules! {
     }
     "backend.least_connections@0.1.0" => "least_connections.rs" {
         binding: stringify!(use app_components::least_connections::LeastConnections;),
-        interface: "LeastConnections::register(key), pick() -> Option<&K>, begin(&key) -> Option<ConnectionPermit<K>>, end(permit), pick_and_begin()",
+        interface: "LeastConnections::register(key), pick() -> Option<&K>, begin(&key) -> Option<ConnectionPermit<K>>, end(permit) -> Result<(), ConnectionPermit<K>>, pick_and_begin()",
         name: "Least-connections balancer",
         purpose: "Track active counts per backend and pick the least busy, breaking ties by registration order.",
-        assumption: "A dropped permit without end leaks its count. Picks do not reserve; begin does.",
+        assumption: "A dropped permit without end leaks its count. End accepts only permits issued by this selector and returns foreign permits unchanged. Picks do not reserve; begin does.",
         example: "Spread connections over equally capable backends.",
         requires: &[],
         aliases: &["least connections", "connection balancing", "least busy backend"],

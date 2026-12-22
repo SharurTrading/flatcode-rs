@@ -4,17 +4,25 @@ use std::collections::HashMap;
 use std::fmt;
 use std::hash::Hash;
 
-/// A cache must have positive capacity.
+/// Why a [`ClockCache`] could not be created.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ZeroCapacity;
+pub enum ClockCacheConfigError {
+    /// A cache must have positive capacity.
+    ZeroCapacity,
+    /// The requested slot storage could not be reserved.
+    CapacityUnavailable,
+}
 
-impl fmt::Display for ZeroCapacity {
+impl fmt::Display for ClockCacheConfigError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("cache capacity must be positive")
+        match self {
+            Self::ZeroCapacity => formatter.write_str("cache capacity must be positive"),
+            Self::CapacityUnavailable => formatter.write_str("cache slots cannot be reserved"),
+        }
     }
 }
 
-impl std::error::Error for ZeroCapacity {}
+impl std::error::Error for ClockCacheConfigError {}
 
 #[derive(Debug)]
 struct Entry<K, V> {
@@ -56,12 +64,17 @@ impl<K: Eq + Hash + Clone, V> ClockCache<K, V> {
     /// Creates an empty cache with a positive entry limit.
     ///
     /// # Errors
-    /// Returns [`ZeroCapacity`] when `capacity` is zero.
-    pub fn new(capacity: usize) -> Result<Self, ZeroCapacity> {
+    /// Returns [`ClockCacheConfigError::ZeroCapacity`] when `capacity`
+    /// is zero, or [`ClockCacheConfigError::CapacityUnavailable`] when
+    /// the requested slot storage cannot be reserved.
+    pub fn new(capacity: usize) -> Result<Self, ClockCacheConfigError> {
         if capacity == 0 {
-            return Err(ZeroCapacity);
+            return Err(ClockCacheConfigError::ZeroCapacity);
         }
-        let mut slots = Vec::with_capacity(capacity);
+        let mut slots = Vec::new();
+        slots
+            .try_reserve_exact(capacity)
+            .map_err(|_| ClockCacheConfigError::CapacityUnavailable)?;
         slots.resize_with(capacity, || None);
         Ok(Self {
             slots,
@@ -191,9 +204,21 @@ mod tests {
     fn rejects_zero_capacity() {
         assert!(matches!(
             ClockCache::<String, u32>::new(0),
-            Err(ZeroCapacity)
+            Err(ClockCacheConfigError::ZeroCapacity)
         ));
-        assert!(ZeroCapacity.to_string().contains("positive"));
+        assert!(
+            ClockCacheConfigError::ZeroCapacity
+                .to_string()
+                .contains("positive")
+        );
+    }
+
+    #[test]
+    fn rejects_unrepresentable_slot_capacity() {
+        assert!(matches!(
+            ClockCache::<String, u32>::new(usize::MAX),
+            Err(ClockCacheConfigError::CapacityUnavailable)
+        ));
     }
 
     fn filled_three() -> ClockCache<&'static str, i32> {

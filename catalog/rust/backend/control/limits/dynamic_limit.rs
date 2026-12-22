@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 use std::fmt;
+use std::sync::Arc;
 
 /// A dynamic limit must stay positive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,16 +16,17 @@ impl fmt::Display for ZeroLimit {
 
 impl std::error::Error for ZeroLimit {}
 
-/// Copyable token for one admitted unit of work, identified by a unique id.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Token for one admitted unit of work, identified by its issuing limiter and id.
+#[derive(Debug)]
 pub struct LimitPermit {
     id: u64,
+    issuer: Arc<()>,
 }
 
 impl LimitPermit {
-    /// Returns this permit's unique id.
+    /// Returns this permit's id, unique within its issuing limiter.
     #[must_use]
-    pub const fn id(self) -> u64 {
+    pub const fn id(&self) -> u64 {
         self.id
     }
 }
@@ -35,8 +37,9 @@ impl LimitPermit {
 /// they are grandfathered until released, and new permits stay blocked
 /// until the active count drops below the new limit. Permits are released
 /// explicitly by token, so a forgotten permit holds its slot until the
-/// limiter is dropped. Permit ids are never reused; once they run out,
-/// acquisition returns `None`.
+/// limiter is dropped. A limiter rejects tokens issued by another
+/// limiter. Permit ids are never reused; once they run out, acquisition
+/// returns `None`.
 ///
 /// ```
 /// use app_components::dynamic_limit::DynamicLimit;
@@ -45,9 +48,9 @@ impl LimitPermit {
 /// let second = limit.try_acquire().ok_or("at capacity")?;
 /// assert!(limit.try_acquire().is_none());
 /// assert_eq!(limit.set_limit(1)?, 2);
-/// assert!(limit.release(first));
+/// assert!(limit.release(&first));
 /// assert!(limit.try_acquire().is_none());
-/// assert!(limit.release(second));
+/// assert!(limit.release(&second));
 /// assert!(limit.try_acquire().is_some());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -56,6 +59,7 @@ pub struct DynamicLimit {
     limit: usize,
     permit_ids: HashSet<u64>,
     next_permit_id: Option<u64>,
+    issuer: Arc<()>,
 }
 
 impl DynamicLimit {
@@ -71,6 +75,7 @@ impl DynamicLimit {
             limit,
             permit_ids: HashSet::new(),
             next_permit_id: Some(1),
+            issuer: Arc::new(()),
         })
     }
 
@@ -84,12 +89,15 @@ impl DynamicLimit {
         let id = self.next_permit_id?;
         self.next_permit_id = id.checked_add(1);
         self.permit_ids.insert(id);
-        Some(LimitPermit { id })
+        Some(LimitPermit {
+            id,
+            issuer: Arc::clone(&self.issuer),
+        })
     }
 
-    /// Releases one held permit; false for unknown or released permits.
-    pub fn release(&mut self, permit: LimitPermit) -> bool {
-        self.permit_ids.remove(&permit.id)
+    /// Releases one held permit; false for foreign or already released permits.
+    pub fn release(&mut self, permit: &LimitPermit) -> bool {
+        Arc::ptr_eq(&self.issuer, &permit.issuer) && self.permit_ids.remove(&permit.id)
     }
 
     /// Changes the limit and returns the previous limit.
@@ -151,27 +159,46 @@ mod tests {
         assert_eq!(limit.active(), 2);
         assert_eq!(limit.available(), 0);
         assert!(limit.try_acquire().is_none());
-        assert!(limit.release(first));
+        assert!(limit.release(&first));
         assert_eq!(limit.available(), 1);
         let third = limit.try_acquire().expect("slot reopened");
         assert_ne!(third.id(), first.id());
-        assert!(limit.release(second));
-        assert!(limit.release(third));
+        assert!(limit.release(&second));
+        assert!(limit.release(&third));
         assert_eq!(limit.active(), 0);
     }
 
     #[test]
-    fn releasing_twice_or_an_unknown_permit_fails() {
+    fn releasing_twice_cannot_free_a_reacquired_slot() {
         let mut limit = limiter(1);
         let permit = limit.try_acquire().expect("slot available");
-        assert!(limit.release(permit));
-        assert!(!limit.release(permit));
-        let other = limiter(1)
-            .try_acquire()
-            .expect("slot available in other limiter");
-        // Ids restart per limiter, so only the count proves no double free.
-        assert_eq!(limit.active(), 0);
-        let _ = other;
+        assert!(limit.release(&permit));
+        assert!(!limit.release(&permit));
+
+        let next = limit.try_acquire().expect("slot reopened");
+        assert!(!limit.release(&permit));
+        assert_eq!(limit.active(), 1);
+        assert!(limit.try_acquire().is_none());
+        assert!(limit.release(&next));
+    }
+
+    #[test]
+    fn foreign_permit_with_matching_id_cannot_release_a_slot() {
+        let mut owner = limiter(1);
+        let mut other = limiter(1);
+        let owner_permit = owner.try_acquire().expect("owner slot");
+        let other_permit = other.try_acquire().expect("other slot");
+        assert_eq!(owner_permit.id(), other_permit.id());
+
+        assert!(!other.release(&owner_permit));
+        assert_eq!(other.active(), 1);
+        assert!(other.try_acquire().is_none());
+        assert_eq!(owner.active(), 1);
+
+        assert!(owner.release(&owner_permit));
+        assert_eq!(owner.active(), 0);
+        assert!(other.release(&other_permit));
+        assert_eq!(other.active(), 0);
     }
 
     #[test]
@@ -183,7 +210,7 @@ mod tests {
         assert_eq!(limit.limit(), 3);
         assert_eq!(limit.available(), 2);
         assert!(limit.try_acquire().is_some());
-        assert!(limit.release(held));
+        assert!(limit.release(&held));
     }
 
     #[test]
@@ -196,10 +223,10 @@ mod tests {
         assert_eq!(limit.active(), 3);
         assert_eq!(limit.available(), 0);
         assert!(limit.try_acquire().is_none());
-        assert!(limit.release(first));
-        assert!(limit.release(second));
+        assert!(limit.release(&first));
+        assert!(limit.release(&second));
         assert!(limit.try_acquire().is_none());
-        assert!(limit.release(third));
+        assert!(limit.release(&third));
         assert!(limit.try_acquire().is_some());
         assert_eq!(limit.active(), 1);
     }
@@ -211,7 +238,7 @@ mod tests {
         for _ in 0..5 {
             let permit = limit.try_acquire().expect("slot available");
             ids.push(permit.id());
-            assert!(limit.release(permit));
+            assert!(limit.release(&permit));
         }
         ids.sort_unstable();
         ids.dedup();

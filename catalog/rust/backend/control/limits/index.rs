@@ -82,10 +82,10 @@ modules! {
     }
     "backend.bulkheads@0.1.0" => "bulkheads.rs" {
         binding: stringify!(use app_components::bulkheads::Bulkheads;),
-        interface: "Bulkheads::register(partition, limit), try_enter(&partition) -> Result<BulkheadPermit<K>, EnterError>, exit(permit), active(&partition)",
+        interface: "Bulkheads::register(partition, limit), try_enter(&partition) -> Result<BulkheadPermit<K>, EnterError>, exit(permit) -> Result<(), BulkheadPermit<K>>, active(&partition)",
         name: "Per-partition bulkheads",
         purpose: "Cap concurrent use independently per named partition so one dependency cannot starve the others.",
-        assumption: "Register partitions before entering. The caller must exit every permit; dropping one leaks its slot.",
+        assumption: "Register partitions before entering. Exit non-clonable permits on their issuing registry; a foreign exit returns the original permit. Dropping one leaks its slot.",
         example: "Give the database and the payment API separate concurrency caps.",
         requires: &[],
         aliases: &["bulkhead isolation", "partition concurrency limit", "per-tenant semaphore"],
@@ -122,10 +122,10 @@ modules! {
     }
     "backend.dynamic_limit@0.1.0" => "dynamic_limit.rs" {
         binding: stringify!(use app_components::dynamic_limit::DynamicLimit;),
-        interface: "DynamicLimit::new(limit), try_acquire() -> Option<LimitPermit>, release(permit), set_limit(new_limit), active()",
+        interface: "DynamicLimit::new(limit), try_acquire() -> Option<LimitPermit>, release(&permit) -> bool, set_limit(new_limit), active()",
         name: "Adjustable concurrency limit",
         purpose: "Change a concurrency limit at runtime while in-flight permits finish under the old allowance.",
-        assumption: "Lowering the limit blocks new acquires until active work drains below it.",
+        assumption: "Lowering the limit blocks new acquires until active work drains below it. Only live permit ids issued by this limiter can be released; a foreign release leaves the permit usable by its issuer.",
         example: "Tune worker concurrency live under load.",
         requires: &[],
         aliases: &["dynamic limit", "adjustable concurrency", "live limit change"],

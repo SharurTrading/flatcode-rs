@@ -26,10 +26,10 @@ modules! {
     }
     "backend.clock_cache@0.1.0" => "clock_cache.rs" {
         binding: stringify!(use app_components::clock_cache::ClockCache;),
-        interface: "ClockCache::new(capacity), get(&key) -> Option<&V>, insert(key, value) -> Option<(K, V)>, contains(&key)",
+        interface: "ClockCache::new(capacity) -> Result<Self, ClockCacheConfigError>, get(&key) -> Option<&V>, insert(key, value) -> Option<(K, V)>, contains(&key)",
         name: "CLOCK second-chance cache",
         purpose: "Evict by sweeping a clock hand that clears reference bits before evicting.",
-        assumption: "Reads set the reference bit; contains does not. Replacement never evicts.",
+        assumption: "Capacity must be positive and reservable. Reads set the reference bit; contains does not. Replacement never evicts.",
         example: "Cache pages with cheap approximate LRU behaviour.",
         requires: &[],
         aliases: &["clock cache", "second chance eviction", "clock eviction"],

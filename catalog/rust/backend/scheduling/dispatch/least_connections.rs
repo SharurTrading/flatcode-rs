@@ -2,16 +2,17 @@
 
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::sync::Arc;
 
 /// Proof of one in-flight connection counted by [`LeastConnections`].
 ///
-/// Dropping a permit without passing it to
-/// [`LeastConnections::end`] leaks its count permanently: the target keeps
-/// looking busy. This mirrors bulkhead permits, where returning the permit
-/// is the only release path.
-#[derive(Debug, PartialEq, Eq)]
+/// A permit can be released once, by the selector that issued it.
+/// Dropping it without passing it to [`LeastConnections::end`] leaks
+/// its count permanently: the target keeps looking busy.
+#[derive(Debug)]
 pub struct ConnectionPermit<K> {
     key: K,
+    issuer: Arc<()>,
 }
 
 impl<K> ConnectionPermit<K> {
@@ -36,15 +37,17 @@ impl<K> ConnectionPermit<K> {
 /// let mut targets = LeastConnections::new();
 /// assert_eq!(targets.register("a"), Ok(()));
 /// assert_eq!(targets.register("b"), Ok(()));
-/// let permit = targets.pick_and_begin().expect("targets registered");
+/// let permit = targets.pick_and_begin().ok_or("no target registered")?;
 /// assert_eq!(permit.key(), &"a");
 /// assert_eq!(targets.pick(), Some(&"b"));
-/// assert!(targets.end(permit));
+/// assert!(targets.end(permit).is_ok());
+/// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]
 pub struct LeastConnections<K> {
     order: Vec<K>,
     active: HashMap<K, usize>,
+    issuer: Arc<()>,
 }
 
 impl<K: Eq + Hash + Clone> Default for LeastConnections<K> {
@@ -60,6 +63,7 @@ impl<K: Eq + Hash + Clone> LeastConnections<K> {
         Self {
             order: Vec::new(),
             active: HashMap::new(),
+            issuer: Arc::new(()),
         }
     }
 
@@ -100,7 +104,10 @@ impl<K: Eq + Hash + Clone> LeastConnections<K> {
     pub fn begin(&mut self, key: &K) -> Option<ConnectionPermit<K>> {
         let count = self.active.get_mut(key)?;
         *count = count.saturating_add(1);
-        Some(ConnectionPermit { key: key.clone() })
+        Some(ConnectionPermit {
+            key: key.clone(),
+            issuer: Arc::clone(&self.issuer),
+        })
     }
 
     /// Picks the least busy target and counts a connection against it.
@@ -113,18 +120,21 @@ impl<K: Eq + Hash + Clone> LeastConnections<K> {
 
     /// Ends the connection a permit represents and decrements its target.
     ///
-    /// Returns `false` when nothing was decremented, which cannot happen
-    /// for a live permit unless its count was already drained by other means.
-    pub fn end(&mut self, permit: ConnectionPermit<K>) -> bool {
-        let ConnectionPermit { key } = permit;
-        let Some(count) = self.active.get_mut(&key) else {
-            return false;
+    /// # Errors
+    /// Returns the original permit without changing state when it was
+    /// issued by another selector or has no active connection.
+    pub fn end(&mut self, permit: ConnectionPermit<K>) -> Result<(), ConnectionPermit<K>> {
+        if !Arc::ptr_eq(&self.issuer, &permit.issuer) {
+            return Err(permit);
+        }
+        let Some(count) = self.active.get_mut(&permit.key) else {
+            return Err(permit);
         };
         if *count == 0 {
-            return false;
+            return Err(permit);
         }
         *count = count.saturating_sub(1);
-        true
+        Ok(())
     }
 
     /// Returns the active connection count for a target, if registered.
@@ -194,7 +204,7 @@ mod tests {
         let permit = targets.begin(&"b").expect("registered target");
         assert_eq!(permit.key(), &"b");
         assert_eq!(targets.active(&"b"), Some(1));
-        assert!(targets.end(permit));
+        assert!(targets.end(permit).is_ok());
         assert_eq!(targets.active(&"b"), Some(0));
         assert_eq!(targets.pick(), Some(&"a"));
     }
@@ -208,8 +218,8 @@ mod tests {
         assert_eq!(second.key(), &"b");
         assert_eq!(targets.active(&"a"), Some(1));
         assert_eq!(targets.active(&"b"), Some(1));
-        assert!(targets.end(first));
-        assert!(targets.end(second));
+        assert!(targets.end(first).is_ok());
+        assert!(targets.end(second).is_ok());
     }
 
     #[test]
@@ -222,5 +232,25 @@ mod tests {
         }
         assert_eq!(targets.active(&"a"), Some(1));
         assert_eq!(targets.pick(), Some(&"b"));
+    }
+
+    #[test]
+    fn foreign_connection_permit_does_not_change_selection_or_counts() {
+        let mut owner = targets();
+        let mut other = targets();
+        let owner_permit = owner.begin(&"a").expect("owner target");
+        let other_permit = other.begin(&"a").expect("other target");
+
+        let owner_permit = other
+            .end(owner_permit)
+            .expect_err("foreign permit rejected");
+        assert_eq!(other.active(&"a"), Some(1));
+        assert_eq!(other.pick(), Some(&"b"));
+        assert_eq!(owner.active(&"a"), Some(1));
+
+        assert!(owner.end(owner_permit).is_ok());
+        assert_eq!(owner.active(&"a"), Some(0));
+        assert!(other.end(other_permit).is_ok());
+        assert_eq!(other.pick(), Some(&"a"));
     }
 }

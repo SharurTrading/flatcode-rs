@@ -7,6 +7,8 @@ use std::fmt;
 pub enum SketchConfigError {
     /// A sketch needs at least one counter.
     ZeroCounters,
+    /// The requested counter storage could not be reserved.
+    CapacityUnavailable,
 }
 
 impl fmt::Display for SketchConfigError {
@@ -14,6 +16,9 @@ impl fmt::Display for SketchConfigError {
         match self {
             Self::ZeroCounters => {
                 formatter.write_str("frequency sketch needs at least one counter")
+            }
+            Self::CapacityUnavailable => {
+                formatter.write_str("frequency counters cannot be reserved")
             }
         }
     }
@@ -53,13 +58,20 @@ impl FrequencySketch {
     /// record total reaches the threshold all counters and the total halve.
     ///
     /// # Errors
-    /// Returns [`SketchConfigError::ZeroCounters`] when `counter_count` is 0.
+    /// Returns [`SketchConfigError::ZeroCounters`] when `counter_count`
+    /// is zero, or [`SketchConfigError::CapacityUnavailable`] when the
+    /// requested counter storage cannot be reserved.
     pub fn new(counter_count: usize, reset_threshold: u64) -> Result<Self, SketchConfigError> {
         if counter_count == 0 {
             return Err(SketchConfigError::ZeroCounters);
         }
+        let mut counters = Vec::new();
+        counters
+            .try_reserve_exact(counter_count)
+            .map_err(|_| SketchConfigError::CapacityUnavailable)?;
+        counters.resize(counter_count, 0);
         Ok(Self {
-            counters: vec![0; counter_count],
+            counters,
             reset_threshold,
             total_records: 0,
         })
@@ -128,6 +140,17 @@ mod tests {
         assert_eq!(sketch.counter_count(), 4);
         assert_eq!(sketch.total_records(), 0);
         assert_eq!(sketch.estimate(9), 0);
+    }
+
+    #[test]
+    fn rejects_unrepresentable_counter_capacity() {
+        let first_impossible = isize::MAX.unsigned_abs().saturating_add(1);
+        for capacity in [first_impossible, usize::MAX] {
+            assert!(matches!(
+                FrequencySketch::new(capacity, 0),
+                Err(SketchConfigError::CapacityUnavailable)
+            ));
+        }
     }
 
     fn sketch(counter_count: usize, reset_threshold: u64) -> FrequencySketch {

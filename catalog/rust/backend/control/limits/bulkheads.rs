@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::Hash;
+use std::sync::Arc;
 
 /// A partition could not be registered; the key is returned to the caller.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,12 +67,13 @@ impl std::error::Error for EnterError {}
 
 /// Owned token proving one active slot in a partition.
 ///
-/// Dropping a permit without passing it to `Bulkheads::exit` leaks the
-/// slot; the caller must exit every permit it enters with.
+/// A permit can be released once, by the registry that issued it.
+/// Dropping it without release leaks the slot.
 #[must_use = "pass the permit to Bulkheads::exit to release its slot"]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct BulkheadPermit<K> {
     partition: K,
+    issuer: Arc<()>,
 }
 
 impl<K> BulkheadPermit<K> {
@@ -92,6 +94,7 @@ struct PartitionState {
 #[derive(Debug)]
 pub struct Bulkheads<K: Eq + Hash + Clone> {
     partitions: HashMap<K, PartitionState>,
+    issuer: Arc<()>,
 }
 
 impl<K: Eq + Hash + Clone> Bulkheads<K> {
@@ -100,6 +103,7 @@ impl<K: Eq + Hash + Clone> Bulkheads<K> {
     pub fn new() -> Self {
         Self {
             partitions: HashMap::new(),
+            issuer: Arc::new(()),
         }
     }
 
@@ -136,20 +140,27 @@ impl<K: Eq + Hash + Clone> Bulkheads<K> {
         state.active = state.active.saturating_add(1);
         Ok(BulkheadPermit {
             partition: partition.clone(),
+            issuer: Arc::clone(&self.issuer),
         })
     }
 
-    /// Releases the slot held by a permit; false if it holds none.
-    pub fn exit(&mut self, permit: BulkheadPermit<K>) -> bool {
-        let BulkheadPermit { partition } = permit;
-        let Some(state) = self.partitions.get_mut(&partition) else {
-            return false;
+    /// Releases the slot held by a permit.
+    ///
+    /// # Errors
+    /// Returns the original permit without changing state when it was
+    /// issued by another registry or has no active slot.
+    pub fn exit(&mut self, permit: BulkheadPermit<K>) -> Result<(), BulkheadPermit<K>> {
+        if !Arc::ptr_eq(&self.issuer, &permit.issuer) {
+            return Err(permit);
+        }
+        let Some(state) = self.partitions.get_mut(&permit.partition) else {
+            return Err(permit);
         };
         if state.active == 0 {
-            return false;
+            return Err(permit);
         }
         state.active = state.active.saturating_sub(1);
-        true
+        Ok(())
     }
 
     /// Returns active permits in a partition, or `None` if unregistered.
@@ -199,10 +210,10 @@ mod tests {
     #[test]
     fn unknown_partition_cannot_be_entered() {
         let mut bulkheads: Bulkheads<&str> = Bulkheads::new();
-        assert_eq!(
+        assert!(matches!(
             bulkheads.try_enter(&"missing"),
             Err(EnterError::UnknownPartition)
-        );
+        ));
         assert_eq!(bulkheads.active(&"missing"), None);
     }
 
@@ -211,12 +222,12 @@ mod tests {
         let mut bulkheads = Bulkheads::new();
         bulkheads.register("db", 1).expect("registration");
         let permit = bulkheads.try_enter(&"db").expect("slot available");
-        assert_eq!(
+        assert!(matches!(
             bulkheads.try_enter(&"db"),
             Err(EnterError::Full { limit: 1 })
-        );
+        ));
         assert_eq!(bulkheads.active(&"db"), Some(1));
-        assert!(bulkheads.exit(permit));
+        assert!(bulkheads.exit(permit).is_ok());
         assert_eq!(bulkheads.active(&"db"), Some(0));
     }
 
@@ -228,9 +239,9 @@ mod tests {
         let db_permit = bulkheads.try_enter(&"db").expect("slot available");
         let http_permit = bulkheads.try_enter(&"http").expect("slot available");
         assert_eq!(db_permit.partition(), &"db");
-        assert!(bulkheads.exit(db_permit));
+        assert!(bulkheads.exit(db_permit).is_ok());
         assert_eq!(bulkheads.active(&"http"), Some(1));
-        assert!(bulkheads.exit(http_permit));
+        assert!(bulkheads.exit(http_permit).is_ok());
     }
 
     #[test]
@@ -238,9 +249,34 @@ mod tests {
         let mut bulkheads = Bulkheads::new();
         bulkheads.register("db", 1).expect("registration");
         let permit = bulkheads.try_enter(&"db").expect("slot available");
-        assert!(bulkheads.exit(permit));
+        assert!(bulkheads.exit(permit).is_ok());
         let again = bulkheads.try_enter(&"db").expect("slot reopened");
-        assert!(bulkheads.exit(again));
+        assert!(bulkheads.exit(again).is_ok());
         assert_eq!(bulkheads.active(&"db"), Some(0));
+    }
+
+    #[test]
+    fn foreign_permit_cannot_release_an_occupied_partition() {
+        let mut owner = Bulkheads::new();
+        let mut other = Bulkheads::new();
+        owner.register("db", 1).expect("registration");
+        other.register("db", 1).expect("registration");
+        let owner_permit = owner.try_enter(&"db").expect("owner slot available");
+        let other_permit = other.try_enter(&"db").expect("other slot available");
+
+        let owner_permit = other
+            .exit(owner_permit)
+            .expect_err("foreign permit rejected");
+        assert_eq!(other.active(&"db"), Some(1));
+        assert!(matches!(
+            other.try_enter(&"db"),
+            Err(EnterError::Full { limit: 1 })
+        ));
+        assert_eq!(owner.active(&"db"), Some(1));
+
+        assert!(owner.exit(owner_permit).is_ok());
+        assert_eq!(owner.active(&"db"), Some(0));
+        assert!(other.exit(other_permit).is_ok());
+        assert_eq!(other.active(&"db"), Some(0));
     }
 }
