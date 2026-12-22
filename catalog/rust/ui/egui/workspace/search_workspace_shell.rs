@@ -184,7 +184,7 @@ where
         );
 
         if view.preview_enabled && state.preview_open && wide {
-            let closed = Panel::right(id.with("preview"))
+            Panel::right(id.with("preview"))
                 .default_size(320.0)
                 .size_range(240.0..=520.0)
                 .resizable(true)
@@ -199,10 +199,7 @@ where
                         .id_salt(id.with("preview_scroll"))
                         .auto_shrink([false, false])
                         .show(ui, slots.preview);
-                })
-                .response
-                .clicked_elsewhere();
-            let _ = closed;
+                });
         }
 
         Frame::new()

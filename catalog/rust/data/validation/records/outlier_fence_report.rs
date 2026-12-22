@@ -20,9 +20,10 @@
 //!     Observation::Missing,
 //!     Observation::Invalid,
 //!     Observation::Valid(100),
+//!     Observation::Valid(13),
 //! ];
 //! let report = outlier_fence_report(&samples);
-//! assert_eq!(report.valid_count, 5);
+//! assert_eq!(report.valid_count, 6);
 //! assert_eq!(report.missing_count, 1);
 //! assert_eq!(report.invalid_count, 1);
 //! assert_eq!(report.high_outliers, vec![6]);

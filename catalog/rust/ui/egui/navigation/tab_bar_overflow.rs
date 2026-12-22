@@ -167,9 +167,13 @@ impl TabBarState {
     }
 
     /// Closes all unpinned clean tabs except `keep_id`, preserving pinned tabs
-    /// and reporting any dirty tabs skipped for confirmation.
+    /// and reporting any dirty tabs skipped for confirmation. A missing `keep_id`
+    /// leaves the tab state unchanged.
     pub fn close_others(&mut self, keep_id: u64) -> BatchCloseResult {
         let mut result = BatchCloseResult::default();
+        if !self.tabs.iter().any(|tab| tab.id == keep_id) {
+            return result;
+        }
         let candidates: Vec<u64> = self
             .tabs
             .iter()
@@ -213,31 +217,22 @@ impl TabBarState {
     }
 
     /// Splits tab IDs into visible and overflow sets up to `max_visible`,
-    /// prioritizing pinned tabs and ensuring the active tab stays visible.
+    /// keeping the active tab visible whenever `max_visible > 0`, then filling
+    /// the remaining slots in tab order (pinned tabs first).
     #[must_use]
     pub fn split_visible_and_overflow(&self, max_visible: usize) -> (Vec<u64>, Vec<u64>) {
         if max_visible == 0 {
             return (Vec::new(), self.tabs.iter().map(|t| t.id).collect());
         }
-        let mut visible = Vec::new();
-        let mut overflow = Vec::new();
-        for tab in &self.tabs {
-            if tab.pinned || visible.len() < max_visible {
-                visible.push(tab.id);
-            } else {
-                overflow.push(tab.id);
-            }
-        }
+        let mut visible: Vec<u64> = self.tabs.iter().map(|tab| tab.id).collect();
+        let mut overflow = visible.split_off(max_visible.min(visible.len()));
         if let Some(active_id) = self.active
-            && let Some(ov_pos) = overflow.iter().position(|id| *id == active_id)
-            && let Some(swap_pos) = visible
-                .iter()
-                .rposition(|id| self.tabs.iter().any(|t| t.id == *id && !t.pinned))
+            && let Some(overflow_pos) = overflow.iter().position(|id| *id == active_id)
+            && let Some(last_visible) = visible.last_mut()
         {
-            let replaced = visible[swap_pos];
-            visible[swap_pos] = active_id;
-            overflow.remove(ov_pos);
-            overflow.push(replaced);
+            let displaced = std::mem::replace(last_visible, active_id);
+            overflow.remove(overflow_pos);
+            overflow.insert(0, displaced);
         }
         (visible, overflow)
     }
@@ -339,5 +334,40 @@ mod tests {
         assert!(visible.contains(&3));
         assert!(visible.contains(&4));
         assert!(overflow.contains(&2));
+    }
+
+    #[test]
+    fn overflow_respects_capacity_even_when_pinned_tabs_fill_the_bar() {
+        let mut state = TabBarState::new();
+        state.open(tab(1, "one", true, false));
+        state.open(tab(2, "two", true, false));
+        state.open(tab(3, "three", true, false));
+        state.open(tab(4, "four", false, false));
+        assert_eq!(
+            state.split_visible_and_overflow(2),
+            (vec![1, 4], vec![2, 3])
+        );
+        assert!(state.activate(3));
+        assert_eq!(
+            state.split_visible_and_overflow(2),
+            (vec![1, 3], vec![2, 4])
+        );
+        assert_eq!(
+            state.split_visible_and_overflow(0),
+            (vec![], vec![1, 2, 3, 4])
+        );
+    }
+
+    #[test]
+    fn closing_others_with_a_missing_anchor_leaves_tabs_open() {
+        let mut state = TabBarState::new();
+        state.open(tab(1, "one", false, false));
+        state.open(tab(2, "two", false, false));
+        assert_eq!(state.close_others(99), BatchCloseResult::default());
+        assert_eq!(state.active(), Some(2));
+        assert_eq!(
+            state.tabs().iter().map(|tab| tab.id).collect::<Vec<_>>(),
+            [1, 2]
+        );
     }
 }

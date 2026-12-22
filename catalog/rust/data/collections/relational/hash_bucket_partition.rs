@@ -5,12 +5,10 @@
 //! use std::num::NonZeroUsize;
 //!
 //! let items = [0_u64, 1, 2, 3];
-//! let count = NonZeroUsize::new(2);
-//! if let Some(bucket_count) = count {
-//!     let part = hash_bucket_partition(&items, bucket_count, |item| *item);
-//!     assert_eq!(part.sizes, vec![2, 2]);
-//!     assert_eq!(part.skew_bps, Some(10_000));
-//! }
+//! let bucket_count = NonZeroUsize::MIN.saturating_add(1);
+//! let part = hash_bucket_partition(&items, bucket_count, |item| *item);
+//! assert_eq!(part.sizes, vec![2, 2]);
+//! assert_eq!(part.skew_bps, Some(10_000));
 //! ```
 
 use std::num::NonZeroUsize;

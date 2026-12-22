@@ -8,7 +8,7 @@
 //! ranker.insert("billing/items", 90);
 //! ranker.insert("billings/audit", 10);
 //!
-//! let hits = ranker.suggest("billng/", 1, 3);
+//! let hits = ranker.suggest("billng/invoices", 1, 3);
 //! assert_eq!(hits[0].term, "billing/invoices");
 //! assert_eq!(hits[0].kind, SuggestionKind::Fuzzy);
 //!
@@ -47,12 +47,12 @@ pub struct QuerySuggestion<'a> {
 /// [`fuzzy_rank_terms`] fallback and popularity-aware deterministic ranking.
 ///
 /// Exact prefix matches always precede fuzzy fallback matches. Fuzzy fallback
-/// only runs when prefix matches do not fill `limit`, and deduplicates any term
-/// already returned in the prefix tier.
+/// compares the query with whole terms when prefix matches do not fill `limit`.
+/// It skips terms already returned in the prefix tier.
 #[derive(Clone, Debug, Default)]
 pub struct QuerySuggestionRanker {
     entries: BTreeMap<String, u64>,
-    trie: PrefixTrie<BTreeMap<String, u64>>,
+    trie: PrefixTrie<BTreeSet<String>>,
 }
 
 impl QuerySuggestionRanker {
@@ -73,7 +73,7 @@ impl QuerySuggestionRanker {
         let previous = self.entries.insert(term.to_owned(), popularity);
         let key = term.to_lowercase();
         let mut bucket = self.trie.remove(&key).unwrap_or_default();
-        bucket.insert(term.to_owned(), popularity);
+        bucket.insert(term.to_owned());
         self.trie.insert(&key, bucket);
         previous
     }
@@ -120,7 +120,7 @@ impl QuerySuggestionRanker {
 
         // Scan every matching lowercase bucket so high-popularity late keys are not dropped.
         for (_, bucket) in self.trie.complete(&query_lower, self.trie.len()) {
-            for term in bucket.keys() {
+            for term in bucket {
                 if let Some((stored, &popularity)) = self.entries.get_key_value(term.as_str()) {
                     seen.insert(stored.as_str());
                     prefix_hits.push(QuerySuggestion {

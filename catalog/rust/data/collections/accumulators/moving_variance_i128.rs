@@ -8,10 +8,10 @@
 //! use app_components::moving_variance_i128::MovingVariance;
 //!
 //! let mut acc = MovingVariance::default();
-//! let _ = acc.push(2);
-//! let _ = acc.push(4);
-//! let _ = acc.push(4);
-//! let _ = acc.push(4);
+//! assert_eq!(acc.push(2), Ok(()));
+//! assert_eq!(acc.push(4), Ok(()));
+//! assert_eq!(acc.push(4), Ok(()));
+//! assert_eq!(acc.push(4), Ok(()));
 //! assert_eq!(acc.count(), 4);
 //! assert_eq!(acc.sum(), 14);
 //! assert_eq!(acc.variance_numerator(), Ok(12));

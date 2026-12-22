@@ -3,10 +3,7 @@
 //! ```rust
 //! use app_components::retractable_histogram::{HistogramBucket, RetractableHistogram};
 //!
-//! let mut hist = match RetractableHistogram::new(vec![10, 20, 30]) {
-//!     Ok(h) => h,
-//!     Err(_) => return,
-//! };
+//! let mut hist = RetractableHistogram::new(vec![10, 20, 30]).map_err(|_| "boundaries")?;
 //! hist.replace("a", 5);
 //! hist.replace("b", 15);
 //! hist.replace("c", 35);
@@ -16,6 +13,7 @@
 //! assert_eq!(snap.buckets, vec![1, 1]);
 //! assert_eq!(snap.overflow, 1);
 //! assert_eq!(hist.quantile_bucket(5_000), Ok(Some(HistogramBucket::Range(1))));
+//! Ok::<(), &str>(())
 //! ```
 
 use std::{collections::BTreeMap, error::Error, fmt};

@@ -10,7 +10,7 @@
 //! let mut tx = SearchBatchTransaction::new(&mut index);
 //! tx.upsert(1, "alpha-record", "rust safety");
 //! tx.upsert(2, "beta-record", "memory safety");
-//! let summary = tx.commit().map_err(|err| err.error.to_string())?;
+//! let summary = tx.commit().map_err(|_| "batch rejected")?;
 //! assert_eq!(
 //!     summary,
 //!     BatchCommitSummary {
@@ -28,7 +28,7 @@
 //!     Err(err) if err.error == BatchError::DuplicateId { id: 1 } && err.ops.len() == 2
 //! ));
 //! assert_eq!(index.page("rust", 0, NonZeroUsize::MIN), (1, vec![1]));
-//! Ok::<(), String>(())
+//! Ok::<(), &str>(())
 //! ```
 
 pub use crate::record_index::RecordIndex;

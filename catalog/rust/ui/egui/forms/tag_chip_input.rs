@@ -24,7 +24,7 @@ pub enum TagCommitOutcome {
     Added,
     /// Input was empty or whitespace-only.
     Empty,
-    /// Case-insensitive duplicate already exists.
+    /// Duplicate under Unicode lowercase comparison already exists.
     Duplicate,
     /// Maximum tag limit has been reached.
     LimitReached,
@@ -45,16 +45,17 @@ pub struct TagChipResponse {
     pub rejected_limit: bool,
 }
 
-/// Trims `raw`, rejects empty strings, case-insensitive duplicates and values
+/// Trims `raw`, rejects empty strings, Unicode lowercase duplicates and values
 /// beyond `max_tags`, and appends accepted tags to `tags`.
 pub fn commit_tag(tags: &mut Vec<String>, raw: &str, max_tags: Option<usize>) -> TagCommitOutcome {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return TagCommitOutcome::Empty;
     }
+    let normalized = trimmed.to_lowercase();
     if tags
         .iter()
-        .any(|existing| existing.eq_ignore_ascii_case(trimmed))
+        .any(|existing| existing.to_lowercase() == normalized)
     {
         return TagCommitOutcome::Duplicate;
     }
@@ -191,7 +192,8 @@ fn process_commits(
             record_outcome(commit_tag(tags, part, max_tags), response);
         }
         *draft = remainder;
-    } else if enter {
+    }
+    if enter {
         let outcome = commit_tag(tags, draft, max_tags);
         record_outcome(outcome, response);
         if matches!(outcome, TagCommitOutcome::Added | TagCommitOutcome::Empty) {
@@ -306,6 +308,27 @@ mod tests {
         draft = "ignored".to_owned();
         let disabled = step(&mut tags, &mut draft, false, vec![key_press(Key::Enter)]);
         assert!(!disabled.changed && tags.len() == 3);
+    }
+
+    #[test]
+    fn enter_commits_the_last_candidate_in_a_comma_separated_draft() {
+        let mut draft = "alpha, beta".to_owned();
+        let mut tags = Vec::new();
+        let mut response = TagChipResponse::default();
+        process_commits(true, &mut draft, &mut tags, None, &mut response);
+        assert_eq!(tags, ["alpha", "beta"]);
+        assert_eq!(draft, "");
+        assert_eq!(response.added, 2);
+    }
+
+    #[test]
+    fn unicode_case_duplicates_preserve_the_first_spelling() {
+        let mut tags = vec!["Café".to_owned()];
+        assert_eq!(
+            commit_tag(&mut tags, "CAFÉ", None),
+            TagCommitOutcome::Duplicate
+        );
+        assert_eq!(tags, ["Café"]);
     }
 
     #[test]

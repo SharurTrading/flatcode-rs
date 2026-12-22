@@ -322,22 +322,22 @@ pub fn compare_schemas<'a, N: Ord, T: Eq>(
 mod tests {
     use super::*;
 
-    fn field(
-        name: &'static str,
-        type_tag: &'static str,
-        required: bool,
-        has_default: bool,
-    ) -> FieldSpec<&'static str, &'static str> {
-        FieldSpec {
-            name,
-            type_tag,
-            required,
-            has_default,
-        }
-    }
-
     #[test]
     fn classifies_additions_removals_type_default_and_required_changes() {
+        fn field(
+            name: &'static str,
+            type_tag: &'static str,
+            required: bool,
+            has_default: bool,
+        ) -> FieldSpec<&'static str, &'static str> {
+            FieldSpec {
+                name,
+                type_tag,
+                required,
+                has_default,
+            }
+        }
+
         let old = [
             field("id", "u64", true, false),
             field("count", "i32", true, true),

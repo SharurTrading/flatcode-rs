@@ -51,8 +51,8 @@ modules! {
         interface: "QuerySuggestionRanker::default() · insert(term, popularity), get(term), remove(term), suggest(query, max_distance, limit) -> Vec<QuerySuggestion<'_>>",
         name: "Prefix and fuzzy suggestion ranker",
         purpose: "Combine PrefixTrie exact prefix completion with bounded fuzzy fallback, popularity weighting and deduplication across tiers.",
-        assumption: "Exact prefix hits always rank before fuzzy fallback hits. Case-insensitive Unicode lowercase matching preserves caller casing.",
-        example: "ranker.suggest(\"billng/\", 1, 5)",
+        assumption: "Exact prefixes rank first. Fuzzy matching compares whole terms. Case-insensitive Unicode lowercase matching preserves caller casing.",
+        example: "ranker.suggest(\"billng/invoices\", 1, 5)",
         requires: &["search.prefix_trie@0.1.0", "search.fuzzy_term_match@0.1.0"],
         aliases: &["query suggestions", "typo tolerant autocomplete", "command palette suggestions", "typeahead ranker"],
     }

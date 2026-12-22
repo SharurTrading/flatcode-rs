@@ -2048,6 +2048,7 @@ pub mod zigzag_to_integer;
 #[path = "../catalog/rust/data/iterators/validated/zip_exact.rs"]
 pub mod zip_exact;
 
+// Resolve every advertised import against the same modules that run the contracts.
 extern crate self as app_components;
 
 macro_rules! modules {
