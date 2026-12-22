@@ -62,4 +62,6 @@ Fine-tuned Gemma handled all four lookups, but returned commands when asked for 
 
 ## What we’re investigating next
 
+Can a small, fine-tuned model use the [project index](design/architecture-model.md#navigate-a-generated-project) to save the architect several rounds of `grep`? We’ll check whether it finds the right files, callers and tests when a business rule changes.
+
 Can we supply the connections automatically and let a small model focus on one business rule at a time? For Gemma 12B we’ll compare the original model and the tool-trained version on the same tasks. We’ll count successful builds, correct prices and repairs separately.

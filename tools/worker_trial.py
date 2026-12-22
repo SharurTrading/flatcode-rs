@@ -35,7 +35,7 @@ def engine_args(args: tuple[str, ...]) -> tuple[str, ...]:
             return ("flatcode", "apply", plan, "--out", destination)
         case ("flatcode", "generate", "--help" | "--capabilities" as option):
             return ("flatcode", "apply", option)
-        case ("flatcode", "--version" | "get", *_) | ("cargo", *_):
+        case ("flatcode", "--version" | "get" | "map" | "find" | "show" | "impact" | "issues", *_) | ("cargo", *_):
             return args
     raise PermissionError("unsupported worker command")
 

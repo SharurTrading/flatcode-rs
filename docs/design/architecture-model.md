@@ -81,9 +81,29 @@ Run `flatcode apply blueprint.toml --out .` in a trusted project directory. Add 
 | Application | `src/main.rs`, `src/policies/<name>.rs`, `.gitignore` and additional files | Starter files are created once. Keep or retire them yourself. Write acceptance tests separately. |
 | Compiler | Cargo manifest and lock, toolchain, library root, module declarations, generated layers, patterns, binding tests, workloads and available proof inputs | Update or remove only tracked files with matching prior hashes. Missing or edited managed files and untracked collisions block the operation. |
 
-Commit the blueprint, project and ownership ledger together. The ledger records managed content hashes and starter paths. It assumes a trusted checkout. Changes use a directory lock, per-file replacement and best-effort rollback. A crash can interrupt a multi-file update. Review the Git diff before committing. Restore a modified managed file only after moving any desired edits into application code.
+Commit the blueprint, project and ownership ledger together. The ledger records managed content hashes, starter paths and the applied design outline. It assumes a trusted checkout. Changes use a directory lock, per-file replacement and best-effort rollback. A crash can interrupt a multi-file update. Review the Git diff before committing. Restore a modified managed file only after moving any desired edits into application code.
 
 Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy binding checks cover empty input and compare one synthetic record with the policy’s own answer. Test the business decision independently with real examples. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
+
+## Navigate a generated project
+
+From the generated root, ask for the smallest view that answers the question. For example, a change to print eligibility can affect pickup searches and scheduling.
+
+| Question | Read-only command |
+| --- | --- |
+| How does the application fit together? | `flatcode map` |
+| Where is pricing defined? | `flatcode find pricing` |
+| What does this rule currently look like and who refers to it? | `flatcode show ready_to_print` |
+| Which downstream callers and tests might change? | `flatcode impact ready_to_print` |
+| Are starters untouched, files missing, generated files edited or sources unparseable? | `flatcode issues` |
+
+A focused `show` includes possible dependencies as well as callers. Use a qualified binding like `policy.ready_to_print`, a file or a returned `path:line` to narrow a name. `find` matches words in names, signatures, paths and applied descriptions. It returns up to 16 matches and reports truncation. In `impact`, `+1` means a direct reference and `+2` means one more hop.
+
+**Applied design.** Generation saves names, relationships, handoff details and starter fingerprints in the existing `.flatcode.json`. The outline describes the last apply. It also supplies the assignment and call lists for `task` and `show` when the blueprint lives elsewhere. Run `flatcode show NAME --plan FILE` for a proposed blueprint. Older manifests still support source inspection. Reapply with the current Flatcode version to add the outline.
+
+**Current source.** Each request reads the working tree, including local Rust edits under `src/`, `tests/` and `benches/`. It checks managed file hashes and parses Rust syntax without executing project code. A test declaration tells you where to look. It gives no pass result. Use the approved plan and independent checks for verification.
+
+**Limits.** Names and module paths suggest possible references. Aliases, dynamic dispatch, conditional compilation and macro expansion can hide or add matches. Confirm important links in source or with Rust tooling. The reader skips symlink entries, rejects linked source roots and leaves the tree unchanged. The wider [reconciliation design](#intended-observed-and-reconciliation) remains planned.
 
 ## Application contracts
 
@@ -232,7 +252,7 @@ A compatible graph still needs a test that observes **when work starts**. Use a 
 
 ## Intended, observed and reconciliation
 
-Source changes arrive from human IDEs, conventional coding agents, snippets, code generation and Git merges. After any source or dependency change, the engine reindexes and compares observed architecture with intent.
+The following describes the planned compiler-backed comparison. Source changes arrive from human IDEs, conventional coding agents, snippets, code generation and Git merges. After any source or dependency change, the engine reindexes and compares observed architecture with intent.
 
 Drift is reported with its expected owner and required action. Examples:
 

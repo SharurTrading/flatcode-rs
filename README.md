@@ -6,6 +6,8 @@
 
 A small model can learn how to use a few tools while the catalog grows independently. The blueprint describes the architecture. Flatcode supplies the selected implementations and their checks. The model needs only the interfaces and business rules for its assignment.
 
+What might break if we change when a job is ready to print? With [`flatcode impact ready_to_print`](docs/design/architecture-model.md#navigate-a-generated-project), a small model can point the architect to likely callers and tests in one lookup, saving repeated `grep` searches and file reads.
+
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
 **[Proof of concept](docs/proof-of-concept.md)** — We fine-tuned Gemma 4 E4B in about 58 minutes on a 32 GB M2 Max. It chose the right command on 191 of 204 requests. In the [print shop trial](docs/proof-of-concept.md#stock-and-fine-tuned-gemma-in-the-print-shop), fine-tuning improved tool selection, but stock Gemma handled pricing better. Neither version finished the app on its own.
@@ -89,7 +91,7 @@ flatcode show                  # List generated names
 flatcode show plan_production  # Adapter, call and result fields
 ```
 
-Both commands read the design. They work before generation and never run project code. Use a qualified name like `policy.costing` if two entries share a name. Check the current file before editing it. [Train a small model to choose the next command](docs/design/development-lifecycle.md#train-tool-selection).
+Before generation, both commands read the design. Inside the generated project, `flatcode show NAME` also inspects current source. Use `--plan FILE` for the design alone. [Train a small model to choose the next command](docs/design/development-lifecycle.md#train-tool-selection).
 
 ## What to tell your coding agent
 

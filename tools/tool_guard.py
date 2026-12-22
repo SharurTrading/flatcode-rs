@@ -23,6 +23,10 @@ def _requires_approval(root: Path, args: tuple[str, ...]) -> bool:
     match args:
         case ("flatcode", "--version") | ("flatcode", "apply", "--help" | "--capabilities"):
             return False
+        case ("flatcode", "map" | "issues"):
+            return False
+        case ("flatcode", "find" | "impact", name) if name.strip() and not name.startswith("-"):
+            return False
         case ("flatcode", "show" | "task", *options):
             plan = "blueprint.toml"
             if len(options) >= 2 and options[-2] == "--plan":

@@ -34,6 +34,18 @@ class WorkerProtocol(unittest.TestCase):
             [self.binary, "apply", "release plan.toml", "--out", "order app", "--preview"],
         )
 
+    def test_project_lookups_never_authorize_execution_or_output_files(self):
+        for command in ("flatcode map", "flatcode find 'cost per pack'", "flatcode show orders",
+                        "flatcode impact orders", "flatcode issues"):
+            run_turn(self.binary, self.root, command)
+            self.assertEqual(self.launch.call_args.args[0], [self.binary, *shlex.split(command)[1:]])
+        self.launch.reset_mock()
+        for command in ("flatcode impact --run", "flatcode find price --out file", "flatcode map ..",
+                        "flatcode issues --fix", "flatcode impact orders --run"):
+            with self.assertRaises(PermissionError):
+                run_turn(self.binary, self.root, command)
+        self.launch.assert_not_called()
+
     def test_only_exact_generate_approval_can_write(self):
         command = "flatcode generate blueprint.toml --out app"
         for approved in (

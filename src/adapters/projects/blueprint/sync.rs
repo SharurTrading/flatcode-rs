@@ -9,6 +9,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+use super::index::Outline;
 use serde::{Deserialize, Deserializer, Serialize, de};
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
@@ -23,6 +24,8 @@ struct Manifest {
     #[serde(deserialize_with = "unique_hashes")]
     managed: BTreeMap<String, String>,
     seeds: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    outline: Option<Outline>,
 }
 
 fn unique_hashes<'de, D: Deserializer<'de>>(
@@ -65,13 +68,13 @@ fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
-fn digest(bytes: &[u8]) -> String {
+pub(super) fn digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .map(|byte| format!("{byte:02x}"))
         .join("")
 }
 
-fn validate_name(name: &str) -> io::Result<()> {
+pub(super) fn validate_name(name: &str) -> io::Result<()> {
     if name.split('/').any(|part| {
         part.is_empty()
             || matches!(part, "." | "..")
@@ -122,7 +125,7 @@ fn metadata(path: &Path) -> io::Result<Option<Metadata>> {
     }
 }
 
-fn directory_exists(path: &Path) -> io::Result<bool> {
+pub(super) fn directory_exists(path: &Path) -> io::Result<bool> {
     match metadata(path)? {
         Some(info) if info.is_dir() => Ok(true),
         Some(_) => Err(invalid(format!(
@@ -197,6 +200,7 @@ fn load_manifest(original: Option<&Original>) -> io::Result<Manifest> {
             version: VERSION,
             managed: BTreeMap::new(),
             seeds: Vec::new(),
+            outline: None,
         },
     };
     if old.version != VERSION {
@@ -229,10 +233,26 @@ fn generated_path(path: &str) -> bool {
     }
 }
 
+pub(super) fn project_bytes(root: &Path, name: &str) -> io::Result<Option<Vec<u8>>> {
+    Ok(read_file(root, name)?.map(|f| f.bytes))
+}
+
+type Inventory = (BTreeMap<String, String>, Option<Outline>);
+
+pub(super) fn inventory(root: &Path) -> io::Result<Option<Inventory>> {
+    let Some(original) = read_file(root, STATE)? else {
+        return Ok(None);
+    };
+    let manifest = load_manifest(Some(&original))?;
+    validate_paths(manifest.managed.keys().map(String::as_str).collect())?;
+    Ok(Some((manifest.managed, manifest.outline)))
+}
+
 fn plan<'a>(
     root: &Path,
     files: &'a BTreeMap<String, Vec<u8>>,
     seeds: &'a BTreeMap<String, Vec<u8>>,
+    outline: Option<&Outline>,
 ) -> io::Result<Changes<'a>> {
     let original = read_file(root, STATE)?;
     let old = load_manifest(original.as_ref())?;
@@ -305,6 +325,7 @@ fn plan<'a>(
         }
     }
     let next = Manifest {
+        outline: outline.cloned(),
         version: VERSION,
         managed: files
             .iter()
@@ -532,6 +553,22 @@ fn lock(directory: &Path) -> io::Result<File> {
 /// Plan or apply changes while preserving unowned user files.
 pub(super) fn apply(
     root: &Path,
+    project: &super::render::Project,
+    outline: &Outline,
+    preview: bool,
+) -> io::Result<Report> {
+    apply_indexed(
+        root,
+        Some(outline),
+        &project.managed,
+        &project.seeds,
+        preview,
+    )
+}
+
+fn apply_indexed(
+    root: &Path,
+    outline: Option<&Outline>,
     files: &BTreeMap<String, Vec<u8>>,
     seeds: &BTreeMap<String, Vec<u8>>,
     preview: bool,
@@ -542,7 +579,7 @@ pub(super) fn apply(
         .parent()
         .ok_or_else(|| invalid("missing project parent"))?;
     if parent == existing || (preview && !directory_exists(parent)?) {
-        let changes = plan(&root, files, seeds)?;
+        let changes = plan(&root, files, seeds, outline)?;
         if !preview {
             commit(&root, &changes)?;
         }
@@ -550,11 +587,11 @@ pub(super) fn apply(
     }
     // A nested destination may lack its parent. Replan once its stable lock exists.
     if !preview {
-        plan(&root, files, seeds)?;
+        plan(&root, files, seeds, outline)?;
         ensure_directory(&existing, parent, &mut Vec::new())?;
     }
     let _parent_lock = lock(parent)?;
-    let changes = plan(&root, files, seeds)?;
+    let changes = plan(&root, files, seeds, outline)?;
     if !preview {
         commit(&root, &changes)?;
     }
@@ -564,6 +601,15 @@ pub(super) fn apply(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn apply(
+        root: &Path,
+        files: &super::super::render::Files,
+        seeds: &super::super::render::Files,
+        preview: bool,
+    ) -> io::Result<Report> {
+        apply_indexed(root, None, files, seeds, preview)
+    }
 
     fn files(values: &[(&str, &str)]) -> BTreeMap<String, Vec<u8>> {
         values

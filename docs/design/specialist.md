@@ -71,6 +71,12 @@ First establish whether the jobs must survive an app restart. For short-lived wo
 
 A real answer must resolve the shape and every proposed package to a version and evidence reference. Show wiring, assumptions, incompatible choices and unanswered questions. Mark missing capabilities explicitly. Let the caller expand any part for detail. The architect or an authorized human decides whether to use it.
 
+## Experiment with a decision model
+
+For the [small-agent handoff](https://github.com/SharurTrading/flatcode-rs/issues/9), compare direct [project lookups](architecture-model.md#navigate-a-generated-project) with a small classifier and a tool-trained model. Given a request and the available project names, choose one read operation and a selector, ask for clarification or escalate to the architect. Known names can go straight to the engine.
+
+Use unseen projects with renamed rules, ambiguous names, broken builds and changed callers. Compare with an architect using `grep` and file reads. Score correct files, relevant tests and missed callers first, then unnecessary calls, context size and cost. Keep a router only if it helps on held-out changes. The trusted harness validates each proposal. The router cannot approve writes, execute code or certify a result.
+
 ## Fine-tuning and routing
 
 Use exact calls for known items. Try a generic model on ambiguous requests first. If the [search comparison](evaluation.md#testing-catalog-search) exposes a recurring problem after the API stabilizes, try fine-tuning. Choose the smallest local model and quantization that meet the agreed quality and latency targets on the intended hardware.

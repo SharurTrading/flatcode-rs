@@ -11,6 +11,7 @@ mod impact;
 mod inputs;
 pub mod maintainer;
 mod navigation;
+mod project_map;
 mod projects;
 mod registry;
 pub mod stage;

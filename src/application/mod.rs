@@ -3,6 +3,7 @@
 pub mod blueprint;
 pub mod catalog;
 pub(crate) mod context;
+pub mod navigation;
 mod pages;
 pub mod receipts;
 pub mod transactions;

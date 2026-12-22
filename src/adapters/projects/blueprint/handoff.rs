@@ -10,33 +10,15 @@ use std::{collections::BTreeMap, fmt::Write as _, io};
 
 fn select(
     command: &str,
-    mut entries: BTreeMap<String, String>,
+    entries: &BTreeMap<String, String>,
     name: Option<&str>,
 ) -> io::Result<String> {
-    let Some(name) = name else {
-        return Ok(entries
-            .keys()
-            .map(String::as_str)
-            .collect::<Vec<_>>()
-            .join("\n"));
-    };
-    if let Some(detail) = entries.remove(name) {
-        return Ok(detail);
-    }
-    let mut matching = entries
-        .into_iter()
-        .filter(|(key, _)| key.rsplit_once('.').is_some_and(|(_, short)| short == name));
-    let Some((first, detail)) = matching.next() else {
-        return Err(invalid(format!(
-            "unknown name {name:?}, list names with flatcode {command}"
-        )));
-    };
-    if let Some((second, _)) = matching.next() {
-        return Err(invalid(format!(
-            "ambiguous name {name:?}, use {first} or {second}"
-        )));
-    }
-    Ok(detail)
+    crate::application::navigation::select_binding(
+        command,
+        entries.iter().map(|(k, v)| (k.as_str(), v.as_str())),
+        name,
+    )
+    .map_err(invalid)
 }
 
 fn fields(plan: &Blueprint, record: &str) -> String {
@@ -48,6 +30,10 @@ fn fields(plan: &Blueprint, record: &str) -> String {
 }
 
 pub(super) fn task(plan: &Blueprint, name: Option<&str>) -> io::Result<String> {
+    select("task", &assignments(plan)?, name)
+}
+
+pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, String>> {
     render::validate_names(plan)?;
     let mut entries = BTreeMap::new();
     entries.insert(
@@ -76,10 +62,14 @@ pub(super) fn task(plan: &Blueprint, name: Option<&str>) -> io::Result<String> {
         });
         let _ = write!(detail, " {caller}");
     }
-    select("task", entries, name)
+    Ok(entries)
 }
 
 pub(super) fn show(resolved: &ResolvedBlueprint, name: Option<&str>) -> io::Result<String> {
+    select("show", &calls(resolved)?, name)
+}
+
+pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String, String>> {
     let plan = resolved.design();
     render::validate_names(plan)?;
     let package = &plan.project;
@@ -124,5 +114,5 @@ pub(super) fn show(resolved: &ResolvedBlueprint, name: Option<&str>) -> io::Resu
             detail.replace("app_components::", &namespace),
         );
     }
-    select("show", entries, name)
+    Ok(entries)
 }

@@ -6,6 +6,8 @@ mod evidence;
 mod fixtures;
 mod guide;
 mod handoff;
+mod index;
 mod render;
+mod symbols;
 mod sync;
 mod workflow;

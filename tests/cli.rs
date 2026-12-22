@@ -143,3 +143,82 @@ fn the_agent_command_cannot_enter_maintenance_workflows() {
     }
     assert_eq!(project.path().read_dir().unwrap().count(), 0);
 }
+
+#[test]
+fn architect_can_trace_a_policy_from_the_generated_project_without_the_original_plan() {
+    let skill = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    std::fs::write(
+        root.join("design.toml"),
+        include_str!("../examples/blueprints/dispatch.toml"),
+    )
+    .unwrap();
+    let output = flatcode()
+        .current_dir(root)
+        .args(["apply", "design.toml", "--out", "app"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let app = root.join("app");
+    let manifest = app.join(".flatcode.json");
+    let initial = std::fs::read(&manifest).unwrap();
+
+    let assignment = skill_example(skill, &app, &["task", "policy.ready_for_dispatch"]);
+    assert!(assignment.contains("Used by: dispatch_waves"));
+    let menu = flatcode().current_dir(&app).arg("show").output().unwrap();
+    assert!(menu.status.success());
+    assert!(String::from_utf8_lossy(&menu.stdout).contains("workflow.prepare_dispatch"));
+    let map = skill_example(skill, &app, &["map"]);
+    assert!(
+        map.contains("workflow.prepare_dispatch -> service.find_orders service.dispatch_waves"),
+        "{map}"
+    );
+    assert!(
+        map.contains("factory.incoming_orders -> record.WorkOrder"),
+        "{map}"
+    );
+    assert!(map.contains("pattern.bounded_queue"), "{map}");
+    assert!(map.contains("local policy.ready_for_dispatch"));
+    let search = skill_example(skill, &app, &["find", "eligibility"]);
+    assert!(search.contains("policy.ready_for_dispatch"));
+    let policy = skill_example(skill, &app, &["show", "ready_for_dispatch"]);
+    assert!(policy.contains("src/policies/ready_for_dispatch.rs:"));
+    assert!(policy.contains("fn ready_for_dispatch("));
+    assert!(policy.contains("Planned caller service.dispatch_waves"));
+    assert!(
+        policy.contains("test dispatch_waves_applies_ready_for_dispatch_to_a_record"),
+        "{policy}"
+    );
+    let impact = skill_example(skill, &app, &["impact", "ready_for_dispatch"]);
+    assert!(
+        impact.contains("prepare_dispatch src/workflows/prepare_dispatch.rs:"),
+        "{impact}"
+    );
+    assert!(!impact.contains("src/services/find_orders.rs:"), "{impact}");
+    let issues = skill_example(skill, &app, &["issues"]);
+    assert!(issues.contains("ready_for_dispatch.rs unchanged starter"));
+    assert_eq!(std::fs::read(&manifest).unwrap(), initial);
+
+    std::fs::write(
+        app.join("src/policies/ready_for_dispatch.rs"),
+        "pub fn renamed() {}",
+    )
+    .unwrap();
+    std::fs::write(app.join("src/services/find_orders.rs"), "fn unfinished(").unwrap();
+    std::fs::remove_file(app.join("src/domain/work_order.rs")).unwrap();
+    let drift = skill_example(skill, &app, &["issues"]);
+    assert!(
+        drift.contains("missing policy ready_for_dispatch"),
+        "{drift}"
+    );
+    assert!(drift.contains("find_orders.rs generated file changed"));
+    assert!(drift.contains("find_orders.rs line 1"));
+    assert!(drift.contains("work_order.rs missing generated file"));
+    assert!(!drift.contains("ready_for_dispatch.rs unchanged starter"));
+    assert_eq!(std::fs::read(&manifest).unwrap(), initial);
+}

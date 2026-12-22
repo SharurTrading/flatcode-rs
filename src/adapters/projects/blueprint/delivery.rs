@@ -79,7 +79,8 @@ fn deliver(
             Path::new(plan),
         );
     }
-    let changes = sync::apply(destination, &project.managed, &project.seeds, true)?;
+    let outline = super::index::outline(resolved, &project.seeds)?;
+    let changes = sync::apply(destination, &project, &outline, true)?;
     if delivery == Delivery::Preview {
         let mut report = format!("Preview only. No tests run.\n{}", changes.paths);
         if changes.removed_pattern {
@@ -107,7 +108,7 @@ fn deliver(
         Some(receipt) => (receipt.count(), receipt.reused),
         None => (check(&project, scratch.path())?.len(), false),
     };
-    let changes = sync::apply(destination, &project.managed, &project.seeds, false)?;
+    let changes = sync::apply(destination, &project, &outline, false)?;
     let mut follow_up = String::new();
     if let Some(receipt) = evidence
         && let Err(error) = receipt.publish()

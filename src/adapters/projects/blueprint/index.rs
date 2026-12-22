@@ -1,0 +1,215 @@
+//! Keep design notes with the existing generation manifest. Never use notes to choose files to read.
+use super::{handoff, render, symbols, sync};
+use crate::{
+    adapters::projects::{LocalProjects, snapshot::invalid},
+    application::{
+        blueprint::ResolvedBlueprint,
+        navigation::{Binding, ProjectIndex, ProjectReader},
+    },
+};
+use std::{collections::BTreeMap, fs, io, path::Path};
+
+#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Outline {
+    project: String,
+    files: BTreeMap<String, Binding>,
+}
+
+pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io::Result<Outline> {
+    let plan = resolved.design();
+    let mut files = BTreeMap::new();
+    for (name, detail) in handoff::calls(resolved)?
+        .into_iter()
+        .chain(handoff::assignments(plan)?)
+    {
+        let (kind, id) = name
+            .split_once('.')
+            .ok_or_else(|| invalid("missing binding category"))?;
+        let mut uses = Vec::new();
+        let path = match kind {
+            "record" => format!("src/domain/{}.rs", render::record_module(id)),
+            "module" => format!("src/{id}.rs"),
+            "policy" => format!("src/policies/{id}.rs"),
+            "workflow" => {
+                uses.extend(
+                    plan.workflows[id]
+                        .outputs
+                        .iter()
+                        .map(|n| format!("service.{n}")),
+                );
+                format!("src/workflows/{id}.rs")
+            }
+            "service" => {
+                let service = &plan.services[id];
+                uses.push(format!("record.{}", service.record));
+                if let Some(source) = &service.from {
+                    uses.push(format!("service.{source}"));
+                }
+                if let Some(policy) = &service.policy {
+                    uses.push(format!("policy.{policy}"));
+                }
+                format!("src/services/{id}.rs")
+            }
+            "factory" => {
+                uses.push(format!("record.{}", plan.factories[id].record));
+                format!("src/factories/{id}.rs")
+            }
+            "pattern" => format!("src/patterns/{id}.rs"),
+            _ => return Err(invalid("unknown binding category")),
+        };
+        let starter = seeds.get(&path).map(|bytes| sync::digest(bytes));
+        files.insert(
+            path,
+            Binding {
+                name,
+                detail,
+                uses,
+                starter,
+            },
+        );
+    }
+    Ok(Outline {
+        project: plan.project.clone(),
+        files,
+    })
+}
+
+impl ProjectReader for LocalProjects {
+    fn read_project(&self) -> Result<Option<ProjectIndex>, String> {
+        read(&std::env::current_dir().map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    }
+}
+
+fn rust_source(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
+}
+
+fn read(root: &Path) -> io::Result<Option<ProjectIndex>> {
+    let Some((mut hashes, outline)) = sync::inventory(root)? else {
+        return Ok(None);
+    };
+    let mut index = ProjectIndex::default();
+    if let Some(outline) = outline {
+        index.project = outline.project;
+        for (path, binding) in outline.files {
+            sync::validate_name(&path)?;
+            index.files.entry(path).or_default().binding = Some(binding);
+        }
+    } else {
+        index
+            .issues
+            .insert("No applied outline. Reapply the blueprint to include contracts.".into());
+    }
+    let paths = source_paths(root, &hashes, &mut index)?;
+    inspect_paths(root, paths, &mut hashes, &mut index)?;
+    symbols::link(&mut index);
+    Ok(Some(index))
+}
+
+fn source_paths(
+    root: &Path,
+    hashes: &BTreeMap<String, String>,
+    index: &mut ProjectIndex,
+) -> io::Result<std::collections::BTreeSet<String>> {
+    let mut pending = vec![
+        "src".to_owned(),
+        "tests".into(),
+        "benches".into(),
+        "proofs".into(),
+    ];
+    let mut paths = std::collections::BTreeSet::new();
+    while let Some(folder) = pending.pop() {
+        if !sync::directory_exists(&root.join(&folder))? {
+            continue;
+        }
+        let entries = match fs::read_dir(root.join(&folder)) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e),
+        };
+        for entry in entries {
+            let entry = entry?;
+            let name = entry
+                .file_name()
+                .into_string()
+                .map_err(|_| invalid("non-UTF8 project path"))?;
+            if name.starts_with('.') || name == "target" {
+                continue;
+            }
+            let path = format!("{folder}/{name}");
+            sync::validate_name(&path)?;
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
+                pending.push(path);
+            } else if !kind.is_file() {
+                index
+                    .issues
+                    .insert(format!("{path} skipped non-regular entry"));
+            } else if rust_source(&name) || hashes.contains_key(&path) {
+                paths.insert(path);
+            }
+        }
+    }
+    paths.extend(hashes.keys().filter(|p| !p.contains('/')).cloned());
+    Ok(paths)
+}
+
+fn inspect_paths(
+    root: &Path,
+    paths: std::collections::BTreeSet<String>,
+    hashes: &mut BTreeMap<String, String>,
+    index: &mut ProjectIndex,
+) -> io::Result<()> {
+    for (path, source) in &index.files {
+        if !paths.contains(path) && !hashes.contains_key(path) && source.binding.is_some() {
+            index
+                .issues
+                .insert(format!("{path} missing application file"));
+        }
+    }
+    for path in paths {
+        let Some(bytes) = sync::project_bytes(root, &path)? else {
+            continue;
+        };
+        let hash = sync::digest(&bytes);
+        let managed = hashes.remove(&path);
+        if managed.as_ref().is_some_and(|h| h != &hash) {
+            index
+                .issues
+                .insert(format!("{path} generated file changed"));
+        }
+        if rust_source(&path) {
+            let source = index.files.entry(path.clone()).or_default();
+            source.managed = managed.is_some();
+            if source.binding.as_ref().and_then(|b| b.starter.as_ref()) == Some(&hash) {
+                index.issues.insert(format!("{path} unchanged starter"));
+            }
+            match symbols::parse(&path, &bytes) {
+                Ok(symbols) => {
+                    if let Some(binding) = &source.binding
+                        && let Some(name) = binding.name.strip_prefix("policy.")
+                        && !symbols.iter().any(|s| s.name == name)
+                    {
+                        index.issues.insert(format!("{path} missing policy {name}"));
+                    }
+                    source.symbols = symbols;
+                }
+                Err(error) => {
+                    index.issues.insert(format!("{path} {error}"));
+                }
+            }
+        }
+    }
+    for path in hashes.keys() {
+        index
+            .issues
+            .insert(format!("{path} missing generated file"));
+        if let Some(source) = index.files.get_mut(path) {
+            source.managed = true;
+        }
+    }
+    Ok(())
+}

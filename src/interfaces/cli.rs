@@ -5,14 +5,15 @@ use std::process::ExitCode;
 
 use crate::application::{
     blueprint::{self, BlueprintStore, Delivery},
+    navigation::ProjectReader,
     transactions::{ExportKind, ProjectTools},
 };
 
 const USAGE: &str = "USAGE:
     flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview | --reuse]
     flatcode apply --capabilities    JSON vocabulary
-    flatcode task [NAME] [--plan FILE]    Business files and checks in blueprint.toml
-    flatcode show [NAME] [--plan FILE]    Generated types and calls in blueprint.toml
+    flatcode task [NAME] [--plan FILE]    Business files and checks
+    flatcode show [NAME] [--plan FILE]    Generated types and calls
     flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
     Use flatcode apply --help for a complete, editable TOML example.
     flatcode get 'FEATURE' --out src/NAME.rs
@@ -24,7 +25,7 @@ const USAGE: &str = "USAGE:
 /// Generate a complete project or export a single feature.
 pub fn run(
     args: impl IntoIterator<Item = String>,
-    projects: &(impl ProjectTools + BlueprintStore),
+    projects: &(impl ProjectTools + BlueprintStore + ProjectReader),
 ) -> ExitCode {
     let args: Vec<_> = args.into_iter().collect();
     let Some((action, rest)) = args.split_first() else {
@@ -34,22 +35,23 @@ pub fn run(
         ("--version" | "-V", []) => {
             super::projects::print_result(Ok(format!("flatcode {}", crate::version())))
         }
-        ("-h" | "--help", []) => super::projects::print_result(Ok(USAGE.into())),
+        ("-h" | "--help", []) => help(),
+        ("map" | "issues" | "show" | "task", []) => inspect(projects, action, ""),
+        ("find" | "impact" | "show" | "task", [name])
+            if !name.starts_with('-') && !name.trim().is_empty() =>
+        {
+            inspect(projects, action, name)
+        }
         ("apply", [flag]) if flag == "--capabilities" => {
             super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
         }
-        ("task" | "show", args) => {
-            let (names, file) = match args {
-                [names @ .., flag, file] if flag == "--plan" && !file.is_empty() => (names, file.as_str()),
-                _ => (args, "blueprint.toml"),
-            };
+        ("task" | "show", [names @ .., flag, file]) if flag == "--plan" && !file.is_empty() => {
             let name = match names {
                 [] => None,
-                [name] if !name.starts_with('-') && !name.is_empty() => Some(name.as_str()),
+                [name] if !name.starts_with('-') && !name.trim().is_empty() => Some(name.as_str()),
                 _ => return usage_error("expected [NAME] [--plan FILE]"),
             };
-            let delivery = if action == "task" { Delivery::Task(name) } else { Delivery::Show(name) };
-            run_plan(file, ".", delivery, projects)
+            read_design(projects, action, name, file)
         }
         ("apply" | "verify", [file, flag, directory, options @ ..])
             if flag == "--out"
@@ -86,7 +88,7 @@ pub fn run(
             ).to_owned()))
         }
         ("get", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
-            super::projects::print_result(Ok(USAGE.into()))
+            help()
         }
         ("get", args)
             if args.iter().all(|arg| {
@@ -100,6 +102,48 @@ pub fn run(
     }
 }
 
+fn read_design(
+    projects: &impl BlueprintStore,
+    action: &str,
+    name: Option<&str>,
+    file: &str,
+) -> ExitCode {
+    let delivery = if action == "task" {
+        Delivery::Task(name)
+    } else {
+        Delivery::Show(name)
+    };
+    run_plan(file, ".", delivery, projects)
+}
+
+fn inspect(projects: &(impl ProjectReader + BlueprintStore), action: &str, name: &str) -> ExitCode {
+    let result = match projects.read_project() {
+        Ok(Some(index))
+            if index.project.is_empty()
+                && (action == "task" || action == "show" && name.is_empty()) =>
+        {
+            return read_design(
+                projects,
+                action,
+                (!name.is_empty()).then_some(name),
+                "blueprint.toml",
+            );
+        }
+        Ok(Some(index)) => super::project_map::query(&index, action, name),
+        Ok(None) if matches!(action, "task" | "show") => {
+            return read_design(
+                projects,
+                action,
+                (!name.is_empty()).then_some(name),
+                "blueprint.toml",
+            );
+        }
+        Ok(None) => Err("run in a generated project containing .flatcode.json".into()),
+        Err(error) => Err(error),
+    };
+    super::projects::print_result(result)
+}
+
 fn run_plan(
     file: &str,
     directory: &str,
@@ -111,6 +155,10 @@ fn run_plan(
         .and_then(|text| toml_edit::de::from_str(&text).map_err(|e| format!("{file}: {e}")))
         .and_then(|plan| blueprint::generate(plan, directory, delivery, projects));
     super::projects::print_result(result)
+}
+
+fn help() -> ExitCode {
+    super::projects::print_result(Ok(format!("{USAGE}\n\n{}", super::project_map::HELP)))
 }
 
 fn usage_error(reason: &str) -> ExitCode {

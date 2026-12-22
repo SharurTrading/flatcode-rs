@@ -96,6 +96,8 @@ A ready slot has all prerequisites satisfied. Independent ready slots can be ass
 
 ### One stage, three roles
 
+For an existing app, start with a [project lookup](architecture-model.md#navigate-a-generated-project). The architect owns intent and complex decisions. A tool specialist can retrieve the rule and likely callers. Give the coding agent the file, observed signature, contract and relevant test locations. Check the source for unresolved references and route ambiguity back to the architect.
+
 1. **Architect.** Sketch the business flow, give state a single owner and describe the features in the blueprint. Keep an independent copy of the plan and executable acceptance cases. Flatcode resolves the dependencies.
 2. **Implementer.** Read the full plan. Use `flatcode task` for assignments and `flatcode show` for generated interfaces. A tool specialist can supply those lookups. Give the coding model the owned file, imports, signature and a failure case. Implement the business rule and test it in the generated project.
 3. **Reviewer.** Check the combined application against the approved plan. Send the failing case and diagnostic back to the implementer. Return architecture mismatches to the architect. Accept only after required checks and review pass.

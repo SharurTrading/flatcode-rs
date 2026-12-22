@@ -14,6 +14,8 @@ The [blueprint](design/architecture-model.md#blueprint-vocabulary) is the starti
 
 The [proof of concept](proof-of-concept.md) reports what we measured. The original pilot below sets broader targets for publication, the job runner and repeated comparisons.
 
+For maintenance, the architect can [trace a rule through the project](design/architecture-model.md#navigate-a-generated-project) before delegating an edit. Evaluate [small decision models](design/specialist.md#experiment-with-a-decision-model) as optional clients of the same tools.
+
 Can a small local model produce better-tested, more maintainable Rust within the same development budget? Start with a job list, add a worker, then reuse the backend in a service and an egui app. Track progress on [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) after [M1 closeout](#definition-of-done).
 
 **About 2,000 validated Rust snippets** is the planning estimate for that coverage. Run the first comparison while the library is small. Use its failures to decide what to build next.

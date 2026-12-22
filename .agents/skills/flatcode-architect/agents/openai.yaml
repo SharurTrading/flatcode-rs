@@ -1,4 +1,4 @@
 interface:
   display_name: "Flatcode Architect"
-  short_description: "Plan and verify apps from Flatcode blueprints"
+  short_description: "Plan, navigate and verify Flatcode applications"
   default_prompt: "Use $flatcode-architect to turn my business rules into a Flatcode blueprint and preview the resulting project."
