@@ -60,4 +60,34 @@ modules! {
             "dangling reference",
         ],
     }
+    "data.missingness_matrix@0.1.0" => "missingness_matrix.rs" {
+        binding: stringify!(use app_components::missingness_matrix::missingness_summary;),
+        interface: "missingness_summary(matrix: &[Vec<CellState>], width: usize) -> Result<MissingnessSummary, MatrixShapeError>",
+        name: "Missing vs invalid completeness matrix",
+        purpose: "Summarize present, missing and invalid cell counts per row, per column and overall in floor basis points.",
+        assumption: "Missing and invalid stay distinct. Every row must match the declared width.",
+        example: "missingness_summary(&rows, width)",
+        requires: &[],
+        aliases: &["data completeness", "null profile", "invalid cell rate", "quality matrix"],
+    }
+    "data.outlier_fence_report@0.1.0" => "outlier_fence_report.rs" {
+        binding: stringify!(use app_components::outlier_fence_report::outlier_fence_report;),
+        interface: "outlier_fence_report(observations: &[Observation]) -> OutlierFenceReport",
+        name: "Exact integer Tukey outlier fence report",
+        purpose: "Compute exact widened integer Tukey IQR fences over valid i64 readings while counting missing and invalid entries separately and returning original outlier indices.",
+        assumption: "Uses exclusive-median quartile split and quadrupled fence coordinates to avoid half-integer truncation. Fewer than two valid entries yields None fences.",
+        example: "outlier_fence_report(&observations)",
+        requires: &[],
+        aliases: &["tukey fences", "iqr outliers", "exact outlier detection", "outlier report"],
+    }
+    "data.unique_constraint_index@0.1.0" => "unique_constraint_index.rs" {
+        binding: stringify!(use app_components::unique_constraint_index::UniqueConstraintIndex;),
+        interface: "UniqueConstraintIndex::default() · try_insert(id, key), replace(id, key), remove(&id), key_of(&id), id_of(&key)",
+        name: "Mutable unique secondary-key guard",
+        purpose: "Enforce a strict bijection between primary IDs and unique secondary keys with atomic rollback and colliding ID returned intact on failure.",
+        assumption: "Both maps stay strictly synchronized on every success and completely unchanged on every error.",
+        example: "UniqueConstraintIndex::<u64, String>::default()",
+        requires: &[],
+        aliases: &["unique constraint", "secondary key index", "bijection guard", "duplicate key rollback"],
+    }
 }

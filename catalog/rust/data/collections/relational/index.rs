@@ -69,4 +69,54 @@ modules! {
         requires: &["data.group_reductions@0.1.0"],
         aliases: &["aggregate reconciliation", "grouped discrepancies", "compare group totals"],
     }
+    "data.anti_join@0.1.0" => "anti_join.rs" {
+        binding: stringify!(use app_components::anti_join::anti_join;),
+        interface: "anti_join(left, right, left_key, right_key) -> Vec<&L>, semi_join(left, right, left_key, right_key) -> Vec<&L>",
+        name: "Order-preserving anti-join and semi-join",
+        purpose: "Filter left rows by absence or presence of their key in right while keeping left order and multiplicity.",
+        assumption: "Duplicate keys in right do not multiply left rows. Output borrows from left.",
+        example: "anti_join(&orders, &shipped, |o| o.0, |id| *id)",
+        requires: &[],
+        aliases: &["anti join", "semi join", "unmatched rows", "filter by key set"],
+    }
+    "data.record_reconciliation@0.1.0" => "record_reconciliation.rs" {
+        binding: stringify!(use app_components::record_reconciliation::reconcile_records;),
+        interface: "reconcile_records(left, right, left_key, right_key, left_payload, right_payload) -> Result<ReconciliationDiff, ReconcileError>",
+        name: "Heterogeneous record reconciliation",
+        purpose: "Align two unique-keyed collections of distinct record types via caller payload projections into unchanged, changed, left-only and right-only buckets in key order.",
+        assumption: "Duplicate keys on either side return a side-tagged error with exact DuplicatePosition indices. Left duplicates are checked first.",
+        example: "reconcile_records(&source, &target, lk, rk, lp, rp)",
+        requires: &["data.unique_key_index@0.1.0"],
+        aliases: &["heterogeneous reconciliation", "projected record diff", "sync comparison", "cross type diff"],
+    }
+    "data.asof_range_join@0.1.0" => "asof_range_join.rs" {
+        binding: stringify!(use app_components::asof_range_join::asof_range_join;),
+        interface: "asof_range_join(left: &[(K, u64, L)], right: &[(K, u64, R)], max_age: Option<u64>) -> Vec<(&K, u64, &L, Option<(u64, &R)>)>",
+        name: "Keyed as-of range join",
+        purpose: "Align left (key, tick, value) records to the latest right record for the same key at or before tick within an optional staleness window without cloning values.",
+        assumption: "Inputs may be unsorted. Equal right timestamps select the last occurrence in input order. Output preserves left order and borrows values.",
+        example: "asof_range_join(&trades, &quotes, Some(max_age))",
+        requires: &[],
+        aliases: &["keyed as of join", "point in time join", "nearest prior match", "staleness window join"],
+    }
+    "data.hash_bucket_partition@0.1.0" => "hash_bucket_partition.rs" {
+        binding: stringify!(use app_components::hash_bucket_partition::hash_bucket_partition;),
+        interface: "hash_bucket_partition(items: &[T], bucket_count: NonZeroUsize, hash) -> BucketPartition<'_, T>",
+        name: "Deterministic hash bucket partition",
+        purpose: "Partition borrowed items into fixed buckets by caller-supplied u64 hash while reporting exact per-bucket sizes and max/min skew ratio in basis points.",
+        assumption: "Caller supplies deterministic hash. skew_bps is None when any bucket is empty.",
+        example: "hash_bucket_partition(&items, bucket_count, hash_fn)",
+        requires: &[],
+        aliases: &["bucket partitioning", "shard skew", "hash sharding", "partition balance"],
+    }
+    "data.referential_closure@0.1.0" => "referential_closure.rs" {
+        binding: stringify!(use app_components::referential_closure::referential_closure;),
+        interface: "referential_closure(children_by_parent: &BTreeMap<K, BTreeSet<K>>, roots: &[K]) -> Result<Vec<&K>, ReferenceCycleError<&K>>",
+        name: "Cascading referential deletion closure",
+        purpose: "Compute transitive dependency closure from root parents into child-first deletion order or return exact cycle members without stem nodes.",
+        assumption: "Traversal is iterative. Unrelated cycles outside the reachable closure of roots are ignored. Unknown roots appear as leaves.",
+        example: "referential_closure(&children_by_parent, &roots)",
+        requires: &[],
+        aliases: &["cascade delete order", "foreign key closure", "child first deletion", "reference cycle"],
+    }
 }

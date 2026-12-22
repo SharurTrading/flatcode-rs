@@ -49,4 +49,34 @@ modules! {
         requires: &[],
         aliases: &["fenwick sums"],
     }
+    "data.incremental_group_stats@0.1.0" => "incremental_group_stats.rs" {
+        binding: stringify!(use app_components::incremental_group_stats::IncrementalGroupStats;),
+        interface: "IncrementalGroupStats<G: Ord + Clone>::default() · replace(id: u64, group: G, value: i64), remove(id), group(&G) -> Option<GroupSummary>, summaries()",
+        name: "Retractable group aggregates",
+        purpose: "Maintain exact per-group count, i128 sum, min and max across inserts, updates, group moves and deletions.",
+        assumption: "Uses a multiplicity map per group so extrema stay exact after deleting duplicates. Empty groups are pruned.",
+        example: "stats.replace(1, \"north\", 40)",
+        requires: &[],
+        aliases: &["online group by", "retractable aggregation", "running min max sum"],
+    }
+    "data.retractable_histogram@0.1.0" => "retractable_histogram.rs" {
+        binding: stringify!(use app_components::retractable_histogram::RetractableHistogram;),
+        interface: "RetractableHistogram::new(boundaries) · replace(key, value), remove(&key), snapshot(), quantile_bucket(bps)",
+        name: "Keyed retractable histogram",
+        purpose: "Maintain exact underflow, middle interval, and overflow counts across keyed updates and removals with nearest-rank quantile bucket queries.",
+        assumption: "Boundaries must be nonempty and strictly ascending. Quantiles use basis points in 1..=10_000.",
+        example: "RetractableHistogram::new(vec![10, 20, 30])",
+        requires: &[],
+        aliases: &["retractable histogram", "online quantile bucket", "mutable histogram", "bucket counts"],
+    }
+    "data.moving_variance_i128@0.1.0" => "moving_variance_i128.rs" {
+        binding: stringify!(use app_components::moving_variance_i128::MovingVariance;),
+        interface: "MovingVariance::default() · push(i64), retract(i64), count(), sum(), sum_sq(), variance_numerator()",
+        name: "Exact integer online variance",
+        purpose: "Accumulate exact i128 sum, u128 sum-of-squares, and n * sum_sq - sum^2 variance numerator over i64 values with zero floating-point drift.",
+        assumption: "Retracted values must have been previously pushed. Failed checked updates leave state unchanged.",
+        example: "MovingVariance::default()",
+        requires: &[],
+        aliases: &["exact variance", "online variance", "integer sum of squares", "zero drift variance"],
+    }
 }

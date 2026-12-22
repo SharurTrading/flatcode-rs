@@ -89,4 +89,44 @@ modules! {
         requires: &["backend.delivery_batch_prefix@0.1.0", "backend.delivery_receipt_page@0.1.0"],
         aliases: &["partial delivery retry", "bounded retransmission"],
     }
+    "backend.shard_router@0.1.0" => "shard_router.rs" {
+        binding: stringify!(use app_components::shard_router::rendezvous_shard;),
+        interface: "shard_for_hash(hash, shard_count) -> Option<usize>, rendezvous_shard(key_hash, shard_hashes) -> Option<usize>",
+        name: "Shard routing by hash",
+        purpose: "Map keys to shards by remainder or by rendezvous hashing that remaps only a removed shard's keys.",
+        assumption: "The caller supplies well-distributed key and shard hashes. Score ties go to the lowest index.",
+        example: "Route tenants across partitions with minimal movement on resize.",
+        requires: &[],
+        aliases: &["shard router", "rendezvous hashing", "hrw hashing", "hash partitioning"],
+    }
+    "backend.consistent_hash_ring@0.1.0" => "consistent_hash_ring.rs" {
+        binding: stringify!(use app_components::consistent_hash_ring::ConsistentHashRing;),
+        interface: "ConsistentHashRing::add_node(node, vnode_hashes), remove_node(&node), route(key_hash) -> Option<&K>",
+        name: "Consistent hash ring",
+        purpose: "Route key hashes to the next virtual node clockwise on a hash ring.",
+        assumption: "The caller supplies virtual node hashes. Failed additions change nothing.",
+        example: "Spread keys over cache nodes that join and leave.",
+        requires: &[],
+        aliases: &["consistent hashing", "hash ring", "virtual nodes"],
+    }
+    "backend.weighted_round_robin@0.1.0" => "weighted_round_robin.rs" {
+        binding: stringify!(use app_components::weighted_round_robin::WeightedRoundRobin;),
+        interface: "WeightedRoundRobin::add(node, weight), remove(&node), next() -> Option<&K>, total_weight()",
+        name: "Smooth weighted round robin",
+        purpose: "Pick nodes in smooth proportion to their weights without long runs of one node.",
+        assumption: "Weights are positive and fixed per node while registered.",
+        example: "Balance traffic 5:1:1 across three backends smoothly.",
+        requires: &[],
+        aliases: &["weighted round robin", "smooth wrr", "proportional balancing"],
+    }
+    "backend.canary_router@0.1.0" => "canary_router.rs" {
+        binding: stringify!(use app_components::canary_router::CanaryRouter;),
+        interface: "CanaryRouter::new(canary_bp), route(key_hash) -> Route, set_canary_bp(bp), canary_for_hash(hash, canary_bp)",
+        name: "Sticky canary router",
+        purpose: "Route a basis-point share of hashed keys to canary, stickily as the share grows.",
+        assumption: "Raising the share only adds canary keys; the same hash always routes the same way at a fixed share.",
+        example: "Roll a release out to five percent of tenants stickily.",
+        requires: &[],
+        aliases: &["canary router", "canary share", "sticky canary"],
+    }
 }

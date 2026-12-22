@@ -79,4 +79,49 @@ modules! {
         requires: &["data.report_sections@0.1.0"],
         aliases: &["section subtotal", "group breaks"],
     }
+    "data.rollup_pivot_table@0.1.0" => "rollup_pivot_table.rs" {
+        binding: stringify!(use app_components::rollup_pivot_table::rollup_pivot_table;),
+        interface: "rollup_pivot_table(rows, row_key, column_key, value) -> Result<RollupPivotTable<R, C>, RollupPivotError>",
+        name: "Signed rollup pivot matrix",
+        purpose: "Aggregate signed i128 observations into an ordered 2D pivot matrix with cell sums, row totals, column totals, and grand total using checked arithmetic.",
+        assumption: "Absent row-column intersections materialize as zero. Any i128 overflow in cell sums or margins returns an error.",
+        example: "Build a signed quarterly revenue pivot table with checked totals.",
+        requires: &[],
+        aliases: &[
+            "signed pivot table",
+            "2d rollup matrix",
+            "pivot margins",
+            "grand total pivot",
+        ],
+    }
+    "data.diff_summary_table@0.1.0" => "diff_summary_table.rs" {
+        binding: stringify!(use app_components::diff_summary_table::diff_summary_table;),
+        interface: "diff_summary_table<K: Ord + Clone>(before: &[(K, u64)], after: &[(K, u64)]) -> Result<Vec<MetricDiffRow<K>>, DiffMetricError>",
+        name: "Keyed metric diff summary",
+        purpose: "Compare before and after keyed unsigned metrics returning exact i128 deltas and truncated basis-point changes with None on zero baseline.",
+        assumption: "Duplicate keys in either input are rejected. Absent keys default to zero; zero baselines report change_bps as None.",
+        example: "Summarize baseline versus current counters without floating-point NaN.",
+        requires: &[],
+        aliases: &[
+            "metric diff",
+            "delta basis points",
+            "before after comparison",
+            "zero baseline change",
+        ],
+    }
+    "data.bounded_change_batches@0.1.0" => "bounded_change_batches.rs" {
+        binding: stringify!(use app_components::bounded_change_batches::bounded_change_batches;),
+        interface: "bounded_change_batches<T>(entries: &[T], batch_size: NonZeroUsize) -> Vec<ChangeBatch<'_, T>>",
+        name: "Bounded export change batches",
+        purpose: "Split ordered change entries into fixed-size numbered export batches preserving key order, sequence index, and final batch flag.",
+        assumption: "Caller supplies entries in desired key order; empty input returns zero batches.",
+        example: "Emit ordered change records in bounded numbered export payloads.",
+        requires: &[],
+        aliases: &[
+            "export batches",
+            "numbered chunks",
+            "final batch flag",
+            "change stream paging",
+        ],
+    }
 }

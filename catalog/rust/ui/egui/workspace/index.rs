@@ -124,4 +124,92 @@ modules! {
         requires: &["ui.egui.location_history@0.1.0"],
         aliases: &["history toolbar", "back forward controls"],
     }
+    "ui.egui.master_detail_shell@0.1.0" => "master_detail_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::master_detail_shell::master_detail_shell;),
+        interface: "master_detail_shell(ui, id, &mut MasterDetailState, &MasterDetailView, MasterDetailSlots) -> MasterDetailResponse",
+        name: "Responsive master-detail shell",
+        purpose: "Compose single-row chrome, filter segments, loading/error/empty states, responsive split panes and status line.",
+        assumption: "Start with master_detail_shell::desktop_viewport(). No application name is shown in chrome. Host owns records, selection and actions.",
+        example: "master_detail_shell(ui, id, &mut state, &view, slots)",
+        requires: &["ui.egui.activity_strip@0.1.0", "ui.egui.empty_state@0.1.0", "ui.egui.error_banner@0.1.0", "ui.egui.loading_skeleton@0.1.0", "ui.egui.record_split_view@0.1.0", "ui.egui.segmented_control@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["master detail app", "split workspace shell", "record browser shell"],
+    }
+    "ui.egui.dashboard_shell@0.1.0" => "dashboard_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::dashboard_shell::dashboard_shell;),
+        interface: "dashboard_shell(ui, id, &mut DashboardState, &DashboardView, DashboardSlots) -> DashboardResponse",
+        name: "Responsive KPI dashboard shell",
+        purpose: "Compose single-row timeframe chrome, auto-reflowing metric tiles, dual chart slots, activity strip and error banner.",
+        assumption: "Start with dashboard_shell::desktop_viewport(). Metric grid switches cleanly between 4, 2 and 1 columns based on available width.",
+        example: "dashboard_shell(ui, id, &mut state, &view, slots)",
+        requires: &["ui.egui.activity_strip@0.1.0", "ui.egui.error_banner@0.1.0", "ui.egui.metric_card@0.1.0", "ui.egui.segmented_control@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["kpi dashboard", "analytics shell", "metrics workspace"],
+    }
+    "ui.egui.settings_shell@0.1.0" => "settings_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::settings_shell::settings_shell;),
+        interface: "settings_shell(ui, id, &mut SettingsShellState, categories, unsaved_count, status, content) -> SettingsShellResponse",
+        name: "Searchable desktop settings shell",
+        purpose: "Compose live setting search, All/Modified switch, category sidebar and conditional Save/Discard footer.",
+        assumption: "Start with settings_shell::desktop_viewport(). Below 700pt width the sidebar switches to an inline category ComboBox.",
+        example: "settings_shell(ui, id, &mut state, &categories, unsaved, status, body)",
+        requires: &["ui.egui.segmented_control@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["settings window", "preferences shell", "searchable settings"],
+    }
+    "ui.egui.data_explorer_shell@0.1.0" => "data_explorer_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::data_explorer_shell::data_explorer_shell;),
+        interface: "data_explorer_shell(ui, id, &mut DataExplorerState, &DataExplorerView, DataExplorerSlots) -> DataExplorerResponse",
+        name: "Data explorer workspace shell",
+        purpose: "Compose compact grid toolbar, bulk action bar, loading/error/empty states, table slot and adaptive inspector drawer/modal.",
+        assumption: "Start with data_explorer_shell::desktop_viewport(). Inspector renders as a side panel on wide viewports and a themed modal below 960pt.",
+        example: "data_explorer_shell(ui, id, &mut state, &view, slots)",
+        requires: &["ui.egui.action_toolbar@0.1.0", "ui.egui.bulk_action_bar@0.1.0", "ui.egui.data_grid_toolbar@0.1.0", "ui.egui.empty_state@0.1.0", "ui.egui.error_banner@0.1.0", "ui.egui.inspector_panel@0.1.0", "ui.egui.loading_skeleton@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.theme_tokens@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["data explorer", "table workspace", "crud shell", "inspector table app"],
+    }
+    "ui.egui.reconciliation_shell@0.1.0" => "reconciliation_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::reconciliation_shell::reconciliation_shell;),
+        interface: "reconciliation_shell(ui, id, &mut ReconciliationState, &ReconciliationView, ReconciliationSlots) -> ReconciliationResponse",
+        name: "Reconciliation review shell",
+        purpose: "Compose filterable diff workspace with a commit action gated on zero unresolved conflicts.",
+        assumption: "Start with reconciliation_shell::desktop_viewport(). Host supplies unresolved_conflicts and performs the merge when commit is true.",
+        example: "reconciliation_shell(ui, id, &mut state, &view, slots)",
+        requires: &["ui.egui.record_split_view@0.1.0", "ui.egui.segmented_control@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["conflict review shell", "merge workspace", "reconciliation app"],
+    }
+    "ui.egui.import_review_shell@0.1.0" => "import_review_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::import_review_shell::import_review_shell;),
+        interface: "import_review_shell(ui, id, &mut ImportReviewState, &ImportReviewView, preview_slot) -> ImportReviewResponse",
+        name: "Import review workspace shell",
+        purpose: "Compose ordered import workflow steps, error banner, preview slot and validation-gated commit chrome.",
+        assumption: "Start with import_review_shell::desktop_viewport(). Host owns parsing, validation and quarantine logic and sets can_commit.",
+        example: "import_review_shell(ui, id, &mut state, &view, preview)",
+        requires: &["ui.egui.error_banner@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0", "ui.egui.workflow_steps@0.1.0"],
+        aliases: &["import wizard shell", "csv import review", "batch review workspace"],
+    }
+    "ui.egui.tree_explorer_shell@0.1.0" => "tree_explorer_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::tree_explorer_shell::tree_explorer_shell;),
+        interface: "tree_explorer_shell(ui, id, &mut TreeExplorerState, &TreeExplorerView, TreeExplorerSlots) -> TreeExplorerResponse",
+        name: "IDE-style tree explorer shell",
+        purpose: "Compose single-row window chrome, collapsible left tree sidebar (modal below 760pt), main canvas slot, optional bottom drawer and status line.",
+        assumption: "Start with tree_explorer_shell::desktop_viewport(). No application name is shown in chrome. Host owns tree nodes and drawer contents.",
+        example: "tree_explorer_shell(ui, id, &mut state, &view, slots)",
+        requires: &["ui.egui.status_line@0.1.0", "ui.egui.theme_tokens@0.1.0", "ui.egui.tool_drawer@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["tree explorer", "ide shell", "collapsible sidebar workspace"],
+    }
+    "ui.egui.search_workspace_shell@0.1.0" => "search_workspace_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::search_workspace_shell::search_workspace_shell;),
+        interface: "search_workspace_shell(ui, id, &mut SearchWorkspaceState, &mut String, &SearchWorkspaceView, SearchWorkspaceSlots) -> SearchWorkspaceResponse",
+        name: "Search workspace shell",
+        purpose: "Compose single-row query chrome, collapsible facet sidebar (modal below 680pt), optional preview pane (>= 900pt), loading/error/empty states and status line.",
+        assumption: "Start with search_workspace_shell::desktop_viewport(). No app title is shown in chrome. Host executes search and updates results_state.",
+        example: "search_workspace_shell(ui, id, &mut state, &mut query, &view, slots)",
+        requires: &["ui.egui.empty_state@0.1.0", "ui.egui.error_banner@0.1.0", "ui.egui.loading_skeleton@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.theme_tokens@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["search shell", "results workspace", "faceted search ui", "query workspace"],
+    }
 }

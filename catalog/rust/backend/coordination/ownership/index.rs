@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["with explicit cleanup"],
     }
+    "backend.rollback_guard@0.1.0" => "rollback_guard.rs" {
+        binding: stringify!(use app_components::rollback_guard::RollbackGuard;),
+        interface: "RollbackGuard::new(value, rollback), value(), value_mut(), commit() -> T, rollback_now()",
+        name: "Rollback on drop guard",
+        purpose: "Run a rollback closure with the guarded value unless the guard is committed first.",
+        assumption: "Rollback must not panic; panicking during unwind aborts. Commit or rollback_now each run at most once.",
+        example: "Undo a half-written registration unless it completes.",
+        requires: &[],
+        aliases: &["rollback guard", "undo on drop", "scope rollback"],
+    }
 }

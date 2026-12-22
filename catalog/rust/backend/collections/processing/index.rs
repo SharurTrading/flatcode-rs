@@ -9,4 +9,14 @@ modules! {
         requires: &[],
         aliases: &["recoverable front queue"],
     }
+    "backend.top_k_tracker@0.1.0" => "top_k_tracker.rs" {
+        binding: stringify!(use app_components::top_k_tracker::TopKTracker;),
+        interface: "TopKTracker::new(k), offer(item, score) -> OfferOutcome<T>, top(), threshold()",
+        name: "Bounded top-K tracker",
+        purpose: "Keep the K highest-scored items, returning displaced or rejected offers to the caller.",
+        assumption: "Earlier offers win score ties. Rejected and displaced items are never dropped silently.",
+        example: "Track the ten slowest requests without storing them all.",
+        requires: &[],
+        aliases: &["top k tracker", "highest scores", "bounded leaderboard"],
+    }
 }

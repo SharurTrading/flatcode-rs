@@ -70,4 +70,44 @@ modules! {
             "fair thread semaphore",
         ],
     }
+    "backend.sync_broadcast@0.1.0" => "sync_broadcast.rs" {
+        binding: stringify!(use app_components::sync_broadcast::SyncBroadcast;),
+        interface: "SyncBroadcast::new(capacity), publish(value) -> u64, subscribe() -> BroadcastReceiver<T>, recv_timeout(timeout)",
+        name: "Thread broadcast with lag detection",
+        purpose: "Publish cloned values to many receivers with bounded retained history and explicit lag reports.",
+        assumption: "Receivers see only values published after subscribing. A lagging receiver learns how many values it missed.",
+        example: "Fan configuration changes out to worker threads.",
+        requires: &[],
+        aliases: &["sync broadcast", "thread broadcast", "broadcast channel"],
+    }
+    "backend.sync_rendezvous@0.1.0" => "sync_rendezvous.rs" {
+        binding: stringify!(use app_components::sync_rendezvous::SyncRendezvous;),
+        interface: "SyncRendezvous::new(), send(item, timeout), recv(timeout)",
+        name: "Thread rendezvous handoff",
+        purpose: "Hand one item directly from a sending thread to a receiving thread with no buffering.",
+        assumption: "One sender at a time. Timeouts return the unhanded item to the sender.",
+        example: "Pass work between two threads that must stay in lockstep.",
+        requires: &[],
+        aliases: &["rendezvous channel", "zero capacity handoff", "sync exchange"],
+    }
+    "backend.sync_generation_cell@0.1.0" => "sync_generation_cell.rs" {
+        binding: stringify!(use app_components::sync_generation_cell::SyncGenerationCell;),
+        interface: "SyncGenerationCell::new(), begin() -> u64, current() -> u64, is_current(token) -> bool",
+        name: "Atomic generation cell",
+        purpose: "Issue and check generation tokens from many threads with one atomic counter.",
+        assumption: "The counter saturates instead of wrapping. Tokens compare by equality only.",
+        example: "Let worker threads drop results from superseded requests.",
+        requires: &[],
+        aliases: &["atomic generation", "thread-safe epoch", "generation cell"],
+    }
+    "backend.sync_watch@0.1.0" => "sync_watch.rs" {
+        binding: stringify!(use app_components::sync_watch::SyncWatch;),
+        interface: "SyncWatch::new(initial), send(value), get(), version(), wait_for_version(after, timeout)",
+        name: "Sync watch cell",
+        purpose: "Share the latest cloned value across threads and block waiters until a newer version lands.",
+        assumption: "Only the latest value is kept; slow waiters skip versions. Lock poisoning is reported.",
+        example: "Publish configuration updates worker threads wait on.",
+        requires: &[],
+        aliases: &["sync watch", "watch channel", "latest value notify"],
+    }
 }

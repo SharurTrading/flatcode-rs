@@ -52,4 +52,44 @@ modules! {
         requires: &[],
         aliases: &["rebalance partitions", "partition assignment", "balanced worker assignment", "minimize movement"],
     }
+    "backend.least_connections@0.1.0" => "least_connections.rs" {
+        binding: stringify!(use app_components::least_connections::LeastConnections;),
+        interface: "LeastConnections::register(key), pick() -> Option<&K>, begin(&key) -> Option<ConnectionPermit<K>>, end(permit) -> Result<(), ConnectionPermit<K>>, pick_and_begin()",
+        name: "Least-connections balancer",
+        purpose: "Track active counts per backend and pick the least busy, breaking ties by registration order.",
+        assumption: "A dropped permit without end leaks its count. End accepts only permits issued by this selector and returns foreign permits unchanged. Picks do not reserve; begin does.",
+        example: "Spread connections over equally capable backends.",
+        requires: &[],
+        aliases: &["least connections", "connection balancing", "least busy backend"],
+    }
+    "backend.affinity_dispatcher@0.1.0" => "affinity_dispatcher.rs" {
+        binding: stringify!(use app_components::affinity_dispatcher::AffinityDispatcher;),
+        interface: "AffinityDispatcher::new(shard_hashes, queue_capacity), dispatch(key_hash, item) -> Result<usize, QueueFull<T>>, take(shard)",
+        name: "Key-affinity sharded queues",
+        purpose: "Route items to one bounded queue per shard by rendezvous hashing on the key.",
+        assumption: "Same key hash always lands on the same shard while shard hashes are unchanged.",
+        example: "Keep per-key ordering by pinning keys to shard queues.",
+        requires: &["backend.shard_router@0.1.0", "backend.bounded_queue@0.1.0"],
+        aliases: &["affinity dispatch", "sharded queues", "keyed queues"],
+    }
+    "backend.fair_shard_dispatcher@0.1.0" => "fair_shard_dispatcher.rs" {
+        binding: stringify!(use app_components::fair_shard_dispatcher::FairShardDispatcher;),
+        interface: "FairShardDispatcher::new(shard_hashes, queue_capacity), dispatch(key_hash, item), take_next() -> Option<(usize, T)>",
+        name: "Fair sharded dispatcher",
+        purpose: "Drain key-affinity shard queues round-robin so no shard starves.",
+        assumption: "Dispatch affinity follows the underlying rendezvous routing.",
+        example: "Serve sharded queues fairly from one worker.",
+        requires: &["backend.affinity_dispatcher@0.1.0"],
+        aliases: &["fair shard dispatch", "round robin shards", "shard fairness"],
+    }
+    "backend.work_stealing_scheduler@0.1.0" => "work_stealing_scheduler.rs" {
+        binding: stringify!(use app_components::work_stealing_scheduler::WorkStealingScheduler;),
+        interface: "WorkStealingScheduler::new(workers), submit(worker, item), pop_or_steal(worker), total_len()",
+        name: "Work-stealing scheduler",
+        purpose: "Give each worker its own deque and let idle workers steal oldest work from neighbours.",
+        assumption: "Workers are fixed and index-addressed. Every item is taken exactly once.",
+        example: "Balance a thread pool with uneven follow-up work.",
+        requires: &["backend.work_deque@0.1.0"],
+        aliases: &["work stealing scheduler", "stealing pool", "per-worker deques"],
+    }
 }

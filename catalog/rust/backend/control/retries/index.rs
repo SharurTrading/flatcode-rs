@@ -79,4 +79,54 @@ modules! {
             "retry timestamps with exclusions",
         ],
     }
+    "backend.deadline_backoff@0.1.0" => "deadline_backoff.rs" {
+        binding: stringify!(use app_components::deadline_backoff::DeadlineBackoff;),
+        interface: "DeadlineBackoff::new(first_delay_ticks, max_delay_ticks, deadline_tick), next_attempt_tick(failed_at_tick) -> Option<u64>, attempts_made()",
+        name: "Deadline-bounded backoff",
+        purpose: "Double retry delays up to a cap and stop instead of scheduling past a deadline.",
+        assumption: "Deterministic and jitter-free. An attempt exactly at the deadline still runs.",
+        example: "Retry a downstream call only while the request deadline allows another attempt.",
+        requires: &[],
+        aliases: &["deadline backoff", "bounded retry schedule", "retry until deadline"],
+    }
+    "backend.full_jitter@0.1.0" => "full_jitter.rs" {
+        binding: stringify!(use app_components::full_jitter::full_jitter_delay;),
+        interface: "full_jitter_delay(cap_ticks, random) -> u64, equal_jitter_delay(cap_ticks, random) -> u64",
+        name: "Full and equal jitter delays",
+        purpose: "Map caller randomness into a retry delay spread below a cap, or in its upper half.",
+        assumption: "The caller supplies a uniform random u64. A zero cap yields zero; results never exceed the cap.",
+        example: "Spread retries from many clients so they do not stampede together.",
+        requires: &[],
+        aliases: &["full jitter", "equal jitter", "randomized backoff delay", "thundering herd"],
+    }
+    "backend.budgeted_retry_scheduler@0.1.0" => "budgeted_retry_scheduler.rs" {
+        binding: stringify!(use app_components::budgeted_retry_scheduler::BudgetedRetryScheduler;),
+        interface: "BudgetedRetryScheduler::new(retry_budget, deadline_backoff), next_attempt_tick(failed_at_tick) -> Option<u64>",
+        name: "Budgeted retry scheduler",
+        purpose: "Schedule retries that must satisfy both a shared retry budget and a deadline backoff.",
+        assumption: "Budget is consumed only when an attempt is actually scheduled.",
+        example: "Stop retrying when the service-wide retry budget or the deadline runs out.",
+        requires: &["backend.retry_budget@0.1.0", "backend.deadline_backoff@0.1.0"],
+        aliases: &["budgeted retries", "retry budget scheduler", "deadline retry budget"],
+    }
+    "backend.retry_queue@0.1.0" => "retry_queue.rs" {
+        binding: stringify!(use app_components::retry_queue::RetryQueue;),
+        interface: "RetryQueue::new(first_delay, max_delay, deadline), schedule(key, item, failed_at), record_failure(&key, failed_at), due(now), take_exhausted()",
+        name: "Per-item backoff retry queue",
+        purpose: "Hold failed items each with its own deadline backoff until due or exhausted.",
+        assumption: "Exhausted items move aside for the caller instead of being dropped silently.",
+        example: "Retry failed deliveries on independent schedules.",
+        requires: &["backend.deadline_backoff@0.1.0"],
+        aliases: &["retry queue", "backoff queue", "scheduled retries"],
+    }
+    "backend.retry_storm_guard@0.1.0" => "retry_storm_guard.rs" {
+        binding: stringify!(use app_components::retry_storm_guard::RetryStormGuard;),
+        interface: "RetryStormGuard::new(capacity_tokens, refill_tokens_per_tick, now), allow_retry(now), available(now)",
+        name: "Retry storm guard",
+        purpose: "Spend one refilling token per retry so failures cannot amplify into a retry storm.",
+        assumption: "The bucket starts full as an initial burst allowance and refills with time, not successes.",
+        example: "Cap client retries while a downstream service is down.",
+        requires: &["backend.token_bucket@0.1.0"],
+        aliases: &["retry storm guard", "retry throttling", "retry budget"],
+    }
 }

@@ -39,4 +39,44 @@ modules! {
         requires: &["data.prefix_function@0.1.0"],
         aliases: &["delimiter accumulator"],
     }
+    "storage.chunk_reassembler@0.1.0" => "chunk_reassembler.rs" {
+        binding: stringify!(use app_components::chunk_reassembler::ChunkReassembler;),
+        interface: "ChunkReassembler::new(total_chunks, max_total_bytes), insert(index, chunk) -> Result<InsertOutcome, InsertError>, missing_indexes(), assemble() -> Option<Vec<u8>>",
+        name: "Indexed chunk reassembler",
+        purpose: "Reassemble indexed chunks received in any order into one payload under a byte limit.",
+        assumption: "An identical re-insert is ignored, a conflicting one is returned, and every rejection returns the chunk.",
+        example: "Rebuild an upload from out-of-order parts.",
+        requires: &[],
+        aliases: &["chunk reassembler", "reassemble chunks", "out of order chunks", "multipart assembly"],
+    }
+    "storage.cobs_codec@0.1.0" => "cobs_codec.rs" {
+        binding: stringify!(use app_components::cobs_codec::cobs_encode;),
+        interface: "cobs_encode(input, out), cobs_decode(input) -> Result<Vec<u8>, CobsError>",
+        name: "COBS codec",
+        purpose: "Encode bytes so the output never contains zero, and decode them back exactly.",
+        assumption: "No trailing zero delimiter is emitted or expected; the caller adds one if its framing needs it.",
+        example: "Stuff packets so zero delimits them on a serial stream.",
+        requires: &[],
+        aliases: &["cobs", "byte stuffing", "zero elimination"],
+    }
+    "storage.varint_frame_accumulator@0.1.0" => "varint_frame_accumulator.rs" {
+        binding: stringify!(use app_components::varint_frame_accumulator::VarintFrameAccumulator;),
+        interface: "VarintFrameAccumulator::new(max_frame_bytes), push(bytes), next_frame() -> Result<Option<Vec<u8>>, FrameError>",
+        name: "Varint length frame accumulator",
+        purpose: "Frame arbitrarily chunked bytes by canonical varint length prefixes under a size limit.",
+        assumption: "The first corrupt or oversized prefix poisons the stream; no resynchronization is attempted.",
+        example: "Split a socket stream into length-prefixed messages.",
+        requires: &["storage.varint_codec@0.1.0"],
+        aliases: &["varint framing", "leb128 frames", "incremental frame parser"],
+    }
+    "storage.delimited_frame_writer@0.1.0" => "delimited_frame_writer.rs" {
+        binding: stringify!(use app_components::delimited_frame_writer::write_delimited_frame;),
+        interface: "write_delimited_frame(writer, payload, delimiter, max_payload) -> Result<(), DelimitedWriteError>",
+        name: "Delimited frame writer",
+        purpose: "Write one validated single-byte-delimited frame matching the delimiter accumulator.",
+        assumption: "Validation errors write nothing. The delimiter is excluded from payload length checks.",
+        example: "Append newline-delimited records to a stream.",
+        requires: &[],
+        aliases: &["delimited frame writer", "delimiter framing", "line frame writer"],
+    }
 }

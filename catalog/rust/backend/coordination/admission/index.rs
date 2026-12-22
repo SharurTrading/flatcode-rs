@@ -79,4 +79,34 @@ modules! {
         requires: &[],
         aliases: &["max min allocation", "fair share quota"],
     }
+    "backend.admission_queue@0.1.0" => "admission_queue.rs" {
+        binding: stringify!(use app_components::admission_queue::AdmissionQueue;),
+        interface: "AdmissionQueue::new(max_active, max_waiters), enter(key, now_tick), leave(&key), expire_waiters(now, max_wait_ticks)",
+        name: "Admission queue with waiters",
+        purpose: "Admit up to a concurrency cap and queue the rest with wait expiry and promotion on leave.",
+        assumption: "Promotion takes the longest-waiting waiter. Expired waiters leave only via expire_waiters.",
+        example: "Queue requests fairly instead of rejecting at a hard cap.",
+        requires: &[],
+        aliases: &["admission queue", "waiting room", "queued admission"],
+    }
+    "backend.reservation_scheduler@0.1.0" => "reservation_scheduler.rs" {
+        binding: stringify!(use app_components::reservation_scheduler::ReservationScheduler;),
+        interface: "ReservationScheduler::new(), reserve(resource, start, end) -> Result<ReservationOutcome, ScheduleReservationError>, cancel(id), is_free(&resource, start, end)",
+        name: "Reservation scheduler with waitlist",
+        purpose: "Book half-open ranges per resource, waitlist conflicts, and promote on cancellation.",
+        assumption: "One booking at a time per resource. Reservation ids are never reused.",
+        example: "Queue room bookings and backfill cancellations.",
+        requires: &["backend.reservation_book@0.1.0"],
+        aliases: &["reservation scheduler", "booking waitlist", "waitlist promotion"],
+    }
+    "backend.distributed_semaphore@0.1.0" => "distributed_semaphore.rs" {
+        binding: stringify!(use app_components::distributed_semaphore::DistributedSemaphore;),
+        interface: "DistributedSemaphore::new(permits), try_acquire(holder, now, ttl) -> AcquireOutcome, release(&holder), renew(&holder, now, ttl), available(now)",
+        name: "Expiring-permit distributed semaphore",
+        purpose: "Grant bounded permits under expiring leases so a crashed holder cannot block admission forever.",
+        assumption: "Each holder holds at most one permit; reacquiring refreshes it.",
+        example: "Let at most three workers rebuild an index at once.",
+        requires: &[],
+        aliases: &["distributed semaphore", "leased permits", "expiring semaphore"],
+    }
 }

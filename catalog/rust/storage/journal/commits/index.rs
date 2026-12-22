@@ -29,4 +29,34 @@ modules! {
             "changes since revision",
         ],
     }
+    "storage.commit_batcher@0.1.0" => "commit_batcher.rs" {
+        binding: stringify!(use app_components::commit_batcher::CommitBatcher;),
+        interface: "CommitBatcher::new(max_records, max_bytes), push(record, record_bytes) -> Option<Vec<T>>, flush(), pending_count()",
+        name: "Group commit batcher",
+        purpose: "Group records into batches bounded by count or bytes for group commit.",
+        assumption: "The caller supplies each record's encoded size. An oversized single record flushes alone.",
+        example: "Commit journal records in batches without unbounded buffering.",
+        requires: &[],
+        aliases: &["commit batcher", "group commit", "batch by bytes"],
+    }
+    "storage.commit_index@0.1.0" => "commit_index.rs" {
+        binding: stringify!(use app_components::commit_index::CommitIndex;),
+        interface: "CommitIndex::new(stride), record(seq, offset), offset_at_or_before(seq), last_indexed(), latest_seq()",
+        name: "Sparse commit offset index",
+        purpose: "Index every stride-th commit offset so recovery can seek near a sequence.",
+        assumption: "Sequences start at 1 and arrive in order; offsets must not regress.",
+        example: "Seek into a journal near a checkpoint sequence.",
+        requires: &[],
+        aliases: &["commit index", "sparse offset index", "journal seek index"],
+    }
+    "storage.journal_compactor@0.1.0" => "journal_compactor.rs" {
+        binding: stringify!(use app_components::journal_compactor::compact_journal;),
+        interface: "compact_journal(bytes, max_payload, key_of) -> CompactedJournal",
+        name: "Journal compactor",
+        purpose: "Rewrite a journal keeping only the last record per key from its valid prefix.",
+        assumption: "A torn or corrupt tail is excluded and reported through the recovery stop.",
+        example: "Shrink a journal before archiving it.",
+        requires: &["storage.journal_recovery_scan@0.1.0", "storage.stream_compaction@0.1.0", "storage.record_frame@0.1.0"],
+        aliases: &["journal compactor", "compact journal", "last record per key"],
+    }
 }

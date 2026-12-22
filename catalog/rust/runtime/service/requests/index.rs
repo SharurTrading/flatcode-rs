@@ -86,4 +86,79 @@ modules! {
         requires: &["runtime.request_client@0.1.0", "runtime.request_reply@0.1.0", "runtime.mailbox_capacity@0.1.0"],
         aliases: &["request deadline", "request timeout", "queue and response timeout", "deadline for command", "total time limit", "sending and receiving timeout"],
     }
+    "runtime.deadline_budget@0.1.0" => "deadline_budget.rs" {
+        binding: stringify!(use app_components::deadline_budget::DeadlineBudget;),
+        interface: "DeadlineBudget::new(start_tick, budget_ticks), remaining_ticks(now), is_expired(now), child_budget(now_tick, reserve_ticks) -> Option<DeadlineBudget>",
+        name: "Propagated deadline budget",
+        purpose: "Track remaining time to one deadline and carve child budgets that keep a caller reserve.",
+        assumption: "Parent and children share a nondecreasing tick clock. The budget expires exactly at its deadline tick.",
+        example: "Give a downstream call whatever request time remains minus a serialization reserve.",
+        requires: &[],
+        aliases: &["deadline budget", "remaining time", "child deadline", "time-to-live budget"],
+    }
+    "runtime.inflight_dedup@0.1.0" => "inflight_dedup.rs" {
+        binding: stringify!(use app_components::inflight_dedup::InflightDedup;),
+        interface: "InflightDedup::new(), begin(key) -> DedupRole, finish(&key) -> Option<usize>, waiter_count(&key)",
+        name: "In-flight request deduplication state",
+        purpose: "Elect one leader per in-flight key and count followers waiting on its outcome.",
+        assumption: "Pure state only; the caller runs the leader's work, shares the outcome, then finishes the key.",
+        example: "Collapse concurrent identical report requests into one computation.",
+        requires: &[],
+        aliases: &["inflight dedup", "request coalescing", "singleflight state"],
+    }
+    "runtime.cancellation_registry@0.1.0" => "cancellation_registry.rs" {
+        binding: stringify!(use app_components::cancellation_registry::CancellationRegistry;),
+        interface: "CancellationRegistry::register(request_id) -> CancelToken, cancel(request_id), is_cancelled(&token), finish(&token)",
+        name: "Generation-checked cancellation registry",
+        purpose: "Cancel registered requests by id while stale tokens from earlier registrations stay harmless.",
+        assumption: "Generations distinguish registrations only while an id stays registered; re-registering clears its cancelled flag.",
+        example: "Cancel a long search when its client disconnects.",
+        requires: &[],
+        aliases: &["cancellation registry", "cancel tokens", "request cancellation"],
+    }
+    "runtime.send_before_deadline@0.1.0" => "send_before_deadline.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::send_before_deadline::send_before_deadline;),
+        interface: "send_before_deadline(&sender, item, deadline).await -> Result<(), SendBeforeDeadlineError<T>>",
+        name: "Send before deadline",
+        purpose: "Send on a bounded channel before a deadline, always returning the item on timeout or close.",
+        assumption: "Tokio mpsc. Capacity is reserved first, so a successful reserve makes the send itself infallible.",
+        example: "Enqueue a job only if space frees up before the client deadline.",
+        requires: &[],
+        aliases: &["send with timeout", "deadline send", "timed enqueue"],
+    }
+    "runtime.async_token_bucket@0.1.0" => "async_token_bucket.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::async_token_bucket::AsyncTokenBucket;),
+        interface: "AsyncTokenBucket::new(capacity, refill_tokens, refill_interval), acquire(tokens).await, try_acquire(tokens), available()",
+        name: "Async token bucket",
+        purpose: "Wait asynchronously for token-bucket capacity with timed refills.",
+        assumption: "Tokio runtime. Fairness between waiting acquirers follows mutex order only.",
+        example: "Pace outbound async calls without blocking threads.",
+        requires: &[],
+        aliases: &["async token bucket", "async rate limiter", "await tokens"],
+    }
+    "runtime.retrying_client@0.1.0" => "retrying_client.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.retry_async@0.1.0"],
+        binding: stringify!(use app_components::retrying_client::send_with_retry;),
+        interface: "send_with_retry(send, delays).await -> Result<T, E>, send_with_retry_counted(send, delays).await -> (Result<T, E>, usize)",
+        name: "Retrying request send",
+        purpose: "Retry every failed send while delay futures remain, optionally counting attempts.",
+        assumption: "Every error is retryable; classify errors with retry_async directly when that is wrong. Sends must tolerate repetition.",
+        example: "Resend an idempotent request until upstream accepts it.",
+        requires: &["runtime.retry_async@0.1.0"],
+        aliases: &["retrying client", "send with retry", "counted retries"],
+    }
+    "runtime.async_bulkhead@0.1.0" => "async_bulkhead.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::async_bulkhead::AsyncBulkheads;),
+        interface: "AsyncBulkheads::new(), register(key, limit), acquire(&key).await, try_acquire(&key), available(&key)",
+        name: "Async per-key bulkheads",
+        purpose: "Cap concurrent async work independently per partition with owned semaphore permits.",
+        assumption: "Tokio runtime. Permits free on drop, including after task cancellation drops the future.",
+        example: "Isolate a slow tenant from the rest of an async service.",
+        requires: &[],
+        aliases: &["async bulkhead", "per-key semaphore", "async partition limit"],
+    }
 }

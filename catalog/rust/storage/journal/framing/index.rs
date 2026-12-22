@@ -61,4 +61,44 @@ modules! {
             "binary framing",
         ],
     }
+    "storage.segment_rotation@0.1.0" => "segment_rotation.rs" {
+        binding: stringify!(use app_components::segment_rotation::SegmentRotationPolicy;),
+        interface: "SegmentRotationPolicy::new(max_segment_bytes, max_segment_age_ticks), should_rotate(current_segment_bytes, next_record_bytes, opened_at_tick, now_tick) -> bool",
+        name: "Journal segment rotation policy",
+        purpose: "Decide whether to rotate a journal segment before the next record by size or age.",
+        assumption: "Zero age disables age rotation. An empty segment never rotates, so an oversized record lands alone in it.",
+        example: "Roll a write-ahead log segment before it outgrows its size cap.",
+        requires: &[],
+        aliases: &["segment rotation", "log rotation policy", "segment rollover"],
+    }
+    "storage.journal_retention@0.1.0" => "journal_retention.rs" {
+        binding: stringify!(use app_components::journal_retention::deletable_segments;),
+        interface: "deletable_segments(segments, checkpoint_sequence, keep_newest_segments) -> Vec<I>",
+        name: "Checkpoint journal retention",
+        purpose: "Select journal segments a checkpoint makes deletable.",
+        assumption: "Segments are ordered oldest to newest. The newest kept segments and the final active segment always survive.",
+        example: "Delete log segments fully below the recovery checkpoint.",
+        requires: &[],
+        aliases: &["journal retention", "deletable segments", "segment cleanup", "checkpoint retention"],
+    }
+    "storage.journal_recovery_scan@0.1.0" => "journal_recovery_scan.rs" {
+        binding: stringify!(use app_components::journal_recovery_scan::recover_valid_prefix;),
+        interface: "recover_valid_prefix(input, max_payload) -> RecoveryScan",
+        name: "Journal valid-prefix recovery",
+        purpose: "Recover every framed payload before the first invalid frame and report where recovery stopped and why.",
+        assumption: "Input must start at a frame boundary. No resynchronization past a bad frame is attempted.",
+        example: "Salvage confirmed records from a journal with a torn tail.",
+        requires: &["storage.read_record_frame@0.1.0", "storage.record_frame@0.1.0"],
+        aliases: &["valid prefix recovery", "journal recovery", "torn tail scan"],
+    }
+    "storage.journal_segment_reader@0.1.0" => "journal_segment_reader.rs" {
+        binding: stringify!(use app_components::journal_segment_reader::read_segment_from;),
+        interface: "read_segment_from(bytes, first_sequence, from_sequence, max_payload, max_records) -> SegmentRead",
+        name: "Journal segment reader",
+        purpose: "Read sequenced records from one journal segment starting at a requested sequence.",
+        assumption: "Recovery stops at the first invalid frame with the shared recovery stop semantics.",
+        example: "Resume reading a segment from a checkpoint sequence.",
+        requires: &["storage.journal_recovery_scan@0.1.0"],
+        aliases: &["segment reader", "journal resume", "read from sequence"],
+    }
 }

@@ -44,4 +44,38 @@ modules! {
         requires: &["runtime.shutdown_signal@0.1.0"],
         aliases: &["periodic async job", "interval worker", "scheduled refresh", "skip missed ticks"],
     }
+    "runtime.timeout_task@0.1.0" => "timeout_task.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0"],
+        binding: stringify!(use app_components::timeout_task::with_timeout;),
+        interface: "with_timeout(task, deadline).await -> TimeoutOutcome<T>",
+        name: "Deadline-bounded owned task",
+        purpose: "Join an owned task or abort it at a caller deadline so nothing outlives the call.",
+        assumption: "Tokio runtime. A timed-out task is aborted and its join outcome observed before returning.",
+        example: "Cap a background computation at the request deadline.",
+        requires: &["runtime.owned_task@0.1.0"],
+        aliases: &["task timeout", "abort after deadline", "deadline-bounded join"],
+    }
+    "runtime.bounded_spawn_gate@0.1.0" => "bounded_spawn_gate.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0"],
+        binding: stringify!(use app_components::bounded_spawn_gate::BoundedSpawnGate;),
+        interface: "BoundedSpawnGate::new(max_concurrent), spawn(future).await -> OwnedTask<T>, try_spawn(future) -> Option<OwnedTask<T>>",
+        name: "Bounded task spawn gate",
+        purpose: "Spawn owned tasks only while a concurrency permit is available, held for the task's whole life.",
+        assumption: "Tokio runtime. The permit frees when the task future is dropped, including after abort and join.",
+        example: "Cap how many background jobs run at once.",
+        requires: &["runtime.owned_task@0.1.0"],
+        aliases: &["bounded spawn", "spawn gate", "task concurrency cap"],
+    }
+    "runtime.pool_scaler@0.1.0" => "pool_scaler.rs" {
+        binding: stringify!(use app_components::pool_scaler::PoolScaler;),
+        interface: "PoolScaler::new(min_workers, max_workers, per_worker_queue_capacity, calm_ticks_to_shrink), observe(queue_depth, now) -> ScaleDecision",
+        name: "Worker pool scaler",
+        purpose: "Scale workers up immediately with queue depth and down only after a calm period.",
+        assumption: "A depth spike during the calm window restarts the shrink delay.",
+        example: "Size a worker pool from its queue without flapping.",
+        requires: &[],
+        aliases: &["pool scaler", "worker autoscaling", "queue depth scaling"],
+    }
 }

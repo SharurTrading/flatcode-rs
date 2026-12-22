@@ -89,4 +89,24 @@ modules! {
         requires: &["storage.retained_event_log@0.1.0", "storage.checkpointed_projection@0.1.0"],
         aliases: &["bounded projection replay", "projection catchup"],
     }
+    "storage.consumer_group@0.1.0" => "consumer_group.rs" {
+        binding: stringify!(use app_components::consumer_group::ConsumerGroup;),
+        interface: "ConsumerGroup::new(), join(member, committed_offset), commit(&member, offset), group_offset(), lag(&member, head_offset), lagging_members(head_offset, max_lag)",
+        name: "Consumer group offsets",
+        purpose: "Track committed offsets per group member and expose the group minimum and per-member lag.",
+        assumption: "Commits only advance; rejoining replaces the offset. Lagging member order is unspecified.",
+        example: "Report the offset a consumer group can safely checkpoint.",
+        requires: &[],
+        aliases: &["consumer group", "group offset", "member lag", "committed offsets"],
+    }
+    "storage.snapshot_trigger@0.1.0" => "snapshot_trigger.rs" {
+        binding: stringify!(use app_components::snapshot_trigger::SnapshotTrigger;),
+        interface: "SnapshotTrigger::new(every_events, every_bytes, every_ticks), record_append(events, bytes, now), should_snapshot(now), mark_snapshot(now)",
+        name: "Snapshot trigger policy",
+        purpose: "Fire when appends since the last snapshot reach an event, byte, or tick threshold.",
+        assumption: "A zero threshold disables that dimension. An idle trigger never fires on ticks alone.",
+        example: "Snapshot a projection every ten thousand events or five minutes.",
+        requires: &[],
+        aliases: &["snapshot policy", "snapshot threshold", "checkpoint trigger"],
+    }
 }

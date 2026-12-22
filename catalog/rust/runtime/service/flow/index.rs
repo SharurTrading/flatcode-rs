@@ -42,4 +42,37 @@ modules! {
         requires: &[],
         aliases: &["first successful async operation", "bounded hedged read"],
     }
+    "runtime.single_flight@0.1.0" => "single_flight.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::single_flight::SingleFlight;),
+        interface: "SingleFlight::new(), call(key, make_future).await -> Option<V>",
+        name: "Single-flight request sharing",
+        purpose: "Share one in-flight async computation per key among concurrent callers.",
+        assumption: "Tokio runtime. Followers get None when the leader vanishes without publishing; retrying is the caller's choice.",
+        example: "Compute an expensive report once for many simultaneous requesters.",
+        requires: &[],
+        aliases: &["single flight", "request deduplication", "shared computation"],
+    }
+    "runtime.async_priority_queue@0.1.0" => "async_priority_queue.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::async_priority_queue::AsyncPriorityQueue;),
+        interface: "AsyncPriorityQueue::new(), send(priority, item).await, recv().await, len().await",
+        name: "Async priority queue",
+        purpose: "Deliver highest-priority items first to async receivers, first-in-first-out within a priority.",
+        assumption: "Tokio runtime. The queue is unbounded; bound production elsewhere.",
+        example: "Let control work overtake bulk jobs in an async service.",
+        requires: &[],
+        aliases: &["async priority queue", "priority channel async", "prioritized work queue"],
+    }
+    "runtime.fanout_quorum_client@0.1.0" => "fanout_quorum_client.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::fanout_quorum_client::quorum_collect;),
+        interface: "quorum_collect(receivers, quorum, deadline).await -> Option<R>",
+        name: "Fan-out quorum client",
+        purpose: "Collect replica replies until enough agree on one value or the deadline passes.",
+        assumption: "Tokio runtime. Returning early or cancelling aborts the remaining receiver tasks.",
+        example: "Read a value two of three replicas agree on, fast.",
+        requires: &["backend.quorum_value@0.1.0"],
+        aliases: &["quorum client", "fan-out read", "replica quorum"],
+    }
 }

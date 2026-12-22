@@ -79,4 +79,34 @@ modules! {
         requires: &[],
         aliases: &["validated column projection"],
     }
+    "data.chunked_import_cursor@0.1.0" => "chunked_import_cursor.rs" {
+        binding: stringify!(use app_components::chunked_import_cursor::ChunkedImportCursor;),
+        interface: "ChunkedImportCursor::new(start_row: u64, max_chunk_size: NonZeroUsize); push_chunk(chunk, validate) -> Result<ChunkOutcome, ChunkCursorError>; accepted(), quarantined(), next_row()",
+        name: "Resumable chunked import cursor",
+        purpose: "Accumulate accepted and quarantined rows with global logical row numbers and an exact stop coordinate across bounded batches.",
+        assumption: "Oversized chunks and overflowing row numbers fail before invoking the validator or mutating cursor state. Processing row u64::MAX sets next_row to None.",
+        example: "Process a large import in fixed-size chunks and resume later from next_row().",
+        requires: &["data.import_row_numbers@0.1.0"],
+        aliases: &[
+            "resumable import",
+            "chunked cursor",
+            "quarantined rows",
+            "global row coordinate",
+        ],
+    }
+    "data.duplicate_cluster_union@0.1.0" => "duplicate_cluster_union.rs" {
+        binding: stringify!(use app_components::duplicate_cluster_union::duplicate_cluster_union;),
+        interface: "duplicate_cluster_union<K: Ord + Clone>(nodes: &[K], links: &[(K, K)]) -> BTreeMap<K, Vec<K>>",
+        name: "Duplicate cluster union-find",
+        purpose: "Cluster entities connected by pairwise duplicate links using iterative union-find and emit sorted clusters keyed by minimum member ID.",
+        assumption: "Link endpoints not listed in nodes are included automatically. Self-links and repeated links are idempotent.",
+        example: "Group duplicate customer records linked by shared email or phone matches.",
+        requires: &[],
+        aliases: &[
+            "duplicate clustering",
+            "entity clustering",
+            "deduplication clusters",
+            "connected components",
+        ],
+    }
 }

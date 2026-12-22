@@ -19,4 +19,14 @@ modules! {
         requires: &["backend.factory_registry@0.1.0"],
         aliases: &["batch factory", "constructor preflight", "validate all factory keys", "ordered bulk construction"],
     }
+    "backend.build_validated@0.1.0" => "build_validated.rs" {
+        binding: stringify!(use app_components::build_validated::build_validated;),
+        interface: "build_validated(create, validate) -> Result<T, BuildValidatedError<T, E, V>>",
+        name: "Build then validate",
+        purpose: "Create a value and validate it, returning the built value itself when validation fails.",
+        assumption: "Validation runs only after successful creation. The invalid value comes back for inspection or repair.",
+        example: "Build a configuration and reject it with the offending value in hand.",
+        requires: &[],
+        aliases: &["build validated", "validating factory", "create and check"],
+    }
 }

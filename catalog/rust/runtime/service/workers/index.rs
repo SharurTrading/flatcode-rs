@@ -34,4 +34,16 @@ modules! {
         requires: &["runtime.request_client@0.1.0", "runtime.request_reply@0.1.0", "runtime.serve_request@0.1.0", "runtime.shutdown_signal@0.1.0", "runtime.mailbox_capacity@0.1.0"],
         aliases: &["async worker service", "supervised worker pool", "bounded task service", "graceful shutdown queue", "background request processing"],
     }
+    "runtime.supervised_pool@0.1.0" => "supervised_pool.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.bounded_spawn_gate@0.1.0", "runtime.owned_task@0.1.0"],
+        binding: stringify!(use app_components::supervised_pool::SupervisedPool;),
+        interface: "SupervisedPool::new(max_concurrent), submit(future).await, join_all().await, abort_all().await, active_count()",
+        name: "Supervised task pool",
+        purpose: "Spawn owned tasks through a concurrency gate and join or abort them as one pool.",
+        assumption: "Tokio runtime. Collect retained results with join_all or abort_all. Cancelling a join preserves uncollected outcomes.",
+        example: "Run a bounded set of background jobs with one shutdown path.",
+        requires: &["runtime.bounded_spawn_gate@0.1.0", "runtime.owned_task@0.1.0"],
+        aliases: &["supervised pool", "task pool", "bounded worker pool"],
+    }
 }

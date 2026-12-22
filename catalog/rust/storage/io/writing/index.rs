@@ -45,4 +45,44 @@ modules! {
             "header and body write",
         ],
     }
+    "storage.checksum_writer@0.1.0" => "checksum_writer.rs" {
+        binding: stringify!(use app_components::checksum_writer::ChecksumWriter;),
+        interface: "ChecksumWriter::new(inner), checksum() -> u32, bytes_written(), into_inner()",
+        name: "CRC-32 checksum writer",
+        purpose: "Compute a CRC-32 IEEE checksum over the bytes a writer accepts.",
+        assumption: "Only accepted bytes enter the checksum; flush does not change it.",
+        example: "Checksum a journal record while streaming it to disk.",
+        requires: &[],
+        aliases: &["checksum writer", "crc32 writer", "crc writer", "hashing writer"],
+    }
+    "storage.tee_writer@0.1.0" => "tee_writer.rs" {
+        binding: stringify!(use app_components::tee_writer::TeeWriter;),
+        interface: "TeeWriter::new(first, second), get_refs(), into_inner() -> (A, B)",
+        name: "Tee writer",
+        purpose: "Mirror every accepted byte to two writers.",
+        assumption: "If the second writer fails, the first already holds the bytes and a retry would duplicate them; suits mirror and audit sinks.",
+        example: "Write each record to storage and an audit log together.",
+        requires: &[],
+        aliases: &["tee writer", "mirror writer", "dual sink writer"],
+    }
+    "storage.length_prefixed_writer@0.1.0" => "length_prefixed_writer.rs" {
+        binding: stringify!(use app_components::length_prefixed_writer::write_length_prefixed_frame;),
+        interface: "write_length_prefixed_frame(writer, payload, max_payload) -> Result<(), FrameWriteError>",
+        name: "Length-prefixed frame writer",
+        purpose: "Write one bounded frame in the format the length-prefixed reader reads.",
+        assumption: "Oversize payloads write nothing. A mid-frame I/O error leaves a partial frame for the caller to discard.",
+        example: "Frame each record appended to a stream file.",
+        requires: &[],
+        aliases: &["length prefixed write", "frame writer", "u32 length header"],
+    }
+    "storage.counting_writer@0.1.0" => "counting_writer.rs" {
+        binding: stringify!(use app_components::counting_writer::CountingWriter;),
+        interface: "CountingWriter::new(inner), bytes_written(), get_ref(), into_inner()",
+        name: "Counting writer",
+        purpose: "Count the bytes a writer actually accepts.",
+        assumption: "Failed writes count nothing. Vectored writes count their accepted total.",
+        example: "Report how many bytes an export really wrote.",
+        requires: &[],
+        aliases: &["counting writer", "byte counting sink", "written counter"],
+    }
 }

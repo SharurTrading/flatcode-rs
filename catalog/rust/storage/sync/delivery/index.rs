@@ -62,4 +62,14 @@ modules! {
             "revision gap",
         ],
     }
+    "storage.retransmission_queue@0.1.0" => "retransmission_queue.rs" {
+        binding: stringify!(use app_components::retransmission_queue::RetransmissionQueue;),
+        interface: "RetransmissionQueue::track(key, payload, now_tick), due(now_tick, timeout_ticks), mark_sent(&key, now_tick), ack(&key)",
+        name: "Retransmission tracking queue",
+        purpose: "Track unacknowledged payloads until they are acked or due for resend.",
+        assumption: "First send counts as attempt 1. Due keys come back in insertion order; scans suit small in-flight windows.",
+        example: "Resend sync payloads unacked for fifty ticks.",
+        requires: &[],
+        aliases: &["retransmission queue", "unacked payloads", "resend tracking"],
+    }
 }

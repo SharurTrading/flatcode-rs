@@ -49,4 +49,14 @@ modules! {
         requires: &["data.move_visible@0.1.0"],
         aliases: &["multi selection", "move block", "stable group reorder"],
     }
+    "data.stable_multi_sort@0.1.0" => "stable_multi_sort.rs" {
+        binding: stringify!(use app_components::stable_multi_sort::cmp_opt_key;),
+        interface: "cmp_with_dir(l, r, SortDir), cmp_opt_key(l: Option<&T>, r: Option<&T>, SortDir, NullOrder), stable_sort_indices(rows, cmp) -> Vec<usize>",
+        name: "Multi-key sort with null placement",
+        purpose: "Compose deterministic ascending/descending comparators with explicit nulls-first or nulls-last ordering and stable tie breaks.",
+        assumption: "NullOrder stays independent of SortDir. stable_sort_indices breaks remaining ties by original row position.",
+        example: "cmp_opt_key(a.1.as_ref(), b.1.as_ref(), SortDir::Asc, NullOrder::Last)",
+        requires: &[],
+        aliases: &["nulls last", "nulls first", "multi column sort", "stable sort permutation"],
+    }
 }

@@ -130,4 +130,54 @@ modules! {
         requires: &[],
         aliases: &["wizard steps", "multi-step form"],
     }
+    "ui.egui.toggle_row@0.1.0" => "toggle_row.rs" {
+        binding: stringify!(use app_components::toggle_row::toggle_row;),
+        interface: "toggle_row(ui, id, WorkbenchTheme, ToggleRowSpec, &mut bool) -> ToggleRowResponse",
+        name: "Settings toggle row",
+        purpose: "Render a title, description, modified-from-default dot, reset trigger and aligned toggle switch.",
+        assumption: "Caller supplies a stable Id, owns the boolean setting and reacts to changed/reset flags.",
+        example: "toggle_row(ui, id, theme, spec, &mut compact_mode)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["settings switch", "preference toggle", "reset default toggle"],
+    }
+    "ui.egui.settings_section@0.1.0" => "settings_section.rs" {
+        binding: stringify!(use app_components::settings_section::settings_section;),
+        interface: "settings_section(ui, id, WorkbenchTheme, title, description, modified_count, content) -> bool",
+        name: "Grouped settings section",
+        purpose: "Frame related settings rows with a heading, modified-count pill and section reset trigger.",
+        assumption: "Caller supplies a stable Id, computes modified_count and applies reset when true is returned.",
+        example: "settings_section(ui, id, theme, \"Appearance\", desc, count, body)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["settings group", "preferences card", "reset section"],
+    }
+    "ui.egui.tag_chip_input@0.1.0" => "tag_chip_input.rs" {
+        binding: stringify!(use app_components::tag_chip_input::tag_chip_input;),
+        interface: "tag_chip_input(ui, id, WorkbenchTheme, TagChipSpec, &mut Vec<String>, &mut String) -> TagChipResponse",
+        name: "Multi-tag chip editor",
+        purpose: "Edit normalized unique tags with Enter and comma commit, optional max count and accessible chip removal buttons.",
+        assumption: "Caller owns the tag list and draft text buffer.",
+        example: "tag_chip_input(ui, id, theme, spec, &mut tags, &mut draft)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["tag input", "chip editor", "token field"],
+    }
+    "ui.egui.slider_setting_row@0.1.0" => "slider_setting_row.rs" {
+        binding: stringify!(use app_components::slider_setting_row::slider_setting_row;),
+        interface: "slider_setting_row(ui, id, WorkbenchTheme, SliderRowSpec, &mut f32) -> SliderRowResponse",
+        name: "Settings slider row",
+        purpose: "Render a density-aware numeric settings row with title, description, modified indicator, formatted readout, reset trigger and slider.",
+        assumption: "Caller owns the numeric value and supplies valid min/max/step bounds.",
+        example: "slider_setting_row(ui, id, theme, spec, &mut font_size)",
+        requires: &["ui.egui.theme_tokens@0.1.0", "ui.egui.workbench_palette@0.1.0"],
+        aliases: &["preference slider", "numeric setting", "range setting row"],
+    }
+    "ui.egui.date_range_state@0.1.0" => "date_range_state.rs" {
+        binding: stringify!(use app_components::date_range_state::DateRangeState;),
+        interface: "DateRangeState::new, try_set, set_mode, apply_preset, contains, range, last_error",
+        name: "Validated calendar date range state",
+        purpose: "Validate Gregorian date intervals under inclusive or exclusive bounds with named presets and non-clobbering typed errors.",
+        assumption: "Construct dates with CalendarDate::new before updating the range state.",
+        example: "state.apply_preset(today, DateRangePreset::Last7Days)",
+        requires: &[],
+        aliases: &["date range", "calendar interval", "date presets"],
+    }
 }

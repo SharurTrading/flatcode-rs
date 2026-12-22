@@ -132,4 +132,14 @@ modules! {
         requires: &[],
         aliases: &["mixed value", "multi edit inspector"],
     }
+    "ui.egui.diff_field_card@0.1.0" => "diff_field_card.rs" {
+        binding: stringify!(use app_components::diff_field_card::diff_field_card;),
+        interface: "diff_field_card(ui, id, WorkbenchTheme, DiffFieldSpec) -> Option<DiffChoice>",
+        name: "Field conflict resolution card",
+        purpose: "Display optional Base, Local and Remote values side-by-side when wide or stacked when narrow with explicit Keep Local and Keep Remote controls.",
+        assumption: "Caller owns conflict resolution state and updates selected when a choice is emitted.",
+        example: "diff_field_card(ui, id, theme, spec)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["conflict card", "merge field diff", "keep local remote"],
+    }
 }

@@ -57,4 +57,44 @@ modules! {
             "recoverable ledger file",
         ],
     }
+    "storage.snapshot_retention@0.1.0" => "snapshot_retention.rs" {
+        binding: stringify!(use app_components::snapshot_retention::snapshots_to_delete;),
+        interface: "snapshots_to_delete(snapshots, keep_newest, period_ticks, keep_periods) -> Vec<I>",
+        name: "Snapshot retention selection",
+        purpose: "Select snapshots to delete under newest-plus-periodic retention.",
+        assumption: "Input may be unsorted. Period buckets are computed after keeping the newest; zero period disables periodic keeping.",
+        example: "Keep three newest snapshots plus one per day for a week.",
+        requires: &[],
+        aliases: &["snapshot retention", "snapshots to delete", "periodic snapshot keeping", "snapshot pruning"],
+    }
+    "storage.snapshot_catalog@0.1.0" => "snapshot_catalog.rs" {
+        binding: stringify!(use app_components::snapshot_catalog::SnapshotCatalog;),
+        interface: "SnapshotCatalog::add(entry), latest(), at_or_before(tick), remove(&id), total_bytes(), entries()",
+        name: "Snapshot catalog",
+        purpose: "Track snapshot metadata and pick the newest snapshot at or before a tick.",
+        assumption: "Ties on tick go to the later-added entry. Duplicate ids are returned to the caller.",
+        example: "Choose the restore point for a point-in-time recovery.",
+        requires: &[],
+        aliases: &["snapshot catalog", "snapshot registry", "restore point selection"],
+    }
+    "storage.atomic_snapshot_store@0.1.0" => "atomic_snapshot_store.rs" {
+        binding: stringify!(use app_components::atomic_snapshot_store::AtomicSnapshotStore;),
+        interface: "AtomicSnapshotStore::new(dir), save(name, bytes), load(name) -> io::Result<Option<Vec<u8>>>, list()",
+        name: "Atomic snapshot file store",
+        purpose: "Save and load named snapshots in one directory with atomic publication.",
+        assumption: "Names must be plain file names. Listing covers committed snapshots only.",
+        example: "Persist restore points beside the data they capture.",
+        requires: &["storage.publish_bytes@0.1.0"],
+        aliases: &["snapshot store", "atomic snapshot save", "snapshot files"],
+    }
+    "storage.incremental_snapshot@0.1.0" => "incremental_snapshot.rs" {
+        binding: stringify!(use app_components::incremental_snapshot::IncrementalSnapshotChain;),
+        interface: "IncrementalSnapshotChain::new(base), add_snapshot(next) -> usize, materialize(), snapshot_at(step), squash(), delta_count()",
+        name: "Incremental snapshot chain",
+        purpose: "Store a base snapshot plus per-step deltas and materialize any step on demand.",
+        assumption: "Adding a snapshot diffs against the materialized state, costing a full pass per step.",
+        example: "Keep many restore points without storing every full copy.",
+        requires: &[],
+        aliases: &["incremental snapshot", "delta chain", "snapshot chain"],
+    }
 }

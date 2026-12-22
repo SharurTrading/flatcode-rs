@@ -89,4 +89,34 @@ modules! {
         requires: &["backend.weighted_eviction@0.1.0"],
         aliases: &["weighted cache", "FIFO size eviction"],
     }
+    "backend.read_through_cache@0.1.0" => "read_through_cache.rs" {
+        binding: stringify!(use app_components::read_through_cache::ReadThroughCache;),
+        interface: "ReadThroughCache::new(capacity), get_or_load(&key, load) -> Result<V, E>, get(&key) -> Option<V>, insert(key, value)",
+        name: "Read-through LRU cache",
+        purpose: "Load missing values once through a caller loader and cache successes in an LRU cache.",
+        assumption: "Loader errors are never cached. Hits return a clone without invoking the loader.",
+        example: "Cache rendered pages and load each at most once.",
+        requires: &["backend.lru_cache@0.1.0"],
+        aliases: &["read-through cache", "cache loader", "load on miss"],
+    }
+    "backend.expiry_jitter@0.1.0" => "expiry_jitter.rs" {
+        binding: stringify!(use app_components::expiry_jitter::JitteredTtl;),
+        interface: "JitteredTtl::new(ttl_ticks, max_jitter_ticks), expiry_tick(now_tick, random) -> u64",
+        name: "Jittered expiry ticks",
+        purpose: "Shorten each expiry by a caller-random amount so many entries do not expire together.",
+        assumption: "Jitter is below the time to live, so expiry is always in the future. The caller supplies randomness.",
+        example: "Spread cache expiries to avoid a refresh stampede.",
+        requires: &[],
+        aliases: &["expiry jitter", "ttl jitter", "stampede spread"],
+    }
+    "backend.frequency_admission@0.1.0" => "frequency_admission.rs" {
+        binding: stringify!(use app_components::frequency_admission::FrequencySketch;),
+        interface: "FrequencySketch::new(counter_count, reset_threshold) -> Result<Self, SketchConfigError>, record(hash), estimate(hash) -> u8, should_admit(candidate_hash, victim_hash)",
+        name: "Frequency sketch admission",
+        purpose: "Estimate key frequency in fixed counters so caches admit hotter candidates over colder victims.",
+        assumption: "The caller supplies stable hashes and a positive reservable counter count. Counters halve periodically so old heat decays.",
+        example: "Admit a cache entry only when it looks hotter than the eviction victim.",
+        requires: &[],
+        aliases: &["frequency sketch", "cache admission", "hot key estimate"],
+    }
 }

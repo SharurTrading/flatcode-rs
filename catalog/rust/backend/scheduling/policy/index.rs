@@ -62,4 +62,24 @@ modules! {
         requires: &[],
         aliases: &["batch by cost", "byte limited batches", "weight partition", "budgeted chunk ranges"],
     }
+    "backend.adaptive_batch_size@0.1.0" => "adaptive_batch_size.rs" {
+        binding: stringify!(use app_components::adaptive_batch_size::AdaptiveBatchSize;),
+        interface: "AdaptiveBatchSize::new(min, max, initial, increase_step), current(), record_success(), record_failure()",
+        name: "Adaptive batch size",
+        purpose: "Grow batch size additively on success and halve it on failure within bounds.",
+        assumption: "Failure halves with integer division floored at the minimum.",
+        example: "Tune bulk-write batches to what a store currently accepts.",
+        requires: &[],
+        aliases: &["adaptive batch size", "aimd batching", "batch tuning"],
+    }
+    "backend.quota_scheduler@0.1.0" => "quota_scheduler.rs" {
+        binding: stringify!(use app_components::quota_scheduler::DrrScheduler;),
+        interface: "DrrScheduler::new(quantum), register(queue, weight), next(queue_len, item_cost) -> Option<K>",
+        name: "Deficit round-robin scheduler",
+        purpose: "Serve weighted queues fairly by deficit counters carried between rounds.",
+        assumption: "Empty queues lose their deficit. One item is served per call, deficits carry over.",
+        example: "Share a link fairly between tenants with different weights.",
+        requires: &[],
+        aliases: &["deficit round robin", "quota scheduler", "weighted fair queueing"],
+    }
 }

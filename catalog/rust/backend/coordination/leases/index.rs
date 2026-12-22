@@ -29,4 +29,44 @@ modules! {
         requires: &["backend.fence_counter@0.1.0"],
         aliases: &["fenced write", "stale owner rejection", "lease generation revision", "prevent stale writes"],
     }
+    "backend.lease_renewal@0.1.0" => "lease_renewal.rs" {
+        binding: stringify!(use app_components::lease_renewal::LeaseRenewal;),
+        interface: "LeaseRenewal::new(granted_at_tick, duration_ticks, renew_before_ticks), state(now_tick) -> LeaseState, renew(now_tick), remaining_ticks(now_tick)",
+        name: "Lease renewal schedule",
+        purpose: "Track when a lease enters its renewal window and extend it without losing time on early renewal.",
+        assumption: "Renewal extends from the old expiry, one duration per renew call. Expired leases cannot renew.",
+        example: "Renew a worker lease before it lapses.",
+        requires: &[],
+        aliases: &["lease renewal", "renewal window", "lease expiry schedule"],
+    }
+    "backend.fenced_lease_manager@0.1.0" => "fenced_lease_manager.rs" {
+        binding: stringify!(use app_components::fenced_lease_manager::FencedLeaseManager;),
+        interface: "FencedLeaseManager::acquire(resource, holder, expires_at_tick), validate(resource, token, now_tick), release(resource, holder)",
+        name: "Fenced lease manager",
+        purpose: "Issue a fresh fencing token with every lease so stale holders can be rejected.",
+        assumption: "Validation needs the current token and an unexpired lease for the same holder.",
+        example: "Stop a paused worker from writing after its lease moved on.",
+        requires: &["backend.fence_counter@0.1.0", "backend.lease_table@0.1.0"],
+        aliases: &["fenced leases", "lease fencing token", "stale holder rejection"],
+    }
+    "backend.leader_election@0.1.0" => "leader_election.rs" {
+        binding: stringify!(use app_components::leader_election::LeaderElection;),
+        interface: "LeaderElection::register_voter(node), campaign(&node) -> Result<u64, ElectionError>, grant_vote(&voter, term, &candidate) -> VoteOutcome, leader()",
+        name: "Term-based leader election",
+        purpose: "Elect one leader per term when a strict majority of registered voters grants it votes.",
+        assumption: "One vote per voter per term. Votes before the first campaign are stale.",
+        example: "Pick one coordinator among replicas after a failure.",
+        requires: &[],
+        aliases: &["leader election", "election terms", "majority leader"],
+    }
+    "backend.leader_lease@0.1.0" => "leader_lease.rs" {
+        binding: stringify!(use app_components::leader_lease::LeaderLease;),
+        interface: "LeaderLease::new(lease_duration_ticks, renew_before_ticks), register_voter(node), campaign(&node, now), grant_vote(&voter, term, &candidate, now), heartbeat(&node, now), leader(now)",
+        name: "Lease-bound leader election",
+        purpose: "Elect a leader by majority and keep it in office only while it renews its lease.",
+        assumption: "Rivals cannot campaign while the lease lives. Expiry steps the leader down on the next observation.",
+        example: "Let a replica take over when the coordinator's heartbeats stop.",
+        requires: &["backend.leader_election@0.1.0", "backend.lease_renewal@0.1.0"],
+        aliases: &["leader lease", "lease based leadership", "leader heartbeat"],
+    }
 }

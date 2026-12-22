@@ -30,4 +30,25 @@ modules! {
         requires: &["search.term_postings@0.1.0", "search.search_page@0.1.0", "data.page_range@0.1.0"],
         aliases: &["fast search", "searchable records", "in memory search", "ranked record search", "keyword search with pagination", "inverted index for records"],
     }
+    "search.searchable_history_index@0.1.0" => "searchable_history_index.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::searchable_history_index::SearchableHistoryIndex;),
+        interface: "SearchableHistoryIndex<T>::default() · upsert(id, revision, record, text) -> ApplyOutcome, delete(id, revision) -> ApplyOutcome, revision_of(id), get(id), page(query, page, size)",
+        name: "Versioned searchable record store",
+        purpose: "Keep a ranked search index synchronized against out-of-order ingestion and tombstones so stale writes never resurrect deleted records.",
+        assumption: "Strictly increasing revisions replace or delete records; equal or older revisions are ignored. Retains tombstone revision numbers in memory.",
+        example: "index.upsert(1, 2, record, \"blue lamp\")",
+        requires: &["search.record_index@0.1.0"],
+        aliases: &["versioned search index", "tombstone search", "out of order ingestion", "monotonic record index"],
+    }
+    "search.search_batch_transaction@0.1.0" => "search_batch_transaction.rs" {
+        binding: stringify!(use app_components::search_batch_transaction::SearchBatchTransaction;),
+        interface: "SearchBatchTransaction<'a, T>::new(&mut index) · upsert(id, record, text), delete(id), rollback(), commit() -> Result<BatchCommitSummary, BatchCommitError<T>>, commit_with(validate)",
+        name: "Atomic batch search transaction",
+        purpose: "Stage upsert and delete operations against a RecordIndex, validating duplicate IDs and caller predicates before committing any mutation.",
+        assumption: "At most one staged operation per record ID. Failed commits leave the index unchanged and return ownership of staged operations.",
+        example: "SearchBatchTransaction::new(&mut index)",
+        requires: &["search.record_index@0.1.0"],
+        aliases: &["batch search update", "atomic record index", "staged index transaction"],
+    }
 }

@@ -79,4 +79,34 @@ modules! {
         requires: &[],
         aliases: &["replay deduplication", "contiguous event validation"],
     }
+    "storage.causal_ready@0.1.0" => "causal_ready.rs" {
+        binding: stringify!(use app_components::causal_ready::event_is_ready;),
+        interface: "event_is_ready(applied, origin, event_vector) -> bool, next_expected(applied, origin) -> Option<u64>",
+        name: "Causal delivery readiness",
+        purpose: "Decide whether an event is next from its origin with every dependency already applied.",
+        assumption: "Missing counters count as zero. Readiness is exact-next from the origin, not merely not-from-the-future.",
+        example: "Hold a replicated operation until its causal predecessors arrive.",
+        requires: &["storage.version_vector@0.1.0"],
+        aliases: &["causal delivery", "vector clock readiness", "dependency check"],
+    }
+    "storage.checkpoint_negotiation@0.1.0" => "checkpoint_negotiation.rs" {
+        binding: stringify!(use app_components::checkpoint_negotiation::negotiate_checkpoint;),
+        interface: "negotiate_checkpoint(local, remote) -> Negotiation",
+        name: "Checkpoint negotiation",
+        purpose: "Find two replicas' highest agreed checkpoint or their fork point.",
+        assumption: "Inputs are sorted ascending by sequence in the same sequence space.",
+        example: "Agree where two replicas can resume syncing.",
+        requires: &[],
+        aliases: &["checkpoint negotiation", "fork detection", "common checkpoint"],
+    }
+    "storage.checkpoint_sync_planner@0.1.0" => "checkpoint_sync_planner.rs" {
+        binding: stringify!(use app_components::checkpoint_sync_planner::plan_sync;),
+        interface: "plan_sync(local, remote, remote_segments) -> SyncPlan<I>",
+        name: "Checkpoint sync planner",
+        purpose: "Negotiate a common checkpoint and list the remote segments still to fetch.",
+        assumption: "A fork fetches nothing until the caller resolves it. Segment walking follows the remote index order.",
+        example: "Plan replica catch-up after a partition heals.",
+        requires: &["storage.checkpoint_negotiation@0.1.0", "storage.segment_index@0.1.0"],
+        aliases: &["sync planner", "checkpoint sync", "fetch plan"],
+    }
 }

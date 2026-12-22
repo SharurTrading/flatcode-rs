@@ -45,4 +45,24 @@ modules! {
             "inclusive deadline",
         ],
     }
+    "backend.throttled_notifier@0.1.0" => "throttled_notifier.rs" {
+        binding: stringify!(use app_components::throttled_notifier::ThrottledNotifier;),
+        interface: "ThrottledNotifier::new(interval_ticks), notify(now_tick) -> bool, poll(now_tick) -> bool, pending()",
+        name: "Leading/trailing throttled notifier",
+        purpose: "Fire at most once per interval, coalescing bursts into one trailing notification.",
+        assumption: "Backward ticks count as not yet elapsed. The first notification fires immediately.",
+        example: "Refresh a status view at most twice a second under bursty updates.",
+        requires: &[],
+        aliases: &["throttle notifications", "leading trailing throttle", "coalesced trailing call"],
+    }
+    "backend.session_window@0.1.0" => "session_window.rs" {
+        binding: stringify!(use app_components::session_window::SessionWindow;),
+        interface: "SessionWindow::new(gap_ticks), record(now_tick) -> SessionEvent, close_if_idle(now_tick), current_session()",
+        name: "Session window tracker",
+        purpose: "Group activity into sessions separated by gaps longer than a caller timeout.",
+        assumption: "A backward tick counts as no gap. Starting a session reports the previous closed one.",
+        example: "Split a click stream into visits.",
+        requires: &[],
+        aliases: &["session window", "sessionization", "activity sessions"],
+    }
 }

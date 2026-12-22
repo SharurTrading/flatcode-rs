@@ -89,4 +89,104 @@ modules! {
         requires: &["storage.read_set_validation@0.1.0"],
         aliases: &["conditional write planning", "optimistic read write validation"],
     }
+    "storage.optimistic_update@0.1.0" => "optimistic_update.rs" {
+        binding: stringify!(use app_components::optimistic_update::OptimisticUpdater;),
+        interface: "OptimisticUpdater::new(max_attempts), run(read, update, swap) -> Result<UpdateOutcome<T>, OptimisticError<E>>",
+        name: "Optimistic compare-and-swap update",
+        purpose: "Retry a read-modify-swap update until it wins or attempts run out.",
+        assumption: "Each retry re-reads. Read and swap errors abort immediately; the swap closure must compare the version it was given.",
+        example: "Update a versioned record without holding a lock across the read.",
+        requires: &[],
+        aliases: &["optimistic update", "compare and swap retry", "cas loop", "optimistic concurrency"],
+    }
+    "storage.transactional_map@0.1.0" => "transactional_map.rs" {
+        binding: stringify!(use app_components::transactional_map::TransactionalMap;),
+        interface: "TransactionalMap::new(), begin(), commit(), rollback(), insert(key, value), get(&key), in_transaction()",
+        name: "Single-level transactional map",
+        purpose: "Stage map writes in a cloned working copy and commit or discard them atomically.",
+        assumption: "Beginning clones the committed map, suiting small maps. Outside a transaction, writes apply directly.",
+        example: "Stage a batch of record edits and roll them all back on a validation failure.",
+        requires: &[],
+        aliases: &["transactional map", "staged writes", "rollback map"],
+    }
+    "storage.savepoint_stack@0.1.0" => "savepoint_stack.rs" {
+        binding: stringify!(use app_components::savepoint_stack::SavepointMap;),
+        interface: "SavepointMap::new(), begin(), savepoint(), rollback_to_savepoint(), release_savepoint(), commit(), depth()",
+        name: "Savepoint-stack transactional map",
+        purpose: "Nest savepoints inside one map transaction and roll back or release them independently.",
+        assumption: "Each snapshot clones the map. Commit requires depth exactly one; release keeps the top state.",
+        example: "Try an optional sub-batch inside a transaction and roll back only that savepoint.",
+        requires: &[],
+        aliases: &["savepoints", "nested transaction map", "savepoint stack"],
+    }
+    "storage.repository@0.1.0" => "repository.rs" {
+        binding: stringify!(use app_components::repository::Repository;),
+        interface: "Repository::new(feed_capacity), insert(key, value), remove(&key), get(&key), begin(), commit(), rollback(), changes()",
+        name: "Transactional repository with change feed",
+        purpose: "Stage record writes in a transaction and publish committed changes to a feed in call order.",
+        assumption: "Staged changes are not coalesced and publish only on commit. Beginning clones the committed map.",
+        example: "Publish record edits only when their transaction commits.",
+        requires: &["storage.transactional_map@0.1.0", "backend.change_feed@0.1.0"],
+        aliases: &["transactional repository", "change publishing repository", "record change feed"],
+    }
+    "storage.secondary_index@0.1.0" => "secondary_index.rs" {
+        binding: stringify!(use app_components::secondary_index::SecondaryIndex;),
+        interface: "SecondaryIndex::new(), insert(primary, index_key) -> Option<I>, remove(&primary), lookup(&index_key) -> Vec<&K>",
+        name: "Non-unique secondary index",
+        purpose: "Group primaries under index keys, moving a primary cleanly when its index key changes.",
+        assumption: "Each primary carries exactly one index key. Lookup order is unspecified.",
+        example: "Find all records sharing a status.",
+        requires: &[],
+        aliases: &["secondary index", "nonunique index", "index key lookup"],
+    }
+    "storage.memtable@0.1.0" => "memtable.rs" {
+        binding: stringify!(use app_components::memtable::Memtable;),
+        interface: "Memtable::new(), put(key, value, entry_bytes), delete(key, entry_bytes), get(&key), scan(range), freeze(), should_flush(limit)",
+        name: "Sorted memtable",
+        purpose: "Buffer sorted puts and tombstoned deletes with a byte estimate for flush decisions.",
+        assumption: "Estimated bytes count only the latest entry per key, using caller-supplied entry sizes.",
+        example: "Buffer writes before flushing a sorted run.",
+        requires: &[],
+        aliases: &["memtable", "lsm write buffer", "tombstone table"],
+    }
+    "storage.aggregate_repository@0.1.0" => "aggregate_repository.rs" {
+        binding: stringify!(use app_components::aggregate_repository::AggregateRepository;),
+        interface: "AggregateRepository::new(snapshot_every_events), load(id, initial, evolve) -> LoadedAggregate, save(id, loaded) -> Result<u64, SaveError<E>>",
+        name: "Snapshotting aggregate repository",
+        purpose: "Load aggregates from snapshots plus event tails and save pending events at the exact loaded version.",
+        assumption: "A version conflict restores the pending events to the aggregate. Snapshots live in memory with the repository.",
+        example: "Persist event-sourced orders without replaying full history.",
+        requires: &["storage.event_store@0.1.0", "backend.event_sourced_aggregate@0.1.0", "storage.snapshot_trigger@0.1.0"],
+        aliases: &["aggregate repository", "event sourced repository", "snapshot loading"],
+    }
+    "storage.lsm_store@0.1.0" => "lsm_store.rs" {
+        binding: stringify!(use app_components::lsm_store::LsmStore;),
+        interface: "LsmStore::new(hash_of, bloom_bits, bloom_hashes), put(key, value, bytes), delete(key, bytes), get(&key), flush(), compact(), run_count()",
+        name: "LSM-lite store",
+        purpose: "Buffer writes in a memtable, flush sorted runs behind bloom filters, and merge runs on compaction.",
+        assumption: "Compaction merges flushed runs only; the memtable keeps shadowing them until the next flush.",
+        example: "Prototype a log-structured key-value store in memory.",
+        requires: &["storage.memtable@0.1.0", "storage.bloom_filter@0.1.0"],
+        aliases: &["lsm store", "log structured merge", "sorted runs"],
+    }
+    "storage.durable_repository@0.1.0" => "durable_repository.rs" {
+        binding: stringify!(use app_components::durable_repository::DurableRepository;),
+        interface: "DurableRepository::open(path, max_payload, feed_capacity, encode, decode), insert(key, value), remove(&key), get(&key), begin(), commit(), rollback()",
+        name: "Journal-backed repository",
+        purpose: "Replay a durable journal into a transactional repository and journal every committed change.",
+        assumption: "A journal write error leaves memory ahead of disk; reopening restores journal truth. Recovery replays into the change feed.",
+        example: "Persist records with an auditable change journal.",
+        requires: &["storage.repository@0.1.0", "storage.durable_journal@0.1.0"],
+        aliases: &["durable repository", "journal repository", "persistent records"],
+    }
+    "storage.mvcc_store@0.1.0" => "mvcc_store.rs" {
+        binding: stringify!(use app_components::mvcc_store::MvccStore;),
+        interface: "MvccStore::new(), begin() -> MvccTransaction, commit(tx) -> Result<u64, Conflict>, get_at(&key, version), current_version(), gc(oldest_needed)",
+        name: "Snapshot-isolated MVCC store",
+        purpose: "Read consistent snapshots while writers commit under read-write conflict validation.",
+        assumption: "Transactions materialize their snapshot at begin, suiting small maps. Conflicts return the transaction for retry.",
+        example: "Let reports read a stable snapshot while writes proceed.",
+        requires: &[],
+        aliases: &["mvcc store", "snapshot isolation", "multi version store"],
+    }
 }

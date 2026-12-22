@@ -45,4 +45,34 @@ modules! {
             "global event sequence",
         ],
     }
+    "storage.event_store@0.1.0" => "event_store.rs" {
+        binding: stringify!(use app_components::event_store::EventStore;),
+        interface: "EventStore::new(), append(stream, expected_version, events), read_stream(&stream, from_version, max), read_all(from_position, max)",
+        name: "In-memory event store",
+        purpose: "Append event batches under optimistic-concurrency expectations with per-stream versions and global order.",
+        assumption: "Versions count events; an absent stream is version 0. Every append error returns the batch unchanged.",
+        example: "Append to an order stream only at the version the handler read.",
+        requires: &[],
+        aliases: &["event store", "optimistic append", "expected version"],
+    }
+    "storage.stream_compaction@0.1.0" => "stream_compaction.rs" {
+        binding: stringify!(use app_components::stream_compaction::compact_indexes;),
+        interface: "compact_indexes(events, key_of) -> Vec<usize>, compact_by_key(events, key_of) -> Vec<T>",
+        name: "Last-event-per-key compaction",
+        purpose: "Select only the last event per key, preserving their original order.",
+        assumption: "Selection is stable by last occurrence position.",
+        example: "Compact a change log before snapshotting current state.",
+        requires: &[],
+        aliases: &["stream compaction", "log compaction", "last event per key"],
+    }
+    "storage.event_subscription@0.1.0" => "event_subscription.rs" {
+        binding: stringify!(use app_components::event_subscription::EventSubscription;),
+        interface: "EventSubscription::new(), join(member, from_position), poll(store, member, max), poll_and_commit(store, member, max), commit(member, position), group_position()",
+        name: "Group event subscription",
+        purpose: "Poll global event-store positions per group member with explicit commits.",
+        assumption: "Polling never commits; redelivery follows until commit advances the member offset.",
+        example: "Feed competing projectors from one event store safely.",
+        requires: &["storage.event_store@0.1.0", "storage.consumer_group@0.1.0"],
+        aliases: &["event subscription", "consumer group polling", "catch-up subscription"],
+    }
 }

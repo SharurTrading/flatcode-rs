@@ -69,4 +69,34 @@ modules! {
         requires: &[],
         aliases: &["file part span"],
     }
+    "storage.page_map@0.1.0" => "page_map.rs" {
+        binding: stringify!(use app_components::page_map::PageMap;),
+        interface: "PageMap::new(page_count), allocate(logical) -> Result<u32, PageMapError>, free(logical), translate(logical)",
+        name: "Logical to physical page map",
+        purpose: "Allocate physical pages from a fixed pool, reusing the lowest freed page first.",
+        assumption: "Logical ids are unbounded; the physical pool is fixed at construction.",
+        example: "Track which file pages hold record pages.",
+        requires: &[],
+        aliases: &["page map", "page table", "page allocation"],
+    }
+    "storage.bloom_filter@0.1.0" => "bloom_filter.rs" {
+        binding: stringify!(use app_components::bloom_filter::BloomFilter;),
+        interface: "BloomFilter::new(bit_count, hash_count), insert_hash(hash), may_contain_hash(hash), set_bits(), fill_bp()",
+        name: "Bloom filter",
+        purpose: "Test hashed-key membership in fixed memory with no false negatives.",
+        assumption: "The caller supplies stable hashes; the standard default hasher is not stable across runs.",
+        example: "Skip disk reads for keys a segment cannot contain.",
+        requires: &[],
+        aliases: &["bloom filter", "membership filter", "probabilistic set"],
+    }
+    "storage.free_space_map@0.1.0" => "free_space_map.rs" {
+        binding: stringify!(use app_components::free_space_map::FreeSpaceMap;),
+        interface: "FreeSpaceMap::new(total_bytes), allocate(size) -> Option<u64>, free(offset, size) -> Result<(), FreeError>, free_bytes(), fragmentation_bp()",
+        name: "Free space extent map",
+        purpose: "Allocate best-fit extents and coalesce freed space, rejecting double frees.",
+        assumption: "Frees must match live allocations by the caller's bookkeeping; overlaps are rejected.",
+        example: "Manage space inside a single data file.",
+        requires: &[],
+        aliases: &["free space map", "extent allocator", "best fit allocation"],
+    }
 }

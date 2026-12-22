@@ -59,4 +59,54 @@ modules! {
         requires: &[],
         aliases: &["audit trail", "retain recent versions", "record history"],
     }
+    "data.optimistic_patch@0.1.0" => "optimistic_patch.rs" {
+        binding: stringify!(use app_components::optimistic_patch::apply_optimistic_patch;),
+        interface: "apply_optimistic_patch(store, key: &K, expected_revision, next_value) -> Result<(u64, V), PatchError<V>>",
+        name: "Optimistic revision-guarded patch",
+        purpose: "Update a versioned entry only when its stored revision matches, returning rejected values intact on conflict.",
+        assumption: "Revisions advance by one with checked u64 arithmetic. Store stays unchanged on every error.",
+        example: "apply_optimistic_patch(&mut store, &1, 2, next)",
+        requires: &[],
+        aliases: &["compare and swap", "optimistic concurrency", "etag patch", "stale revision"],
+    }
+    "data.delta_changelog@0.1.0" => "delta_changelog.rs" {
+        binding: stringify!(use app_components::delta_changelog::build_changelog;),
+        interface: "build_changelog(events: &[(K, u64, Option<V>)]) -> Result<Vec<ChangeEvent<&K, &V>>, ChangelogOrderError>",
+        name: "Minimal revision changelog",
+        purpose: "Emit Inserted, Updated and Deleted events from monotonic snapshots without cloning keys while suppressing no-op updates and redundant deletes.",
+        assumption: "Revisions per key must strictly increase. None marks a deletion tombstone.",
+        example: "build_changelog(&events)",
+        requires: &[],
+        aliases: &["change data capture", "delta log", "diff history", "tombstone changelog"],
+    }
+    "data.canonical_dedup_report@0.1.0" => "canonical_dedup_report.rs" {
+        binding: stringify!(use app_components::canonical_dedup_report::canonical_dedup_report;),
+        interface: "canonical_dedup_report(rows, canonical_key, payload) -> DedupReport { canonical, conflicts }",
+        name: "Canonical deduplication with provenance",
+        purpose: "Merge identical records sharing a normalized key with absorbed row positions and quarantine disagreeing payloads.",
+        assumption: "First row represents each clean canonical group. Caller defines normalization and payload equality.",
+        example: "canonical_dedup_report(&rows, norm_key, payload)",
+        requires: &[],
+        aliases: &["entity deduplication", "merge provenance", "normalized duplicates"],
+    }
+    "data.field_level_patch_merge@0.1.0" => "field_level_patch_merge.rs" {
+        binding: stringify!(use app_components::field_level_patch_merge::merge_field_patches;),
+        interface: "merge_field_patches(base: &BTreeMap<K, V>, local: &BTreeMap<K, Option<V>>, remote: &BTreeMap<K, Option<V>>) -> FieldPatchMerge<'_, K, V>",
+        name: "Sparse field-level patch merge",
+        purpose: "Merge two sparse field patches with explicit touch and untouch semantics, keeping untouched fields omitted and surfacing divergent touches with base/local/remote.",
+        assumption: "Absent keys are untouched, Some sets and None clears. Divergent explicit touches conflict even when one matches base.",
+        example: "merge_field_patches(&base, &local_patch, &remote_patch)",
+        requires: &[],
+        aliases: &["field level merge", "sparse patch merge", "touch untouch merge", "partial update conflict"],
+    }
+    "data.conflict_resolution_ledger@0.1.0" => "conflict_resolution_ledger.rs" {
+        binding: stringify!(use app_components::conflict_resolution_ledger::ConflictLedger;),
+        interface: "ConflictLedger::new(ids) · record(id, Resolution), clear_decision(&id), unresolved(), unresolved_count(), finalize()",
+        name: "Conflict resolution decision ledger",
+        purpose: "Track KeepLocal, KeepRemote, and Custom decisions across a fixed conflict ID set, rejecting unknown IDs intact and finalizing only when all are resolved.",
+        assumption: "Conflict IDs are deduplicated and immutable after construction. Finalize returns the ledger intact on missing decisions.",
+        example: "ConflictLedger::new([\"title\", \"owner\"])",
+        requires: &[],
+        aliases: &["conflict ledger", "merge decision tracker", "resolve all conflicts", "resolution checklist"],
+    }
 }
