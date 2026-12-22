@@ -129,4 +129,34 @@ modules! {
         requires: &["data.forest_postorder@0.1.0"],
         aliases: &["tree aggregation", "subtree sum", "org rollup", "budget rollup"],
     }
+    "data.forest_diff@0.1.0" => "forest_diff.rs" {
+        binding: stringify!(use app_components::forest_diff::forest_diff;),
+        interface: "forest_diff<K: Ord + Clone>(before: &BTreeMap<K, Option<K>>, after: &BTreeMap<K, Option<K>>) -> ForestDiff<K>",
+        name: "Stable-ID forest diff",
+        purpose: "Compare two stable-ID parent maps and report added, removed, reparented, and unchanged counts and lists in ascending key order.",
+        assumption: "None represents a root node. Does not validate acyclicity of either parent map.",
+        example: "Detect moved, added, and deleted categories between two tree snapshots.",
+        requires: &[],
+        aliases: &[
+            "tree diff",
+            "hierarchy diff",
+            "reparented nodes",
+            "parent map diff",
+        ],
+    }
+    "data.forest_flatten_rows@0.1.0" => "forest_flatten_rows.rs" {
+        binding: stringify!(use app_components::forest_flatten_rows::forest_flatten_rows;),
+        interface: "forest_flatten_rows(parents: &[Option<usize>], collapsed: &[bool]) -> Option<Vec<FlattenedForestRow>>",
+        name: "Flattened collapsible forest rows",
+        purpose: "Flatten a collapsible parent-index forest into virtual-table-ready rows carrying node, depth, has_children, is_expanded, and is_last_sibling.",
+        assumption: "Parents must form an acyclic zero-based forest matching collapsed.len(). is_expanded equals !collapsed[node].",
+        example: "Build render rows with tree connector metadata for a virtualized tree view.",
+        requires: &["data.forest_preorder@0.1.0"],
+        aliases: &[
+            "tree table rows",
+            "flatten hierarchy",
+            "virtual tree view",
+            "is_last_sibling",
+        ],
+    }
 }

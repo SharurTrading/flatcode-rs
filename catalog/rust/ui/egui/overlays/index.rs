@@ -69,4 +69,24 @@ modules! {
         requires: &["ui.egui.workbench_palette@0.1.0"],
         aliases: &["context menu", "right click menu", "action popup"],
     }
+    "ui.egui.popover_state@0.1.0" => "popover_state.rs" {
+        binding: stringify!(use app_components::popover_state::PopoverState;),
+        interface: "PopoverState::open, close, toggle, handle_escape, handle_outside_click, is_open, anchor_id",
+        name: "Anchored popover lifecycle state",
+        purpose: "Track open, re-anchor, toggle, Escape and outside-click dismissal with focus restoration targets that avoid stealing focus on outside click.",
+        assumption: "Caller executes ctx.memory_mut(|m| m.request_focus(target)) when a restore target is returned.",
+        example: "if let Some(target) = popover.handle_escape() { /* restore focus */ }",
+        requires: &[],
+        aliases: &["popover lifecycle", "dropdown state", "focus restore"],
+    }
+    "ui.egui.dialog_stack@0.1.0" => "dialog_stack.rs" {
+        binding: stringify!(use app_components::dialog_stack::DialogStack;),
+        interface: "DialogStack::new(max_depth) · push, pop, handle_escape, handle_confirm, is_top, top",
+        name: "Bounded modal dialog stack",
+        purpose: "Coordinate layered dialogs with deduplicating ID promotion, max depth enforcement, top-only Escape/confirm handling and focus restore metadata.",
+        assumption: "Supply stable unique egui Ids and keep non-dismissible layers guarded by explicit actions.",
+        example: "if let Some(entry) = stack.handle_escape() { /* restore focus */ }",
+        requires: &[],
+        aliases: &["modal stack", "dialog layers", "nested dialogs"],
+    }
 }

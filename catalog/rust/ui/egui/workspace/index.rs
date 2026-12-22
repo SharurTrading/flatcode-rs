@@ -190,4 +190,15 @@ modules! {
         requires: &["ui.egui.error_banner@0.1.0", "ui.egui.status_line@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0", "ui.egui.workflow_steps@0.1.0"],
         aliases: &["import wizard shell", "csv import review", "batch review workspace"],
     }
+    "ui.egui.tree_explorer_shell@0.1.0" => "tree_explorer_shell.rs" {
+        architecture: true,
+        binding: stringify!(use app_components::tree_explorer_shell::tree_explorer_shell;),
+        interface: "tree_explorer_shell(ui, id, &mut TreeExplorerState, &TreeExplorerView, TreeExplorerSlots) -> TreeExplorerResponse",
+        name: "IDE-style tree explorer shell",
+        purpose: "Compose single-row window chrome, collapsible left tree sidebar (modal below 760pt), main canvas slot, optional bottom drawer and status line.",
+        assumption: "Start with tree_explorer_shell::desktop_viewport(). No application name is shown in chrome. Host owns tree nodes and drawer contents.",
+        example: "tree_explorer_shell(ui, id, &mut state, &view, slots)",
+        requires: &["ui.egui.status_line@0.1.0", "ui.egui.theme_tokens@0.1.0", "ui.egui.tool_drawer@0.1.0", "ui.egui.window_chrome@0.1.0", "ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0", "ui.egui.workbench_style@0.1.0"],
+        aliases: &["tree explorer", "ide shell", "collapsible sidebar workspace"],
+    }
 }

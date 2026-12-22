@@ -89,4 +89,24 @@ modules! {
         requires: &[],
         aliases: &["entity deduplication", "merge provenance", "normalized duplicates"],
     }
+    "data.field_level_patch_merge@0.1.0" => "field_level_patch_merge.rs" {
+        binding: stringify!(use app_components::field_level_patch_merge::merge_field_patches;),
+        interface: "merge_field_patches(base: &BTreeMap<K, V>, local: &BTreeMap<K, Option<V>>, remote: &BTreeMap<K, Option<V>>) -> FieldPatchMerge<'_, K, V>",
+        name: "Sparse field-level patch merge",
+        purpose: "Merge two sparse field patches with explicit touch and untouch semantics, keeping untouched fields omitted and surfacing divergent touches with base/local/remote.",
+        assumption: "Absent keys are untouched, Some sets and None clears. Divergent explicit touches conflict even when one matches base.",
+        example: "merge_field_patches(&base, &local_patch, &remote_patch)",
+        requires: &[],
+        aliases: &["field level merge", "sparse patch merge", "touch untouch merge", "partial update conflict"],
+    }
+    "data.conflict_resolution_ledger@0.1.0" => "conflict_resolution_ledger.rs" {
+        binding: stringify!(use app_components::conflict_resolution_ledger::ConflictLedger;),
+        interface: "ConflictLedger::new(ids) · record(id, Resolution), clear_decision(&id), unresolved(), unresolved_count(), finalize()",
+        name: "Conflict resolution decision ledger",
+        purpose: "Track KeepLocal, KeepRemote, and Custom decisions across a fixed conflict ID set, rejecting unknown IDs intact and finalizing only when all are resolved.",
+        assumption: "Conflict IDs are deduplicated and immutable after construction. Finalize returns the ledger intact on missing decisions.",
+        example: "ConflictLedger::new([\"title\", \"owner\"])",
+        requires: &[],
+        aliases: &["conflict ledger", "merge decision tracker", "resolve all conflicts", "resolution checklist"],
+    }
 }

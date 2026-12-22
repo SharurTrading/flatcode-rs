@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["ndcg", "ranking quality metric", "dcg evaluation", "search evaluation"],
     }
+    "search.mrr_basis_points@0.1.0" => "mrr_basis_points.rs" {
+        binding: stringify!(use app_components::mrr_basis_points::mrr_and_hit_at_k_bps;),
+        interface: "mrr_and_hit_at_k_bps<'a, T: Ord + 'a>(runs: impl IntoIterator<Item = (&'a [T], &'a [T])>, k: usize) -> Option<RankingMetricsBps>",
+        name: "MRR@k and Hit@k in basis points",
+        purpose: "Compute Mean Reciprocal Rank and Hit@k across query runs in exact integer basis points (0..=10000) with no floats.",
+        assumption: "Returns None when k == 0 or runs is empty, distinguishing undefined evaluation from zero-hit runs.",
+        example: "mrr_and_hit_at_k_bps(runs, 10)",
+        requires: &[],
+        aliases: &["mrr", "mean reciprocal rank", "hit rate", "hit at k", "retrieval evaluation"],
+    }
 }

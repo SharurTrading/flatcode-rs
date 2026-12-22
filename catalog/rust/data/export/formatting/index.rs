@@ -44,4 +44,34 @@ modules! {
             "spreadsheet csv text",
         ],
     }
+    "data.json_lines_escape@0.1.0" => "json_lines_escape.rs" {
+        binding: stringify!(use app_components::json_lines_escape::write_ndjson_line;),
+        interface: "write_json_string(out: &mut String, value: &str, max_bytes: usize) -> Result<usize, JsonLineError>; write_ndjson_line(out: &mut String, fields: &[(&str, &str)], max_bytes: usize) -> Result<usize, JsonLineError>",
+        name: "RFC 8259 JSON Lines writer",
+        purpose: "Escape RFC 8259 JSON strings and append flat key-value NDJSON lines under an explicit UTF-8 byte budget without partial line leakage.",
+        assumption: "Budget applies to the single encoded string or line in UTF-8 bytes. Non-control UTF-8 scalars emit verbatim; caller ensures unique keys.",
+        example: "Stream escaped key-value records into an NDJSON output buffer with a strict line byte cap.",
+        requires: &[],
+        aliases: &[
+            "ndjson writer",
+            "json lines escape",
+            "rfc 8259 escaping",
+            "utf8 byte budget",
+        ],
+    }
+    "data.markdown_table_format@0.1.0" => "markdown_table_format.rs" {
+        binding: stringify!(use app_components::markdown_table_format::format_markdown_table;),
+        interface: "format_markdown_table(headers: &[&str], alignments: &[ColumnAlign], rows: &[&[&str]]) -> Result<String, MarkdownTableError>",
+        name: "Aligned Markdown table formatter",
+        purpose: "Format aligned Markdown tables with Left, Center, and Right alignment, pipe and newline escaping, and UTF-8 scalar width padding.",
+        assumption: "Pipes escape to \\| and line breaks to <br>. Minimum column width is 3 for valid GFM separator cells; no trailing newline appended.",
+        example: "Render CLI diagnostic summaries as aligned Markdown tables.",
+        requires: &[],
+        aliases: &[
+            "markdown table",
+            "gfm table format",
+            "column alignment padding",
+            "escape pipe newline",
+        ],
+    }
 }

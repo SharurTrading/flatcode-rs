@@ -79,4 +79,34 @@ modules! {
         requires: &[],
         aliases: &["two pointer windows", "cost bounded ranges"],
     }
+    "data.tumbling_window_stats@0.1.0" => "tumbling_window_stats.rs" {
+        binding: stringify!(use app_components::tumbling_window_stats::tumbling_window_stats;),
+        interface: "tumbling_window_stats(events: &[(u64, i128)], width: NonZeroU64, watermark: Option<u64>) -> Result<TumblingWindowReport, TumblingWindowError>",
+        name: "Tumbling window aggregations",
+        purpose: "Aggregate timestamp-value observations into aligned half-open tumbling buckets tracking count, checked i128 sum, min, max, and late-event count.",
+        assumption: "Buckets align to multiples of width. Events strictly before the supplied watermark are counted as late and excluded from buckets.",
+        example: "Compute per-minute counts, sums, and extrema over out-of-order telemetry.",
+        requires: &[],
+        aliases: &[
+            "tumbling window",
+            "time bucket stats",
+            "late event count",
+            "aligned window aggregate",
+        ],
+    }
+    "data.watermark_buffer@0.1.0" => "watermark_buffer.rs" {
+        binding: stringify!(use app_components::watermark_buffer::WatermarkBuffer;),
+        interface: "WatermarkBuffer::new(); push(timestamp, payload) -> Result<WatermarkIngest<T>, WatermarkError>; advance_watermark(tick) -> Result<Vec<SequencedEvent<T>>, WatermarkError>",
+        name: "Event-time watermark buffer",
+        purpose: "Buffer out-of-order events until advance_watermark releases ready events in (timestamp, arrival_seq) order while flagging late events.",
+        assumption: "Watermark starts at 0 and must advance monotonically. Events with timestamp < watermark are rejected as late; events equal to watermark remain buffered.",
+        example: "Reorder out-of-order stream events deterministically by event time and arrival sequence.",
+        requires: &[],
+        aliases: &[
+            "watermark buffer",
+            "out of order events",
+            "event time ordering",
+            "late event rejection",
+        ],
+    }
 }

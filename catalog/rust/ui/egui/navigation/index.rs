@@ -130,4 +130,34 @@ modules! {
         requires: &[],
         aliases: &["keyboard accelerators", "command dispatch"],
     }
+    "ui.egui.split_pane_handle@0.1.0" => "split_pane_handle.rs" {
+        binding: stringify!(use app_components::split_pane_handle::split_pane_handle;),
+        interface: "split_pane_handle(ui, id, WorkbenchTheme, SplitHandleSpec, &mut f32) -> SplitHandleResponse",
+        name: "Accessible split-pane resize handle",
+        purpose: "Render a draggable horizontal or vertical divider with keyboard arrow nudging, Shift coarse steps, Home/End bounds, double-click reset and clamping.",
+        assumption: "Caller owns pane size and applies clamped updates to its layout.",
+        example: "split_pane_handle(ui, id, theme, spec, &mut sidebar_width)",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["resize handle", "splitter", "pane divider"],
+    }
+    "ui.egui.roving_focus_group@0.1.0" => "roving_focus_group.rs" {
+        binding: stringify!(use app_components::roving_focus_group::RovingFocusGroup;),
+        interface: "RovingFocusGroup::new, reconcile, set_active, step(enabled, RovingMove), is_tab_stop",
+        name: "Roving focus group state",
+        purpose: "Manage a single roving tab stop across enabled and disabled items with wrap-around navigation and no runtime modulo.",
+        assumption: "Supply the current slice of item enabled flags each frame.",
+        example: "let next = group.step(&enabled, RovingMove::Next);",
+        requires: &[],
+        aliases: &["roving tabindex", "arrow navigation", "focus group"],
+    }
+    "ui.egui.tab_bar_overflow@0.1.0" => "tab_bar_overflow.rs" {
+        binding: stringify!(use app_components::tab_bar_overflow::TabBarState;),
+        interface: "TabBarState::open, activate, set_pinned, close, close_others, close_right, split_visible_and_overflow",
+        name: "Tab bar overflow and MRU state",
+        purpose: "Track pinned tab grouping, MRU active fallback, close-others, close-right, dirty close guards and visible/overflow splitting.",
+        assumption: "Use stable unique tab IDs and prompt the user when CloseTabOutcome::NeedsConfirm is returned.",
+        example: "let outcome = tabs.close(active_id, false);",
+        requires: &[],
+        aliases: &["tab state", "pinned tabs", "MRU tab close"],
+    }
 }

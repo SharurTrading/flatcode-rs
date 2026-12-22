@@ -103,7 +103,9 @@ pub fn segmented_control(
                         && let Some(next_idx) = next_enabled_index(options, idx, forward)
                     {
                         responses[next_idx].request_focus();
-                        activated = Some(options[next_idx].id);
+                        if options[next_idx].id != selected {
+                            activated = Some(options[next_idx].id);
+                        }
                     }
                 }
             });

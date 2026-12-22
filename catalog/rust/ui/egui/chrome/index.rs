@@ -69,4 +69,24 @@ modules! {
         requires: &["ui.egui.workbench_palette@0.1.0"],
         aliases: &["split button", "action dropdown", "primary menu button"],
     }
+    "ui.egui.breadcrumb_bar@0.1.0" => "breadcrumb_bar.rs" {
+        binding: stringify!(use app_components::breadcrumb_bar::breadcrumb_bar;),
+        interface: "breadcrumb_bar(ui, id, WorkbenchTheme, &[CrumbItem], current) -> Option<u64>",
+        name: "Single-row collapsing breadcrumb bar",
+        purpose: "Display clickable ancestor segments separated by chevrons on a single row, collapsing middle segments into an overflow menu when narrow.",
+        assumption: "Supply stable unique IDs for ancestors and a passive current segment label.",
+        example: "breadcrumb_bar(ui, id, theme, &ancestors, \"Summary.rs\")",
+        requires: &["ui.egui.workbench_palette@0.1.0"],
+        aliases: &["breadcrumb bar", "collapsing path", "header breadcrumbs"],
+    }
+    "ui.egui.icon_action_group@0.1.0" => "icon_action_group.rs" {
+        binding: stringify!(use app_components::icon_action_group::icon_action_group;),
+        interface: "icon_action_group(ui, id, WorkbenchTheme, &[IconAction]) -> Option<u64>",
+        name: "Icon action group strip",
+        purpose: "Render a hairline bordered strip of WorkbenchIcon buttons with tooltips, accessible labels, selected highlight and disabled state.",
+        assumption: "Supply unique stable action IDs and handle activation outside the widget.",
+        example: "icon_action_group(ui, id, theme, &actions)",
+        requires: &["ui.egui.workbench_icon@0.1.0", "ui.egui.workbench_palette@0.1.0"],
+        aliases: &["icon toolbar", "button group", "action strip"],
+    }
 }

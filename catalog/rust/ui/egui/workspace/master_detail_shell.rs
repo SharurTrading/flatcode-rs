@@ -165,80 +165,70 @@ fn render_chrome(
                 .inner_margin(Margin::symmetric(10, 4)),
         )
         .show(ui, |ui| {
-            let mac_inset = if cfg!(target_os = "macos")
-                && !ui.input(|i| i.viewport().fullscreen == Some(true))
-            {
-                (80.0 - ui.cursor().left()).max(0.0)
-            } else {
-                0.0
-            };
-            window_actions(ui, |ui| {
-                let icon = match state.theme {
-                    WorkbenchTheme::Dark => WorkbenchIcon::Sun,
-                    WorkbenchTheme::Light => WorkbenchIcon::Moon,
-                };
-                if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
-                    state.theme = state.theme.toggled();
-                    response.theme_toggled = true;
-                    ui.ctx().request_repaint();
-                }
-                if !narrow {
-                    chrome_actions(ui);
-                    if let Some(task_id) = activity_strip(ui, state.theme, view.tasks) {
-                        response.cancel_task = Some(task_id);
+            ui.horizontal_centered(|ui| {
+                if cfg!(target_os = "macos") && !ui.input(|i| i.viewport().fullscreen == Some(true))
+                {
+                    let inset = (80.0 - ui.cursor().left()).max(0.0);
+                    if inset > 0.0 {
+                        ui.add_space(inset);
                     }
                 }
-                let mut left = ui.available_rect_before_wrap();
-                left.min.x = left.min.x.max(ui.max_rect().left() + mac_inset);
-                if left.width() > 60.0 {
-                    ui.scope_builder(
-                        eframe::egui::UiBuilder::new().max_rect(left).layout(
-                            eframe::egui::Layout::left_to_right(eframe::egui::Align::Center),
-                        ),
-                        |ui| {
-                            if !view.filters.is_empty()
-                                && let Some(next) = segmented_control(
-                                    ui,
-                                    id.with("filters"),
-                                    state.theme,
-                                    view.filters,
-                                    state.active_filter,
-                                )
-                            {
-                                state.active_filter = next;
-                                response.filter_changed = Some(next);
-                            }
-                            if narrow {
-                                let pane_opts = [
-                                    SegmentOption {
-                                        id: 0,
-                                        label: "List",
-                                        enabled: true,
-                                    },
-                                    SegmentOption {
-                                        id: 1,
-                                        label: "Detail",
-                                        enabled: true,
-                                    },
-                                ];
-                                let current = u64::from(state.narrow_pane == RecordPane::Detail);
-                                if let Some(next) = segmented_control(
-                                    ui,
-                                    id.with("narrow_pane"),
-                                    state.theme,
-                                    &pane_opts,
-                                    current,
-                                ) {
-                                    state.narrow_pane = if next == 1 {
-                                        RecordPane::Detail
-                                    } else {
-                                        RecordPane::List
-                                    };
-                                }
-                            }
+                if narrow {
+                    let pane_opts = [
+                        SegmentOption {
+                            id: 0,
+                            label: "List",
+                            enabled: true,
                         },
-                    );
+                        SegmentOption {
+                            id: 1,
+                            label: "Detail",
+                            enabled: true,
+                        },
+                    ];
+                    let current = u64::from(state.narrow_pane == RecordPane::Detail);
+                    if let Some(next) = segmented_control(
+                        ui,
+                        id.with("narrow_pane"),
+                        state.theme,
+                        &pane_opts,
+                        current,
+                    ) {
+                        state.narrow_pane = if next == 1 {
+                            RecordPane::Detail
+                        } else {
+                            RecordPane::List
+                        };
+                    }
+                } else if !view.filters.is_empty()
+                    && let Some(next) = segmented_control(
+                        ui,
+                        id.with("filters"),
+                        state.theme,
+                        view.filters,
+                        state.active_filter,
+                    )
+                {
+                    state.active_filter = next;
+                    response.filter_changed = Some(next);
                 }
+                window_actions(ui, |ui| {
+                    let icon = match state.theme {
+                        WorkbenchTheme::Dark => WorkbenchIcon::Sun,
+                        WorkbenchTheme::Light => WorkbenchIcon::Moon,
+                    };
+                    if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
+                        state.theme = state.theme.toggled();
+                        response.theme_toggled = true;
+                        ui.ctx().request_repaint();
+                    }
+                    if !narrow {
+                        chrome_actions(ui);
+                        if let Some(task_id) = activity_strip(ui, state.theme, view.tasks) {
+                            response.cancel_task = Some(task_id);
+                        }
+                    }
+                });
             });
         });
 }

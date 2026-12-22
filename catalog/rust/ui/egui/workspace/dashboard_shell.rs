@@ -12,7 +12,7 @@ use crate::{
     workbench_palette::{WorkbenchPalette, WorkbenchTheme},
     workbench_style::workbench_style,
 };
-use eframe::egui::{Align, Frame, Id, Layout, Margin, Panel, ScrollArea, Stroke, Ui, UiBuilder};
+use eframe::egui::{Frame, Id, Margin, Panel, ScrollArea, Stroke, Ui};
 
 /// Host-owned state for [`dashboard_shell`].
 #[derive(Clone, Debug, Default)]
@@ -130,50 +130,43 @@ fn render_chrome(
                 .inner_margin(Margin::symmetric(10, 4)),
         )
         .show(ui, |ui| {
-            let mac_inset = if cfg!(target_os = "macos")
-                && !ui.input(|i| i.viewport().fullscreen == Some(true))
-            {
-                (80.0 - ui.cursor().left()).max(0.0)
-            } else {
-                0.0
-            };
-            window_actions(ui, |ui| {
-                let icon = match state.theme {
-                    WorkbenchTheme::Dark => WorkbenchIcon::Sun,
-                    WorkbenchTheme::Light => WorkbenchIcon::Moon,
-                };
-                if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
-                    state.theme = state.theme.toggled();
-                    response.theme_toggled = true;
-                    ui.ctx().request_repaint();
-                }
-                if wide {
-                    chrome_actions(ui);
-                    if let Some(task_id) = activity_strip(ui, state.theme, view.tasks) {
-                        response.cancel_task = Some(task_id);
+            ui.horizontal_centered(|ui| {
+                if cfg!(target_os = "macos") && !ui.input(|i| i.viewport().fullscreen == Some(true))
+                {
+                    let inset = (80.0 - ui.cursor().left()).max(0.0);
+                    if inset > 0.0 {
+                        ui.add_space(inset);
                     }
                 }
-                let mut left = ui.available_rect_before_wrap();
-                left.min.x = left.min.x.max(ui.max_rect().left() + mac_inset);
-                if left.width() > 60.0 && !view.timeframes.is_empty() {
-                    ui.scope_builder(
-                        UiBuilder::new()
-                            .max_rect(left)
-                            .layout(Layout::left_to_right(Align::Center)),
-                        |ui| {
-                            if let Some(next) = segmented_control(
-                                ui,
-                                id.with("timeframes"),
-                                state.theme,
-                                view.timeframes,
-                                state.timeframe,
-                            ) {
-                                state.timeframe = next;
-                                response.timeframe_changed = Some(next);
-                            }
-                        },
-                    );
+                if !view.timeframes.is_empty()
+                    && let Some(next) = segmented_control(
+                        ui,
+                        id.with("timeframes"),
+                        state.theme,
+                        view.timeframes,
+                        state.timeframe,
+                    )
+                {
+                    state.timeframe = next;
+                    response.timeframe_changed = Some(next);
                 }
+                window_actions(ui, |ui| {
+                    let icon = match state.theme {
+                        WorkbenchTheme::Dark => WorkbenchIcon::Sun,
+                        WorkbenchTheme::Light => WorkbenchIcon::Moon,
+                    };
+                    if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
+                        state.theme = state.theme.toggled();
+                        response.theme_toggled = true;
+                        ui.ctx().request_repaint();
+                    }
+                    if wide {
+                        chrome_actions(ui);
+                        if let Some(task_id) = activity_strip(ui, state.theme, view.tasks) {
+                            response.cancel_task = Some(task_id);
+                        }
+                    }
+                });
             });
         });
 }

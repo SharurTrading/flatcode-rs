@@ -52,12 +52,32 @@ modules! {
     "search.composite_filter@0.1.0" => "composite_filter.rs" {
         architecture: true,
         binding: stringify!(use app_components::composite_filter::composite_filter;),
-        interface: "composite_filter(terms, scope, range_index, range, query, lookup_text) -> CompositeOutcome { matched, field_filters, issues }",
+        interface: "composite_filter(terms, scope, range: Option<(&RangeFilter<K>, R)>, query, lookup_text) -> CompositeOutcome { matched, field_filters, issues }",
         name: "Structured search filter pipeline",
         purpose: "Evaluate parsed query clauses, exact phrases, exclusions and range bounds together with deferred field filters and diagnostics.",
         assumption: "lookup_text reflects the same snapshot as terms. Exclusions always win. Unhandled field:value pairs are returned for caller policies.",
         example: "composite_filter(&terms, &scope, Some((&years, bounds)), query, lookup)",
         requires: &["search.all_terms@0.1.0", "search.phrase_candidates@0.1.0", "search.query_clauses@0.1.0", "search.range_filter@0.1.0", "search.term_locations@0.1.0", "search.term_postings@0.1.0"],
         aliases: &["combined search filter", "query pipeline", "phrase and range search"],
+    }
+    "search.geo_bbox_filter@0.1.0" => "geo_bbox_filter.rs" {
+        binding: stringify!(use app_components::geo_bbox_filter::GeoBboxFilter;),
+        interface: "GeoPoint::new(lat_micro, lon_micro), GeoBbox::new(min_lat, max_lat, west_lon, east_lon), GeoBboxFilter::default() · replace(id, point), remove(id), get(id), within_bbox(bbox) -> Vec<u64>",
+        name: "Micro-degree geo bounding-box filter",
+        purpose: "Index validated integer micro-degree coordinates and query inclusive bounding boxes with exact antimeridian wrap and no floats.",
+        assumption: "Latitude in -90M..=90M, longitude in -180M..=180M. west > east wraps across ±180°. Results are sorted by ascending ID.",
+        example: "filter.within_bbox(bbox)",
+        requires: &[],
+        aliases: &["geo filter", "bounding box search", "antimeridian bbox", "lat lon filter"],
+    }
+    "search.facet_range_buckets@0.1.0" => "facet_range_buckets.rs" {
+        binding: stringify!(use app_components::facet_range_buckets::facet_range_buckets;),
+        interface: "facet_range_buckets(values: impl IntoIterator<Item = i64>, boundaries: &[i64]) -> Result<RangeBucketCounts, RangeBucketError>",
+        name: "Ordered range facet buckets",
+        purpose: "Aggregate i64 values across strictly ascending split boundaries into explicit underflow, half-open [lo, hi) bins, overflow, and exact totals.",
+        assumption: "Boundaries must be non-empty and strictly ascending. Handles i64::MIN and i64::MAX without overflow.",
+        example: "facet_range_buckets(prices, &[0, 100, 500])",
+        requires: &[],
+        aliases: &["range facets", "histogram buckets", "numeric facet counts", "bucket boundaries"],
     }
 }

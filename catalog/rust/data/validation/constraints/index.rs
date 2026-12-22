@@ -89,4 +89,24 @@ modules! {
         requires: &[],
         aliases: &["atomic batch validation", "transactional validation", "batch gate"],
     }
+    "data.schema_compatibility@0.1.0" => "schema_compatibility.rs" {
+        binding: stringify!(use app_components::schema_compatibility::compare_schemas;),
+        interface: "compare_schemas(old_schema: &[FieldSpec<N, T>], new_schema: &[FieldSpec<N, T>]) -> Result<SchemaReport<'_, N>, DuplicateFieldError<'_, N>>",
+        name: "Schema compatibility classifier",
+        purpose: "Compare old and new ordered field schemas and classify every difference as Compatible, Warning, or Breaking with an explicit reason.",
+        assumption: "Field names must be unique within each schema. Reordering checks relative order among shared fields only.",
+        example: "compare_schemas(&old_schema, &new_schema)",
+        requires: &[],
+        aliases: &["schema diff", "breaking schema change", "schema evolution", "field compatibility"],
+    }
+    "data.cross_field_rules@0.1.0" => "cross_field_rules.rs" {
+        binding: stringify!(use app_components::cross_field_rules::validate_cross_field_rules;),
+        interface: "validate_cross_field_rules(record: &BTreeMap<K, Option<i64>>, rules: &[CrossFieldRule<K>]) -> Vec<CrossFieldViolation<'_, K>>",
+        name: "Declarative cross-field rule validator",
+        purpose: "Evaluate LessOrEqual, StrictlyLess, RequiredTogether, and MutuallyExclusive rules across keyed integer records and collect every violation.",
+        assumption: "Missing keys and None values both mean absent. Order rules apply only when both fields are present.",
+        example: "validate_cross_field_rules(&record, &rules)",
+        requires: &[],
+        aliases: &["cross field validation", "field pair rules", "mutually exclusive", "required together"],
+    }
 }

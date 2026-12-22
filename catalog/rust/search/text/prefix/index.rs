@@ -25,4 +25,24 @@ modules! {
         requires: &[],
         aliases: &["trie", "mutable autocomplete", "longest prefix match", "prefix dictionary"],
     }
+    "search.radix_route_table@0.1.0" => "radix_route_table.rs" {
+        binding: stringify!(use app_components::radix_route_table::RadixRouteTable;),
+        interface: "RadixRouteTable<V>::default() · insert(pattern: &str, value: V) -> Result<(), RouteError>, match_path(path: &str) -> Option<RouteMatch<'_, '_, V>>, len(), is_empty()",
+        name: "Specificity-ordered route matcher",
+        purpose: "Match literal, :param, and trailing *wildcard path segments with deterministic precedence, backtracking, and conflict rejection.",
+        assumption: "Patterns start with '/' and have no empty interior or trailing segments. Wildcards capture one or more segments.",
+        example: "routes.match_path(\"/users/42\")",
+        requires: &[],
+        aliases: &["route matcher", "radix router", "path parameters", "wildcard routing"],
+    }
+    "search.weighted_autocomplete@0.1.0" => "weighted_autocomplete.rs" {
+        binding: stringify!(use app_components::weighted_autocomplete::WeightedAutocomplete;),
+        interface: "WeightedAutocomplete::default() · insert(key, weight, recency), get(key), remove(key), complete(prefix, limit) -> Vec<(String, CompletionScore)>",
+        name: "Weighted prefix autocomplete",
+        purpose: "Store popularity weight and optional recency in a PrefixTrie and return top-k completions sorted by weight, recency, and lexical order.",
+        assumption: "Exact Unicode scalar prefix matching. Scans all matching entries before ranking so late high-weight keys are preserved.",
+        example: "index.complete(\"billing/\", 5)",
+        requires: &["search.prefix_trie@0.1.0"],
+        aliases: &["weighted autocomplete", "ranked typeahead", "popular prefix completions"],
+    }
 }

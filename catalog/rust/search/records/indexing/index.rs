@@ -41,4 +41,14 @@ modules! {
         requires: &["search.record_index@0.1.0"],
         aliases: &["versioned search index", "tombstone search", "out of order ingestion", "monotonic record index"],
     }
+    "search.search_batch_transaction@0.1.0" => "search_batch_transaction.rs" {
+        binding: stringify!(use app_components::search_batch_transaction::SearchBatchTransaction;),
+        interface: "SearchBatchTransaction<'a, T>::new(&mut index) · upsert(id, record, text), delete(id), rollback(), commit() -> Result<BatchCommitSummary, BatchCommitError<T>>, commit_with(validate)",
+        name: "Atomic batch search transaction",
+        purpose: "Stage upsert and delete operations against a RecordIndex, validating duplicate IDs and caller predicates before committing any mutation.",
+        assumption: "At most one staged operation per record ID. Failed commits leave the index unchanged and return ownership of staged operations.",
+        example: "SearchBatchTransaction::new(&mut index)",
+        requires: &["search.record_index@0.1.0"],
+        aliases: &["batch search update", "atomic record index", "staged index transaction"],
+    }
 }

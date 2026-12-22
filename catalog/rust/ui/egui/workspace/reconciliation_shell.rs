@@ -10,9 +10,7 @@ use crate::{
     workbench_palette::{WorkbenchPalette, WorkbenchTheme},
     workbench_style::workbench_style,
 };
-use eframe::egui::{
-    Align, Button, Frame, Id, Layout, Margin, Panel, RichText, ScrollArea, Stroke, Ui, UiBuilder,
-};
+use eframe::egui::{Button, Frame, Id, Margin, Panel, RichText, ScrollArea, Stroke, Ui};
 use std::borrow::Cow;
 
 const BODY_MARGIN: i8 = 12;
@@ -133,62 +131,55 @@ fn render_chrome(
                 .inner_margin(Margin::symmetric(10, 4)),
         )
         .show(ui, |ui| {
-            let mac_inset = if cfg!(target_os = "macos")
-                && !ui.input(|i| i.viewport().fullscreen == Some(true))
-            {
-                (80.0 - ui.cursor().left()).max(0.0)
-            } else {
-                0.0
-            };
-            window_actions(ui, |ui| {
-                let icon = match state.theme {
-                    WorkbenchTheme::Dark => WorkbenchIcon::Sun,
-                    WorkbenchTheme::Light => WorkbenchIcon::Moon,
-                };
-                if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
-                    state.theme = state.theme.toggled();
-                    response.theme_toggled = true;
-                    ui.ctx().request_repaint();
+            ui.horizontal_centered(|ui| {
+                if cfg!(target_os = "macos") && !ui.input(|i| i.viewport().fullscreen == Some(true))
+                {
+                    let inset = (80.0 - ui.cursor().left()).max(0.0);
+                    if inset > 0.0 {
+                        ui.add_space(inset);
+                    }
                 }
-                let commit_label: Cow<'_, str> = if can_commit {
-                    Cow::Borrowed("Apply merge")
-                } else {
-                    Cow::Owned(format!("{} conflict(s) left", view.unresolved_conflicts))
-                };
-                let commit_btn =
-                    Button::new(RichText::new(commit_label.as_ref()).size(12.5).color(
-                        if can_commit {
-                            palette.text
-                        } else {
-                            palette.muted
-                        },
-                    ))
-                    .fill(if can_commit {
-                        palette.selected
+                render_chrome_filters(ui, id, state, view, narrow, response);
+                window_actions(ui, |ui| {
+                    let icon = match state.theme {
+                        WorkbenchTheme::Dark => WorkbenchIcon::Sun,
+                        WorkbenchTheme::Light => WorkbenchIcon::Moon,
+                    };
+                    if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
+                        state.theme = state.theme.toggled();
+                        response.theme_toggled = true;
+                        ui.ctx().request_repaint();
+                    }
+                    let commit_label: Cow<'_, str> = if can_commit {
+                        Cow::Borrowed("Apply merge")
                     } else {
-                        palette.surface
-                    })
-                    .stroke(Stroke::new(
-                        1.0,
-                        if can_commit {
-                            palette.accent.gamma_multiply(0.6)
+                        Cow::Owned(format!("{} conflict(s) left", view.unresolved_conflicts))
+                    };
+                    let commit_btn =
+                        Button::new(RichText::new(commit_label.as_ref()).size(12.5).color(
+                            if can_commit {
+                                palette.text
+                            } else {
+                                palette.muted
+                            },
+                        ))
+                        .fill(if can_commit {
+                            palette.selected
                         } else {
-                            palette.border
-                        },
-                    ));
-                if ui.add_enabled(can_commit, commit_btn).clicked() {
-                    response.commit = true;
-                }
-                let mut left = ui.available_rect_before_wrap();
-                left.min.x = left.min.x.max(ui.max_rect().left() + mac_inset);
-                if left.width() > 60.0 {
-                    ui.scope_builder(
-                        UiBuilder::new()
-                            .max_rect(left)
-                            .layout(Layout::left_to_right(Align::Center)),
-                        |ui| render_chrome_filters(ui, id, state, view, narrow, response),
-                    );
-                }
+                            palette.surface
+                        })
+                        .stroke(Stroke::new(
+                            1.0,
+                            if can_commit {
+                                palette.accent.gamma_multiply(0.6)
+                            } else {
+                                palette.border
+                            },
+                        ));
+                    if ui.add_enabled(can_commit, commit_btn).clicked() {
+                        response.commit = true;
+                    }
+                });
             });
         });
 }
@@ -201,18 +192,6 @@ fn render_chrome_filters(
     narrow: bool,
     response: &mut ReconciliationResponse,
 ) {
-    if !view.filters.is_empty()
-        && let Some(next) = segmented_control(
-            ui,
-            id.with("filters"),
-            state.theme,
-            view.filters,
-            state.filter,
-        )
-    {
-        state.filter = next;
-        response.filter_changed = Some(next);
-    }
     if narrow {
         let panes = [
             SegmentOption {
@@ -235,6 +214,17 @@ fn render_chrome_filters(
                 RecordPane::List
             };
         }
+    } else if !view.filters.is_empty()
+        && let Some(next) = segmented_control(
+            ui,
+            id.with("filters"),
+            state.theme,
+            view.filters,
+            state.filter,
+        )
+    {
+        state.filter = next;
+        response.filter_changed = Some(next);
     }
 }
 
@@ -311,8 +301,9 @@ mod tests {
         assert!(blocked_texts.iter().any(|t| t == "2 conflict(s) left"));
         assert!(blocked_texts.iter().any(|t| t == "Detail"));
 
-        // With 0 conflicts, Tab focuses Apply merge and Enter commits.
+        // With 0 conflicts, Tab skips Toggle theme to focus Apply merge and Enter commits.
         let _ = step(960.0, 0, vec![]);
+        let _ = step(960.0, 0, vec![key_press(Key::Tab)]);
         let _ = step(960.0, 0, vec![key_press(Key::Tab)]);
         let (committed, _) = step(960.0, 0, vec![key_press(Key::Enter)]);
         assert!(committed.commit);

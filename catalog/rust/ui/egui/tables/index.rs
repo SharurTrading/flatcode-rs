@@ -89,4 +89,24 @@ modules! {
         requires: &["ui.egui.theme_tokens@0.1.0", "ui.egui.workbench_palette@0.1.0"],
         aliases: &["table toolbar", "grid header bar", "density switcher"],
     }
+    "ui.egui.tree_grid_row@0.1.0" => "tree_grid_row.rs" {
+        binding: stringify!(use app_components::tree_grid_row::tree_grid_row;),
+        interface: "tree_grid_row(ui, id, WorkbenchTheme, TreeGridRowSpec) -> Option<TreeRowEvent>",
+        name: "Accessible tree-grid row",
+        purpose: "Render an indented tree-table row with disclosure chevron, Left/Right keyboard expand/collapse, active selection fill, TreeItem role and trailing badge.",
+        assumption: "Caller owns expansion and selection sets and supplies flattened visible nodes in order.",
+        example: "tree_grid_row(ui, id, theme, spec)",
+        requires: &["ui.egui.theme_tokens@0.1.0", "ui.egui.workbench_palette@0.1.0"],
+        aliases: &["tree row", "hierarchical table row", "expandable row"],
+    }
+    "ui.egui.pagination_bar@0.1.0" => "pagination_bar.rs" {
+        binding: stringify!(use app_components::pagination_bar::pagination_bar;),
+        interface: "pagination_bar(ui, id, WorkbenchTheme, PaginationState, &[usize]) -> Option<PaginationEvent>",
+        name: "Footer pagination bar",
+        purpose: "Display compact range summary, First/Prev/Next/Last buttons disabled at boundaries and optional page-size selector with narrow wrapping.",
+        assumption: "Caller owns page index and page size and resets or clamps page after changing page size.",
+        example: "pagination_bar(ui, id, theme, state, &[25, 50, 100])",
+        requires: &["ui.egui.theme_tokens@0.1.0", "ui.egui.workbench_palette@0.1.0"],
+        aliases: &["pagination", "table footer", "page navigation"],
+    }
 }

@@ -11,7 +11,7 @@ use crate::{
 };
 use eframe::egui::{
     Align, Button, ComboBox, Frame, Id, Layout, Margin, Panel, RichText, ScrollArea, Stroke,
-    TextEdit, Ui, UiBuilder,
+    TextEdit, Ui,
 };
 use std::borrow::Cow;
 
@@ -143,64 +143,53 @@ fn render_chrome(
                 .inner_margin(Margin::symmetric(10, 4)),
         )
         .show(ui, |ui| {
-            let mac_inset = if cfg!(target_os = "macos")
-                && !ui.input(|i| i.viewport().fullscreen == Some(true))
-            {
-                (80.0 - ui.cursor().left()).max(0.0)
-            } else {
-                0.0
-            };
-            window_actions(ui, |ui| {
-                let icon = match state.theme {
-                    WorkbenchTheme::Dark => WorkbenchIcon::Sun,
-                    WorkbenchTheme::Light => WorkbenchIcon::Moon,
-                };
-                if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
-                    state.theme = state.theme.toggled();
-                    response.theme_toggled = true;
-                    ui.ctx().request_repaint();
+            ui.horizontal_centered(|ui| {
+                if cfg!(target_os = "macos") && !ui.input(|i| i.viewport().fullscreen == Some(true))
+                {
+                    let inset = (80.0 - ui.cursor().left()).max(0.0);
+                    if inset > 0.0 {
+                        ui.add_space(inset);
+                    }
                 }
-                let mut left = ui.available_rect_before_wrap();
-                left.min.x = left.min.x.max(ui.max_rect().left() + mac_inset);
-                if left.width() > 80.0 {
-                    ui.scope_builder(
-                        UiBuilder::new()
-                            .max_rect(left)
-                            .layout(Layout::left_to_right(Align::Center)),
-                        |ui| {
-                            let search_w = (ui.available_width() * 0.5).clamp(80.0, 240.0);
-                            ui.add_sized(
-                                [search_w, 26.0],
-                                TextEdit::singleline(&mut state.query)
-                                    .hint_text("Search settings…"),
-                            );
-                            if ui.available_width() > 130.0 {
-                                let opts = [
-                                    SegmentOption {
-                                        id: 0,
-                                        label: "All",
-                                        enabled: true,
-                                    },
-                                    SegmentOption {
-                                        id: 1,
-                                        label: "Modified",
-                                        enabled: true,
-                                    },
-                                ];
-                                let active = u64::from(state.modified_only);
-                                if let Some(next) = segmented_control(
-                                    ui,
-                                    id.with("mod_filter"),
-                                    state.theme,
-                                    &opts,
-                                    active,
-                                ) {
-                                    state.modified_only = next == 1;
-                                }
-                            }
-                        },
+                let avail = (ui.available_width() - 44.0).max(0.0);
+                if avail >= 80.0 {
+                    let search_w = (avail * 0.5).clamp(80.0, 240.0);
+                    ui.add_sized(
+                        [search_w, 26.0],
+                        TextEdit::singleline(&mut state.query).hint_text("Search settings…"),
                     );
+                    if (avail - search_w) >= 140.0 {
+                        let opts = [
+                            SegmentOption {
+                                id: 0,
+                                label: "All",
+                                enabled: true,
+                            },
+                            SegmentOption {
+                                id: 1,
+                                label: "Modified",
+                                enabled: true,
+                            },
+                        ];
+                        let active = u64::from(state.modified_only);
+                        if let Some(next) =
+                            segmented_control(ui, id.with("mod_filter"), state.theme, &opts, active)
+                        {
+                            state.modified_only = next == 1;
+                        }
+                    }
                 }
+                window_actions(ui, |ui| {
+                    let icon = match state.theme {
+                        WorkbenchTheme::Dark => WorkbenchIcon::Sun,
+                        WorkbenchTheme::Light => WorkbenchIcon::Moon,
+                    };
+                    if workbench_icon_button(ui, icon, "Toggle theme", false).clicked() {
+                        state.theme = state.theme.toggled();
+                        response.theme_toggled = true;
+                        ui.ctx().request_repaint();
+                    }
+                });
             });
         });
 }

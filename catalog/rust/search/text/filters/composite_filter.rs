@@ -112,7 +112,8 @@ pub fn composite_filter<'a, K: Ord, R: RangeBounds<K>>(
 
     if !candidates.is_empty() {
         for phrase in phrases {
-            let verified = phrase_candidates(terms, phrase, &lookup_text);
+            let scoped_lookup = |id| candidates.contains(&id).then(|| lookup_text(id)).flatten();
+            let verified = phrase_candidates(terms, phrase, scoped_lookup);
             candidates.retain(|id| verified.contains_key(id));
             if candidates.is_empty() {
                 break;
