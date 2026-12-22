@@ -4,7 +4,7 @@
 
 The [development catalog](../../catalog/rust/README.md) supplies Rust and named tests. Blueprints resolve reusable features and their dependencies. For a standalone component, pass a known ID to `flatcode get` and inspect the returned assumptions before integration.
 
-[Publication](../../registry/README.md) requires a reviewed package with guarantees and evidence. The design below binds the same names, types and values to the implementation and its required checks.
+[Publication](#registry-publication) requires a reviewed package with guarantees and evidence. The design below binds the same names, types and values to the implementation and its required checks.
 
 ## At a glance
 
@@ -84,7 +84,7 @@ A package may omit performance claims and benchmarks. A project can still requir
 
 ## Discovery and compatibility
 
-Keep one catalog for functions, components and architecture shapes. A [folder](../../registry/rust/README.md#where-a-package-lives) tells a contributor where to work. The catalog tells an agent what can solve a problem.
+Keep one catalog for functions, components and architecture shapes. A [folder](../../catalog/rust/README.md) tells a contributor where to work. The catalog tells an agent what can solve a problem.
 
 ### What to index
 
@@ -133,6 +133,8 @@ Instance records are immutable. Upgrade, replace, reconfigure and filling a decl
 
 ## Package layout
 
+Develop Rust modules and tests in the [catalog](../../catalog/rust/README.md). For publication, give each package its own directory under `registry/rust/`, grouped by capability. For example, use `registry/rust/search/text/prefix/trie_lookup/`. Keep shared components in one place and reference them by stable ID. A move must preserve existing [pins and digests](provenance.md#snippet-provenance-and-the-lockfile).
+
 This example shows the full package. Include optional directories only when used.
 
 ```text
@@ -160,9 +162,32 @@ snippet/
 
 The manifest declares metadata, parameters, contracts and optional performance declarations. Benchmark sources and workloads live in the package, not in ad hoc project scripts. Validation is grouped by the scope it supports; project-level obligations remain part of the project. Registry-stage evidence receipts live under `evidence/registry/` in the package and are covered by its digest; project runs, including reruns at registry stage, live with the project.
 
+## Registry publication
+
+No packages have been published yet. Create the registry directories with the first [batch PR](../workflow.md#snippet-batches). Keep unpublished fixtures outside the registry.
+
+For example, `registry/batches/job-list-001.toml` would submit one package.
+
+```toml
+schema = 1
+id = "job-list-001"
+title = "Full pages in a job list"
+summary = "Adds floor division for positive divisors."
+
+[[packages]]
+snippet = "numeric.floor_div"
+version = "1.0.0"
+path = "registry/rust/numeric/floor_div"
+```
+
+- Match the lowercase batch ID to the filename stem. List each snippet once with its exact version and a distinct repository-relative path.
+- Keep package paths below their language directory. Avoid nested packages, `..` and paths inside `registry/batches/`.
+- Include `manifest.toml` and at least one file in each of `implementation/`, `validation/` and `evidence/registry/` at the submitted commit.
+- The [PR Gate](../../.github/workflow-policy.json) checks structure. Publication also requires [protected checks, scoped evidence and independent review](../workflow.md#registry-cicd-and-consumer-choice).
+
 ## Registry growth
 
-Start with recurring needs in Flatcode itself, such as manifest parsing, dependency traversal and catalog lookup. Check for an existing capability before authoring a new one. Independent agents can draft simple packages in parallel. Reserve stronger reasoning for architecture and ambiguous contracts. Group related packages for [batch review](../../registry/batches/README.md), preserving independent review and evidence for each one. The deterministic engine executes its required checks. Reference measurements are informational unless the environment and profile match what the project is evaluating.
+Start with recurring needs in Flatcode itself, such as manifest parsing, dependency traversal and catalog lookup. Check for an existing capability before authoring a new one. Independent agents can draft simple packages in parallel. Reserve stronger reasoning for architecture and ambiguous contracts. Group related packages for [batch review](../workflow.md#snippet-batches), preserving independent review and evidence for each one. The deterministic engine executes its required checks. Reference measurements are informational unless the environment and profile match what the project is evaluating.
 
 Automated discovery of repeated implementations across repositories can propose new patterns. A proposal is not a publication: it still needs contracts, parameters, validation, benchmarks where claimed, qualification and independent acceptance. Deprecated snippets stay available for pinned instances, with their deprecation recorded.
 

@@ -113,7 +113,7 @@ Use the same fields and approval rule on [#1](https://github.com/SharurTrading/f
 
 ## Snippet batches
 
-Submit the [batch manifest and packages](../registry/batches/README.md) in one PR. List all changed manifests and packages in the template. Use `type:snippet` and include `area:registry`. The bootstrap gate checks structure only. Until [#2](https://github.com/SharurTrading/flatcode-rs/issues/2) covers these cases, reviewers must also check the change list by hand. Verify distinct, non-overlapping package paths below each language, exact versions, regular files and complete coverage of changed packages. Missing evidence blocks acceptance.
+Submit the [batch manifest and packages](design/snippets.md#registry-publication) in one PR. List all changed manifests and packages in the template. Use `type:snippet` and include `area:registry`. The bootstrap gate checks structure only. Until [#2](https://github.com/SharurTrading/flatcode-rs/issues/2) covers these cases, reviewers must also check the change list by hand. Verify distinct, non-overlapping package paths below each language, exact versions, regular files and complete coverage of changed packages. Missing evidence blocks acceptance.
 
 ## Registry CI/CD and consumer choice
 
@@ -148,7 +148,7 @@ The [milestone](scope.md#scope-control) defines the boundary. A maintainer recor
 - [Scope and M1](scope.md)
 - [Design documents](design/README.md)
 - [Frontier review checklist](../.github/REVIEW_CHECKLIST.md)
-- [Snippet batches](../registry/batches/README.md)
+- [Snippet batches](design/snippets.md#registry-publication)
 - [Verification](design/verification.md)
 - [Provenance and storage](design/provenance.md)
 - [Repository README](../README.md)

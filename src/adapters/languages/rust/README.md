@@ -1,23 +1,13 @@
 # Rust language adapter
 
-> The Rust language boundary for source indexing, symbol extraction and deterministic AST edits.
+> Render a Rust page calculation with its examples and tests.
 
-The `rust` language adapter keeps Rust syntax, AST types and source transformations out of the language-neutral core.
-
-The [page renderer](pages.rs) supports one fixture and validates its names. Editing existing source through an AST remains planned.
-
-## What it owns
-
-- Semantic indexing through rust-analyzer, compiler data and syntax parsing
-- Symbol extraction for [domain/symbols](../../../domain/symbols/README.md)
-- Deterministic AST-backed edits for [application/editing](../../../application/editing/README.md): insert, replace, rename, imports and formatting
-- Rustdoc rendering, comment attachment and preservation, and stable-ID marker emission
-- Rust-specific syntax and AST types
+The [page renderer](pages.rs) validates names and keeps Rust syntax out of the language-neutral core. The [editing design](../../../../docs/design/semantic-editing.md) describes planned symbol extraction, AST edits and comment preservation.
 
 ## What it does not own
 
 - Verification tool adapters live in [Rust verifiers](../../verifiers/rust/README.md).
-- Snippet content lives in [registry/rust](../../../../registry/rust/README.md).
+- The [Rust catalog](../../../../catalog/rust/README.md) holds development components and their tests.
 - Architecture policy, snippet choice, validator authoring and correctness decisions remain in the inner layers: [domain](../../../domain/README.md) and [application](../../../application/README.md).
 
 ## Related documents

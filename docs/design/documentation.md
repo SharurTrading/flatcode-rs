@@ -109,9 +109,8 @@ Documentation examples participate in validation. Changing or removing a require
 ## Ownership and checks
 
 - [domain/snippets](../../src/domain/snippets/README.md) owns snippet documentation templates and required doc sections in the package model.
-- [domain/architecture](../../src/domain/architecture/README.md) owns project documentation overlays and their entity identities.
-- [domain/symbols](../../src/domain/symbols/README.md) attaches observed doc comments to symbols.
-- [application/editing](../../src/application/editing/README.md) plans documentation rendering and comment-preserving edits.
+- The [architecture model](architecture-model.md#identity-and-ownership) ties project documentation to stable entity IDs.
+- The [editing design](semantic-editing.md#documentation-and-comments) covers matching comments to observed symbols and preserving them through edits.
 - [adapters/languages/rust](../../src/adapters/languages/rust/README.md) renders rustdoc comments, emits the Rust ID marker, preserves attachment and resolves Rust-specific links.
 - [adapters/verifiers/rust](../../src/adapters/verifiers/rust/README.md) owns rustdoc, intra-doc link and doctest checks for Rust.
 - Committed provenance, source identity and generation records follow [provenance and storage](provenance.md).

@@ -6,29 +6,11 @@ The `application` layer owns use cases and orchestration. It may depend on the [
 
 [Blueprints](blueprint.rs) resolve declared patterns into one dependency graph. [Pages](pages.rs) handles contract inspection, binding previews and local verification. The [catalog](catalog/mod.rs) resolves compatible components. [Transactions](transactions/mod.rs) build and replay local projects. [Receipts](receipts/mod.rs) handle candidate evidence, reruns and release trust.
 
-## What it owns
+[Context](context/README.md) selects interfaces for an assignment. [Verification](verification/README.md) coordinates checks and evidence.
 
-- Use cases and orchestration
-- Outbound port traits
+## Design references
 
-## What it does not own
-
-- Dependencies on `adapters` or `interfaces`
-- Rust syntax, Cargo, verifier, benchmark-tool, storage, model-provider or LLM types
-
-## Subareas
-
-Subareas present now:
-
-| Subarea | Owns |
-| --- | --- |
-| [editing](editing/README.md) | Semantic edit plans and the source-edit port |
-| [verification](verification/README.md) | Obligation orchestration, freshness and gates |
-| [performance](performance/README.md) | Performance obligations, benchmark orchestration, comparison and gates |
-| [transactions](transactions/README.md) | Atomic plan, edit, verify and commit or rollback |
-| [context](context/README.md) | Task-scoped context assembly |
-
-Registry, composition and scheduling use cases are added as they are built.
+The plans for [semantic editing](../../docs/design/semantic-editing.md) and [performance requirements](../../docs/design/performance.md#performance-requirements-and-policies) describe how those use cases fit into the application layer.
 
 ## Related documents
 

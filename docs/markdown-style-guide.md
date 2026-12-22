@@ -108,7 +108,7 @@ flowchart LR
 ## Links and anchors
 
 - Use relative links for repository files and heading anchors, for example [the product goals](../README.md#what-we-are-trying-to-achieve). Use external links for sources; never leave a bare URL in the body text.
-- Link text names the destination: [the validation model](../src/domain/validation/README.md), not "here".
+- Link text names the destination: [the validation model](design/verification.md#evidence-and-obligations), not "here".
 - Keep a heading's anchor stable when other pages link to it. When a heading moves or is renamed, update every inbound link in the same change.
 - Explain shared content in one place and link to it; do not maintain two versions of the same rule or fact.
 - Check that every link and anchor resolves before you finish.

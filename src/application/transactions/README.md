@@ -13,8 +13,8 @@ The [local pilot](project.rs) creates a new project or reconstructs an accepted 
 
 ## What it does not own
 
-- Individual source edits belong to [application/editing](../editing/README.md) and [adapters/languages/rust](../../adapters/languages/rust/README.md).
-- Architecture rules belong to [domain/architecture](../../domain/architecture/README.md).
+- Individual source edits belong to the [editing design](../../../docs/design/semantic-editing.md) and [adapters/languages/rust](../../adapters/languages/rust/README.md).
+- Architecture rules belong to the [architecture model](../../../docs/design/architecture-model.md#architecture-is-an-enforced-contract).
 - Validators belong to [adapters/verifiers](../../adapters/verifiers/README.md).
 
 It coordinates these pieces.

@@ -28,8 +28,8 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 | [Application](../src/application/README.md) | Use cases, outbound port definitions and their subareas |
 | [Adapters](../src/adapters/README.md) | Outbound implementations of application ports, grouped by target language |
 | [Interfaces](../src/interfaces/README.md) | Inbound entry points, currently the command-line interface |
-| [Snippet registry](../registry/README.md) | Snippet packages grouped by target language; no snippets are published yet |
-| [Snippet batches](../registry/batches/README.md) | Batch manifests and the submission process |
+| [Rust catalog](../catalog/rust/README.md) | Working components, tests and authoring guidance |
+| [Registry publication](design/snippets.md#registry-publication) | Package layout and batch manifest for reviewed releases |
 
 ## Related documents
 

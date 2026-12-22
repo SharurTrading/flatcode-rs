@@ -14,14 +14,14 @@ The [Rust renderer](rust/pages.rs) produces a standalone page calculation with i
 ## What it does not own
 
 - Verification tool drivers live in [verifiers](../verifiers/README.md), grouped by language.
-- Snippet content lives in [registry/rust](../../../registry/rust/README.md) for Rust.
+- The [Rust catalog](../../../catalog/rust/README.md) holds development components and their tests.
 - Architecture policy, snippet choice and correctness decisions belong to the inner layers.
 
 ## Subareas
 
 | Subarea | Owns |
 | --- | --- |
-| [rust](rust/README.md) | Rust indexing, symbol extraction and AST-backed edits |
+| [rust](rust/README.md) | Rust source rendering for the page calculation |
 
 A new language adapter is added beside `rust/` without changing the language-neutral core.
 

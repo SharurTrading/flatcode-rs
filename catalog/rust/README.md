@@ -38,7 +38,7 @@ For example, pair [PendingWrite](storage/io/writing/pending_write.rs) with a [sc
 1. **Select a theme.** Start with 20–50 related candidates or fewer for complex work. Split ownership by folder. Give each author the same pinned dependencies and keep independent acceptance cases separate.
 2. **Review behavior.** Check names, ownership, limits, ties and failure paths. Compare broad input spaces with a simple reference. Use the [risk criteria](../../docs/design/snippets.md#how-much-validation-is-enough) to decide when benchmarks or proofs add evidence.
 3. **Test both delivery paths.** Export each candidate alone with `flatcode get`. Generate a blueprint with the batch in `components` and check imports, dependencies and regeneration. Run `./check` before pushing.
-4. **Close the batch.** Record what was integrated, combined or rejected against the issue. Use the next real application change to prioritize gaps. Track [registry publication](../../registry/batches/README.md) separately.
+4. **Close the batch.** Record what was integrated, combined or rejected against the issue. Use the next real application change to prioritize gaps. Track [registry publication](../../docs/design/snippets.md#registry-publication) separately.
 
 ## Write a component
 
@@ -46,7 +46,7 @@ Use Rust directly when a standard operation already fits. For example, use `Iter
 
 Keep inputs, outputs and policy in the caller. A module exposes the smallest useful operation and its assumptions. Use caller-defined ticks for clock arithmetic. Specify a fixed unit when the implementation converts values or calls an API that requires it. Supply a usable import so the caller can name the operation with Rust’s `as` syntax.
 
-To add a module, put the file and its entry together, include it in the [test crate](../../tests/components.rs) and add any new folder to the [folder index](index.rs). Follow the [validation criteria](../../docs/design/snippets.md#how-much-validation-is-enough) before proposing a [registry package](../../registry/rust/README.md).
+To add a module, put the file and its entry together, include it in the [test crate](../../tests/components.rs) and add any new folder to the [folder index](index.rs). Follow the [validation criteria](../../docs/design/snippets.md#how-much-validation-is-enough) before proposing a [registry package](../../docs/design/snippets.md#package-layout).
 
 Write each test so a reader can tell what broke from its name. In the [bounded queue](backend/buffering/queues/bounded_queue.rs), `rejects_zero_capacity` stands alone. Rejection and retry belong together because the second step checks ownership of the returned item. Use concrete values, name them in the caller’s terms and make the expected result easy to see. Split unrelated outcomes. Review the assertions alongside the names.
 

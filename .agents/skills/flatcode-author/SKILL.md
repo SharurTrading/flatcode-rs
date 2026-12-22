@@ -29,6 +29,6 @@ If the behavior exists, reuse it. If only the interaction is untested, add a sce
 
 Match each guarantee to [evidence appropriate to the risk](../../../docs/design/snippets.md#how-much-validation-is-enough). Cover boundaries and failures. Compare state transitions with a reference. Exercise relevant shutdown and interleaving cases. Benchmark measurable performance claims. Use Verus for precise invariants and report the proof's scope.
 
-Export each candidate by ID with `flatcode get`. Try a short engineering term separately and check which component it returns. Pin the batch in a disposable blueprint's top-level `components`. Generate, test the wiring and regenerate to check local edits survive. Report what was reused, added or rejected and which checks ran. Keep [registry publication](../../../registry/batches/README.md) separate.
+Export each candidate by ID with `flatcode get`. Try a short engineering term separately and check which component it returns. Pin the batch in a disposable blueprint's top-level `components`. Generate, test the wiring and regenerate to check local edits survive. Report what was reused, added or rejected and which checks ran. Keep [registry publication](../../../docs/design/snippets.md#registry-publication) separate.
 
 When a change affects an agent's instructions, update the affected skill and its [CLI examples](../../../tests/cli.rs) together. Run `./check` before pushing and follow the [review workflow](../../../docs/workflow.md).

@@ -40,7 +40,7 @@ Start with the contract and check mapping in the [domain](../src/domain/README.m
 | [Connect a local model](../src/application/context/README.md) | Use a small trial harness to send the slot, contract and examples. Return diagnostics for repairs. Record calls, tokens and elapsed time. Reject edits to protected tests. |
 | [Compare local models](design/evaluation.md#first-measurable-slice) | Run two models on the page binding and rule change, three times each with and without Flatcode. Score all 24 runs, including failures and repairs. Have a reader locate the rule and its failure test without knowing the condition. |
 
-After the first demo, package publication and runner development can proceed independently. Use fixtures for development and label rehearsals separately. Only [reviewed releases](../registry/batches/README.md#submission-process) count as published.
+After the first demo, package publication and runner development can proceed independently. Use fixtures for development and label rehearsals separately. Only [reviewed releases](workflow.md#snippet-batches) count as published.
 
 For the scheduling change, start each pair from identical copies of the working baseline. Keep the new rule and reference answers out of examples. Give both runs the same business request and budget.
 

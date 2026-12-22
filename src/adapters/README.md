@@ -4,26 +4,16 @@
 
 The `adapters` layer implements the outbound ports defined by the [application layer](../application/README.md). Adapters may depend on the application and [domain](../domain/README.md) layers. Language-specific adapters, verification tools and benchmark measurement tools are grouped by target language.
 
-## What it owns
+## Implementations
 
-- Implementations of outbound ports defined by the application layer
-- Language adapters, verification tool adapters and performance measurement adapters, grouped by language
-
-## What it does not own
-
-- Adapters contain no policy.
-- Interfaces do not call adapters directly; the composition root wires concrete adapters.
-- No adapter may leak its tool types into a domain or application signature.
-
-## Subareas
-
-| Subarea | Owns |
+| Module | Responsibility |
 | --- | --- |
-| [languages](languages/README.md) | Per-language source indexing, symbol extraction and AST edits; currently Rust |
-| [verifiers](verifiers/README.md) | Verification tool adapters grouped by language; currently Rust |
-| [performance](performance/README.md) | Benchmark and measurement tool adapters grouped by language; currently Rust |
+| [Projects](projects/mod.rs) | Generate, stage and check local projects |
+| [Receipts](receipts/mod.rs) | Store local evidence, fingerprint tools and verify releases |
+| [Languages](languages/README.md) | Render Rust source for the page calculation |
+| [Verifiers](verifiers/README.md) | Run Rust checks for the page calculation |
 
-Storage, Git and model-provider adapters are added when their ports exist.
+The composition root connects these implementations to the application. Policy stays in the inner layers.
 
 ## Related documents
 
