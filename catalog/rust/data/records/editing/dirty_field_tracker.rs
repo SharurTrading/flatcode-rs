@@ -5,7 +5,7 @@
 //!
 //! ```rust
 //! use app_components::dirty_field_tracker::DirtyFieldTracker;
-//! use std::collections::{BTreeMap, BTreeSet};
+//! use std::collections::BTreeMap;
 //!
 //! let mut tracker = DirtyFieldTracker::new(BTreeMap::from([("a", "v1"), ("b", "v1")]));
 //! tracker.set_field("a", "v2");

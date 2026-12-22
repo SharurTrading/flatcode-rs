@@ -4,7 +4,9 @@
 //! use app_components::highlighted_summary::{SummaryPart, highlighted_summary};
 //!
 //! let text = "alpha beta gamma delta";
-//! let parts = highlighted_summary(text, &[6..10], 3, 1, None);
+//! let hit = 6..10;
+//! let hits = std::slice::from_ref(&hit);
+//! let parts = highlighted_summary(text, hits, 3, 1, None);
 //! assert_eq!(
 //!     parts,
 //!     vec![
@@ -16,7 +18,7 @@
 //!     ]
 //! );
 //!
-//! let capped = highlighted_summary(text, &[6..10], 3, 1, Some(5));
+//! let capped = highlighted_summary(text, hits, 3, 1, Some(5));
 //! assert_eq!(
 //!     capped,
 //!     vec![
