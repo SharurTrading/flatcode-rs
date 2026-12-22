@@ -1,51 +1,72 @@
 Copyright (C) 2026 Kevin Monaghan. All rights reserved.
 
-This file is proprietary and confidential.
-Unauthorized copying, use, modification, distribution, or disclosure of this file,
-via any medium, is strictly prohibited except under a written agreement with the
-copyright owner.
+FLATCODE SOURCE-AVAILABLE LICENSE
 
-PROPRIETARY LICENSE
+1. Scope
 
-1. Ownership and scope
+Kevin Monaghan ("Licensor") retains ownership of Flatcode. This license governs
+all original materials in this repository, including the software, source and
+object code, tools, catalogs, tests, examples, documentation and assets (the
+"Materials"), to the extent that the Licensor owns or controls rights in them.
 
-Kevin Monaghan ("Licensor") retains all right, title, and interest in the
-software, source code, object code, documentation, and other original materials
-in this repository (the "Materials"). All rights are reserved. This notice
-applies only to rights held by the Licensor; third-party materials are
-addressed in section 5.
+2. License grant
 
-2. No grant of rights
+Subject to this license, the Licensor grants you a worldwide, non-exclusive,
+royalty-free license to use, study, copy, modify, build and run the Materials
+for personal or commercial purposes, and to share copies of the Materials,
+including modified versions, at no charge in source or object form.
 
-No license or other permission to use the Materials is granted by this notice.
-Except as expressly authorized by a written agreement with the Licensor, or
-as permitted by applicable law notwithstanding these restrictions, you may not
-use, copy, modify, create derivative works from, publish, distribute,
-sublicense, sell, or disclose any part of the Materials in any medium.
+Except for application output covered by section 4, when sharing the Materials,
+include this license, retain copyright and licensing notices, and clearly
+identify modified versions.
+Recipients receive the same permissions for the Materials under this license.
 
-Access to this repository, possession of a copy, or payment for a product or
-service does not by itself grant rights to the Materials or transfer ownership.
-Any authorized use is limited to the rights expressly granted in the applicable
-written agreement. All other rights remain reserved.
+3. Reserved commercial distribution and access
 
-3. Confidentiality
+Except as permitted in section 4 or separately authorized by the Licensor in
+writing, you may not:
 
-The Flatcode source code and other non-public Materials are proprietary
-and confidential. They may not be disclosed or made available to others,
-including through public repositories or mirrors, except under a written
-agreement with the Licensor or as required by applicable law.
+- Sell, rent, license or otherwise distribute the Materials or modified versions
+  in exchange for a fee or other consideration, separately or in a bundle.
+- Charge third parties for access to Flatcode or its catalog, including through
+  hosted services, managed services, or interfaces exposing their functionality.
 
-4. Commercial products and hosted services
+These restrictions apply equally to rebranded, repackaged or modified versions
+of Flatcode and its catalogs.
 
-The Licensor may offer proprietary applications and software-as-a-service
-(SaaS) products under separate written terms. Customer rights to access or use
-such products or services are governed by those terms. This repository notice
-does not grant customer access, source-code rights, or redistribution rights.
+4. Application output and services
 
-5. Third-party materials
+You may use Flatcode to develop software for yourself and others, including
+paid client work. You may use, modify, reproduce, license, distribute, sell and
+host the software you develop with Flatcode under terms of your choice. This
+permission expressly includes code generated or exported by Flatcode for that
+software, including catalog components, snippets, tests, and supporting files
+incorporated into the software or delivered as part of its development.
 
-Third-party software, dependencies, assets, and other materials remain the
-property of their respective owners and are governed by their own licenses and
-notices. This notice does not replace, restrict, or override rights or
-obligations under those licenses. It does not claim ownership of third-party
-materials.
+You are not required by this license to include this license or a Flatcode
+attribution in that application output, to release its source code, to use a
+Flatcode runtime, or to pay the Licensor for the software you develop. You may
+also charge for application development, maintenance and hosting services.
+
+This exception does not authorize sale of or paid access to Flatcode itself,
+its synthesis functionality, or its catalogs as reusable component collections,
+whether supplied directly or through another product or service. This license
+does not claim ownership of your independently created software or restrict
+the use or distribution of independent code.
+
+5. Third-party materials and reserved rights
+
+Third-party software, dependencies, assets and other materials remain governed
+by their own licenses and notices, including when incorporated into application
+output. This license does not replace or restrict those rights or obligations.
+All rights of the Licensor not expressly granted are reserved. Nothing in this
+license restricts any rights you have under applicable law.
+
+6. Warranty and liability
+
+THE MATERIALS AND THEIR OUTPUT ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW,
+THE LICENSOR IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN CONTRACT, TORT OR OTHERWISE, ARISING FROM THE MATERIALS, THEIR USE OR THEIR
+OUTPUT.

@@ -1,10 +1,8 @@
 <!--
 Copyright (C) 2026 Kevin Monaghan. All rights reserved.
 
-This file is proprietary and confidential.
-Unauthorized copying, use, modification, distribution, or disclosure of this file,
-via any medium, is strictly prohibited except under a written agreement with the
-copyright owner.
+Use, modification and distribution of this file are governed by the Flatcode
+source-available license in the repository's LICENSE file.
 -->
 
 # Rust idioms and patterns review guide
