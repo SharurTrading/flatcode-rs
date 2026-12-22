@@ -1,18 +1,18 @@
 //! Read one delimited record from a buffered reader with a strict payload byte limit.
 //!
 //! ```rust
-//! use app_components::read_until_bounded::{DelimitedRecord, read_until_bounded};
+//! use app_components::read_until_bounded::read_until_bounded;
 //! use std::io::Cursor;
 //! let mut input = Cursor::new(b"alpha\nbeta");
 //! let first = read_until_bounded(&mut input, b'\n', 8);
 //! assert!(matches!(
 //!     first,
-//!     Ok(Some(DelimitedRecord { ref bytes, terminated: true })) if bytes == b"alpha"
+//!     Ok(Some(record)) if record.terminated && record.bytes == b"alpha"
 //! ));
 //! let second = read_until_bounded(&mut input, b'\n', 8);
 //! assert!(matches!(
 //!     second,
-//!     Ok(Some(DelimitedRecord { ref bytes, terminated: false })) if bytes == b"beta"
+//!     Ok(Some(record)) if !record.terminated && record.bytes == b"beta"
 //! ));
 //! ```
 

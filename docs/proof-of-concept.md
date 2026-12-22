@@ -27,7 +27,9 @@ flowchart LR
 
 ## Fine-tuned Gemma 4 E4B for tool selection
 
-We fine-tuned Gemma 4 E4B with QLoRA on Apple Silicon. The V3 adapter used 4-bit MLX weights and trained for one epoch (1,145 steps) on 9,155 [tool conversations](../tools/worker_data.py). It learned to request information from a changing catalog. The training targets were commands, with no snippet implementations.
+**About 58 minutes on a Mac with an M2 Max and 32 GB of unified memory.** We ran the full V3 fine-tune locally in Unsloth Studio. The two earlier 113-step trials each took about nine minutes.
+
+Setup was straightforward. We [generated the training and validation files](design/development-lifecycle.md#train-tool-selection), selected Gemma 4 E4B in 4-bit MLX format, loaded both files and ran QLoRA for one epoch. V3 covered 9,155 tool conversations in 1,145 steps. The training targets were commands, with no snippet implementations.
 
 | Same 204 requests | Stock Gemma | First adapter | Second adapter | V3 |
 | --- | ---: | ---: | ---: | ---: |
