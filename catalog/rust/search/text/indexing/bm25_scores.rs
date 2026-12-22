@@ -2,15 +2,14 @@
 //!
 //! ```rust
 //! use app_components::bm25_scores::bm25_scores;
-//! use app_components::bm25_scores::{Bm25Params, TermPostings};
-//! use std::collections::BTreeMap;
+//! type Bm25Params = app_components::bm25_scores::Bm25Params;
 //!
-//! let mut index = TermPostings::default();
+//! let mut index = app_components::bm25_scores::TermPostings::default();
 //! index.replace(1, "rust memory safety");
 //! index.replace(2, "rust rust rust");
 //! index.replace(3, "common common common");
 //!
-//! let lengths = BTreeMap::from([(1, 3), (2, 3), (3, 3)]);
+//! let lengths = std::collections::BTreeMap::from([(1, 3), (2, 3), (3, 3)]);
 //! let ranked = bm25_scores(&index, &lengths, "rust safety", Bm25Params::STANDARD);
 //! assert_eq!(ranked[0].0, 1);
 //! ```

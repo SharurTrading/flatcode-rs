@@ -2,17 +2,28 @@
 //!
 //! ```rust
 //! use app_components::searchable_history_index::SearchableHistoryIndex;
-//! use app_components::searchable_history_index::ApplyOutcome;
-//! use std::num::NonZeroUsize;
+//! type ApplyOutcome = app_components::searchable_history_index::ApplyOutcome;
 //!
 //! let mut index = SearchableHistoryIndex::default();
-//! assert_eq!(index.upsert(1, 2, "blue lamp", "blue lamp"), ApplyOutcome::Applied);
+//! assert_eq!(
+//!     index.upsert(1, 2, "blue lamp", "blue lamp"),
+//!     ApplyOutcome::Applied
+//! );
 //! // Stale revision 1 cannot resurrect or overwrite revision 2.
-//! assert_eq!(index.upsert(1, 1, "old red lamp", "old red lamp"), ApplyOutcome::IgnoredStale);
+//! assert_eq!(
+//!     index.upsert(1, 1, "old red lamp", "old red lamp"),
+//!     ApplyOutcome::IgnoredStale
+//! );
 //! // Deletion at revision 3 hides the record and blocks older upserts.
 //! assert_eq!(index.delete(1, 3), ApplyOutcome::Deleted);
-//! assert_eq!(index.upsert(1, 2, "zombie", "zombie"), ApplyOutcome::IgnoredStale);
-//! assert_eq!(index.page("lamp", 0, NonZeroUsize::MIN), (0, vec![]));
+//! assert_eq!(
+//!     index.upsert(1, 2, "zombie", "zombie"),
+//!     ApplyOutcome::IgnoredStale
+//! );
+//! assert_eq!(
+//!     index.page("lamp", 0, std::num::NonZeroUsize::MIN),
+//!     (0, vec![])
+//! );
 //! ```
 
 use crate::record_index::RecordIndex;

@@ -2,11 +2,10 @@
 //!
 //! ```rust
 //! use app_components::referential_closure::referential_closure;
-//! use std::collections::{BTreeMap, BTreeSet};
 //!
-//! let mut graph = BTreeMap::new();
-//! graph.insert("org", BTreeSet::from(["team"]));
-//! graph.insert("team", BTreeSet::from(["member"]));
+//! let mut graph = std::collections::BTreeMap::new();
+//! graph.insert("org", std::collections::BTreeSet::from(["team"]));
+//! graph.insert("team", std::collections::BTreeSet::from(["member"]));
 //! assert_eq!(
 //!     referential_closure(&graph, &["org"]),
 //!     Ok(vec![&"member", &"team", &"org"])

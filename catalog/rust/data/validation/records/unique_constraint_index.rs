@@ -2,17 +2,18 @@
 //!
 //! ```rust
 //! use app_components::unique_constraint_index::UniqueConstraintIndex;
-//! use app_components::unique_constraint_index::UniqueViolation;
 //!
 //! let mut index = UniqueConstraintIndex::default();
 //! assert_eq!(index.try_insert(1_u64, "alice@example.com"), Ok(()));
 //! assert_eq!(
 //!     index.try_insert(2, "alice@example.com"),
-//!     Err(UniqueViolation::DuplicateSecondaryKey {
-//!         id: 2,
-//!         secondary_key: "alice@example.com",
-//!         existing_id: 1,
-//!     })
+//!     Err(
+//!         app_components::unique_constraint_index::UniqueViolation::DuplicateSecondaryKey {
+//!             id: 2,
+//!             secondary_key: "alice@example.com",
+//!             existing_id: 1,
+//!         }
+//!     )
 //! );
 //! assert_eq!(index.id_of(&"alice@example.com"), Some(&1));
 //! ```

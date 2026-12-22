@@ -47,7 +47,7 @@ modules! {
         assumption: "Use one unit for timestamps and widths, and one for latencies and limits. Pre-origin timestamps or limits that fail to increase strictly return None.",
         example: "latency_by_period(&events, start_tick, width_ticks, &latency_limits)",
         requires: &["data.time_buckets@0.1.0", "data.latency_profile@0.1.0"],
-        aliases: &["latency time series", "p95 per interval", "histogram timeline"],
+        aliases: &["latency time series", "latency buckets by time period", "p95 per interval", "histogram timeline"],
     }
     "data.sample_gaps@0.1.0" => "sample_gaps.rs" {
         binding: stringify!(use app_components::sample_gaps::sample_gaps;),

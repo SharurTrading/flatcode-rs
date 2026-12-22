@@ -2,10 +2,13 @@
 //!
 //! ```rust
 //! use app_components::column_remap_pipeline::ColumnRemapPipeline;
-//! use app_components::column_remap_pipeline::ColumnTransform;
+//! type ColumnTransform = app_components::column_remap_pipeline::ColumnTransform;
 //!
 //! let rules = [
-//!     ColumnTransform::Map { source: "uid".to_owned(), target: "user_id".to_owned() },
+//!     ColumnTransform::Map {
+//!         source: "uid".to_owned(),
+//!         target: "user_id".to_owned(),
+//!     },
 //!     ColumnTransform::MapOrDefault {
 //!         source: "region".to_owned(),
 //!         target: "region".to_owned(),

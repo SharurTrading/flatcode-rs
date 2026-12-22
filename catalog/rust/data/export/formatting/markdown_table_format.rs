@@ -2,7 +2,7 @@
 //!
 //! ```rust
 //! use app_components::markdown_table_format::format_markdown_table;
-//! use app_components::markdown_table_format::ColumnAlign;
+//! type ColumnAlign = app_components::markdown_table_format::ColumnAlign;
 //!
 //! let table = format_markdown_table(
 //!     &["Name", "Score"],
@@ -16,7 +16,8 @@
 //!         "| :------ | ----: |\n",
 //!         "| Ada     |   100 |\n",
 //!         "| Lin\\|ux |     7 |",
-//!     ).to_owned())
+//!     )
+//!     .to_owned())
 //! );
 //! ```
 

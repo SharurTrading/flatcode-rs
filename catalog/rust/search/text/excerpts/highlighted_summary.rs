@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::highlighted_summary::highlighted_summary;
-//! use app_components::highlighted_summary::SummaryPart;
 //!
 //! let text = "alpha beta gamma delta";
 //! let hit = 6..10;
@@ -11,11 +10,17 @@
 //! assert_eq!(
 //!     parts,
 //!     vec![
-//!         SummaryPart::Ellipsis,
-//!         SummaryPart::Text("ha "),
-//!         SummaryPart::Match("beta"),
-//!         SummaryPart::Text(" ga"),
-//!         SummaryPart::Ellipsis,
+//!         app_components::highlighted_summary::SummaryPart::Ellipsis,
+//!         app_components::highlighted_summary::SummaryPart::Text(
+//!             "ha ",
+//!         ),
+//!         app_components::highlighted_summary::SummaryPart::Match(
+//!             "beta",
+//!         ),
+//!         app_components::highlighted_summary::SummaryPart::Text(
+//!             " ga",
+//!         ),
+//!         app_components::highlighted_summary::SummaryPart::Ellipsis,
 //!     ]
 //! );
 //!
@@ -23,10 +28,14 @@
 //! assert_eq!(
 //!     capped,
 //!     vec![
-//!         SummaryPart::Ellipsis,
-//!         SummaryPart::Text("ha "),
-//!         SummaryPart::Match("be"),
-//!         SummaryPart::Ellipsis,
+//!         app_components::highlighted_summary::SummaryPart::Ellipsis,
+//!         app_components::highlighted_summary::SummaryPart::Text(
+//!             "ha ",
+//!         ),
+//!         app_components::highlighted_summary::SummaryPart::Match(
+//!             "be",
+//!         ),
+//!         app_components::highlighted_summary::SummaryPart::Ellipsis,
 //!     ]
 //! );
 //! ```

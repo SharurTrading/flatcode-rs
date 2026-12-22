@@ -2,19 +2,22 @@
 //!
 //! ```rust
 //! use app_components::optimistic_patch::apply_optimistic_patch;
-//! use app_components::optimistic_patch::PatchError;
-//! use std::collections::BTreeMap;
 //!
-//! let mut store = BTreeMap::from([(1_u64, (2_u64, "v2"))]);
+//! let mut store = std::collections::BTreeMap::from([(1_u64, (2_u64, "v2"))]);
 //! assert_eq!(
 //!     apply_optimistic_patch(&mut store, &1, 1, "stale"),
-//!     Err(PatchError::StaleRevision {
-//!         expected: 1,
-//!         actual: 2,
-//!         rejected: "stale",
-//!     })
+//!     Err(
+//!         app_components::optimistic_patch::PatchError::StaleRevision {
+//!             expected: 1,
+//!             actual: 2,
+//!             rejected: "stale",
+//!         }
+//!     )
 //! );
-//! assert_eq!(apply_optimistic_patch(&mut store, &1, 2, "v3"), Ok((3, "v2")));
+//! assert_eq!(
+//!     apply_optimistic_patch(&mut store, &1, 2, "v3"),
+//!     Ok((3, "v2"))
+//! );
 //! ```
 
 use std::{collections::BTreeMap, error::Error, fmt};

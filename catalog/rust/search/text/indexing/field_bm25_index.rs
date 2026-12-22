@@ -2,7 +2,7 @@
 //!
 //! ```rust
 //! use app_components::field_bm25_index::FieldBm25Index;
-//! use app_components::field_bm25_index::FieldBm25Params;
+//! type FieldBm25Params = app_components::field_bm25_index::FieldBm25Params;
 //!
 //! let mut index =
 //!     FieldBm25Index::new(&[3, 1], FieldBm25Params::STANDARD).map_err(|_| "params")?;

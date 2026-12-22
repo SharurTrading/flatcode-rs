@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::retractable_histogram::RetractableHistogram;
-//! use app_components::retractable_histogram::HistogramBucket;
 //!
 //! let mut hist = RetractableHistogram::new(vec![10, 20, 30]).map_err(|_| "boundaries")?;
 //! hist.replace("a", 5);
@@ -13,7 +12,12 @@
 //! assert_eq!(snap.underflow, 0);
 //! assert_eq!(snap.buckets, vec![1, 1]);
 //! assert_eq!(snap.overflow, 1);
-//! assert_eq!(hist.quantile_bucket(5_000), Ok(Some(HistogramBucket::Range(1))));
+//! assert_eq!(
+//!     hist.quantile_bucket(5_000),
+//!     Ok(Some(
+//!         app_components::retractable_histogram::HistogramBucket::Range(1)
+//!     ))
+//! );
 //! Ok::<(), &str>(())
 //! ```
 

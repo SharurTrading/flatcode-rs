@@ -2,30 +2,30 @@
 //!
 //! ```rust
 //! use app_components::ewma_anomaly_detector::EwmaAnomalyDetector;
-//! use app_components::ewma_anomaly_detector::{AnomalyStatus, EwmaConfig};
+//! type EwmaConfig = app_components::ewma_anomaly_detector::EwmaConfig;
 //!
 //! let config = EwmaConfig::new(3_000, 3, 30_000, 2).map_err(|_| "config")?;
 //! let mut detector = EwmaAnomalyDetector::new(config);
 //!
 //! assert_eq!(
 //!     detector.observe(100).map_err(|_| "overflow")?.status,
-//!     AnomalyStatus::Warmup
+//!     app_components::ewma_anomaly_detector::AnomalyStatus::Warmup
 //! );
 //! assert_eq!(
 //!     detector.observe(101).map_err(|_| "overflow")?.status,
-//!     AnomalyStatus::Warmup
+//!     app_components::ewma_anomaly_detector::AnomalyStatus::Warmup
 //! );
 //! assert_eq!(
 //!     detector.observe(100).map_err(|_| "overflow")?.status,
-//!     AnomalyStatus::Warmup
+//!     app_components::ewma_anomaly_detector::AnomalyStatus::Warmup
 //! );
 //! assert_eq!(
 //!     detector.observe(101).map_err(|_| "overflow")?.status,
-//!     AnomalyStatus::Normal
+//!     app_components::ewma_anomaly_detector::AnomalyStatus::Normal
 //! );
 //! assert!(matches!(
 //!     detector.observe(150).map_err(|_| "overflow")?.status,
-//!     AnomalyStatus::Anomaly { .. }
+//!     app_components::ewma_anomaly_detector::AnomalyStatus::Anomaly { .. }
 //! ));
 //! Ok::<(), &str>(())
 //! ```

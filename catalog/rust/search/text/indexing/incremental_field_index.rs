@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::incremental_field_index::IncrementalFieldIndex;
-//! use std::num::NonZeroUsize;
 //!
 //! let mut index = IncrementalFieldIndex::new(&[4, 1]).map_err(|_| "weights")?;
 //! index
@@ -12,7 +11,7 @@
 //!     .replace(2, "doc-2", &["Notes", "rust tips"], ["article"])
 //!     .map_err(|_| "fields")?;
 //!
-//! let page = index.page("rust", &[vec!["book"]], 0, NonZeroUsize::MIN);
+//! let page = index.page("rust", &[vec!["book"]], 0, std::num::NonZeroUsize::MIN);
 //! assert_eq!(page.total, 1);
 //! assert_eq!(page.hits[0].id, 1);
 //! assert_eq!(page.hits[0].matched_fields, vec![0]);

@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::query_suggestion_ranker::QuerySuggestionRanker;
-//! use app_components::query_suggestion_ranker::SuggestionKind;
 //!
 //! let mut ranker = QuerySuggestionRanker::default();
 //! ranker.insert("billing/invoices", 40);
@@ -11,11 +10,17 @@
 //!
 //! let hits = ranker.suggest("billng/invoices", 1, 3);
 //! assert_eq!(hits[0].term, "billing/invoices");
-//! assert_eq!(hits[0].kind, SuggestionKind::Fuzzy);
+//! assert_eq!(
+//!     hits[0].kind,
+//!     app_components::query_suggestion_ranker::SuggestionKind::Fuzzy
+//! );
 //!
 //! let exact = ranker.suggest("billing/", 1, 2);
 //! assert_eq!(exact[0].term, "billing/items");
-//! assert_eq!(exact[0].kind, SuggestionKind::Prefix);
+//! assert_eq!(
+//!     exact[0].kind,
+//!     app_components::query_suggestion_ranker::SuggestionKind::Prefix
+//! );
 //! assert_eq!(exact[1].term, "billing/invoices");
 //! ```
 

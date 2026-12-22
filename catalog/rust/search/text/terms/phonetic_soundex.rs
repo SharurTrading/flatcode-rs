@@ -2,7 +2,7 @@
 //!
 //! ```rust
 //! use app_components::phonetic_soundex::soundex;
-//! use app_components::phonetic_soundex::soundex_matches;
+//! let soundex_matches = app_components::phonetic_soundex::soundex_matches;
 //!
 //! assert_eq!(soundex("Robert"), Some(['R', '1', '6', '3']));
 //! assert_eq!(soundex("Rupert"), Some(['R', '1', '6', '3']));

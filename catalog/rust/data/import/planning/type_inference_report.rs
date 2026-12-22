@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::type_inference_report::type_inference_report;
-//! use app_components::type_inference_report::InferredType;
 //!
 //! let rows: [&[Option<&str>]; 3] = [
 //!     &[Some("true"), Some("42")],
@@ -13,9 +12,9 @@
 //! assert!(matches!(
 //!     report.as_deref(),
 //!     Ok([first, second])
-//!         if first.inferred == InferredType::Bool
+//!         if first.inferred == app_components::type_inference_report::InferredType::Bool
 //!             && first.missing_count == 1
-//!             && second.inferred == InferredType::Signed
+//!             && second.inferred == app_components::type_inference_report::InferredType::Signed
 //!             && second.blank_count == 1
 //! ));
 //! ```

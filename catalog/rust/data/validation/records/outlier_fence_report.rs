@@ -11,17 +11,16 @@
 //!
 //! ```rust
 //! use app_components::outlier_fence_report::outlier_fence_report;
-//! use app_components::outlier_fence_report::Observation;
 //!
 //! let samples = [
-//!     Observation::Valid(10),
-//!     Observation::Valid(12),
-//!     Observation::Valid(12),
-//!     Observation::Valid(14),
-//!     Observation::Missing,
-//!     Observation::Invalid,
-//!     Observation::Valid(100),
-//!     Observation::Valid(13),
+//!     app_components::outlier_fence_report::Observation::Valid(10),
+//!     app_components::outlier_fence_report::Observation::Valid(12),
+//!     app_components::outlier_fence_report::Observation::Valid(12),
+//!     app_components::outlier_fence_report::Observation::Valid(14),
+//!     app_components::outlier_fence_report::Observation::Missing,
+//!     app_components::outlier_fence_report::Observation::Invalid,
+//!     app_components::outlier_fence_report::Observation::Valid(100),
+//!     app_components::outlier_fence_report::Observation::Valid(13),
 //! ];
 //! let report = outlier_fence_report(&samples);
 //! assert_eq!(report.valid_count, 6);

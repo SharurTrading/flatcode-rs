@@ -2,17 +2,25 @@
 //!
 //! ```rust
 //! use app_components::query_clauses::parse_query_clauses;
-//! use app_components::query_clauses::QueryClause;
 //!
 //! let parsed = parse_query_clauses("status:open \"exact phrase\" +rust -legacy");
 //! assert_eq!(parsed.issues, []);
 //! assert_eq!(
 //!     parsed.clauses,
 //!     vec![
-//!         QueryClause::FieldFilter { field: "status", value: "open" },
-//!         QueryClause::Phrase("exact phrase"),
-//!         QueryClause::Required("rust"),
-//!         QueryClause::Excluded("legacy"),
+//!         app_components::query_clauses::QueryClause::FieldFilter {
+//!             field: "status",
+//!             value: "open"
+//!         },
+//!         app_components::query_clauses::QueryClause::Phrase(
+//!             "exact phrase",
+//!         ),
+//!         app_components::query_clauses::QueryClause::Required(
+//!             "rust",
+//!         ),
+//!         app_components::query_clauses::QueryClause::Excluded(
+//!             "legacy",
+//!         ),
 //!     ]
 //! );
 //! ```

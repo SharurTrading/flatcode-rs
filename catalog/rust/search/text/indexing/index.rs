@@ -7,7 +7,7 @@ modules! {
         assumption: "Lowercased alphanumeric words. Empty or punctuation-only input has no results.",
         example: "all_terms(&index, \"blue moon\")",
         requires: &["search.term_locations@0.1.0", "search.term_postings@0.1.0"],
-        aliases: &["boolean and query", "conjunctive retrieval", "intersection of terms"],
+        aliases: &["boolean and query", "fast all word search", "conjunctive retrieval", "intersection of terms"],
     }
     "search.search_page@0.1.0" => "search_page.rs" {
         binding: stringify!(use app_components::search_page::search_page;),

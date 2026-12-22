@@ -2,16 +2,19 @@
 //!
 //! ```rust
 //! use app_components::cross_field_rules::validate_cross_field_rules;
-//! use app_components::cross_field_rules::{CrossFieldRule, CrossFieldViolation, ViolationKind};
-//! use std::collections::BTreeMap;
 //!
-//! let record = BTreeMap::from([("start", Some(20_i64)), ("end", Some(10))]);
-//! let rules = [CrossFieldRule::LessOrEqual { left: "start", right: "end" }];
+//! let record = std::collections::BTreeMap::from([("start", Some(20_i64)), ("end", Some(10))]);
+//! let rules = [
+//!     app_components::cross_field_rules::CrossFieldRule::LessOrEqual {
+//!         left: "start",
+//!         right: "end",
+//!     },
+//! ];
 //! assert_eq!(
 //!     validate_cross_field_rules(&record, &rules),
-//!     vec![CrossFieldViolation {
+//!     vec![app_components::cross_field_rules::CrossFieldViolation {
 //!         rule_index: 0,
-//!         kind: ViolationKind::OrderViolated,
+//!         kind: app_components::cross_field_rules::ViolationKind::OrderViolated,
 //!         left: &"start",
 //!         right: &"end",
 //!     }]

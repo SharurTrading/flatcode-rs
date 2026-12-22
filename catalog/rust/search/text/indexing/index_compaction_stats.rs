@@ -2,9 +2,10 @@
 //!
 //! ```rust
 //! use app_components::index_compaction_stats::index_compaction_stats;
-//! use app_components::index_compaction_stats::{TermPostings, analyze_term_frequencies};
+//! let analyze_term_frequencies =
+//!     app_components::index_compaction_stats::analyze_term_frequencies;
 //!
-//! let mut index = TermPostings::default();
+//! let mut index = app_components::index_compaction_stats::TermPostings::default();
 //! index.replace(1, "rust memory");
 //! index.replace(2, "rust speed");
 //!

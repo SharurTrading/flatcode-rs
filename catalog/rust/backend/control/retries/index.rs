@@ -87,7 +87,7 @@ modules! {
         assumption: "Deterministic and jitter-free. An attempt exactly at the deadline still runs.",
         example: "Retry a downstream call only while the request deadline allows another attempt.",
         requires: &[],
-        aliases: &["deadline backoff", "bounded retry schedule", "retry until deadline"],
+        aliases: &["deadline backoff", "deadline aware retry", "retry until deadline"],
     }
     "backend.full_jitter@0.1.0" => "full_jitter.rs" {
         binding: stringify!(use app_components::full_jitter::full_jitter_delay;),

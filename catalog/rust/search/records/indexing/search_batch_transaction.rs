@@ -2,20 +2,15 @@
 //!
 //! ```rust
 //! use app_components::search_batch_transaction::SearchBatchTransaction;
-//! use app_components::search_batch_transaction::{BatchCommitSummary, BatchError, RecordIndex};
-//! use std::num::NonZeroUsize;
 //!
-//! let mut index = RecordIndex::default();
+//! let mut index = app_components::search_batch_transaction::RecordIndex::default();
 //! let mut tx = SearchBatchTransaction::new(&mut index);
 //! tx.upsert(1, "alpha-record", "rust safety");
 //! tx.upsert(2, "beta-record", "memory safety");
 //! let summary = tx.commit().map_err(|_| "batch rejected")?;
 //! assert_eq!(
 //!     summary,
-//!     BatchCommitSummary {
-//!         upserted: 2,
-//!         deleted: 0,
-//!     }
+//!     app_components::search_batch_transaction::BatchCommitSummary { upserted: 2, deleted: 0 }
 //! );
 //!
 //! let mut conflict = SearchBatchTransaction::new(&mut index);
@@ -24,9 +19,12 @@
 //! let rejected = conflict.commit();
 //! assert!(matches!(
 //!     rejected,
-//!     Err(err) if err.error == BatchError::DuplicateId { id: 1 } && err.ops.len() == 2
+//!     Err(err) if err.error == app_components::search_batch_transaction::BatchError::DuplicateId { id: 1 } && err.ops.len() == 2
 //! ));
-//! assert_eq!(index.page("rust", 0, NonZeroUsize::MIN), (1, vec![1]));
+//! assert_eq!(
+//!     index.page("rust", 0, std::num::NonZeroUsize::MIN),
+//!     (1, vec![1])
+//! );
 //! Ok::<(), &str>(())
 //! ```
 

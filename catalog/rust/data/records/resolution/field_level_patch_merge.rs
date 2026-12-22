@@ -8,17 +8,15 @@
 //!
 //! ```rust
 //! use app_components::field_level_patch_merge::merge_field_patches;
-//! use app_components::field_level_patch_merge::{FieldConflict, apply_field_patch};
-//! use std::collections::BTreeMap;
 //!
-//! let base = BTreeMap::from([("title", "draft"), ("owner", "alice")]);
-//! let local = BTreeMap::from([("title", Some("final"))]);
-//! let remote = BTreeMap::from([("owner", None)]);
+//! let base = std::collections::BTreeMap::from([("title", "draft"), ("owner", "alice")]);
+//! let local = std::collections::BTreeMap::from([("title", Some("final"))]);
+//! let remote = std::collections::BTreeMap::from([("owner", None)]);
 //! let merged = merge_field_patches(&base, &local, &remote);
-//! assert_eq!(merged.conflicts, BTreeMap::<&&str, FieldConflict<'_, &str>>::new());
+//! assert!(merged.conflicts.is_empty());
 //! assert_eq!(
-//!     apply_field_patch(&base, &merged.merged_patch),
-//!     BTreeMap::from([("title", "final")])
+//!     app_components::field_level_patch_merge::apply_field_patch(&base, &merged.merged_patch),
+//!     std::collections::BTreeMap::from([("title", "final")])
 //! );
 //! ```
 

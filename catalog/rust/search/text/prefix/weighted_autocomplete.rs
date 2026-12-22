@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::weighted_autocomplete::WeightedAutocomplete;
-//! use app_components::weighted_autocomplete::CompletionScore;
 //!
 //! let mut index = WeightedAutocomplete::default();
 //! index.insert("billing/invoices", 50, Some(10));
@@ -15,14 +14,14 @@
 //!     vec![
 //!         (
 //!             "billing/alerts".to_owned(),
-//!             CompletionScore {
+//!             app_components::weighted_autocomplete::CompletionScore {
 //!                 weight: 80,
 //!                 recency: Some(5),
 //!             },
 //!         ),
 //!         (
 //!             "billing/items".to_owned(),
-//!             CompletionScore {
+//!             app_components::weighted_autocomplete::CompletionScore {
 //!                 weight: 80,
 //!                 recency: None,
 //!             },

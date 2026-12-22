@@ -2,7 +2,8 @@
 //!
 //! ```rust
 //! use app_components::stable_multi_sort::cmp_opt_key;
-//! use app_components::stable_multi_sort::{NullOrder, SortDir, cmp_with_dir};
+//! type NullOrder = app_components::stable_multi_sort::NullOrder;
+//! type SortDir = app_components::stable_multi_sort::SortDir;
 //!
 //! let mut rows = [
 //!     (1_u64, Some(20_u32), "b"),
@@ -12,10 +13,13 @@
 //! ];
 //! rows.sort_by(|a, b| {
 //!     cmp_opt_key(a.1.as_ref(), b.1.as_ref(), SortDir::Asc, NullOrder::Last)
-//!         .then_with(|| cmp_with_dir(a.2, b.2, SortDir::Asc))
+//!         .then_with(|| app_components::stable_multi_sort::cmp_with_dir(a.2, b.2, SortDir::Asc))
 //!         .then_with(|| a.0.cmp(&b.0))
 //! });
-//! assert_eq!(rows.iter().map(|r| r.0).collect::<Vec<_>>(), vec![4, 3, 1, 2]);
+//! assert_eq!(
+//!     rows.iter().map(|r| r.0).collect::<Vec<_>>(),
+//!     vec![4, 3, 1, 2]
+//! );
 //! ```
 
 use std::cmp::Ordering;

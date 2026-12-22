@@ -2,12 +2,14 @@
 //!
 //! ```rust
 //! use app_components::conflict_resolution_ledger::ConflictLedger;
-//! use app_components::conflict_resolution_ledger::Resolution;
 //!
 //! let mut ledger = ConflictLedger::new(["title", "owner"]);
 //! assert_eq!(ledger.unresolved_count(), 2);
-//! assert_eq!(ledger.record("title", Resolution::KeepLocal), Ok(None));
-//! assert_eq!(ledger.record("owner", Resolution::Custom("ops")), Ok(None));
+//! let title = app_components::conflict_resolution_ledger::Resolution::KeepLocal;
+//! assert_eq!(ledger.record("title", title), Ok(None));
+//! let owner = "ops";
+//! let resolution = app_components::conflict_resolution_ledger::Resolution::Custom(owner);
+//! assert_eq!(ledger.record("owner", resolution), Ok(None));
 //! assert!(matches!(ledger.finalize(), Ok(decisions) if decisions.len() == 2));
 //! ```
 

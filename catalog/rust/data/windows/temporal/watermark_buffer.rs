@@ -2,12 +2,23 @@
 //!
 //! ```rust
 //! use app_components::watermark_buffer::WatermarkBuffer;
-//! use app_components::watermark_buffer::WatermarkIngest;
 //!
 //! let mut buffer = WatermarkBuffer::new();
-//! assert_eq!(buffer.push(20, "b"), Ok(WatermarkIngest::Buffered { arrival_seq: 0 }));
-//! assert_eq!(buffer.push(10, "a"), Ok(WatermarkIngest::Buffered { arrival_seq: 1 }));
-//! assert_eq!(buffer.push(20, "c"), Ok(WatermarkIngest::Buffered { arrival_seq: 2 }));
+//! let event = buffer.push(20, "b");
+//! assert_eq!(
+//!     event,
+//!     Ok(app_components::watermark_buffer::WatermarkIngest::Buffered { arrival_seq: 0 })
+//! );
+//! let event = buffer.push(10, "a");
+//! assert_eq!(
+//!     event,
+//!     Ok(app_components::watermark_buffer::WatermarkIngest::Buffered { arrival_seq: 1 })
+//! );
+//! let event = buffer.push(20, "c");
+//! assert_eq!(
+//!     event,
+//!     Ok(app_components::watermark_buffer::WatermarkIngest::Buffered { arrival_seq: 2 })
+//! );
 //! let ready = buffer.advance_watermark(20);
 //! assert!(matches!(ready, Ok(events) if events.len() == 1 && events[0].payload == "a"));
 //! assert_eq!(buffer.pending_len(), 2);

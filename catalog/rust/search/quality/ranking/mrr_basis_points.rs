@@ -2,20 +2,22 @@
 //!
 //! ```rust
 //! use app_components::mrr_basis_points::mrr_and_hit_at_k_bps;
-//! use app_components::mrr_basis_points::RankingMetricsBps;
 //!
 //! let q1: (&[u64], &[u64]) = (&[1, 2, 3], &[1]);
 //! let q2: (&[u64], &[u64]) = (&[9, 8, 7], &[8]);
 //! let metrics = mrr_and_hit_at_k_bps([q1, q2], 3);
 //! assert_eq!(
 //!     metrics,
-//!     Some(RankingMetricsBps {
+//!     Some(app_components::mrr_basis_points::RankingMetricsBps {
 //!         mrr_bps: 7_500,
 //!         hit_at_k_bps: 10_000,
 //!         query_count: 2,
 //!     })
 //! );
-//! assert_eq!(mrr_and_hit_at_k_bps(Vec::<(&[u64], &[u64])>::new(), 3), None);
+//! assert_eq!(
+//!     mrr_and_hit_at_k_bps(Vec::<(&[u64], &[u64])>::new(), 3),
+//!     None
+//! );
 //! ```
 
 use std::collections::BTreeSet;

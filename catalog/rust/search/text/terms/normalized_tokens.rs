@@ -2,9 +2,8 @@
 //!
 //! ```rust
 //! use app_components::normalized_tokens::normalized_tokens;
-//! use app_components::normalized_tokens::TokenOptions;
 //!
-//! let opts = TokenOptions {
+//! let opts = app_components::normalized_tokens::TokenOptions {
 //!     min_chars: 2,
 //!     stop_words: &["the", "of"],
 //! };

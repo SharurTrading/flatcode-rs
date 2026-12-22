@@ -2,12 +2,10 @@
 //!
 //! ```rust
 //! use app_components::composite_filter::composite_filter;
-//! use app_components::composite_filter::{RangeFilter, TermPostings};
-//! use std::collections::{BTreeMap, BTreeSet};
 //!
-//! let mut terms = TermPostings::default();
-//! let mut texts = BTreeMap::new();
-//! let mut years = RangeFilter::default();
+//! let mut terms = app_components::composite_filter::TermPostings::default();
+//! let mut texts = std::collections::BTreeMap::new();
+//! let mut years = app_components::composite_filter::RangeFilter::default();
 //! texts.insert(1, "rust memory safety");
 //! texts.insert(2, "rust legacy tool");
 //! terms.replace(1, texts[&1]);
@@ -15,7 +13,7 @@
 //! years.replace(1, 2026_u64);
 //! years.replace(2, 2020_u64);
 //!
-//! let scope = BTreeSet::from([1, 2]);
+//! let scope = std::collections::BTreeSet::from([1, 2]);
 //! let out = composite_filter(
 //!     &terms,
 //!     &scope,
@@ -23,7 +21,7 @@
 //!     "\"memory safety\" +rust -legacy",
 //!     |id| texts.get(&id).copied(),
 //! );
-//! assert_eq!(out.matched, BTreeSet::from([1]));
+//! assert_eq!(out.matched, std::collections::BTreeSet::from([1]));
 //! assert_eq!(out.issues, []);
 //! ```
 

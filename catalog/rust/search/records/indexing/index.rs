@@ -31,7 +31,6 @@ modules! {
         aliases: &["fast search", "searchable records", "in memory search", "ranked record search", "keyword search with pagination", "inverted index for records"],
     }
     "search.searchable_history_index@0.1.0" => "searchable_history_index.rs" {
-        architecture: true,
         binding: stringify!(use app_components::searchable_history_index::SearchableHistoryIndex;),
         interface: "SearchableHistoryIndex<T>::default() · upsert(id, revision, record, text) -> ApplyOutcome, delete(id, revision) -> ApplyOutcome, revision_of(id), get(id), page(query, page, size)",
         name: "Versioned searchable record store",

@@ -2,13 +2,16 @@
 //!
 //! ```rust
 //! use app_components::fuzzy_term_match::fuzzy_rank_terms;
-//! use app_components::fuzzy_term_match::osa_distance_within;
+//! let osa_distance_within = app_components::fuzzy_term_match::osa_distance_within;
 //!
 //! assert_eq!(osa_distance_within("teh", "the", 1), Some(1));
 //! assert_eq!(osa_distance_within("rust", "python", 2), None);
 //!
 //! let ranked = fuzzy_rank_terms("flie", &["file", "flies", "flag", "open"], 1, 5);
-//! assert_eq!(ranked.iter().map(|m| m.term).collect::<Vec<_>>(), vec!["flies", "file"]);
+//! assert_eq!(
+//!     ranked.iter().map(|m| m.term).collect::<Vec<_>>(),
+//!     vec!["flies", "file"]
+//! );
 //! ```
 
 /// A ranked fuzzy candidate returned by [`fuzzy_rank_terms`].

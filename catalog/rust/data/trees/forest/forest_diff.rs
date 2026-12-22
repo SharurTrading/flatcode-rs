@@ -2,15 +2,20 @@
 //!
 //! ```rust
 //! use app_components::forest_diff::forest_diff;
-//! use app_components::forest_diff::ReparentedNode;
-//! use std::collections::BTreeMap;
 //!
-//! let before = BTreeMap::from([(1_u32, None), (2, Some(1)), (3, Some(1))]);
-//! let after = BTreeMap::from([(1_u32, None), (2, Some(4)), (4, None)]);
+//! let before = std::collections::BTreeMap::from([(1_u32, None), (2, Some(1)), (3, Some(1))]);
+//! let after = std::collections::BTreeMap::from([(1_u32, None), (2, Some(4)), (4, None)]);
 //! let diff = forest_diff(&before, &after);
 //! assert_eq!(diff.added, vec![(4, None)]);
 //! assert_eq!(diff.removed, vec![(3, Some(1))]);
-//! assert_eq!(diff.reparented, vec![ReparentedNode { node: 2, from: Some(1), to: Some(4) }]);
+//! assert_eq!(
+//!     diff.reparented,
+//!     vec![app_components::forest_diff::ReparentedNode {
+//!         node: 2,
+//!         from: Some(1),
+//!         to: Some(4)
+//!     }]
+//! );
 //! assert_eq!(diff.unchanged, vec![1]);
 //! ```
 

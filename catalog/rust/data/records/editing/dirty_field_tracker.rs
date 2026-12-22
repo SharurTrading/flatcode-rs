@@ -5,9 +5,11 @@
 //!
 //! ```rust
 //! use app_components::dirty_field_tracker::DirtyFieldTracker;
-//! use std::collections::BTreeMap;
 //!
-//! let mut tracker = DirtyFieldTracker::new(BTreeMap::from([("a", "v1"), ("b", "v1")]));
+//! let mut tracker = DirtyFieldTracker::new(std::collections::BTreeMap::from([
+//!     ("a", "v1"),
+//!     ("b", "v1"),
+//! ]));
 //! tracker.set_field("a", "v2");
 //! let in_flight = tracker.begin_save();
 //! tracker.set_field("a", "v3"); // edited again while saving

@@ -2,10 +2,8 @@
 //!
 //! ```rust
 //! use app_components::tumbling_window_stats::tumbling_window_stats;
-//! use app_components::tumbling_window_stats::TumblingBucket;
-//! use std::num::NonZeroU64;
 //!
-//! let width = NonZeroU64::MIN.saturating_add(9);
+//! let width = std::num::NonZeroU64::MIN.saturating_add(9);
 //! let events = [(5, 10_i128), (12, 4), (19, -2), (2, 100)];
 //! let report = tumbling_window_stats(&events, width, Some(10));
 //! assert!(matches!(
@@ -13,7 +11,7 @@
 //!     Ok(summary)
 //!         if summary.late_count == 2
 //!             && summary.buckets
-//!                 == [TumblingBucket { start: 10, count: 2, sum: 2, min: -2, max: 4 }]
+//!                 == [app_components::tumbling_window_stats::TumblingBucket { start: 10, count: 2, sum: 2, min: -2, max: 4 }]
 //! ));
 //! ```
 

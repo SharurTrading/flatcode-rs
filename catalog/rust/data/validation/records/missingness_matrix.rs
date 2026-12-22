@@ -2,11 +2,16 @@
 //!
 //! ```rust
 //! use app_components::missingness_matrix::missingness_summary;
-//! use app_components::missingness_matrix::CellState;
 //!
 //! let rows = vec![
-//!     vec![CellState::Present, CellState::Missing],
-//!     vec![CellState::Present, CellState::Invalid],
+//!     vec![
+//!         app_components::missingness_matrix::CellState::Present,
+//!         app_components::missingness_matrix::CellState::Missing,
+//!     ],
+//!     vec![
+//!         app_components::missingness_matrix::CellState::Present,
+//!         app_components::missingness_matrix::CellState::Invalid,
+//!     ],
 //! ];
 //! assert!(matches!(
 //!     missingness_summary(&rows, 2),

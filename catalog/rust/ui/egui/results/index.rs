@@ -32,7 +32,7 @@ modules! {
             "search.record_index@0.1.0", "ui.egui.search_field@0.1.0", "ui.egui.page_controls@0.1.0",
             "ui.egui.record_split_view@0.1.0", "ui.egui.inspector_panel@0.1.0", "ui.egui.empty_state@0.1.0",
         ],
-        aliases: &["search records", "searchable master detail", "record explorer"],
+        aliases: &["search records", "fast record search with details", "searchable master detail", "record explorer"],
     }
     "ui.egui.results_view@0.1.0" => "results_view.rs" {
         binding: stringify!(use app_components::results_view::results_view;),

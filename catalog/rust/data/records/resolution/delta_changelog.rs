@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::delta_changelog::build_changelog;
-//! use app_components::delta_changelog::ChangeEvent;
 //!
 //! let rows = [
 //!     (1_u64, 1_u64, Some("draft")),
@@ -13,9 +12,22 @@
 //! assert_eq!(
 //!     build_changelog(&rows),
 //!     Ok(vec![
-//!         ChangeEvent::Inserted { key: &1, revision: 1, value: &"draft" },
-//!         ChangeEvent::Updated { key: &1, revision: 3, from: &"draft", to: &"sent" },
-//!         ChangeEvent::Deleted { key: &1, revision: 4, previous: &"sent" },
+//!         app_components::delta_changelog::ChangeEvent::Inserted {
+//!             key: &1,
+//!             revision: 1,
+//!             value: &"draft"
+//!         },
+//!         app_components::delta_changelog::ChangeEvent::Updated {
+//!             key: &1,
+//!             revision: 3,
+//!             from: &"draft",
+//!             to: &"sent"
+//!         },
+//!         app_components::delta_changelog::ChangeEvent::Deleted {
+//!             key: &1,
+//!             revision: 4,
+//!             previous: &"sent"
+//!         },
 //!     ])
 //! );
 //! ```

@@ -2,20 +2,40 @@
 //!
 //! ```rust
 //! use app_components::schema_compatibility::compare_schemas;
-//! use app_components::schema_compatibility::{ChangeReason, Compatibility, FieldSpec};
+//! type FieldSpec<N, T> = app_components::schema_compatibility::FieldSpec<N, T>;
 //!
 //! let old = [
-//!     FieldSpec { name: "id", type_tag: "u64", required: true, has_default: false },
-//!     FieldSpec { name: "note", type_tag: "str", required: false, has_default: false },
+//!     FieldSpec {
+//!         name: "id",
+//!         type_tag: "u64",
+//!         required: true,
+//!         has_default: false,
+//!     },
+//!     FieldSpec {
+//!         name: "note",
+//!         type_tag: "str",
+//!         required: false,
+//!         has_default: false,
+//!     },
 //! ];
 //! let new = [
-//!     FieldSpec { name: "id", type_tag: "u64", required: true, has_default: false },
-//!     FieldSpec { name: "note", type_tag: "str", required: true, has_default: false },
+//!     FieldSpec {
+//!         name: "id",
+//!         type_tag: "u64",
+//!         required: true,
+//!         has_default: false,
+//!     },
+//!     FieldSpec {
+//!         name: "note",
+//!         type_tag: "str",
+//!         required: true,
+//!         has_default: false,
+//!     },
 //! ];
 //! assert!(matches!(
 //!     compare_schemas(&old, &new),
-//!     Ok(report) if report.overall == Compatibility::Breaking
-//!         && report.differences[0].reason == ChangeReason::MadeRequiredWithoutDefault
+//!     Ok(report) if report.overall == app_components::schema_compatibility::Compatibility::Breaking
+//!         && report.differences[0].reason == app_components::schema_compatibility::ChangeReason::MadeRequiredWithoutDefault
 //! ));
 //! ```
 

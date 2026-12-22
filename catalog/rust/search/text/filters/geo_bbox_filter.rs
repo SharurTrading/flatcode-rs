@@ -2,7 +2,8 @@
 //!
 //! ```rust
 //! use app_components::geo_bbox_filter::GeoBboxFilter;
-//! use app_components::geo_bbox_filter::{GeoBbox, GeoPoint};
+//! type GeoBbox = app_components::geo_bbox_filter::GeoBbox;
+//! type GeoPoint = app_components::geo_bbox_filter::GeoPoint;
 //!
 //! let mut filter = GeoBboxFilter::default();
 //! let fiji = GeoPoint::new(-18_000_000, 178_000_000).map_err(|_| "point")?;

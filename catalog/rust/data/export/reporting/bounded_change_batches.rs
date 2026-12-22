@@ -2,16 +2,22 @@
 //!
 //! ```rust
 //! use app_components::bounded_change_batches::bounded_change_batches;
-//! use app_components::bounded_change_batches::ChangeBatch;
-//! use std::num::NonZeroUsize;
 //!
 //! let entries = ["a", "b", "c"];
-//! let batches = bounded_change_batches(&entries, NonZeroUsize::MIN.saturating_add(1));
+//! let batches = bounded_change_batches(&entries, std::num::NonZeroUsize::MIN.saturating_add(1));
 //! assert_eq!(
 //!     batches,
 //!     vec![
-//!         ChangeBatch { sequence: 0, is_final: false, entries: &["a", "b"] },
-//!         ChangeBatch { sequence: 1, is_final: true, entries: &["c"] },
+//!         app_components::bounded_change_batches::ChangeBatch {
+//!             sequence: 0,
+//!             is_final: false,
+//!             entries: &["a", "b"]
+//!         },
+//!         app_components::bounded_change_batches::ChangeBatch {
+//!             sequence: 1,
+//!             is_final: true,
+//!             entries: &["c"]
+//!         },
 //!     ]
 //! );
 //! ```

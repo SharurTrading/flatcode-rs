@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::incremental_group_stats::IncrementalGroupStats;
-//! use app_components::incremental_group_stats::GroupSummary;
 //!
 //! let mut stats = IncrementalGroupStats::default();
 //! stats.replace(1, "north", 40);
@@ -11,11 +10,21 @@
 //!
 //! assert_eq!(
 //!     stats.group(&"north"),
-//!     Some(GroupSummary { count: 1, sum: 10, min: 10, max: 10 })
+//!     Some(app_components::incremental_group_stats::GroupSummary {
+//!         count: 1,
+//!         sum: 10,
+//!         min: 10,
+//!         max: 10
+//!     })
 //! );
 //! assert_eq!(
 //!     stats.group(&"south"),
-//!     Some(GroupSummary { count: 1, sum: 25, min: 25, max: 25 })
+//!     Some(app_components::incremental_group_stats::GroupSummary {
+//!         count: 1,
+//!         sum: 25,
+//!         min: 25,
+//!         max: 25
+//!     })
 //! );
 //! ```
 

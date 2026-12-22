@@ -2,10 +2,11 @@
 //!
 //! ```rust
 //! use app_components::chunked_import_cursor::ChunkedImportCursor;
-//! use std::num::NonZeroUsize;
 //!
-//! let mut cursor = ChunkedImportCursor::new(100, NonZeroUsize::MIN.saturating_add(1));
-//! let first = cursor.push_chunk(&["10", "bad"], |raw| raw.parse::<u32>().map_err(|_| "nan"));
+//! let mut cursor = ChunkedImportCursor::new(100, std::num::NonZeroUsize::MIN.saturating_add(1));
+//! let first = cursor.push_chunk(&["10", "bad"], |raw| {
+//!     raw.parse::<u32>().map_err(|_| "nan")
+//! });
 //! assert!(first.is_ok());
 //! assert_eq!(cursor.next_row(), Some(102));
 //! assert_eq!(cursor.accepted(), &[(100, 10)]);

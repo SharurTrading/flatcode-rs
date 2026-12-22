@@ -2,21 +2,20 @@
 //!
 //! ```rust
 //! use app_components::diff_summary_table::diff_summary_table;
-//! use app_components::diff_summary_table::MetricDiffRow;
 //!
 //! let before = [("hits", 100_u64), ("errors", 0)];
 //! let after = [("hits", 125_u64), ("errors", 5)];
 //! assert_eq!(
 //!     diff_summary_table(&before, &after),
 //!     Ok(vec![
-//!         MetricDiffRow {
+//!         app_components::diff_summary_table::MetricDiffRow {
 //!             key: "errors",
 //!             before: 0,
 //!             after: 5,
 //!             delta: 5,
 //!             change_bps: None,
 //!         },
-//!         MetricDiffRow {
+//!         app_components::diff_summary_table::MetricDiffRow {
 //!             key: "hits",
 //!             before: 100,
 //!             after: 125,

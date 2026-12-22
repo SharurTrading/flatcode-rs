@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::facet_range_buckets::facet_range_buckets;
-//! use app_components::facet_range_buckets::RangeBucket;
 //!
 //! let counts =
 //!     facet_range_buckets([-5, 0, 9, 10, 24, 25, 100], &[0, 10, 25]).map_err(|_| "bounds")?;
@@ -10,16 +9,8 @@
 //! assert_eq!(
 //!     counts.buckets,
 //!     vec![
-//!         RangeBucket {
-//!             lower: 0,
-//!             upper: 10,
-//!             count: 2,
-//!         },
-//!         RangeBucket {
-//!             lower: 10,
-//!             upper: 25,
-//!             count: 2,
-//!         },
+//!         app_components::facet_range_buckets::RangeBucket { lower: 0, upper: 10, count: 2 },
+//!         app_components::facet_range_buckets::RangeBucket { lower: 10, upper: 25, count: 2 },
 //!     ]
 //! );
 //! assert_eq!(counts.overflow, 2);

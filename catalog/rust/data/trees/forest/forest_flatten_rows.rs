@@ -2,16 +2,33 @@
 //!
 //! ```rust
 //! use app_components::forest_flatten_rows::forest_flatten_rows;
-//! use app_components::forest_flatten_rows::FlattenedForestRow;
 //!
 //! let parents = [None, Some(0), Some(1), Some(0)];
 //! let collapsed = [false, true, false, false];
 //! assert_eq!(
 //!     forest_flatten_rows(&parents, &collapsed),
 //!     Some(vec![
-//!         FlattenedForestRow { node: 0, depth: 0, has_children: true, is_expanded: true, is_last_sibling: true },
-//!         FlattenedForestRow { node: 1, depth: 1, has_children: true, is_expanded: false, is_last_sibling: false },
-//!         FlattenedForestRow { node: 3, depth: 1, has_children: false, is_expanded: true, is_last_sibling: true },
+//!         app_components::forest_flatten_rows::FlattenedForestRow {
+//!             node: 0,
+//!             depth: 0,
+//!             has_children: true,
+//!             is_expanded: true,
+//!             is_last_sibling: true
+//!         },
+//!         app_components::forest_flatten_rows::FlattenedForestRow {
+//!             node: 1,
+//!             depth: 1,
+//!             has_children: true,
+//!             is_expanded: false,
+//!             is_last_sibling: false
+//!         },
+//!         app_components::forest_flatten_rows::FlattenedForestRow {
+//!             node: 3,
+//!             depth: 1,
+//!             has_children: false,
+//!             is_expanded: true,
+//!             is_last_sibling: true
+//!         },
 //!     ])
 //! );
 //! ```

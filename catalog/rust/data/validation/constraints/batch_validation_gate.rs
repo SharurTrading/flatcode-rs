@@ -2,7 +2,6 @@
 //!
 //! ```rust
 //! use app_components::batch_validation_gate::validate_batch_all_or_nothing;
-//! use app_components::batch_validation_gate::BatchRejection;
 //!
 //! let items = vec![(1_u64, "ok"), (2, ""), (1, "dup")];
 //! let res = validate_batch_all_or_nothing(
@@ -14,8 +13,10 @@
 //!     res,
 //!     Err(err) if err.items.len() == 3
 //!         && err.rejections == vec![
-//!             BatchRejection::RuleFailed { index: 1, error: "blank label" },
-//!             BatchRejection::DuplicateKey { index: 2, first_index: 0 },
+//!             app_components::batch_validation_gate::BatchRejection::RuleFailed {
+//!                 index: 1, error: "blank label"
+//!             },
+//!             app_components::batch_validation_gate::BatchRejection::DuplicateKey { index: 2, first_index: 0 },
 //!         ]
 //! ));
 //! ```
