@@ -328,6 +328,11 @@ impl Blueprint {
                 return Err(format!("duplicate result {}", flow.result));
             }
         }
+        for (name, total) in self.scheduled_totals() {
+            total
+                .validate(self)
+                .map_err(|e| format!("contracts.{name}.scheduled_total: {e}"))?;
+        }
         for (name, factory) in &self.factories {
             if !self.records.contains_key(&factory.record) {
                 return Err(format!(

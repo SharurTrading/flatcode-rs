@@ -83,6 +83,17 @@ fn workflow(plan: &Blueprint, name: &str, flow: &Workflow, record: &str) -> io::
             "let selected_{selector} = crate::services::{selector}(records);"
         );
     }
+    let mut methods = String::new();
+    for (module, total) in plan.scheduled_totals() {
+        if total.schedule.workflow == name {
+            methods.push_str(&super::total::method(
+                plan,
+                module,
+                total,
+                total.selection(plan).map_err(invalid)?,
+            ));
+        }
+    }
     let mut borrows = false;
     for service in &flow.outputs {
         let pattern = plan
@@ -128,6 +139,7 @@ pub fn {name}(source: &impl crate::ports::{source}) -> {result}{lifetime} {{
     {result} {{ {calls} }}
 }}
 
+{methods}
 #[cfg(test)]
 mod tests {{
     #[test]

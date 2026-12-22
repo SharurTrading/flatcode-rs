@@ -79,6 +79,6 @@ One investigation per method per app. We counted the reported commands and repla
 
 ## What we’re investigating next
 
-Can a small model [trained on the new tools](design/development-lifecycle.md#train-tool-selection) save the architect several rounds of `grep`? We’ll check whether it finds the right files, callers and tests when a business rule changes.
+Does Flatcode help more than a small Rust starter containing the same tested components? We’ve moved the [connection between schedules and agreed prices](design/architecture-model.md#scheduled-totals) into generated code. The next [comparison](design/evaluation.md#compare-against-a-rust-starter) asks a local model to change one rule at a time. We’ll count working changes, defects caught and how much help the model needed.
 
-Can Muse learn the tools without losing its ability to write Rust? We’ll first try the original model on fresh requests. If it needs help, we’ll test a removable adapter and check tool choices, working builds and correct prices separately.
+In a separate navigation trial, stock Muse got 72/75 commands right and tool-tuned E4B got 52/75. E4B had learned an older interface. Every required argument appeared in the request. We still need to measure whether the index helps an agent find and fix a bug from a symptom alone.

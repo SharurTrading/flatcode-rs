@@ -113,7 +113,7 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 The [print shop plan](../../examples/blueprints/pressroom.toml) assigns wiring to `contracts.main` and pricing to `contracts.costing`. Each section names a `responsibility` and at least one `checks.<name>` with a `kind` and an `ensures` statement. A module name identifies its starter file in `src/`. Reapplying preserves business code. Wire newly added modules into an existing main yourself.
 
-1. The architect keeps an approved plan with a sibling `checks/` directory outside the implementation workspace. Give the implementation agent a copy of the full TOML plan, including the examples. Keep the original and validators under independent control.
+1. The architect keeps an approved plan with a sibling `checks/` directory outside the implementation workspace. Give the integrator a working copy of the plan. For a single calculation, supply the relevant assignment and public examples. Keep the original and validators under independent control.
 2. The agent runs `flatcode apply blueprint.toml --out .`, implements the modules and writes local tests. The generated guide summarizes the plan. Scaffold checks leave application acceptance pending.
 3. The reviewer runs `flatcode verify approved/blueprint.toml --out app` with the approved plan. Each check calls a same-named Rust function in `checks/<module>.rs`. The reviewer owns these functions. They run as child modules of the binary and can call the real entry point with `super::board`.
 
@@ -125,6 +125,26 @@ The [print shop plan](../../examples/blueprints/pressroom.toml) assigns wiring t
 Verification rebuilds the scaffold, compares managed files, stages the project's Rust sources from `src/` and `tests/`, and checks formatting, strict Clippy, inherited tests, application tests, named checks and doctests. It always runs fresh. Unknown kinds, missing functions, ignored checks or failing tests block success. Changing an expected value requires updating the architect's plan and reapplying it. This checks observed behavior and leaves code placement to review.
 
 Use trusted code or an isolated runner with a read-only approved plan. Verification executes Rust in a temporary build, which provides no OS sandbox. This path targets one generated binary with the generated manifest and pinned toolchain. Extra binaries, build scripts and project Cargo overrides are unsupported. A successful run records no reusable business certification or formal proof.
+
+## Scheduled totals
+
+A contract can connect two existing workflow outputs. The [print shop](../../examples/blueprints/pressroom.toml) declares the following bindings.
+
+```toml
+[contracts.costing.scheduled_total]
+schedule = "plan_production.press_runs"
+consensus = "review_quotes.current_quotes"
+quantity = "copies"
+rate = "cents_per_pack"
+accepted = "accepted"
+rule = "price_job"
+```
+
+The schedule must use a selection also returned by its workflow. Both numeric fields are unsigned 64-bit values. The consensus must require agreement on the rate and acceptance flag. The architect chooses matching ID spaces and units. Only use this operation where summing with saturation at `u64::MAX` is appropriate.
+
+The integrator calls `production.costing(&review, costing::price_job)` on the existing results and handles errors. No feed is read again. Only IDs in the scheduled waves reach the join. A missing, declined or disputed offer adds the scheduled ID to the sorted `missing` set. Zero is a valid accepted rate. The original review retains every dispute. A planner error or a scheduled ID absent from the selection returns an error.
+
+The worker implements only `pub fn price_job(copies: u64, cents_per_pack: u64) -> u64` and its tests. The [working caller](../../tests/fixtures/print_shop/main.rs) exercises the binding. Generation tests the connection with a sample calculation. Verification checks the declared signature and runs the architect’s independent application checks. Passing examples cannot establish whether an arbitrary application always uses the supplied method.
 
 ## At a glance
 

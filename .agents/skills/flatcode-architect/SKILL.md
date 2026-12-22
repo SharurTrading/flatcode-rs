@@ -46,7 +46,9 @@ flatcode show workflow.prepare_dispatch
 flatcode apply blueprint.toml --out app --preview
 ```
 
-The starter leaves eligibility open. Ask for the missing rule before implementing it. For a handoff, supply the full plan, owned file, signature, callers, expected behavior and a failure case. Keep the approved plan and acceptance checks independent.
+The starter leaves eligibility open. Ask for the missing rule before implementing it. Keep the full plan with the architect and integrator. Give a worker one assignment, owned file, signature, applicable behavior and a public failure case. Request tests for the rule. Avoid handing a calculation worker the service integration.
+
+When scheduled records need agreed rates, use [scheduled totals](../../../docs/design/architecture-model.md#scheduled-totals) if the ID spaces, units and saturation semantics match. Bind both output names and fields explicitly. The application supplies one calculation. The integrator handles errors from the generated method and tests blocked, disputed, declined and zero-rate cases. Keep the approved plan and acceptance checks independent.
 
 When using a model trained only to select tools, give its lookup results to a coding model. For a small change, provide the imports, local module names and exact function signature. Ask for the body, then compile it in the real project. Include the compiler diagnostic and surrounding code in a repair request.
 

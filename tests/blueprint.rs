@@ -709,3 +709,39 @@ fn application_checks_use_the_external_plan_and_actual_code_without_writing_the_
     assert!(!stale.status.success());
     assert!(String::from_utf8_lossy(&stale.stderr).contains("different from architect plan"));
 }
+
+#[test]
+fn the_print_shop_prices_scheduled_jobs_and_preserves_the_application_rule() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let app = root.join("app");
+    let plan = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/blueprints/pressroom.toml");
+    success(apply(&plan, &app, false));
+    let src = app.join("src");
+    fs::write(
+        src.join("policies/ready_to_print.rs"),
+        include_str!("fixtures/print_shop/ready_to_print.rs"),
+    )
+    .unwrap();
+    let pricing = include_str!("fixtures/print_shop/costing.rs");
+    fs::write(src.join("costing.rs"), pricing).unwrap();
+    fs::write(
+        src.join("main.rs"),
+        include_str!("fixtures/print_shop/main.rs"),
+    )
+    .unwrap();
+    success(apply(&plan, &app, false));
+    assert_eq!(fs::read_to_string(src.join("costing.rs")).unwrap(), pricing);
+    let evidence = success(verify_contracts(&plan, &app));
+    assert!(evidence.contains("costing.saturation (overflow) passed"));
+    assert!(evidence.contains("main.pickup (unit) passed"));
+
+    fs::write(
+        src.join("costing.rs"),
+        pricing.replace("div_ceil(50)", "div_euclid(50)"),
+    )
+    .unwrap();
+    let wrong = verify_contracts(&plan, &app);
+    assert!(!wrong.status.success());
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("verifies_packs"));
+}

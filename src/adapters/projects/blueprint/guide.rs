@@ -139,6 +139,17 @@ pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::syn
             review.join(", ")
         );
     }
+    for (module, total) in plan.scheduled_totals() {
+        if review.contains(&total.schedule.workflow.as_str())
+            || review.contains(&total.consensus.workflow.as_str())
+            || changes.changed.contains("src/scheduled_total.rs")
+        {
+            let _ = write!(
+                report,
+                "\nRecheck {module} with scheduled records and accepted matches."
+            );
+        }
+    }
     if !policies.is_empty() {
         let _ = write!(
             report,
@@ -179,10 +190,52 @@ pub(super) fn workflow_call(
         report,
         "\nrecords: Vec<{record}>\nlet source = {package}::adapters::Memory{source} {{ records }};\nlet result = {package}::workflows::{name}(&source); // {result}"
     );
+    for (module, total) in plan.scheduled_totals() {
+        if total.schedule.workflow == name {
+            let offers = &total.consensus.workflow;
+            let review = if offers == name {
+                "result"
+            } else {
+                let feed = &plan.workflows[offers].source;
+                let record = &plan.services[&total.consensus.service].record;
+                let _ = write!(
+                    report,
+                    "\n  offers: Vec<{record}>\n  let offer_source = {package}::adapters::Memory{feed} {{ records: offers }};\n  let review = {package}::workflows::{offers}(&offer_source);"
+                );
+                "review"
+            };
+            let rule = &total.rule;
+            let _ = write!(
+                report,
+                "\n  let amounts = result.{module}(&{review}, {module}::{rule}).map_err(|error| format!(\"{{error:?}}\"))?; // amounts.total, amounts.missing"
+            );
+        }
+    }
     for field in &workflow.outputs {
         let service = &plan.services[field];
+        if service.pattern == Pattern::Search {
+            let _ = write!(
+                report,
+                "\n  let (total, ids) = result.{field}.page(query, page, size); // query: &str, page: usize, size: NonZeroUsize\n  result.{field}.get(id) -> Option<&{}>",
+                service.record
+            );
+            details(report, service);
+            continue;
+        }
         let _ = write!(report, "\n  result.{field} ");
         service_details(report, service);
+        match service.pattern {
+            Pattern::Schedule => {
+                let _ = write!(
+                    report,
+                    "\n  let plan = result.{field}.as_ref().map_err(|error| format!(\"{{error:?}}\"))?; // plan.waves, plan.blocked"
+                );
+            }
+            Pattern::Consensus => {
+                let _ = write!(report, "\n  let (agreed, disputed) = &result.{field};");
+            }
+            _ => {}
+        }
     }
 }
 
@@ -203,6 +256,10 @@ pub(super) fn service_details(report: &mut String, service: &crate::domain::blue
         }
     };
     report.push_str(&shape.replace("Record", &service.record));
+    details(report, service);
+}
+
+fn details(report: &mut String, service: &crate::domain::blueprint::Service) {
     if let Some(from) = &service.from {
         let _ = write!(report, " | from {from}");
     } else {
@@ -235,6 +292,13 @@ pub(super) fn assignment(
     contract: &crate::domain::contracts::Contract,
 ) {
     let _ = write!(report, "\nsrc/{module}.rs | {}", contract.responsibility);
+    if let Some(total) = &contract.scheduled_total {
+        let signature = super::total::signature(total);
+        let _ = write!(
+            report,
+            "\n{signature}\nCalculate one item only. The workflow selects scheduled records, matches accepted offers and sums the amounts.\nWhole-application checks (the reviewer runs these separately)"
+        );
+    }
     for (name, check) in &contract.checks {
         let _ = write!(
             report,

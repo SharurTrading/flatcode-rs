@@ -109,9 +109,22 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
         {
             return Err(invalid(format!("reserved contract module {module}")));
         }
+        if let Some(total) = &contract.scheduled_total {
+            if module == "main" {
+                return Err(invalid(
+                    "a scheduled total needs its own calculation module",
+                ));
+            }
+            check(&total.rule)?;
+        }
         for name in contract.checks.keys() {
             check(name)?;
         }
+    }
+    if plan.scheduled_totals().next().is_some() && plan.contracts.contains_key("scheduled_total") {
+        return Err(invalid(
+            "scheduled_total is reserved for the generated report",
+        ));
     }
     check(&plan.project)?;
     if matches!(
@@ -454,6 +467,10 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
     }
     let mut root = super::guide::crate_docs(plan);
     root.push_str("#![forbid(unsafe_code)]\n");
+    if plan.scheduled_totals().next().is_some() {
+        super::total::types(&mut project);
+        root.push_str("pub mod scheduled_total;\n");
+    }
     for group in [
         "adapters",
         "domain",
@@ -492,7 +509,14 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     for (module, contract) in &plan.contracts {
         if module != "main" {
             let _ = writeln!(main, "mod {module};");
-            let seed = format!("//! {}\n", contract.responsibility);
+            let mut seed = format!("//! {}\n", contract.responsibility);
+            if let Some(total) = &contract.scheduled_total {
+                let signature = super::total::signature(total);
+                let _ = writeln!(
+                    seed,
+                    "//! Implement `{signature}` for a single accepted line."
+                );
+            }
             project
                 .seeds
                 .insert(format!("src/{module}.rs"), seed.into_bytes());
@@ -502,7 +526,16 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     project
         .seeds
         .insert("src/main.rs".into(), main.as_bytes().to_vec());
-    let (tests, bench) = super::fixtures::workloads(plan);
+    let (mut tests, bench) = super::fixtures::workloads(plan);
+    for (module, total) in plan.scheduled_totals() {
+        super::total::checks(
+            &mut tests,
+            plan,
+            module,
+            total,
+            total.selection(plan).map_err(invalid)?,
+        );
+    }
     if !tests.trim().is_empty() {
         for case in tests.split("#[test]").skip(1) {
             let (name, _) = case

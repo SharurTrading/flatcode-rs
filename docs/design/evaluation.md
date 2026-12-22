@@ -20,6 +20,14 @@ Give fresh agents identical copies of a generated app with an undisclosed defect
 
 Before any edits, score the cause, smallest safe fix, affected callers, unaffected behavior, relevant tests and missing independent cases. Record commands, returned bytes and available usage separately. A single file read can include several files. Fewer commands alone cannot establish a cost saving. For a repair trial, apply each proposed fix in isolation and check it against the same hidden business cases.
 
+## Compare against a Rust starter
+
+Before the [full pilot](#first-measurable-slice), run a small diagnostic under [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). Use stock E4B for three matched changes in six isolated sessions. Both versions start working and use the same Rust components, record types, public behavior and independent checks. One has handwritten integration and the other uses the blueprint. Include the work to prepare each version.
+
+Start each pair from clean baselines. Add a second consumer of one eligibility rule, change a threshold without losing dependency handling, then change a rounding rule at the limits of integer arithmetic. Alternate order. Give the same brief and at most two rounds of compiler or public-test feedback. Keep hidden checks separate. Inject one relevant fault per change. Ask a blind reader to find the rule, callers, error behavior and regression test. Verify regeneration preserves local edits.
+
+Require at least two accepted assisted changes, no loss in first-pass or final acceptance, fault detection or reader accuracy, and a gain in accepted changes, repairs or total human effort. A false acceptance blocks expansion. A tie favors the starter. If the compiler wins, repeat with stock Muse on fresh changes before drawing wider conclusions. Keep training, catalog growth and new navigation commands on hold during this comparison.
+
 ## First measurable slice
 
 Use **two local coding models, two tasks and three paired trials** per model and task. Each pair runs once with Flatcode and once without it. That gives 24 runs. Use the models available on the test machine and record the exact builds before starting.

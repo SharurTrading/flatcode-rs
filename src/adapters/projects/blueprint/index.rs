@@ -48,6 +48,16 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
                         .iter()
                         .map(|n| format!("service.{n}")),
                 );
+                for (module, total) in plan.scheduled_totals() {
+                    if total.schedule.workflow == id {
+                        uses.push(format!("module.{module}"));
+                        if total.consensus.workflow != id {
+                            uses.push(format!("workflow.{}", total.consensus.workflow));
+                        }
+                    }
+                }
+                uses.sort_unstable();
+                uses.dedup();
                 format!("src/workflows/{id}.rs")
             }
             "service" => {

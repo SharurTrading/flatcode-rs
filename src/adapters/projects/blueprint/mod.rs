@@ -10,4 +10,5 @@ mod index;
 mod render;
 mod symbols;
 mod sync;
+mod total;
 mod workflow;

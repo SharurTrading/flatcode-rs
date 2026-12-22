@@ -69,8 +69,16 @@ checks.revisions = { kind = "unit", ensures = "Pick the first newest revision be
 checks.pickup = { kind = "unit", ensures = "Search titles only for pickup. Include blocked approved jobs and page independently." }
 
 [contracts.costing]
-responsibility = "Join scheduled jobs to quote consensus. Own packing, pricing and sorted reporting."
+responsibility = "Price one job in cents. Charge each started pack of 50 at full rate for the first two packs, then at 75% rounded up per pack. Saturate at u64::MAX."
 checks.unpriced = { kind = "example", ensures = "Return unpriced IDs in ascending order even when jobs run in reverse order.", given = [[9], [1]], expected = [1, 9] }
 checks.quotes = { kind = "unit", ensures = "Accepted zero is priced. Never fall back after disagreement or refusal. Report unknown disputes." }
 checks.packs = { kind = "property", ensures = "Charge per started pack of 50. After two packs round 75% up separately per pack." }
 checks.saturation = { kind = "overflow", ensures = "Use exact integer arithmetic and saturate the total at u64::MAX." }
+
+[contracts.costing.scheduled_total]
+schedule = "plan_production.press_runs"
+consensus = "review_quotes.current_quotes"
+quantity = "copies"
+rate = "cents_per_pack"
+accepted = "accepted"
+rule = "price_job"

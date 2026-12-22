@@ -78,7 +78,18 @@ responsibility = "Price scheduled jobs and report missing quotes."
 checks.unpriced = { kind = "example", ensures = "Sort missing prices by ID.", given = [[9], [1]], expected = [1, 9] }
 ```
 
-Give the implementer the full blueprint. Flatcode creates `src/costing.rs` once and puts the checks beside the workflow guide in `src/lib.rs`. The architect keeps an independent copy of the plan and its [executable checks](examples/blueprints/checks/costing.rs). After implementation, the reviewer runs `flatcode verify approved/blueprint.toml --out app` on trusted code. [How verification works](docs/design/architecture-model.md#application-contracts)
+The [print shop](examples/blueprints/pressroom.toml) also declares a [scheduled total](docs/design/architecture-model.md#scheduled-totals). Flatcode connects jobs that can run to agreed, accepted quotes. A blocked job never reaches the pricing rule. The worker gets one calculation from `flatcode task costing`.
+
+```rust
+pub fn price_job(copies: u64, cents_per_pack: u64) -> u64 {
+    let packs = copies.div_ceil(50);
+    let full_price = packs.min(2).saturating_mul(cents_per_pack);
+    let discounted_rate = cents_per_pack - cents_per_pack / 4;
+    full_price.saturating_add(packs.saturating_sub(2).saturating_mul(discounted_rate))
+}
+```
+
+The architect owns the full plan. Flatcode creates `src/costing.rs` once and puts the checks beside the workflow guide in `src/lib.rs`. The architect keeps an independent copy of the plan and its [executable checks](examples/blueprints/checks/costing.rs). After implementation, the reviewer runs `flatcode verify approved/blueprint.toml --out app` on trusted code. [How verification works](docs/design/architecture-model.md#application-contracts)
 
 ### Find one assignment or call
 
@@ -97,7 +108,7 @@ Before generation, both commands read the design. Inside the generated project, 
 
 In Codex, use [`$flatcode-architect`](.agents/skills/flatcode-architect/SKILL.md) to build an application or [`$flatcode-author`](.agents/skills/flatcode-author/SKILL.md) to extend the Rust catalog. For other agents, start with this prompt.
 
-> Read the full plan and its checks first. If you are designing the blueprint, start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
+> As architect, read the full plan and checks. Give an implementer one owned rule, its signature, boundaries and a public test case. If you are designing the blueprint, start with `flatcode apply --help` for a working design or `flatcode apply --capabilities` for the JSON vocabulary. Write one blueprint. Use features for common designs and named workflow steps for finer control. Apply once, implement the policies and test the public behavior independently. Keep generated files intact. Summarize once at the end.
 
 [Blueprint vocabulary](docs/design/architecture-model.md#blueprint-vocabulary) · [Multiple workflows](examples/blueprints/fulfillment.toml) · [Revision disagreements](examples/blueprints/receiving.toml)
 

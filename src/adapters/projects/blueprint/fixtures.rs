@@ -49,12 +49,14 @@ pub(super) fn workloads(plan: &Blueprint) -> (String, String) {
     (tests, benches)
 }
 
-fn fixture(fields: &BTreeMap<String, Field>, values: &[(&str, &str)]) -> String {
+pub(super) fn fixture(fields: &BTreeMap<String, Field>, values: &[(&str, &str)]) -> String {
     let mut row = String::from("FixtureRecord { ");
     for (field, value) in values {
         row.push_str(field);
-        row.push_str(": ");
-        row.push_str(value);
+        if field != value {
+            row.push_str(": ");
+            row.push_str(value);
+        }
         row.push_str(", ");
     }
     for (name, kind) in fields {

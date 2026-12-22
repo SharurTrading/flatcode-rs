@@ -152,3 +152,46 @@ components = ["data.task_windows@0.1.0"]
     assert!(detail.contains("roster::patterns::critical_path::TimingError"));
     assert!(!detail.contains("app_components::"));
 }
+
+#[test]
+fn scheduled_totals_require_a_compatible_pair_of_exposed_outputs() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    for (valid, invalid) in [
+        ("plan_production.press_runs", "plan_production.find_jobs"),
+        (
+            "review_quotes.current_quotes",
+            "plan_production.current_quotes",
+        ),
+        ("review_quotes.current_quotes", "current_quotes"),
+        ("[\"current_jobs\", \"find_jobs\"", "[\"find_jobs\""),
+        ("[\"cents_per_pack\", \"accepted\"]", "[\"accepted\"]"),
+        ("[\"cents_per_pack\", \"accepted\"]", "[\"cents_per_pack\"]"),
+        ("quantity = \"copies\"", "quantity = \"title\""),
+        ("quantity = \"copies\"", "quantity = \"revision\""),
+        ("accepted = \"accepted\"", "accepted = \"agent\""),
+        ("price_job", "../bad"),
+    ] {
+        let malformed = PRINT_SHOP.replace(valid, invalid);
+        assert_ne!(malformed, PRINT_SHOP);
+        fs::write(root.join("blueprint.toml"), malformed).unwrap();
+        assert!(query(root, &["task"]).is_err(), "{invalid}");
+        assert!(query(root, &["show"]).is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn the_worker_receives_one_calculation_and_the_integrator_gets_the_real_calls() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    fs::write(root.join("blueprint.toml"), PRINT_SHOP).unwrap();
+    let calculation = query(root, &["task", "costing"]).unwrap();
+    assert!(calculation.contains("pub fn price_job(copies: u64, cents_per_pack: u64) -> u64"));
+    assert!(!calculation.contains("BTreeMap"));
+    let workflow = query(root, &["show", "plan_production"]).unwrap();
+    assert!(workflow.contains("result.costing(&review, costing::price_job)"));
+    assert!(workflow.contains("result.find_jobs.page(query, page, size)"));
+    assert!(workflow.contains("result.press_runs.as_ref()"));
+    let quotes = query(root, &["show", "review_quotes"]).unwrap();
+    assert!(quotes.contains("let (agreed, disputed) = &result.current_quotes;"));
+}

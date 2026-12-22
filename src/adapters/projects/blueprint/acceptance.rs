@@ -98,6 +98,13 @@ fn add_checks(
             regular(&path).map_err(|e| invalid(format!("{}: {e}", path.display())))?,
         )
         .map_err(|_| invalid("check source must be UTF-8"))?;
+        if let Some(total) = &contract.scheduled_total {
+            let rule = &total.rule;
+            let _ = writeln!(
+                source,
+                "\nconst _: fn(u64, u64) -> u64 = super::{module}::{rule};"
+            );
+        }
         let suite = format!("architect_{module}");
         let _ = writeln!(main, "\n#[cfg(test)] mod {suite};");
         for (name, check) in &contract.checks {
