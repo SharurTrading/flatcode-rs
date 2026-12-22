@@ -744,4 +744,15 @@ fn the_print_shop_prices_scheduled_jobs_and_preserves_the_application_rule() {
     let wrong = verify_contracts(&plan, &app);
     assert!(!wrong.status.success());
     assert!(String::from_utf8_lossy(&wrong.stderr).contains("verifies_packs"));
+
+    let test_only = pricing.replace("price_job", "line_cost")
+        + "\n#[cfg(test)]\npub use line_cost as price_job;\n";
+    let caller = include_str!("fixtures/print_shop/main.rs")
+        .replace("costing::price_job", "costing::line_cost");
+    fs::write(src.join("costing.rs"), test_only).unwrap();
+    fs::write(src.join("main.rs"), caller).unwrap();
+    let missing = verify_contracts(&plan, &app);
+    assert!(!missing.status.success());
+    let error = String::from_utf8_lossy(&missing.stderr);
+    assert!(error.contains("cannot find value `price_job`"), "{error}");
 }

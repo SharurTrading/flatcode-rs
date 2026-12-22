@@ -101,8 +101,8 @@ fn add_checks(
         if let Some(total) = &contract.scheduled_total {
             let rule = &total.rule;
             let _ = writeln!(
-                source,
-                "\nconst _: fn(u64, u64) -> u64 = super::{module}::{rule};"
+                main,
+                "\nconst _: fn(u64, u64) -> u64 = crate::{module}::{rule};"
             );
         }
         let suite = format!("architect_{module}");
