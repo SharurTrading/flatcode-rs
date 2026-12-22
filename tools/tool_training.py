@@ -6,7 +6,6 @@ import argparse
 import json
 import random
 import shlex
-import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -14,9 +13,15 @@ from functools import partial
 from pathlib import Path
 
 if __package__:
-    from .tool_handoffs import HANDOFFS, Handoff, changes
+    from .tool_guard import run_proposal
+    from .tool_handoffs import HANDOFFS, Handoff, changes, renamed_plans
+    from .tool_practice import practice
+    from .tool_scenarios import scenarios
 else:
-    from tool_handoffs import HANDOFFS, Handoff, changes
+    from tool_guard import run_proposal
+    from tool_handoffs import HANDOFFS, Handoff, changes, renamed_plans
+    from tool_practice import practice
+    from tool_scenarios import scenarios
 
 
 @dataclass(frozen=True)
@@ -56,9 +61,7 @@ CASES = {
             "route_repairs",
             "bipartite matching",
         ),
-        Case(
-            "seating", "Seat", "auditorium", "can_reserve", "seat_rates", "open_house", "permutation rank"
-        ),
+        Case("seating", "Seat", "auditorium", "can_reserve", "seat_rates", "open_house", "permutation rank"),
         Case(
             "archive",
             "Manuscript",
@@ -78,9 +81,7 @@ CASES = {
             "inspect_cellar",
             "running median",
         ),
-        Case(
-            "press", "Article", "issue", "editor_approved", "word_count", "assemble_issue", "edit distance"
-        ),
+        Case("press", "Article", "issue", "editor_approved", "word_count", "assemble_issue", "edit distance"),
         Case(
             "campus",
             "Course",
@@ -112,12 +113,12 @@ CASES = {
             "sort_arrivals",
             "rolling average",
         ),
-        Case(
-            "market", "Stall", "vendors", "licensed", "stall_fees", "place_vendors", "breadth first search"
-        ),
-        Case(
-            "textiles", "Bolt", "fabric", "ready_to_cut", "yardage", "select_fabric", "run length encoding"
-        ),
+        Case("market", "Stall", "vendors", "licensed", "stall_fees", "place_vendors", "breadth first search"),
+        Case("textiles", "Bolt", "fabric", "ready_to_cut", "yardage", "select_fabric", "run length encoding"),
+    ],
+    "challenge": [
+        Case("marina", "Vessel", "moorings", "may_dock", "dues", "book_moorings", "binary search"),
+        Case("roastery", "Bean", "roasts", "can_grind", "bean_cost", "plan_roasts", "merge sorted slices"),
     ],
     "test": [
         Case(
@@ -185,14 +186,8 @@ checks.empty = {{ kind = "example", ensures = "No input gives zero.", given = 0,
 
 
 def replay(binary: Path, root: Path, args: list[str], *, fails: bool = False) -> str:
-    program, *flags = args
-    result = subprocess.run(
-        [binary if program == "flatcode" else program, *flags],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    # These arguments come exclusively from the authored fixtures.
+    result = run_proposal(binary, root, shlex.join(args), approved=tuple(args))
     if fails and result.returncode == 1 and not result.stdout:
         return result.stderr.strip()
     if fails or result.returncode:
@@ -511,9 +506,45 @@ def replay_project(binary: Path, split: str, work: tuple[int, Case | Handoff]) -
     index, case = work
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
+        run = partial(replay, binary, root)
         if isinstance(case, Handoff):
-            return changes(case, index, split, root, partial(replay, binary, root))
-        return build_case(binary, case, index, root, split)
+            original = changes(case, index, split, root, run)
+            handoff = case
+        else:
+            original = build_case(binary, case, index, root, split)
+            handoff = Handoff(case.project, case.record, case.record + "Note", case.workflow)
+        variants = renamed_plans(handoff, root, run) if split == "train" else []
+        return project_rows(case, split, original, variants)
+
+
+def bare_names(case: Case | Handoff) -> dict[str, str]:
+    if isinstance(case, Handoff):
+        return {case.record: "record"}
+    return {
+        "main": "main",
+        case.record: "record",
+        case.module: "module",
+        case.policy: "policy",
+        case.workflow: "workflow",
+        f"find_{case.topic}": "service",
+        f"pending_{case.topic}": "factory",
+    }
+
+
+def project_rows(
+    case: Case | Handoff,
+    split: str,
+    original: list[tuple[str, str]],
+    variants: list[tuple[str, str]],
+) -> list[tuple[str, str]]:
+    kinds = bare_names(case)
+    rows = practice(case.project, split, original, kinds)
+    if split == "train":
+        rows.extend(scenarios(case.project, original, kinds))
+    replayed = {command for _, command in original}
+    if any(command not in replayed for _, command in rows):
+        raise ValueError(f"unreplayed command in {case.project}")
+    return rows + variants
 
 
 def write_dataset(binary: Path, destination: Path) -> None:
@@ -532,9 +563,10 @@ def write_dataset(binary: Path, destination: Path) -> None:
                     raise ValueError(f"project repeated across fixtures: {case.project}")
                 projects.add(case.project)
                 for prompt, command in examples:
-                    if prompt in prompts:
+                    key = " ".join(prompt.casefold().split())
+                    if key in prompts:
                         raise ValueError(f"repeated prompt: {prompt}")
-                    prompts.add(prompt)
+                    prompts.add(key)
                     rows.append(
                         {
                             "messages": [

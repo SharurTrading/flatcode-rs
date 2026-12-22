@@ -1,0 +1,90 @@
+"""A model may propose an operation but cannot supply its own approval."""
+
+import shlex
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+if __package__:
+    from .tool_guard import run_proposal
+else:
+    from tool_guard import run_proposal
+
+
+class WorkerApprovals(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.workspace = Path(temporary.name).resolve() / "project"
+        self.workspace.mkdir()
+        self.binary = self.workspace / "flatcode"
+        self.binary.touch()
+        self.launch = self.enterContext(patch.object(subprocess, "run"))
+
+    def test_preview_cannot_become_a_write(self):
+        write = "flatcode apply blueprint.toml --out sky_app"
+        preview = write + " --preview"
+        for approval in (None, tuple(shlex.split(preview))):
+            with self.assertRaises(PermissionError):
+                run_proposal(self.binary, self.workspace, write, approved=approval)
+        self.launch.assert_not_called()
+        run_proposal(self.binary, self.workspace, preview)
+        self.assertEqual(self.launch.call_args.args[0][-1], "--preview")
+
+    def test_only_the_exact_approved_file_and_feature_can_be_written(self):
+        approved = ("flatcode", "get", "bounded queue", "--out", "src/work queue.rs")
+        for command in (
+            "flatcode get 'bounded queue' --out src/main.rs",
+            "flatcode get 'priority queue' --out 'src/work queue.rs'",
+            "flatcode get 'bounded queue' --out src/work queue.rs",
+        ):
+            with self.assertRaises(PermissionError):
+                run_proposal(self.binary, self.workspace, command, approved=approved)
+        self.launch.assert_not_called()
+        run_proposal(self.binary, self.workspace, shlex.join(approved), approved=approved)
+        self.assertEqual(self.launch.call_args.args[0], [self.binary, *approved[1:]])
+        self.assertFalse(self.launch.call_args.kwargs.get("shell"))
+        self.assertEqual(self.launch.call_args.kwargs["stdin"], subprocess.DEVNULL)
+
+    def test_project_checks_and_file_exports_also_require_approval(self):
+        for command in (
+            "cargo test --locked",
+            "cargo fmt --all --check",
+            "cargo clippy --locked --all-targets -- -D warnings",
+            "flatcode get 'bounded queue' --out src/buffer.rs",
+        ):
+            with self.subTest(command=command), self.assertRaises(PermissionError):
+                run_proposal(self.binary, self.workspace, command)
+        self.launch.assert_not_called()
+
+    def test_unrecognized_requests_are_rejected_even_with_approval(self):
+        (self.workspace / "outside").symlink_to(self.workspace.parent)
+        for command in (
+            "flatcode task --plan ../other.toml",
+            "flatcode show --plan /other.toml",
+            "flatcode apply blueprint.toml --out outside/app",
+            "flatcode apply blueprint.toml --out app --reuse",
+            "cargo run",
+            "flatcode task && flatcode apply blueprint.toml --out app",
+            "flatcode show\nflatcode task",
+            "flatcode get --out",
+            "flatcode show 'unclosed",
+            "",
+        ):
+            with self.subTest(command=command), self.assertRaises(PermissionError):
+                run_proposal(self.binary, self.workspace, command, approved=tuple(command.split()))
+        self.launch.assert_not_called()
+
+    def test_inspection_needs_no_write_grant(self):
+        for command in (
+            "flatcode task policy.booking --plan 'plans/v2 draft.toml'",
+            "flatcode show",
+            "flatcode get 'bounded queue'",
+            "flatcode apply --capabilities",
+            "flatcode apply --help",
+            "flatcode --version",
+        ):
+            run_proposal(self.binary, self.workspace, command)
+            self.assertEqual(self.launch.call_args.args[0], [self.binary, *shlex.split(command)[1:]])

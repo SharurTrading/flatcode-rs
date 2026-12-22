@@ -1,0 +1,86 @@
+"""Run a single worker proposal in a trusted workspace. Only the caller grants approval."""
+
+from __future__ import annotations
+
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _local(root: Path, value: str) -> bool:
+    path = Path(value)
+    return (
+        bool(value)
+        and not value.startswith("-")
+        and not path.is_absolute()
+        and ".." not in path.parts
+        and (root / path).resolve().is_relative_to(root)
+    )
+
+
+def _requires_approval(root: Path, args: tuple[str, ...]) -> bool:
+    match args:
+        case ("flatcode", "--version") | ("flatcode", "apply", "--help" | "--capabilities"):
+            return False
+        case ("flatcode", "show" | "task", *options):
+            plan = "blueprint.toml"
+            if len(options) >= 2 and options[-2] == "--plan":
+                plan = options.pop()
+                options.pop()
+            if _local(root, plan) and (
+                not options or (len(options) == 1 and options[0] and not options[0].startswith("-"))
+            ):
+                return False
+        case ("flatcode", "apply", plan, "--out", destination, *flags):
+            if _local(root, plan) and _local(root, destination) and flags in ([], ["--preview"]):
+                return not flags
+        case ("flatcode", "get", query, *options) if query and not query.startswith("-"):
+            if not options:
+                return False
+            if len(options) == 2 and options[0] == "--out" and _local(root, options[1]):
+                return True
+        case ("cargo", "test", "--locked") | ("cargo", "fmt", "--all", "--check"):
+            return True
+        case ("cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"):
+            return True
+    raise PermissionError("unsupported command or path outside the workspace")
+
+
+def run_proposal(
+    binary: Path,
+    root: Path,
+    proposal: str,
+    *,
+    approved: tuple[str, ...] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Approval is an exact argument vector from the trusted caller, never from the worker."""
+    if len(proposal.splitlines()) != 1 or "\0" in proposal:
+        raise PermissionError("expected one command")
+    try:
+        args = tuple(shlex.split(proposal))
+    except ValueError as error:
+        raise PermissionError("invalid quoting") from error
+    root = root.resolve(strict=True)
+    if _requires_approval(root, args) and args != approved:
+        raise PermissionError("writes and project checks need independent approval for this exact command")
+    executable = binary.resolve(strict=True) if args[0] == "flatcode" else "cargo"
+    return subprocess.run(
+        [executable, *args[1:]],
+        cwd=root,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+if __name__ == "__main__":
+    binary = Path(__file__).resolve().parents[1] / "target/debug/flatcode"
+    try:
+        result = run_proposal(binary, Path.cwd(), sys.stdin.read())
+    except PermissionError as error:
+        sys.exit(f"Proposal rejected: {error}")
+    sys.stdout.write(result.stdout)
+    sys.stderr.write(result.stderr)
+    sys.exit(result.returncode)

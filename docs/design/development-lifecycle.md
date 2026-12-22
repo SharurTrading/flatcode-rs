@@ -45,13 +45,18 @@ cargo build --locked --bin flatcode
 python3 tools/tool_training.py target/tool-data
 ```
 
-Each example pairs a synthetic request with a command executed successfully in a disposable project. Some prompts show a short list of project names. Feature requests supply their own engineering terms. The rows exclude snippet source, catalog identifiers, implementation answers, chat logs and grader code.
+The generator runs commands in disposable projects. [Practice questions](../../tools/tool_practice.py) and [scenarios](../../tools/tool_scenarios.py) reuse successful commands from the same project. The worker learns to choose a tool, resolve similar names, recover after a rename and distinguish a preview from an approved write. Examples exclude snippet source, catalog identifiers, chat logs and grader code.
 
-The [handoff examples](../../tools/tool_handoffs.py) introduce a second plan. For example, `boarding` can name both an eligibility rule and a generated workflow. The worker must choose `flatcode task policy.boarding` for the rule or `flatcode show workflow.boarding` for the call, and select the requested plan. Replay checks that previews leave the project unchanged and that a real update preserves local work.
+| File | Rows | Use |
+| --- | ---: | --- |
+| `train.jsonl` | 8,715 | Train from the base model. This includes all 900 original examples. |
+| `valid.jsonl` | 204 | Monitor validation loss on separate businesses and phrasing. |
+| `test.jsonl` | 204 | Repeat the original comparison after training. |
+| `challenge.jsonl` | 102 | Check generalisation on four new businesses and unseen requests. |
 
-Train on `train.jsonl` (900 rows, 35 businesses). Use `valid.jsonl` for validation and reserve `test.jsonl` for evaluation. Each has 204 rows from eight separate businesses. The test set also uses new phrasing. Each row has a `messages` array with user and assistant text. Let the selected model apply its own chat template.
+Each row contains a user request and one assistant command in `messages`. Use the model's chat template. Keep both test files out of training and validation. Score command arguments and side effects separately from training loss. Test application quality independently.
 
-Score the next action on the held-out request. Check the command, file, symbol and side effects. A preview must leave files alone. Accept equivalent unambiguous names. Never pass arbitrary model text to a shell. This measures command selection only. Test code quality separately on a new application.
+Pass the worker's reply to the [guard](../../tools/tool_guard.py) on standard input from a trusted workspace. For example, run `python3 tools/tool_guard.py < reply.txt` from this checkout. The guard runs supported inspections and previews without a shell. It refuses project writes, file exports and Cargo checks by default. To authorise one such operation, the trusted caller supplies the exact argument tuple to `run_proposal` as `approved`. Never derive approval from the model reply. Keep the worker away from direct shell and filesystem access. The guard only covers calls routed through it.
 
 ### Preview before generating
 

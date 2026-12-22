@@ -45,6 +45,10 @@ HANDOFFS = {
         Handoff("butterfly", "Cocoon", "Habitat", "emergence"),
         Handoff("cartography", "MapSheet", "Surveyor", "mapping"),
     ],
+    "challenge": [
+        Handoff("concert", "Concert", "Musician", "booking"),
+        Handoff("clinic", "Visit", "Patient", "triage"),
+    ],
     "test": [
         Handoff("newsroom", "Story", "Reporter", "publication"),
         Handoff("foundry", "Casting", "Alloy", "pouring"),
@@ -372,4 +376,66 @@ def changes(case: Handoff, index: int, split: str, root: Path, run: Callable) ->
         [*updated, "--preview"],
         "no changes",
     )
+    return rows
+
+
+def renamed_plans(case: Handoff, root: Path, run: Callable) -> list[tuple[str, str]]:
+    """Change both the plan path and the four-way name collision between assignments and calls."""
+    project, record, related, _ = case
+    slug = record.lower()
+    designs = (
+        (f"design/{slug} intake.toml", f"receive_{slug}"),
+        (f"{project}-release.toml", f"{slug}_release"),
+        (f"plans/v3/{project}.toml", f"audit_{project}"),
+    )
+    rows = []
+    for index, (plan, name) in enumerate(designs):
+        (root / plan).parent.mkdir(parents=True, exist_ok=True)
+        (root / plan).write_text(revision(case, name, index != 1))
+        scope = (
+            f"Working from '{plan}'.",
+            f"Discard the default design and read {plan}.",
+            f"The architect moved the plan to {plan}.",
+        )[index]
+
+        def ask(action: str, symbol: str, expected: str, request: str) -> None:
+            args = ["flatcode", action, *([symbol] if symbol else []), "--plan", plan]
+            if expected not in run(args):
+                raise ValueError(f"unexpected result for {args}")
+            rows.append((f"Return one command only. {scope} {request}", shlex.join(args)))
+
+        ask("task", "", f"module.{name}", "What's left to implement after regeneration?")
+        ask("show", "", f"workflow.{name}", "Which bindings can I call after regeneration?")
+        for action, first, second in (("task", "policy", "module"), ("show", "workflow", "service")):
+            error = run(["flatcode", action, name, "--plan", plan], fails=True)
+            if "ambiguous name" not in error or not all(
+                f"{part}.{name}" in error for part in (first, second)
+            ):
+                raise ValueError(error)
+        choices = f"Both policy.{name} and module.{name} exist."
+        ask(
+            "task",
+            f"policy.{name}",
+            f"src/policies/{name}.rs",
+            f"{choices} I need the condition for inclusion.",
+        )
+        ask("task", f"module.{name}", f"src/{name}.rs", f"{choices} I need the calculation requirements.")
+        calls = f"The name {name} matched a service and a workflow."
+        ask("show", f"workflow.{name}", f"::workflows::{name}(", f"{calls} Get the orchestrator.")
+        ask("show", f"service.{name}", f"::services::{name}(", f"{calls} Get the inner step.")
+        ask("show", record, "revision: u64", f"Check the structure of {record} before I fill one out.")
+        ask("show", related, "reference: String", f"Find the existing {related} type for my import.")
+        ask("show", f"queue_{project}", "capacity 12", f"What's the maximum depth of queue_{project}?")
+        ask("show", f"by_{project}_id", f"&[{related}]", f"What inputs does by_{project}_id require?")
+
+        destination = f"builds/{slug} draft"
+        preview = ["flatcode", "apply", plan, "--out", destination, "--preview"]
+        if "Preview only" not in run(preview) or (root / destination).exists():
+            raise ValueError("preview must leave the destination absent")
+        request = (
+            "Stop before writing. What would be created",
+            "Wait for my go-ahead. What is the proposed diff",
+            "Just a dry run. Can I see the proposed changes",
+        )[index]
+        rows.append((f"Return one command only. {scope} {request} in '{destination}'?", shlex.join(preview)))
     return rows
