@@ -78,6 +78,7 @@ pub(crate) struct Binding {
     pub starter: Option<String>,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct Symbol {
     pub name: String,
     pub qualified: String,
@@ -91,6 +92,7 @@ pub(crate) struct Symbol {
     pub calls: Vec<Call>,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct Call {
     pub target: Vec<String>,
     pub line: usize,

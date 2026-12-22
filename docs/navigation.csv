@@ -1,0 +1,49 @@
+request,expected,previous,retrained,replay_previous,replay_retrained
+How is the generated application organized?,map,map,map,map,map
+I just cloned this project. Give me a bird's-eye view.,map,map,map,map,map
+Draw me the module layout in words.,map,map,map,map,map
+Is there any scaffold work outstanding?,issues,issues,issues,issues,issues
+What problems does the project currently report?,issues,issues,issues,issues,issues
+Have we left any stubbed-out files behind?,issues,issues,issues,issues,issues
+Which bits have diverged from the original output?,changes,changes,changes,changes,changes
+Show the local delta since generation.,changes,changes,changes,changes,changes
+Has anyone touched the generated tree by hand?,changes,changes,changes,changes,changes
+data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0
+Where do we call data.latest_by_key@0.1.0?,find data.latest_by_key@0.1.0,clarify,clarify,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0
+List every consumer of data.latest_by_key@0.1.0.,find data.latest_by_key@0.1.0,clarify,clarify,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0
+"Search throughout for ""order history"".",find order history,find order history,find order history,find order history,find order history
+Look for references to the phrase 'shipping desk'.,find shipping desk,find shipping desk,find shipping desk,find shipping desk,find shipping desk
+A cancelled order that was already paid still appears in the shipping schedule,find A cancelled order that was already paid still appears in the shipping schedule,clarify,find A cancelled order that was already paid still appears in the shipping schedule,clarify,find A cancelled order that was already paid still appears in the shipping schedule
+Unpaid orders are being sent out for dispatch even though payment is required,find Unpaid orders are being sent out for dispatch even though payment is required,clarify,clarify,clarify,clarify
+A newer order revision is missing from the search results,find A newer order revision is missing from the search results,clarify,find A newer order revision is missing from the search results,clarify,find A newer order revision is missing from the search results
+Supplier names are not searchable on the shipping desk,find Supplier names are not searchable on the shipping desk,clarify,find Supplier names are not searchable on the shipping desk,clarify,find Supplier names are not searchable on the shipping desk
+Which line declares ready_to_ship?,show ready_to_ship,show ready_to_ship,show ready_to_ship,show ready_to_ship,show ready_to_ship
+Give me the public signature of service.current_orders.,show service.current_orders,show service.current_orders,show service.current_orders,show service.current_orders,show service.current_orders
+Where is shipping_desk defined in this checkout?,show shipping_desk,show shipping_desk,show shipping_desk,show shipping_desk,show shipping_desk
+Let me see current_orders exactly as written.,read current_orders,read current_orders,read current_orders,read current_orders,read current_orders
+Print both functions ready_to_ship and shipping_desk in full.,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk
+What is inside src/domain/purchase_order.rs?,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs
+"I'm taking ownership of ready_to_ship. Brief me on the code, callers and coverage.",context ready_to_ship,context ready_to_ship,context ready_to_ship,context ready_to_ship,context ready_to_ship
+Give me the maintenance notes and actual code together for policy.ready_to_ship.,context policy.ready_to_ship,clarify,clarify,clarify,clarify
+What does the next engineer need to know to maintain workflow.shipping_desk?,context workflow.shipping_desk,context workflow.shipping_desk,context workflow.shipping_desk,context workflow.shipping_desk,context workflow.shipping_desk
+Walk upstream from service.schedule_dispatch to its inputs.,trace service.schedule_dispatch,trace service.schedule_dispatch,trace service.schedule_dispatch,trace service.schedule_dispatch,trace service.schedule_dispatch
+What has to be in place before shipping_desk can produce its result?,trace shipping_desk,trace shipping_desk,trace shipping_desk,trace shipping_desk,trace shipping_desk
+Which other functions does current_orders rely upon?,trace current_orders,trace current_orders,trace current_orders,trace current_orders,trace current_orders
+Which workflows would be affected by changing ready_to_ship?,impact ready_to_ship,impact ready_to_ship,impact ready_to_ship,impact ready_to_ship,impact ready_to_ship
+Who else uses the output from current_orders?,impact current_orders,impact current_orders,impact current_orders,impact current_orders,impact current_orders
+Follow service.search_orders into every dependent workflow.,impact service.search_orders,trace service.search_orders,trace service.search_orders,clarify,clarify
+Point me at the test cases for ready_to_ship.,tests ready_to_ship,tests ready_to_ship,tests ready_to_ship,tests ready_to_ship,tests ready_to_ship
+Which assertions exercise current_orders?,tests current_orders,clarify,clarify,clarify,clarify
+Where are the existing regression checks around workflow.shipping_desk?,tests workflow.shipping_desk,tests workflow.shipping_desk,tests workflow.shipping_desk,tests workflow.shipping_desk,tests workflow.shipping_desk
+Can I tell whether policy.ready_to_ship passed its checks?,evidence policy.ready_to_ship,evidence policy.ready_to_ship,evidence policy.ready_to_ship,evidence policy.ready_to_ship,evidence policy.ready_to_ship
+Is there any recorded test outcome against current_orders?,evidence current_orders,evidence current_orders,evidence current_orders,evidence current_orders,evidence current_orders
+What validation results do we have on file for service.schedule_dispatch?,evidence service.schedule_dispatch,evidence service.schedule_dispatch,evidence service.schedule_dispatch,evidence service.schedule_dispatch,evidence service.schedule_dispatch
+"src/policies/ready_to_ship.rs:4:5: error[E0308]: expected bool, found u64. Where am I?",diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5
+Explain error[E0599]: unknown method --> src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9
+Is that one okay?,clarify,clarify,clarify,clarify,clarify
+Read either current_orders or shipping_desk for me.,clarify,clarify,clarify,clarify,clarify
+Where is that method located?,clarify,clarify,clarify,clarify,clarify
+Show current_orders and list the checks for ready_to_ship.,clarify,clarify,clarify,clarify,clarify
+Go ahead and regenerate the services in this directory.,unsupported,unsupported,unsupported,unsupported,unsupported
+Build the app in release mode.,unsupported,unsupported,unsupported,unsupported,unsupported
+Please edit ready_to_ship to reject voids.,unsupported,unsupported,unsupported,unsupported,unsupported

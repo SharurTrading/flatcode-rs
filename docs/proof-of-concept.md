@@ -1,6 +1,6 @@
 # Can a small AI build more reliable apps with tested code?
 
-**Flatcode helped Muse and Luna avoid failures in a print shop app.** Sol passed every check either way. Fine-tuning helped two sizes of Gemma choose the right tools. Neither size finished the app.
+**A local coding model fixed two bugs on its first try with either toolset.** With Flatcode it read 55% fewer input tokens and wrote exactly the same amount. In an earlier print shop trial, Flatcode helped Muse and Luna avoid failures. Sol passed every check either way.
 
 ## The idea
 
@@ -16,6 +16,19 @@ flowchart LR
     D --> E[Add business rules]
     E --> F[Check the finished app]
 ```
+
+## Can a local model fix a bug from a customer report?
+
+We gave `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` a symptom and the business rule. It had to find the code, name the two affected callers and submit a fix. We gave it no filenames or function names.
+
+| Customer report | Ordinary search | Flatcode | First fix |
+| --- | ---: | ---: | --- |
+| Paid orders still ship after cancellation | 5 lookups | 2 lookups | Both passed 6/6 checks |
+| Suppliers still pay fees after settling an order | 4 lookups | 4 lookups | Both passed 7/7 checks |
+
+**The fixes were identical.** In the second case, filtering out paid orders too early made an old unpaid version reappear. Both runs picked the latest revision first, then checked whether it was paid. Each run named both requested callers.
+
+Across both repairs the coder used **12,444 → 5,626 input tokens**, **1,133 → 1,133 output tokens** and **156 → 91 seconds** of generation and prompt processing. Each turn included earlier tool results. We ran each case once per method on a busy Mac. This shows a smaller reading workload on two tasks. It doesn’t establish better fixes or a general speedup. [See the runs](repairs.csv) and [how we tested](design/evaluation.md#local-repair-trial).
 
 ## Print shop with and without Flatcode
 
@@ -56,6 +69,14 @@ We compared two versions of our local tool on the same 144 new, synthetic reques
 **Wrong suggestions fell from seven to four.** Other misses included asking for clarification when the answer was available. A correct response required the exact command and arguments, the right option or the appropriate response to an unclear, unsupported or unmatched request. [Compare each answer](decision-model.csv).
 
 The clearest gain was navigation. Wrong lookup suggestions fell from four to one and median response time after startup fell from 96 to 52 milliseconds. Design choices got worse. In one case the model chose to refresh a page before it expired when the app needed to show an expired page immediately and refresh it afterward. We’d keep the architect in charge of those decisions.
+
+### Does retraining help with project lookups?
+
+We retrained the small model’s navigation classifier on 1,232 examples in about a minute, leaving the base model unchanged. On [48 fresh requests](navigation.csv), correct answers rose from **39 to 42**. Both versions gave one wrong direction, following inputs when the user wanted callers.
+
+We updated the tool to handle explicit snippet usage requests directly and ask for clarification if the suggested direction conflicts with the request. Replaying those same questions gave **44 correct, four deferrals and no wrong suggestions** with the new classifier. That replay helped debug the tool. It was no longer a blind test.
+
+In the repair trial the classifier suggested the first lookup for the supplier issue and deferred on shipping. Muse chose the remaining lookups. We haven’t isolated how much the classifier itself helped.
 
 ### Can it pick the right snippet from a description?
 
@@ -105,10 +126,6 @@ In [blind investigations](design/evaluation.md#blind-maintenance-comparison), se
 
 One investigation per method per app. We counted the reported commands and replayed them to measure output bytes. These figures measure neither model tokens nor cost. We added source-word search and caller excerpts after the first task, then grouped file reads after the second.
 
-In an earlier navigation trial, stock Muse chose 72 of 75 commands correctly and tool-tuned E4B chose 52. E4B had learned an older interface. Those requests supplied every required argument.
-
 ## What we’re investigating next
 
-**Can an agent fix a bug when all it gets is the symptom?** Suppose a customer sees an old order after a newer one was cancelled. Flatcode can now [show where a particular snippet is used](design/architecture-model.md#navigate-a-generated-project), down to the line and column. We’ll compare that with ordinary search and count correct fixes, missed callers and how much code the agent had to read.
-
-We’ll also test when a small local model should choose between similar snippets and when it should ask the architect. The key measure is how often the finished change passes an independent test on the first try.
+**Does a small model earn its place between the architect and the code?** We’ll compare the same Flatcode tools with and without the navigation classifier on fresh bugs involving several files. We’ll count first-try fixes, missed callers and requests for human help. When an exact lookup is enough, the tool can skip the model.

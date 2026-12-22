@@ -28,6 +28,20 @@ Give fresh agents identical copies of a generated app with an undisclosed defect
 
 Before any edits, score the cause, smallest safe fix, affected callers, unaffected behavior, relevant tests and missing independent cases. Record commands, returned bytes and available usage separately. A single file read can include several files. Fewer commands alone cannot establish a cost saving. For a repair trial, apply each proposed fix in isolation and check it against the same hidden business cases.
 
+## Local repair trial
+
+We used two copies of the [purchase order scaffold](../../examples/blueprints/orders.toml), each with a different defect. One policy accepted paid **or** active orders. A local fee calculation in the other copy discarded paid or cancelled rows before selecting current orders. Each defect failed three independent checks before the repair. We checked each first patch against both public callers, including cancellations, ties and fee saturation where applicable.
+
+Each trial started with the same symptom and rule for that defect, fresh conversation history and a single replacement to submit. Ordinary search allowed file listing, ripgrep and file reads. The Flatcode arm used read-only project commands with the SQLite cache enabled. A local classifier could supply the first lookup. We counted that lookup but excluded classifier inference from coder timing and tokens. We alternated which arm went first, allowed seven inspections per attempt and returned up to 8,000 characters per lookup. Neither arm received test feedback.
+
+The [repair measurements](../repairs.csv) sum tokenizer counts for every coder turn, including repeated prompts and all generated tokens. Result bytes count each returned tool string once. Seconds include prompt processing and generation, excluding model loading, command execution and tests. The two arms produced byte-identical changes. A single run per condition cannot isolate timing noise or the classifier’s contribution.
+
+The [navigation comparison](../navigation.csv) scores exact arguments as well as tool selection and appropriate handoffs. Both classifiers used the same wrapper and 0.80 confidence threshold. The 48 requests were held out from fitting. The final two columns replay them after adjusting the wrapper based on errors. Treat them as regression cases from here on.
+
+On the same 32 GB M2 Max we measured each model separately with a 400-token Rust prompt and 96 generated tokens. After one warm-up, median decode speed over three samples was 20.0 tokens/s for `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` and 20.7 for `mlx-community/Muse-Glimmer-1.5-30B-MLX-4bit`. Peak MLX memory was 12.42 GB and 15.90 GB respectively. Only LayerFit attempted these repairs.
+
+For the purchase order project we alternated release CLI queries with and without the SQLite cache. After one warm-up, the median of 15 runs fell from 16.0 to 9.8 ms for policy context, 16.6 to 10.3 ms for an exact snippet and 19.8 to 14.0 ms for a symptom. All three outputs matched byte for byte. These timings include CLI startup.
+
 ## Compare against a Rust starter
 
 Before the [full pilot](#first-measurable-slice), run a small diagnostic under [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). Use stock E4B for three matched changes in six isolated sessions. Both versions start working and use the same Rust components, record types, public behavior and independent checks. One has handwritten integration and the other uses the blueprint. Include the work to prepare each version.

@@ -71,6 +71,51 @@ pub(super) fn find<'a>(index: &'a ProjectIndex, query: &str) -> Vec<Entry<'a>> {
 }
 
 impl ProjectIndex {
+    /// A symptom can mention details that never appear in code. Require two distinct
+    /// terms in one declaration. Keep short keyword searches strict.
+    pub(crate) fn symptom_matches(&self, query: &str) -> Vec<Entry<'_>> {
+        const COMMON: &[&str] = &[
+            "this", "that", "are", "not", "from", "when", "what", "which", "why", "does", "after",
+            "before", "but", "still", "how", "can",
+        ];
+        let terms: BTreeSet<_> = words(query)
+            .into_iter()
+            .filter(|word| word.len() >= 3 && !COMMON.contains(&word.as_str()))
+            .collect();
+        if terms.len() < 4 || !query.contains(char::is_whitespace) {
+            return Vec::new();
+        }
+        let mut ranked = Vec::new();
+        for entry in self.symbols() {
+            let Some(symbol) = entry.symbol else { continue };
+            let Some(body) = entry.source.text.get(symbol.range.clone()) else {
+                continue;
+            };
+            let mut hits = BTreeSet::new();
+            for word in words(body) {
+                if let Some(term) = terms
+                    .iter()
+                    .find(|term| word == **term || plural_of(term, &word) || plural_of(&word, term))
+                {
+                    hits.insert(term);
+                }
+            }
+            if hits.len() >= 2 {
+                let rank = (
+                    std::cmp::Reverse(hits.len()),
+                    symbol.test,
+                    entry.source.managed,
+                    symbol.range.len(),
+                    entry.path,
+                    symbol.line,
+                );
+                ranked.push((rank, entry));
+            }
+        }
+        ranked.sort_by_key(|&(rank, _)| rank);
+        ranked.into_iter().map(|(_, entry)| entry).collect()
+    }
+
     /// UI labels, field names and symptoms in a request can span several declarations.
     pub(crate) fn source_matches(&self, query: &str) -> Vec<Entry<'_>> {
         let terms: BTreeSet<_> = words(query).into_iter().collect();

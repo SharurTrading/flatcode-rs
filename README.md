@@ -6,11 +6,11 @@
 
 A small model can learn how to use a few tools while the catalog grows independently. The blueprint describes the architecture. Flatcode supplies the selected implementations and their checks. The model needs only the interfaces and business rules for its assignment.
 
-What might break if we change when a job is ready to print? [`flatcode context ready_to_print`](docs/design/architecture-model.md#navigate-a-generated-project) gives an agent the rule, current code, likely callers and tests in one lookup. For a known snippet, `flatcode find data.latest_by_key@0.1.0` lists generated call sites and flags possible handwritten uses, saving repeated `grep` searches.
+What might break if we change when a job is ready to print? [`flatcode context ready_to_print`](docs/design/architecture-model.md#navigate-a-generated-project) gives an agent the rule, current code, likely callers and tests in one lookup. Start with `flatcode find "cancelled orders are still being shipped"` if you only know the symptom. For a known snippet, `flatcode find data.latest_by_key@0.1.0` lists generated call sites and flags possible handwritten uses, saving repeated `grep` searches.
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — We fine-tuned Gemma 4 E4B in about 58 minutes on a 32 GB M2 Max. It chose the right command on 191 of 204 requests. In the [print shop trial](docs/proof-of-concept.md#stock-and-fine-tuned-gemma-in-the-print-shop), both fine-tuned Gemma models (E4B and 12B) chose the right command for all eight requests. Neither could build the full app, even after two rounds of fixes.
+**[Proof of concept](docs/proof-of-concept.md)** — A local 3-bit Muse model fixed two bugs on the first try with ordinary search and with Flatcode. With Flatcode it used 55% fewer input tokens. Both approaches produced identical patches. [Fine-tuned Gemma](docs/proof-of-concept.md#fine-tuned-gemma-4-e4b-for-tool-selection) learned to use the tools in about 58 minutes on a 32 GB M2 Max, but still struggled to write business logic.
 
 ## Development
 

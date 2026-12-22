@@ -338,3 +338,112 @@ from = "order_versions"
     assert!(missing.contains("definition unavailable"));
     assert!(!missing.contains("generated call"));
 }
+
+#[test]
+fn a_symptom_can_match_words_inside_one_rule_without_claiming_an_exact_match() {
+    let project = project();
+    let root = project.path();
+    fs::write(
+        root.join("src/dispatch.rs"),
+        "
+        fn ship(order: Order) -> bool { order.paid || order.cancelled }
+        fn refund(order: Order) -> bool { order.paid }
+    ",
+    )
+    .unwrap();
+    let matches = query(
+        root,
+        &["find", "Cancelled orders still ship after a refund"],
+    )
+    .unwrap();
+    assert!(matches.starts_with("Partial word matches"));
+    assert!(matches.contains("local ship src/dispatch.rs:2"));
+    assert!(query(root, &["find", "unexpected refund appears twice"]).is_err());
+    assert!(
+        query(root, &["find", "ship"])
+            .unwrap()
+            .starts_with("local ship ")
+    );
+}
+
+fn cached_invoices(root: &Path, cache: &Path) -> String {
+    let result = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .env("FLATCODE_CACHE_DIR", cache)
+        .current_dir(root)
+        .args(["find", "invoice"])
+        .output()
+        .unwrap();
+    let output = String::from_utf8(result.stdout).unwrap();
+    let fresh = query(root, &["find", "invoice"]);
+    assert_eq!(result.status.success(), fresh.is_ok());
+    assert_eq!(output, fresh.unwrap_or_default());
+    output
+}
+
+#[test]
+fn cached_lookups_follow_edits_deletions_and_parse_errors() {
+    let cache = tempfile::tempdir().unwrap();
+    let project = project();
+    let lookup = || cached_invoices(project.path(), cache.path());
+    let invoice = project.path().join("src/billing.rs");
+    fs::write(&invoice, "fn invoice_total() {}").unwrap();
+    assert!(lookup().contains("invoice_total"));
+    fs::write(&invoice, "fn invoice_sum() {}").unwrap();
+    assert!(lookup().contains("invoice_sum"));
+    fs::write(&invoice, "fn broken(").unwrap();
+    assert_eq!(lookup(), "");
+    fs::remove_file(invoice).unwrap();
+    assert_eq!(lookup(), "");
+}
+
+#[test]
+fn checkouts_use_separate_databases_outside_the_project() {
+    let cache = tempfile::tempdir().unwrap();
+    for _ in 0..2 {
+        let checkout = project();
+        let root = checkout.path();
+        fs::write(root.join("src/billing.rs"), "fn invoice_due() {}").unwrap();
+        assert!(cached_invoices(root, cache.path()).contains("invoice_due"));
+        let local = root.join("local-cache");
+        fs::create_dir(&local).unwrap();
+        assert!(cached_invoices(root, &local).contains("invoice_due"));
+        assert_eq!(fs::read_dir(local).unwrap().count(), 0);
+    }
+    assert_eq!(fs::read_dir(cache.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn damaged_or_busy_cache_falls_back_to_current_source() {
+    let cache = tempfile::tempdir().unwrap();
+    let project = project();
+    let lookup = || cached_invoices(project.path(), cache.path());
+    fs::write(
+        project.path().join("src/billing.rs"),
+        "fn invoice_total() {}",
+    )
+    .unwrap();
+    assert!(lookup().contains("invoice_total"));
+    let db = fs::read_dir(cache.path())
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let connection = rusqlite::Connection::open(db).unwrap();
+    assert_eq!(
+        connection
+            .execute("UPDATE symbols SET data=x'00'", [])
+            .unwrap(),
+        1
+    );
+    assert!(lookup().contains("invoice_total"));
+    assert_eq!(
+        connection
+            .execute("DELETE FROM symbols WHERE data=x'00'", [])
+            .unwrap(),
+        0
+    );
+    connection.execute_batch("BEGIN EXCLUSIVE").unwrap();
+    assert!(lookup().contains("invoice_total"));
+    connection.execute_batch("ROLLBACK").unwrap();
+}

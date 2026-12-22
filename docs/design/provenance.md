@@ -215,7 +215,9 @@ Deduplicate identical immutable records. Check every reference. Report missing o
 
 ## Query index and API
 
-The typed API exposes project facts. Today project lookups inspect current files. The planned SQLite index lives in each project’s ignored cache and can be rebuilt from its records and source. Keep the shared catalog index separate so projects can reuse it. A caller can ask which function uses a given package, who owns its rule, which evidence depends on it and why a check is blocked.
+Project queries inspect current files. The optional `FLATCODE_CACHE_DIR` stores one SQLite file per canonical checkout path. Use a trusted, private directory outside the project. Cached declarations can include signatures, comments and call locations. Deleting the database clears them, including entries for removed files.
+
+Each query checks file contents and the extractor format before reusing parsed declarations. It rebuilds links and checks drift against the applied manifest. A missing, busy or unreadable cache falls back to parsing. No cache entry can establish verification evidence. Catalog search maintains its own in-memory index.
 
 For `job_list.full_pages_for_items`, return the entity and instance, exact pin, input bindings and positive page size obligation. Distinguish the inherited quotient guarantee from the caller's check. Show the result, scope and producer status for each. An inherited performance declaration is never a measured result.
 

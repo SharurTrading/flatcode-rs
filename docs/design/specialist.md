@@ -31,6 +31,8 @@ The specialist can inspect records, follow dependencies and summarize trade-offs
 
 The specialist has no privileged ability to bypass contracts, validation or permissions. Both interfaces end in the same deterministic operations and transactions.
 
+The [navigation helper](../../tools/project_choice.py) accepts a request and a callback that returns one `Lookup` value. A known pin or compiler error location can skip the model. Flatcode takes arguments from the original request. A caller gets a read-only argument list, a request for clarification or an unsupported result. The helper runs nothing. Keep model confidence thresholds in the callback.
+
 ## What it investigates
 
 The specialist is useful when the request is ambiguous or requires comparing candidates rather than issuing one exact lookup. Its operating modes can be narrow and have separate tool permissions, context and output shapes.

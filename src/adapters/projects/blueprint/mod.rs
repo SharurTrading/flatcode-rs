@@ -8,6 +8,7 @@ mod guide;
 mod handoff;
 mod index;
 mod render;
+mod symbol_cache;
 mod symbols;
 mod sync;
 mod total;

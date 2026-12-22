@@ -1,5 +1,5 @@
 //! Keep design notes with the existing generation manifest. Never use notes to choose files to read.
-use super::{handoff, render, symbols, sync};
+use super::{handoff, render, symbol_cache::SymbolCache, symbols, sync};
 use crate::{
     adapters::projects::{LocalProjects, library, snapshot::invalid},
     application::{
@@ -277,6 +277,7 @@ fn inspect_paths(
                 .insert(path.clone(), "missing application".into());
         }
     }
+    let cache = SymbolCache::open(root);
     for path in paths {
         let Some(bytes) = sync::project_bytes(root, &path)? else {
             continue;
@@ -315,7 +316,11 @@ fn inspect_paths(
                     continue;
                 }
             }
-            match symbols::parse(&path, &source.text) {
+            let parsed = match &cache {
+                Some(cache) => cache.parse(&path, &hash, &source.text),
+                None => symbols::parse(&path, &source.text),
+            };
+            match parsed {
                 Ok(symbols) => {
                     if let Some(binding) = &source.binding
                         && let Some(name) = binding.name.strip_prefix("policy.")
@@ -330,6 +335,9 @@ fn inspect_paths(
                 }
             }
         }
+    }
+    if let Some(cache) = cache {
+        cache.finish();
     }
     for path in hashes.keys() {
         index

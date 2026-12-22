@@ -15,7 +15,7 @@ Use `flatcode --help` for current commands, `flatcode apply --help` for a starte
 
 ## Maintain a generated project
 
-From the generated root, ask for `context NAME` when investigating a rule. Use `find` if you only know business terms. Pick the smallest useful query below, stop when you have the answer and summarize once.
+From the generated root, ask for `context NAME` when investigating a rule. Use `find` with business terms or a quoted symptom if you lack a symbol. Follow a partial match with `context` to confirm the rule and callers. Pick the smallest useful query below, stop when you have the answer and summarize once.
 
 ```sh
 flatcode map

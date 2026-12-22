@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 pub(super) const HELP: &str = "In a generated project (read only):
     flatcode map                  Applied design and local files
-    flatcode find 'TERMS'         Names, contracts, paths and source words
+    flatcode find 'TERMS'         Names, contracts, paths or a reported symptom
     flatcode find ID@VERSION      Applied pattern, generated calls and local candidates
     flatcode show NAME            Current declaration, intent and direct references
     flatcode read NAME [NAME ...] Current source for declarations or files
@@ -56,10 +56,16 @@ pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<St
             let mut results = index.find(name);
             if results.is_empty() {
                 results = index.source_matches(name);
+                if !results.is_empty() {
+                    report.push_str("All words in the same file. No declaration matched.\n");
+                }
+            }
+            if results.is_empty() {
+                results = index.symptom_matches(name);
                 if results.is_empty() {
                     return Err(format!("no project match for {name:?}"));
                 }
-                report.push_str("All words in the same file. No declaration matched.\n");
+                report.push_str("Partial word matches. Inspect these candidates.\n");
             }
             for entry in results.iter().take(16) {
                 let _ = writeln!(
