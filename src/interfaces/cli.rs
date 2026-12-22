@@ -118,17 +118,6 @@ fn read_design(
 
 fn inspect(projects: &(impl ProjectReader + BlueprintStore), action: &str, name: &str) -> ExitCode {
     let result = match projects.read_project() {
-        Ok(Some(index))
-            if index.project.is_empty()
-                && (action == "task" || action == "show" && !index.has_source_selector(name)) =>
-        {
-            return read_design(
-                projects,
-                action,
-                (!name.is_empty()).then_some(name),
-                "blueprint.toml",
-            );
-        }
         Ok(Some(index)) => super::project_map::query(&index, action, name),
         Ok(None) if matches!(action, "task" | "show") => {
             return read_design(

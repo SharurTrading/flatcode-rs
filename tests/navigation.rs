@@ -1,4 +1,4 @@
-//! Read-only project queries against edited source and pre-outline manifests.
+//! Read-only project queries against edited project source.
 
 use std::{fs, path::Path, process::Command};
 
@@ -7,7 +7,7 @@ fn project() -> tempfile::TempDir {
     fs::create_dir(root.path().join("src")).unwrap();
     fs::write(
         root.path().join(".flatcode.json"),
-        r#"{"version":1,"managed":{},"seeds":[]}"#,
+        r#"{"version":2,"managed":{},"seeds":[],"outline":{"project":"checkout","files":{}}}"#,
     )
     .unwrap();
     root
@@ -56,15 +56,10 @@ fn edits_change_the_next_lookup_without_running_build_scripts() {
             .contains("pricing.rs:1")
     );
     assert!(!root.join("ran").exists());
-    assert!(
-        query(root, &["issues"])
-            .unwrap()
-            .contains("No applied outline")
-    );
 }
 
 #[test]
-fn old_projects_can_open_listed_bindings_and_inspect_local_functions() {
+fn an_incomplete_manifest_cannot_silently_switch_to_a_draft_blueprint() {
     let project = project();
     let root = project.path();
     fs::write(
@@ -72,24 +67,13 @@ fn old_projects_can_open_listed_bindings_and_inspect_local_functions() {
         include_str!("../examples/blueprints/dispatch.toml"),
     )
     .unwrap();
-    fs::write(root.join("src/local.rs"), "fn local_price() {}").unwrap();
-    assert!(
-        query(root, &["show"])
-            .unwrap()
-            .contains("service.find_orders")
-    );
-    for name in ["service.find_orders", "find_orders"] {
-        assert!(
-            query(root, &["show", name])
-                .unwrap()
-                .contains("dispatch::services::find_orders")
-        );
-    }
-    assert!(
-        query(root, &["show", "local_price"])
-            .unwrap()
-            .contains("src/local.rs:1")
-    );
+    fs::write(
+        root.join(".flatcode.json"),
+        r#"{"version":2,"managed":{},"seeds":[]}"#,
+    )
+    .unwrap();
+    let error = query(root, &["show"]).unwrap_err();
+    assert!(error.contains("missing field `outline`"), "{error}");
 }
 
 #[test]

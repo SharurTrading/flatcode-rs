@@ -9,7 +9,7 @@ use crate::{
 };
 use std::{collections::BTreeMap, fs, io, path::Path};
 
-#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Outline {
     project: String,
@@ -91,17 +91,13 @@ fn read(root: &Path) -> io::Result<Option<ProjectIndex>> {
     let Some((mut hashes, outline)) = sync::inventory(root)? else {
         return Ok(None);
     };
-    let mut index = ProjectIndex::default();
-    if let Some(outline) = outline {
-        index.project = outline.project;
-        for (path, binding) in outline.files {
-            sync::validate_name(&path)?;
-            index.files.entry(path).or_default().binding = Some(binding);
-        }
-    } else {
-        index
-            .issues
-            .insert("No applied outline. Reapply the blueprint to include contracts.".into());
+    let mut index = ProjectIndex {
+        project: outline.project,
+        ..ProjectIndex::default()
+    };
+    for (path, binding) in outline.files {
+        sync::validate_name(&path)?;
+        index.files.entry(path).or_default().binding = Some(binding);
     }
     let paths = source_paths(root, &hashes, &mut index)?;
     inspect_paths(root, paths, &mut hashes, &mut index)?;

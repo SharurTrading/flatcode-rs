@@ -134,10 +134,6 @@ impl ProjectIndex {
         })
     }
 
-    pub(crate) fn has_source_selector(&self, name: &str) -> bool {
-        name.contains('/') || self.symbols().any(|entry| entry.name() == name)
-    }
-
     pub(crate) fn resolve(&self, name: &str) -> Result<Entry<'_>, String> {
         if let Some(file) = self.entries().find(|e| e.path == name || e.name() == name) {
             return Ok(file);

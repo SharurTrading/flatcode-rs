@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 
 const STATE: &str = ".flatcode.json";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 #[derive(Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -24,8 +24,7 @@ struct Manifest {
     #[serde(deserialize_with = "unique_hashes")]
     managed: BTreeMap<String, String>,
     seeds: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    outline: Option<Outline>,
+    outline: Outline,
 }
 
 fn unique_hashes<'de, D: Deserializer<'de>>(
@@ -195,17 +194,21 @@ fn read_file(root: &Path, name: &str) -> io::Result<Option<Original>> {
 
 fn load_manifest(original: Option<&Original>) -> io::Result<Manifest> {
     let old = match original {
-        Some(original) => serde_json::from_slice::<Manifest>(&original.bytes)?,
+        Some(original) => serde_json::from_slice::<Manifest>(&original.bytes).map_err(|error| {
+            invalid(format!(
+                "invalid {STATE} ({error}). Generate into a new directory."
+            ))
+        })?,
         None => Manifest {
             version: VERSION,
             managed: BTreeMap::new(),
             seeds: Vec::new(),
-            outline: None,
+            outline: Outline::default(),
         },
     };
     if old.version != VERSION {
         return Err(invalid(format!(
-            "unsupported blueprint manifest version {}",
+            "unsupported blueprint manifest version {}. Generate into a new directory.",
             old.version
         )));
     }
@@ -237,7 +240,7 @@ pub(super) fn project_bytes(root: &Path, name: &str) -> io::Result<Option<Vec<u8
     Ok(read_file(root, name)?.map(|f| f.bytes))
 }
 
-type Inventory = (BTreeMap<String, String>, Option<Outline>);
+type Inventory = (BTreeMap<String, String>, Outline);
 
 pub(super) fn inventory(root: &Path) -> io::Result<Option<Inventory>> {
     let Some(original) = read_file(root, STATE)? else {
@@ -252,7 +255,7 @@ fn plan<'a>(
     root: &Path,
     files: &'a BTreeMap<String, Vec<u8>>,
     seeds: &'a BTreeMap<String, Vec<u8>>,
-    outline: Option<&Outline>,
+    outline: &Outline,
 ) -> io::Result<Changes<'a>> {
     let original = read_file(root, STATE)?;
     let old = load_manifest(original.as_ref())?;
@@ -325,7 +328,7 @@ fn plan<'a>(
         }
     }
     let next = Manifest {
-        outline: outline.cloned(),
+        outline: outline.clone(),
         version: VERSION,
         managed: files
             .iter()
@@ -557,22 +560,8 @@ pub(super) fn apply(
     outline: &Outline,
     preview: bool,
 ) -> io::Result<Report> {
-    apply_indexed(
-        root,
-        Some(outline),
-        &project.managed,
-        &project.seeds,
-        preview,
-    )
-}
-
-fn apply_indexed(
-    root: &Path,
-    outline: Option<&Outline>,
-    files: &BTreeMap<String, Vec<u8>>,
-    seeds: &BTreeMap<String, Vec<u8>>,
-    preview: bool,
-) -> io::Result<Report> {
+    let files = &project.managed;
+    let seeds = &project.seeds;
     let (root, existing) = location(root)?;
     let _lock = lock(&existing)?;
     let parent = root
@@ -608,7 +597,12 @@ mod tests {
         seeds: &super::super::render::Files,
         preview: bool,
     ) -> io::Result<Report> {
-        apply_indexed(root, None, files, seeds, preview)
+        let project = super::super::render::Project {
+            managed: files.clone(),
+            seeds: seeds.clone(),
+            ..Default::default()
+        };
+        super::apply(root, &project, &Outline::default(), preview)
     }
 
     fn files(values: &[(&str, &str)]) -> BTreeMap<String, Vec<u8>> {
@@ -704,9 +698,13 @@ mod tests {
         fs::create_dir(&root)?;
         fs::write(
             root.join(STATE),
-            br#"{"version":1,"managed":{"old":"one","old":"two"},"seeds":[]}"#,
+            br#"{"version":2,"managed":{"src/lib.rs":"one","src/lib.rs":"two"},"seeds":[],"outline":{"project":"sample","files":{}}}"#,
         )?;
-        assert!(apply(&root, &empty, &empty, false).is_err());
+        assert!(
+            apply(&root, &empty, &empty, false)
+                .err()
+                .is_some_and(|error| error.to_string().contains("duplicate managed path"))
+        );
         Ok(())
     }
 
@@ -736,6 +734,7 @@ mod tests {
             version: VERSION,
             managed: BTreeMap::from([(name.into(), digest(b"business"))]),
             seeds: vec![],
+            outline: Outline::default(),
         };
         fs::write(root.path().join(STATE), serde_json::to_vec(&state)?)?;
         let empty = files(&[]);

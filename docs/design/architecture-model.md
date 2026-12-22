@@ -99,7 +99,7 @@ From the generated root, ask for the smallest view that answers the question. Fo
 
 A focused `show` includes possible dependencies as well as callers. Use a qualified binding like `policy.ready_to_print`, a file or a returned `path:line` to narrow a name. `find` matches words in names, signatures, paths and applied descriptions. It returns up to 16 matches and reports truncation. In `impact`, `+1` means a direct reference and `+2` means one more hop.
 
-**Applied design.** Generation saves names, relationships, handoff details and starter fingerprints in the existing `.flatcode.json`. The outline describes the last apply. It also supplies the assignment and call lists for `task` and `show` when the blueprint lives elsewhere. Run `flatcode show NAME --plan FILE` for a proposed blueprint. Older manifests still support source inspection. Reapply with the current Flatcode version to add the outline.
+**Applied design.** Generation saves names, relationships, handoff details and starter fingerprints in the existing `.flatcode.json`. The outline describes the last apply. It also supplies the assignment and call lists for `task` and `show` when the blueprint lives elsewhere. Run `flatcode show NAME --plan FILE` for a proposed blueprint. The project index requires the current manifest format. Generate into a new directory if the manifest is incompatible.
 
 **Current source.** Each request reads the working tree, including local Rust edits under `src/`, `tests/` and `benches/`. It checks managed file hashes and parses Rust syntax without executing project code. A test declaration tells you where to look. It gives no pass result. Use the approved plan and independent checks for verification.
 

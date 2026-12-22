@@ -72,11 +72,7 @@ fn overview(index: &ProjectIndex, report: &mut String) {
     let _ = writeln!(
         report,
         "{} | {} source files | {tests} test declarations",
-        if index.project.is_empty() {
-            "Project"
-        } else {
-            &index.project
-        },
+        index.project,
         index.files.len()
     );
     for file in index.entries() {
@@ -89,7 +85,7 @@ fn overview(index: &ProjectIndex, report: &mut String) {
                 let _ = write!(report, " {}", file.path);
             }
             report.push('\n');
-        } else if !file.source.managed || index.project.is_empty() {
+        } else if !file.source.managed {
             let _ = writeln!(report, "{} {}", file.kind(), file.path);
         }
     }
