@@ -2,8 +2,7 @@
 //!
 //! ```rust
 //! use app_components::read_until_bounded::read_until_bounded;
-//! use std::io::Cursor;
-//! let mut input = Cursor::new(b"alpha\nbeta");
+//! let mut input = b"alpha\nbeta".as_slice();
 //! let first = read_until_bounded(&mut input, b'\n', 8);
 //! assert!(matches!(
 //!     first,
