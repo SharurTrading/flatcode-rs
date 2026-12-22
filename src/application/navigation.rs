@@ -134,6 +134,10 @@ impl ProjectIndex {
         })
     }
 
+    pub(crate) fn has_source_selector(&self, name: &str) -> bool {
+        name.contains('/') || self.symbols().any(|entry| entry.name() == name)
+    }
+
     pub(crate) fn resolve(&self, name: &str) -> Result<Entry<'_>, String> {
         if let Some(file) = self.entries().find(|e| e.path == name || e.name() == name) {
             return Ok(file);
@@ -246,10 +250,10 @@ impl ProjectIndex {
                 continue;
             }
             for &entry in references.get(name).into_iter().flatten() {
-                if entry.path == start.path
-                    && start
-                        .symbol
-                        .is_none_or(|s| entry.symbol.is_some_and(|other| std::ptr::eq(s, other)))
+                if start
+                    .symbol
+                    .zip(entry.symbol)
+                    .is_some_and(|(root, caller)| std::ptr::eq(root, caller))
                 {
                     continue;
                 }

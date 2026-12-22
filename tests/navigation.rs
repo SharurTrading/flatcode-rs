@@ -64,6 +64,35 @@ fn edits_change_the_next_lookup_without_running_build_scripts() {
 }
 
 #[test]
+fn old_projects_can_open_listed_bindings_and_inspect_local_functions() {
+    let project = project();
+    let root = project.path();
+    fs::write(
+        root.join("blueprint.toml"),
+        include_str!("../examples/blueprints/dispatch.toml"),
+    )
+    .unwrap();
+    fs::write(root.join("src/local.rs"), "fn local_price() {}").unwrap();
+    assert!(
+        query(root, &["show"])
+            .unwrap()
+            .contains("service.find_orders")
+    );
+    for name in ["service.find_orders", "find_orders"] {
+        assert!(
+            query(root, &["show", name])
+                .unwrap()
+                .contains("dispatch::services::find_orders")
+        );
+    }
+    assert!(
+        query(root, &["show", "local_price"])
+            .unwrap()
+            .contains("src/local.rs:1")
+    );
+}
+
+#[test]
 fn direct_references_and_downstream_tests_remain_distinct_even_in_a_cycle() {
     let project = project();
     let root = project.path();
@@ -88,6 +117,9 @@ fn message() { println!("price()"); }
     assert!(!impact.contains("local price "));
     assert!(!impact.contains("comment"));
     assert!(!impact.contains("message"));
+    let file = query(root, &["impact", "src/checkout.rs"]).unwrap();
+    assert!(file.contains("+1 test charges_one_pack"), "{file}");
+    assert!(file.contains("+1 local checkout"), "{file}");
 }
 
 #[test]
