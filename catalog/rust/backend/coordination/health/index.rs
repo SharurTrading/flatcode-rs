@@ -89,4 +89,14 @@ modules! {
         requires: &[],
         aliases: &["uptime tracker", "availability tracker", "up down durations"],
     }
+    "backend.dependency_health_rollup@0.1.0" => "dependency_health_rollup.rs" {
+        binding: stringify!(use app_components::dependency_health_rollup::DependencyHealthRollup;),
+        interface: "DependencyHealthRollup::register(key, critical), report(&key, is_up, now), overall(now) -> RollupHealth, health_of(&key, now)",
+        name: "Dependency health rollup",
+        purpose: "Roll per-dependency health into one verdict where critical failures outweigh optional ones.",
+        assumption: "Only registered dependencies count. Unknown critical state degrades rather than passes.",
+        example: "Refuse readiness when a critical dependency is down.",
+        requires: &["backend.health_aggregator@0.1.0", "backend.flap_detector@0.1.0"],
+        aliases: &["health rollup", "dependency verdict", "critical dependency health"],
+    }
 }

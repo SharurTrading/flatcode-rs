@@ -24,4 +24,14 @@ modules! {
         requires: &["storage.event_store@0.1.0", "storage.snapshot_trigger@0.1.0"],
         aliases: &["projection runner", "event replay runner", "read model driver"],
     }
+    "storage.snapshotting_projection@0.1.0" => "snapshotting_projection.rs" {
+        binding: stringify!(use app_components::snapshotting_projection::SnapshottingProjection;),
+        interface: "SnapshottingProjection::new(state, trigger), run(store, max_events, now, evolve) -> ProjectionRun, latest_snapshot(), from_snapshot(state, position, trigger)",
+        name: "Snapshotting projection",
+        purpose: "Own projection state, replay store events in order, and snapshot on the trigger's schedule.",
+        assumption: "Restoring starts a fresh projection at the snapshot position; earlier events are not replayed.",
+        example: "Checkpoint a read model so restarts replay only the tail.",
+        requires: &["storage.event_store@0.1.0", "storage.snapshot_trigger@0.1.0"],
+        aliases: &["snapshotting projection", "projection checkpoint", "read model snapshot"],
+    }
 }

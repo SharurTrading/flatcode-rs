@@ -59,4 +59,15 @@ modules! {
         requires: &[],
         aliases: &["fake handler", "scripted handler", "handler double"],
     }
+    "backend.fake_sleeper@0.1.0" => "fake_sleeper.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::fake_sleeper::FakeSleeper;),
+        interface: "FakeSleeper::new(), sleep(duration).await, recorded(), total_requested(), clear()",
+        name: "Recording fake sleeper",
+        purpose: "Record requested sleep durations in async tests without really waiting.",
+        assumption: "Sleeps resolve after one yield. Recordings grow until cleared.",
+        example: "Assert a retry loop asked for the right delays.",
+        requires: &[],
+        aliases: &["fake sleeper", "sleep double", "recorded delays"],
+    }
 }

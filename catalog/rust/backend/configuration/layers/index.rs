@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["validated setting", "checked configuration", "setting guard"],
     }
+    "backend.config_diff@0.1.0" => "config_diff.rs" {
+        binding: stringify!(use app_components::config_diff::diff_config;),
+        interface: "diff_config(old, new) -> ConfigDiff, has_changes(old, new) -> bool",
+        name: "Configuration diff",
+        purpose: "Compare two sorted key-value snapshots into added, removed, and changed entries.",
+        assumption: "Both inputs are sorted by unique key; the merge trusts that order.",
+        example: "Report exactly what a configuration reload changed.",
+        requires: &[],
+        aliases: &["config diff", "configuration changes", "snapshot compare"],
+    }
 }

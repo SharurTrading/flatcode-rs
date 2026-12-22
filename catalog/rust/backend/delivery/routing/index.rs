@@ -119,4 +119,14 @@ modules! {
         requires: &[],
         aliases: &["weighted round robin", "smooth wrr", "proportional balancing"],
     }
+    "backend.canary_router@0.1.0" => "canary_router.rs" {
+        binding: stringify!(use app_components::canary_router::CanaryRouter;),
+        interface: "CanaryRouter::new(canary_bp), route(key_hash) -> Route, set_canary_bp(bp), canary_for_hash(hash, canary_bp)",
+        name: "Sticky canary router",
+        purpose: "Route a basis-point share of hashed keys to canary, stickily as the share grows.",
+        assumption: "Raising the share only adds canary keys; the same hash always routes the same way at a fixed share.",
+        example: "Roll a release out to five percent of tenants stickily.",
+        requires: &[],
+        aliases: &["canary router", "canary share", "sticky canary"],
+    }
 }

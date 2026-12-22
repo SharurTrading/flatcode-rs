@@ -89,4 +89,14 @@ modules! {
         requires: &[],
         aliases: &["bloom filter", "membership filter", "probabilistic set"],
     }
+    "storage.free_space_map@0.1.0" => "free_space_map.rs" {
+        binding: stringify!(use app_components::free_space_map::FreeSpaceMap;),
+        interface: "FreeSpaceMap::new(total_bytes), allocate(size) -> Option<u64>, free(offset, size) -> Result<(), FreeError>, free_bytes(), fragmentation_bp()",
+        name: "Free space extent map",
+        purpose: "Allocate best-fit extents and coalesce freed space, rejecting double frees.",
+        assumption: "Frees must match live allocations by the caller's bookkeeping; overlaps are rejected.",
+        example: "Manage space inside a single data file.",
+        requires: &[],
+        aliases: &["free space map", "extent allocator", "best fit allocation"],
+    }
 }

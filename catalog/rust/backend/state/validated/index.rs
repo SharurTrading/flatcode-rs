@@ -59,4 +59,14 @@ modules! {
         requires: &[],
         aliases: &["bounded counter", "clamped counter", "range counter"],
     }
+    "backend.eventual_value@0.1.0" => "eventual_value.rs" {
+        binding: stringify!(use app_components::eventual_value::EventualValue;),
+        interface: "EventualValue::new(value), set(value) -> u64, get(), get_if_newer(seen_version), replace_if(expected_version, value)",
+        name: "Versioned eventual value",
+        purpose: "Hold one value with a version readers poll to learn whether it changed.",
+        assumption: "Every set bumps the version, even to an equal value. Versions saturate.",
+        example: "Let pollers skip unchanged configuration cheaply.",
+        requires: &[],
+        aliases: &["eventual value", "versioned cell", "poll for changes"],
+    }
 }

@@ -109,4 +109,14 @@ modules! {
         requires: &[],
         aliases: &["expiry jitter", "ttl jitter", "stampede spread"],
     }
+    "backend.frequency_admission@0.1.0" => "frequency_admission.rs" {
+        binding: stringify!(use app_components::frequency_admission::FrequencySketch;),
+        interface: "FrequencySketch::new(counter_count, reset_threshold), record(hash), estimate(hash) -> u8, should_admit(candidate_hash, victim_hash)",
+        name: "Frequency sketch admission",
+        purpose: "Estimate key frequency in fixed counters so caches admit hotter candidates over colder victims.",
+        assumption: "The caller supplies stable hashes. Counters halve periodically so old heat decays.",
+        example: "Admit a cache entry only when it looks hotter than the eviction victim.",
+        requires: &[],
+        aliases: &["frequency sketch", "cache admission", "hot key estimate"],
+    }
 }

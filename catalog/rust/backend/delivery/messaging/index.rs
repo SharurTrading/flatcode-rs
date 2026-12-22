@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["breadth first message dispatch", "message pump", "bounded event cascade", "iterative event propagation", "follow-up message queue"],
     }
+    "backend.deduplicating_subscriber@0.1.0" => "deduplicating_subscriber.rs" {
+        binding: stringify!(use app_components::deduplicating_subscriber::DeduplicatingSubscriber;),
+        interface: "DeduplicatingSubscriber::new(window_capacity), on_message(message_id, now_tick, handler) -> Result<SubscriberOutcome, DedupError<K>>",
+        name: "Deduplicating subscriber",
+        purpose: "Run a message handler only the first time its identity appears inside the dedup window.",
+        assumption: "Window rejection returns the identity without running the handler.",
+        example: "Process each delivered message once per identity.",
+        requires: &["backend.delivery_dedup_window@0.1.0"],
+        aliases: &["deduplicating subscriber", "duplicate message filter", "exactly-once subscriber"],
+    }
 }

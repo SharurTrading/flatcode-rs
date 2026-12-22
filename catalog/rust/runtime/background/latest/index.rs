@@ -88,4 +88,15 @@ modules! {
         requires: &["runtime.revision_watcher@0.1.0", "runtime.shutdown_signal@0.1.0"],
         aliases: &["periodic publisher", "sample publisher", "interval revisions"],
     }
+    "runtime.debounced_task@0.1.0" => "debounced_task.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::debounced_task::debounced_task;),
+        interface: "debounced_task(values, make_quiet, run).await -> u64",
+        name: "Debounced watch task",
+        purpose: "Run work only after a watch value stays quiet for a caller interval.",
+        assumption: "Tokio watch channel. The initial value does not trigger a run.",
+        example: "Rebuild an index after edits settle.",
+        requires: &[],
+        aliases: &["debounced task", "quiet period task", "watch debounce"],
+    }
 }

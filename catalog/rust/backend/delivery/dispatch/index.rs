@@ -99,4 +99,14 @@ modules! {
         requires: &["backend.inflight_window@0.1.0", "runtime.deadline_budget@0.1.0"],
         aliases: &["deadline dispatcher", "budget-aware dispatch", "expired work rejection"],
     }
+    "backend.scheduled_dispatcher@0.1.0" => "scheduled_dispatcher.rs" {
+        binding: stringify!(use app_components::scheduled_dispatcher::ScheduledDispatcher;),
+        interface: "ScheduledDispatcher::new(first_delay, max_delay, deadline), submit(key, item, failed_at), dispatch_due(now, send) -> DueReport, take_exhausted()",
+        name: "Scheduled retry dispatcher",
+        purpose: "Send due retry-queue items and reschedule or exhaust the failures.",
+        assumption: "Due items are collected before sending so outcomes apply after each send completes.",
+        example: "Pump due redeliveries each tick.",
+        requires: &["backend.retry_queue@0.1.0"],
+        aliases: &["scheduled dispatcher", "retry pump", "due dispatch"],
+    }
 }

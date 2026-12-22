@@ -68,4 +68,14 @@ modules! {
         requires: &["runtime.owned_task@0.1.0"],
         aliases: &["bounded spawn", "spawn gate", "task concurrency cap"],
     }
+    "runtime.pool_scaler@0.1.0" => "pool_scaler.rs" {
+        binding: stringify!(use app_components::pool_scaler::PoolScaler;),
+        interface: "PoolScaler::new(min_workers, max_workers, per_worker_queue_capacity, calm_ticks_to_shrink), observe(queue_depth, now) -> ScaleDecision",
+        name: "Worker pool scaler",
+        purpose: "Scale workers up immediately with queue depth and down only after a calm period.",
+        assumption: "A depth spike during the calm window restarts the shrink delay.",
+        example: "Size a worker pool from its queue without flapping.",
+        requires: &[],
+        aliases: &["pool scaler", "worker autoscaling", "queue depth scaling"],
+    }
 }

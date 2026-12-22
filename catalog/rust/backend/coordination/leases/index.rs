@@ -49,4 +49,14 @@ modules! {
         requires: &["backend.fence_counter@0.1.0", "backend.lease_table@0.1.0"],
         aliases: &["fenced leases", "lease fencing token", "stale holder rejection"],
     }
+    "backend.leader_election@0.1.0" => "leader_election.rs" {
+        binding: stringify!(use app_components::leader_election::LeaderElection;),
+        interface: "LeaderElection::register_voter(node), campaign(&node) -> Result<u64, ElectionError>, grant_vote(&voter, term, &candidate) -> VoteOutcome, leader()",
+        name: "Term-based leader election",
+        purpose: "Elect one leader per term when a strict majority of registered voters grants it votes.",
+        assumption: "One vote per voter per term. Votes before the first campaign are stale.",
+        example: "Pick one coordinator among replicas after a failure.",
+        requires: &[],
+        aliases: &["leader election", "election terms", "majority leader"],
+    }
 }

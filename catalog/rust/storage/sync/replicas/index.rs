@@ -107,4 +107,24 @@ modules! {
         requires: &[],
         aliases: &["or-set", "observed remove set", "crdt set"],
     }
+    "storage.lww_map@0.1.0" => "lww_map.rs" {
+        binding: stringify!(use app_components::lww_map::LwwMap;),
+        interface: "LwwMap::new(), put(key, value, timestamp, node) -> bool, remove(key, timestamp, node), get(&key), merge(&other)",
+        name: "Last-writer-wins map CRDT",
+        purpose: "Resolve each key by its highest timestamp and node stamp, tombstones included.",
+        assumption: "Stamps must be unique per node; an exact stamp collision keeps the first writer.",
+        example: "Merge key-value edits from offline replicas.",
+        requires: &[],
+        aliases: &["lww map", "last writer wins map", "crdt map"],
+    }
+    "storage.or_map@0.1.0" => "or_map.rs" {
+        binding: stringify!(use app_components::or_map::OrMap;),
+        interface: "OrMap::new(), put(key, value, node, counter) -> bool, remove_key(&key), get(&key), get_deterministic(&key), merge(&other)",
+        name: "Observed-remove map CRDT",
+        purpose: "Keep concurrently written values per key until an observed remove retires their tags.",
+        assumption: "Tags are globally unique by caller contract. Concurrent puts surface as multiple live values.",
+        example: "Merge a replicated map without losing concurrent writes.",
+        requires: &[],
+        aliases: &["or-map", "observed remove map", "multi-value map"],
+    }
 }

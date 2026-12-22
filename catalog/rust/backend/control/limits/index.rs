@@ -120,4 +120,14 @@ modules! {
         requires: &[],
         aliases: &["leaky bucket", "traffic shaping", "smooth outflow"],
     }
+    "backend.dynamic_limit@0.1.0" => "dynamic_limit.rs" {
+        binding: stringify!(use app_components::dynamic_limit::DynamicLimit;),
+        interface: "DynamicLimit::new(limit), try_acquire() -> Option<LimitPermit>, release(permit), set_limit(new_limit), active()",
+        name: "Adjustable concurrency limit",
+        purpose: "Change a concurrency limit at runtime while in-flight permits finish under the old allowance.",
+        assumption: "Lowering the limit blocks new acquires until active work drains below it.",
+        example: "Tune worker concurrency live under load.",
+        requires: &[],
+        aliases: &["dynamic limit", "adjustable concurrency", "live limit change"],
+    }
 }

@@ -209,4 +209,24 @@ modules! {
         requires: &[],
         aliases: &["workflow runner", "bounded state machine", "step limit runner"],
     }
+    "backend.long_running_process@0.1.0" => "long_running_process.rs" {
+        binding: stringify!(use app_components::long_running_process::LongRunningProcess;),
+        interface: "LongRunningProcess::new(), expect(event, deadline_tick), record(&event) -> ProcessProgress, state(now_tick) -> ProcessState",
+        name: "Long-running process waits",
+        purpose: "Track events a process still awaits, each with its own deadline.",
+        assumption: "Completion needs at least one expected event. Overdue expectations stay listed until recorded.",
+        example: "Wait for payment, shipment, and confirmation events with deadlines.",
+        requires: &["backend.workflow_deadline@0.1.0"],
+        aliases: &["long-running process", "awaited events", "process deadlines"],
+    }
+    "backend.event_sourced_aggregate@0.1.0" => "event_sourced_aggregate.rs" {
+        binding: stringify!(use app_components::event_sourced_aggregate::EventSourcedAggregate;),
+        interface: "EventSourcedAggregate::new(state), apply_history(events, evolve), execute(command, decide, evolve), take_pending(), confirm_saved(), restore_pending(events)",
+        name: "Event-sourced aggregate",
+        purpose: "Hold aggregate state rebuilt from events, with a pending-events protocol for saving new ones.",
+        assumption: "Taken pending events must be confirmed saved or restored; version counts only persisted events.",
+        example: "Rebuild an order from its event stream and append its next events.",
+        requires: &[],
+        aliases: &["event sourced aggregate", "aggregate root", "pending events"],
+    }
 }

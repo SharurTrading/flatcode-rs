@@ -127,4 +127,27 @@ modules! {
         requires: &[],
         aliases: &["send with timeout", "deadline send", "timed enqueue"],
     }
+    "runtime.async_token_bucket@0.1.0" => "async_token_bucket.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::async_token_bucket::AsyncTokenBucket;),
+        interface: "AsyncTokenBucket::new(capacity, refill_tokens, refill_interval), acquire(tokens).await, try_acquire(tokens), available()",
+        name: "Async token bucket",
+        purpose: "Wait asynchronously for token-bucket capacity with timed refills.",
+        assumption: "Tokio runtime. Fairness between waiting acquirers follows mutex order only.",
+        example: "Pace outbound async calls without blocking threads.",
+        requires: &[],
+        aliases: &["async token bucket", "async rate limiter", "await tokens"],
+    }
+    "runtime.retrying_client@0.1.0" => "retrying_client.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.retry_async@0.1.0"],
+        binding: stringify!(use app_components::retrying_client::send_with_retry;),
+        interface: "send_with_retry(send, delays).await -> Result<T, E>, send_with_retry_counted(send, delays).await -> (Result<T, E>, usize)",
+        name: "Retrying request send",
+        purpose: "Retry every failed send while delay futures remain, optionally counting attempts.",
+        assumption: "Every error is retryable; classify errors with retry_async directly when that is wrong. Sends must tolerate repetition.",
+        example: "Resend an idempotent request until upstream accepts it.",
+        requires: &["runtime.retry_async@0.1.0"],
+        aliases: &["retrying client", "send with retry", "counted retries"],
+    }
 }

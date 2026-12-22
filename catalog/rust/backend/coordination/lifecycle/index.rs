@@ -69,4 +69,14 @@ modules! {
         requires: &[],
         aliases: &["service lifecycle", "lifecycle states", "start stop states"],
     }
+    "backend.startup_readiness_gate@0.1.0" => "startup_readiness_gate.rs" {
+        binding: stringify!(use app_components::startup_readiness_gate::StartupReadinessGate;),
+        interface: "StartupReadinessGate::new(), require(key), begin_start(), report_ready(&key) -> GateReport, state(), fail_start()",
+        name: "Startup readiness gate",
+        purpose: "Move a service from starting to running exactly when its dependencies report ready.",
+        assumption: "Losing readiness while running is reported, not acted on; stopping stays the caller's decision.",
+        example: "Open traffic only after database and cache report ready.",
+        requires: &["backend.dependency_readiness@0.1.0", "backend.service_lifecycle@0.1.0"],
+        aliases: &["startup gate", "readiness lifecycle", "start when ready"],
+    }
 }

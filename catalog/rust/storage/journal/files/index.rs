@@ -64,4 +64,14 @@ modules! {
         requires: &[],
         aliases: &["segment index", "segment directory", "journal segments"],
     }
+    "storage.durable_journal@0.1.0" => "durable_journal.rs" {
+        binding: stringify!(use app_components::durable_journal::DurableJournal;),
+        interface: "DurableJournal::open(path, max_payload), append(payload), commit(), recovered_records(), read_journal(path, max_payload)",
+        name: "Durable file journal",
+        purpose: "Open a journal file, truncate its torn tail, append framed records, and sync on commit.",
+        assumption: "Opening discards recovered payloads after counting them; reading them is read_journal's job.",
+        example: "Keep a crash-safe append-only record file.",
+        requires: &["storage.record_frame@0.1.0", "storage.journal_recovery_scan@0.1.0"],
+        aliases: &["durable journal", "file journal", "torn tail truncation"],
+    }
 }

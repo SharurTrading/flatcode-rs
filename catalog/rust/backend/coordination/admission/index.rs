@@ -89,4 +89,14 @@ modules! {
         requires: &[],
         aliases: &["admission queue", "waiting room", "queued admission"],
     }
+    "backend.reservation_scheduler@0.1.0" => "reservation_scheduler.rs" {
+        binding: stringify!(use app_components::reservation_scheduler::ReservationScheduler;),
+        interface: "ReservationScheduler::new(), reserve(resource, start, end) -> Result<ReservationOutcome, ScheduleReservationError>, cancel(id), is_free(&resource, start, end)",
+        name: "Reservation scheduler with waitlist",
+        purpose: "Book half-open ranges per resource, waitlist conflicts, and promote on cancellation.",
+        assumption: "One booking at a time per resource. Reservation ids are never reused.",
+        example: "Queue room bookings and backfill cancellations.",
+        requires: &["backend.reservation_book@0.1.0"],
+        aliases: &["reservation scheduler", "booking waitlist", "waitlist promotion"],
+    }
 }

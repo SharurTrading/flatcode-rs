@@ -91,4 +91,14 @@ modules! {
         requires: &["storage.read_record_frame@0.1.0", "storage.record_frame@0.1.0"],
         aliases: &["valid prefix recovery", "journal recovery", "torn tail scan"],
     }
+    "storage.journal_segment_reader@0.1.0" => "journal_segment_reader.rs" {
+        binding: stringify!(use app_components::journal_segment_reader::read_segment_from;),
+        interface: "read_segment_from(bytes, first_sequence, from_sequence, max_payload, max_records) -> SegmentRead",
+        name: "Journal segment reader",
+        purpose: "Read sequenced records from one journal segment starting at a requested sequence.",
+        assumption: "Recovery stops at the first invalid frame with the shared recovery stop semantics.",
+        example: "Resume reading a segment from a checkpoint sequence.",
+        requires: &["storage.journal_recovery_scan@0.1.0"],
+        aliases: &["segment reader", "journal resume", "read from sequence"],
+    }
 }

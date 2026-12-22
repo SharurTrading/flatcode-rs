@@ -35,4 +35,24 @@ modules! {
         requires: &["storage.counting_reader@0.1.0", "storage.checksum_writer@0.1.0"],
         aliases: &["verified copy", "checksum copy", "copy receipt"],
     }
+    "storage.import_pipeline@0.1.0" => "import_pipeline.rs" {
+        binding: stringify!(use app_components::import_pipeline::import_framed_records;),
+        interface: "import_framed_records(reader, max_payload, max_records, max_batch_bytes, sink) -> Result<ImportReport, ImportError>",
+        name: "Framed record import pipeline",
+        purpose: "Stream length-prefixed records into bounded batches for a sink, counting bytes read.",
+        assumption: "A sink error aborts with the committed record count. Batch limits follow the commit batcher.",
+        example: "Import a framed backup in commit-sized batches.",
+        requires: &["storage.frame_iterator@0.1.0", "storage.commit_batcher@0.1.0", "storage.counting_reader@0.1.0"],
+        aliases: &["import pipeline", "framed import", "record importer"],
+    }
+    "storage.export_pipeline@0.1.0" => "export_pipeline.rs" {
+        binding: stringify!(use app_components::export_pipeline::export_framed_records;),
+        interface: "export_framed_records(writer, records, max_payload) -> Result<ExportReceipt, ExportError>",
+        name: "Framed record export pipeline",
+        purpose: "Write records as length-prefixed frames under one running checksum receipt.",
+        assumption: "An oversized record aborts after earlier records were already written.",
+        example: "Export records with a verifiable transfer checksum.",
+        requires: &["storage.length_prefixed_writer@0.1.0", "storage.checksum_writer@0.1.0"],
+        aliases: &["export pipeline", "framed export", "record exporter"],
+    }
 }

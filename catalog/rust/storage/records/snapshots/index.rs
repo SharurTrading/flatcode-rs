@@ -77,4 +77,14 @@ modules! {
         requires: &[],
         aliases: &["snapshot catalog", "snapshot registry", "restore point selection"],
     }
+    "storage.atomic_snapshot_store@0.1.0" => "atomic_snapshot_store.rs" {
+        binding: stringify!(use app_components::atomic_snapshot_store::AtomicSnapshotStore;),
+        interface: "AtomicSnapshotStore::new(dir), save(name, bytes), load(name) -> io::Result<Option<Vec<u8>>>, list()",
+        name: "Atomic snapshot file store",
+        purpose: "Save and load named snapshots in one directory with atomic publication.",
+        assumption: "Names must be plain file names. Listing covers committed snapshots only.",
+        example: "Persist restore points beside the data they capture.",
+        requires: &["storage.publish_bytes@0.1.0"],
+        aliases: &["snapshot store", "atomic snapshot save", "snapshot files"],
+    }
 }

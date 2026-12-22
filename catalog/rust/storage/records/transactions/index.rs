@@ -149,4 +149,14 @@ modules! {
         requires: &[],
         aliases: &["memtable", "lsm write buffer", "tombstone table"],
     }
+    "storage.aggregate_repository@0.1.0" => "aggregate_repository.rs" {
+        binding: stringify!(use app_components::aggregate_repository::AggregateRepository;),
+        interface: "AggregateRepository::new(snapshot_every_events), load(id, initial, evolve) -> LoadedAggregate, save(id, loaded) -> Result<u64, SaveError<E>>",
+        name: "Snapshotting aggregate repository",
+        purpose: "Load aggregates from snapshots plus event tails and save pending events at the exact loaded version.",
+        assumption: "A version conflict restores the pending events to the aggregate. Snapshots live in memory with the repository.",
+        example: "Persist event-sourced orders without replaying full history.",
+        requires: &["storage.event_store@0.1.0", "backend.event_sourced_aggregate@0.1.0", "storage.snapshot_trigger@0.1.0"],
+        aliases: &["aggregate repository", "event sourced repository", "snapshot loading"],
+    }
 }
