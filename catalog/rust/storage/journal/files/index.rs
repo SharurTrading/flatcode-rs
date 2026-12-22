@@ -74,4 +74,24 @@ modules! {
         requires: &["storage.record_frame@0.1.0", "storage.journal_recovery_scan@0.1.0"],
         aliases: &["durable journal", "file journal", "torn tail truncation"],
     }
+    "storage.replicated_journal_state@0.1.0" => "replicated_journal_state.rs" {
+        binding: stringify!(use app_components::replicated_journal_state::ReplicatedLogState;),
+        interface: "ReplicatedLogState::new(), append_local(term, hash), plan_catchup(&leader) -> CatchupPlan, apply_catchup(&leader, &plan), is_up_to_date(&leader)",
+        name: "Replicated log catch-up",
+        purpose: "Compare follower and leader log prefixes and repair divergence by truncation plus append.",
+        assumption: "Entries compare by term and caller hash only; payloads move with the caller's transport.",
+        example: "Bring a follower's log back in line with the leader.",
+        requires: &[],
+        aliases: &["log catch-up", "follower repair", "replicated log state"],
+    }
+    "storage.framed_journal_writer@0.1.0" => "framed_journal_writer.rs" {
+        binding: stringify!(use app_components::framed_journal_writer::FramedJournalWriter;),
+        interface: "FramedJournalWriter::new(writer, policy, opened_at, max_payload, max_records, max_batch_bytes), append(payload), flush(), rotate(next, now)",
+        name: "Batched journal writer",
+        purpose: "Batch framed records by count or bytes before writing them to a rotating journal segment.",
+        assumption: "A write error mid-batch leaves earlier batch records written; batches are not atomic.",
+        example: "Amortize journal writes without losing rotation bounds.",
+        requires: &["storage.journal_writer@0.1.0", "storage.commit_batcher@0.1.0"],
+        aliases: &["batched journal writer", "group commit journal", "framed journal append"],
+    }
 }

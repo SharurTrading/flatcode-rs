@@ -34,4 +34,14 @@ modules! {
         requires: &[],
         aliases: &["clock cache", "second chance eviction", "clock eviction"],
     }
+    "backend.segmented_lru@0.1.0" => "segmented_lru.rs" {
+        binding: stringify!(use app_components::segmented_lru::SegmentedLru;),
+        interface: "SegmentedLru::new(probation_capacity, protected_capacity), get(&key), insert(key, value), segment_of(&key), len()",
+        name: "Segmented LRU cache",
+        purpose: "Admit new keys to probation and promote them on a second touch so scans cannot evict proven entries.",
+        assumption: "Protected overflow demotes its least recent entry to probation. Checking a segment refreshes recency.",
+        example: "Cache hot documents while bulk scans churn cold keys.",
+        requires: &["backend.lru_cache@0.1.0"],
+        aliases: &["segmented lru", "slru cache", "scan resistant cache"],
+    }
 }

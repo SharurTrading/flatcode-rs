@@ -150,4 +150,15 @@ modules! {
         requires: &["runtime.retry_async@0.1.0"],
         aliases: &["retrying client", "send with retry", "counted retries"],
     }
+    "runtime.async_bulkhead@0.1.0" => "async_bulkhead.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::async_bulkhead::AsyncBulkheads;),
+        interface: "AsyncBulkheads::new(), register(key, limit), acquire(&key).await, try_acquire(&key), available(&key)",
+        name: "Async per-key bulkheads",
+        purpose: "Cap concurrent async work independently per partition with owned semaphore permits.",
+        assumption: "Tokio runtime. Permits free on drop, including after task cancellation drops the future.",
+        example: "Isolate a slow tenant from the rest of an async service.",
+        requires: &[],
+        aliases: &["async bulkhead", "per-key semaphore", "async partition limit"],
+    }
 }

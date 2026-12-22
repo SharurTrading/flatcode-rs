@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["deadline barrier", "arrival barrier", "phase barrier"],
     }
+    "backend.consensus_log@0.1.0" => "consensus_log.rs" {
+        binding: stringify!(use app_components::consensus_log::ConsensusLog;),
+        interface: "ConsensusLog::new(), register_node(node), begin_term(term, leader), append(entry) -> u64, record_ack(&node, up_to_index), commit_index(), truncate_after(index)",
+        name: "Replicated consensus log",
+        purpose: "Track term-stamped entries and per-node match indexes so commit means a strict majority holds the entry.",
+        assumption: "Single-log replica view; callers check leadership before appending. The registered leader auto-acks.",
+        example: "Apply a state-machine entry once most replicas store it.",
+        requires: &[],
+        aliases: &["consensus log", "raft log", "majority commit"],
+    }
 }

@@ -65,4 +65,14 @@ modules! {
         requires: &[],
         aliases: &["stream compaction", "log compaction", "last event per key"],
     }
+    "storage.event_subscription@0.1.0" => "event_subscription.rs" {
+        binding: stringify!(use app_components::event_subscription::EventSubscription;),
+        interface: "EventSubscription::new(), join(member, from_position), poll(store, member, max), poll_and_commit(store, member, max), commit(member, position), group_position()",
+        name: "Group event subscription",
+        purpose: "Poll global event-store positions per group member with explicit commits.",
+        assumption: "Polling never commits; redelivery follows until commit advances the member offset.",
+        example: "Feed competing projectors from one event store safely.",
+        requires: &["storage.event_store@0.1.0", "storage.consumer_group@0.1.0"],
+        aliases: &["event subscription", "consumer group polling", "catch-up subscription"],
+    }
 }

@@ -79,4 +79,14 @@ modules! {
         requires: &["backend.deadline_backoff@0.1.0"],
         aliases: &["retrying handler", "retry state machine", "retry at tick"],
     }
+    "backend.timeout_budget_handler@0.1.0" => "timeout_budget_handler.rs" {
+        binding: stringify!(use app_components::timeout_budget_handler::handle_within_budget;),
+        interface: "handle_within_budget(budget, now_tick, handler) -> BudgetOutcome<R, E>",
+        name: "Deadline-budget handler gate",
+        purpose: "Skip work whose budget expired and distinguish on-time, late, and failed results.",
+        assumption: "The handler reports its finish tick. Late results return to the caller, never roll back.",
+        example: "Refuse a request stage whose deadline already passed.",
+        requires: &["runtime.deadline_budget@0.1.0"],
+        aliases: &["timeout budget handler", "deadline handler", "late result classification"],
+    }
 }

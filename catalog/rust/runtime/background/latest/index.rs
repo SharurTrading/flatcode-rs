@@ -99,4 +99,16 @@ modules! {
         requires: &[],
         aliases: &["debounced task", "quiet period task", "watch debounce"],
     }
+    "runtime.async_cache_refresher@0.1.0" => "async_cache_refresher.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.revision_watcher@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        binding: stringify!(use app_components::async_cache_refresher::async_cache_refresher;),
+        interface: "async_cache_refresher(publisher, shutdown, make_interval, load).await -> RefreshStats",
+        name: "Async cache refresher",
+        purpose: "Reload a published value on an interval, keeping the old value when a load fails.",
+        assumption: "Tokio runtime. The first load runs immediately; a load in flight at shutdown completes.",
+        example: "Refresh a routing table in the background.",
+        requires: &["runtime.revision_watcher@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        aliases: &["cache refresher", "periodic reload", "background refresh"],
+    }
 }

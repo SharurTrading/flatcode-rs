@@ -70,4 +70,14 @@ modules! {
         requires: &[],
         aliases: &["fake sleeper", "sleep double", "recorded delays"],
     }
+    "backend.gated_handler@0.1.0" => "gated_handler.rs" {
+        binding: stringify!(use app_components::gated_handler::GatedHandler;),
+        interface: "GatedHandler::new(responses, exhausted_error, latch_count, timeout), handle(input), release_one(), calls()",
+        name: "Latch-gated handler double",
+        purpose: "Block a scripted handler behind a count-down latch so tests control when it proceeds.",
+        assumption: "Timed-out calls are not recorded. The latch releases every later call once open.",
+        example: "Hold a request in flight while asserting intermediate state.",
+        requires: &["backend.countdown_latch@0.1.0", "backend.fake_handler@0.1.0"],
+        aliases: &["gated handler", "blocking double", "latch handler"],
+    }
 }

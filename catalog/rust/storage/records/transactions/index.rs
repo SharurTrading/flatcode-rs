@@ -159,4 +159,34 @@ modules! {
         requires: &["storage.event_store@0.1.0", "backend.event_sourced_aggregate@0.1.0", "storage.snapshot_trigger@0.1.0"],
         aliases: &["aggregate repository", "event sourced repository", "snapshot loading"],
     }
+    "storage.lsm_store@0.1.0" => "lsm_store.rs" {
+        binding: stringify!(use app_components::lsm_store::LsmStore;),
+        interface: "LsmStore::new(hash_of, bloom_bits, bloom_hashes), put(key, value, bytes), delete(key, bytes), get(&key), flush(), compact(), run_count()",
+        name: "LSM-lite store",
+        purpose: "Buffer writes in a memtable, flush sorted runs behind bloom filters, and merge runs on compaction.",
+        assumption: "Compaction merges flushed runs only; the memtable keeps shadowing them until the next flush.",
+        example: "Prototype a log-structured key-value store in memory.",
+        requires: &["storage.memtable@0.1.0", "storage.bloom_filter@0.1.0"],
+        aliases: &["lsm store", "log structured merge", "sorted runs"],
+    }
+    "storage.durable_repository@0.1.0" => "durable_repository.rs" {
+        binding: stringify!(use app_components::durable_repository::DurableRepository;),
+        interface: "DurableRepository::open(path, max_payload, feed_capacity, encode, decode), insert(key, value), remove(&key), get(&key), begin(), commit(), rollback()",
+        name: "Journal-backed repository",
+        purpose: "Replay a durable journal into a transactional repository and journal every committed change.",
+        assumption: "A journal write error leaves memory ahead of disk; reopening restores journal truth. Recovery replays into the change feed.",
+        example: "Persist records with an auditable change journal.",
+        requires: &["storage.repository@0.1.0", "storage.durable_journal@0.1.0"],
+        aliases: &["durable repository", "journal repository", "persistent records"],
+    }
+    "storage.mvcc_store@0.1.0" => "mvcc_store.rs" {
+        binding: stringify!(use app_components::mvcc_store::MvccStore;),
+        interface: "MvccStore::new(), begin() -> MvccTransaction, commit(tx) -> Result<u64, Conflict>, get_at(&key, version), current_version(), gc(oldest_needed)",
+        name: "Snapshot-isolated MVCC store",
+        purpose: "Read consistent snapshots while writers commit under read-write conflict validation.",
+        assumption: "Transactions materialize their snapshot at begin, suiting small maps. Conflicts return the transaction for retry.",
+        example: "Let reports read a stable snapshot while writes proceed.",
+        requires: &[],
+        aliases: &["mvcc store", "snapshot isolation", "multi version store"],
+    }
 }

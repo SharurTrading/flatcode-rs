@@ -82,4 +82,14 @@ modules! {
         requires: &["backend.affinity_dispatcher@0.1.0"],
         aliases: &["fair shard dispatch", "round robin shards", "shard fairness"],
     }
+    "backend.work_stealing_scheduler@0.1.0" => "work_stealing_scheduler.rs" {
+        binding: stringify!(use app_components::work_stealing_scheduler::WorkStealingScheduler;),
+        interface: "WorkStealingScheduler::new(workers), submit(worker, item), pop_or_steal(worker), total_len()",
+        name: "Work-stealing scheduler",
+        purpose: "Give each worker its own deque and let idle workers steal oldest work from neighbours.",
+        assumption: "Workers are fixed and index-addressed. Every item is taken exactly once.",
+        example: "Balance a thread pool with uneven follow-up work.",
+        requires: &["backend.work_deque@0.1.0"],
+        aliases: &["work stealing scheduler", "stealing pool", "per-worker deques"],
+    }
 }

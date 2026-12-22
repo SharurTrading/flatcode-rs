@@ -99,4 +99,14 @@ modules! {
         requires: &["backend.reservation_book@0.1.0"],
         aliases: &["reservation scheduler", "booking waitlist", "waitlist promotion"],
     }
+    "backend.distributed_semaphore@0.1.0" => "distributed_semaphore.rs" {
+        binding: stringify!(use app_components::distributed_semaphore::DistributedSemaphore;),
+        interface: "DistributedSemaphore::new(permits), try_acquire(holder, now, ttl) -> AcquireOutcome, release(&holder), renew(&holder, now, ttl), available(now)",
+        name: "Expiring-permit distributed semaphore",
+        purpose: "Grant bounded permits under expiring leases so a crashed holder cannot block admission forever.",
+        assumption: "Each holder holds at most one permit; reacquiring refreshes it.",
+        example: "Let at most three workers rebuild an index at once.",
+        requires: &[],
+        aliases: &["distributed semaphore", "leased permits", "expiring semaphore"],
+    }
 }

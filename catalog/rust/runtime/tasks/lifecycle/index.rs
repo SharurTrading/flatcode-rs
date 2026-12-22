@@ -67,4 +67,16 @@ modules! {
         requires: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0", "runtime.task_grace_period@0.1.0"],
         aliases: &["coordinated shutdown", "drain all tasks", "graceful shutdown sequence"],
     }
+    "runtime.graceful_service@0.1.0" => "graceful_service.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0", "runtime.task_grace_period@0.1.0"],
+        binding: stringify!(use app_components::graceful_service::graceful_service;),
+        interface: "graceful_service(main, listener, make_grace).await -> ServiceExit<T>",
+        name: "Graceful single-service runner",
+        purpose: "Run one service future to completion, or drain it through a grace period when shutdown arrives.",
+        assumption: "Tokio runtime. Early completion wins over a later shutdown signal.",
+        example: "Run a service main loop with a bounded shutdown path.",
+        requires: &["runtime.owned_task@0.1.0", "runtime.shutdown_signal@0.1.0", "runtime.task_grace_period@0.1.0"],
+        aliases: &["graceful service", "service runner", "drain main task"],
+    }
 }

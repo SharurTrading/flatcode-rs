@@ -67,4 +67,14 @@ modules! {
         requires: &["backend.change_feed@0.1.0", "backend.feed_projector@0.1.0"],
         aliases: &["subscription manager", "feed subscribers", "per-subscriber cursor"],
     }
+    "backend.derived_view@0.1.0" => "derived_view.rs" {
+        binding: stringify!(use app_components::derived_view::DerivedView;),
+        interface: "DerivedView::new(), refresh(source_version, source, transform) -> bool, view(), invalidate()",
+        name: "Version-gated derived view",
+        purpose: "Cache a value transformed from a versioned source, rebuilding only when the version changes.",
+        assumption: "The caller bumps the version whenever the source changes. The transform never runs while fresh.",
+        example: "Recompute a summary only when records change.",
+        requires: &[],
+        aliases: &["derived view", "memoized projection", "versioned view"],
+    }
 }

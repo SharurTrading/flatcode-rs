@@ -229,4 +229,14 @@ modules! {
         requires: &[],
         aliases: &["event sourced aggregate", "aggregate root", "pending events"],
     }
+    "backend.saga_outbox_coordinator@0.1.0" => "saga_outbox_coordinator.rs" {
+        binding: stringify!(use app_components::saga_outbox_coordinator::SagaOutboxCoordinator;),
+        interface: "SagaOutboxCoordinator::new(max_attempts), plan(steps), start(), next_dispatch(now, lease), on_ack(key), on_nack(key), status()",
+        name: "Saga outbox coordinator",
+        purpose: "Drive saga forward and compensation commands through a leased outbox relay.",
+        assumption: "A dead compensation fails the saga loudly instead of compensating further.",
+        example: "Run distributed saga steps through durable dispatch.",
+        requires: &["backend.outbox_relay@0.1.0"],
+        aliases: &["saga outbox", "distributed saga", "saga coordinator"],
+    }
 }

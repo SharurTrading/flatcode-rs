@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["commit index", "sparse offset index", "journal seek index"],
     }
+    "storage.journal_compactor@0.1.0" => "journal_compactor.rs" {
+        binding: stringify!(use app_components::journal_compactor::compact_journal;),
+        interface: "compact_journal(bytes, max_payload, key_of) -> CompactedJournal",
+        name: "Journal compactor",
+        purpose: "Rewrite a journal keeping only the last record per key from its valid prefix.",
+        assumption: "A torn or corrupt tail is excluded and reported through the recovery stop.",
+        example: "Shrink a journal before archiving it.",
+        requires: &["storage.journal_recovery_scan@0.1.0", "storage.stream_compaction@0.1.0", "storage.record_frame@0.1.0"],
+        aliases: &["journal compactor", "compact journal", "last record per key"],
+    }
 }

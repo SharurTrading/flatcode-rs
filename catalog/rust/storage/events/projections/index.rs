@@ -34,4 +34,14 @@ modules! {
         requires: &["storage.event_store@0.1.0", "storage.snapshot_trigger@0.1.0"],
         aliases: &["snapshotting projection", "projection checkpoint", "read model snapshot"],
     }
+    "storage.durable_projection@0.1.0" => "durable_projection.rs" {
+        binding: stringify!(use app_components::durable_projection::DurableProjection;),
+        interface: "DurableProjection::open(dir, name, trigger, initial, encode_state, decode_state), run(store, max_events, now, evolve), state(), position()",
+        name: "Durable snapshotting projection",
+        purpose: "Persist projection snapshots atomically so restarts resume from snapshot plus tail.",
+        assumption: "Snapshot bytes carry an eight-byte position prefix owned by this component. Corrupt snapshots fail open.",
+        example: "Restart a read model without replaying full history.",
+        requires: &["storage.snapshotting_projection@0.1.0", "storage.atomic_snapshot_store@0.1.0", "storage.event_store@0.1.0"],
+        aliases: &["durable projection", "persistent read model", "projection snapshots"],
+    }
 }

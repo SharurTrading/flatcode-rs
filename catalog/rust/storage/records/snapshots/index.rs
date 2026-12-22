@@ -87,4 +87,14 @@ modules! {
         requires: &["storage.publish_bytes@0.1.0"],
         aliases: &["snapshot store", "atomic snapshot save", "snapshot files"],
     }
+    "storage.incremental_snapshot@0.1.0" => "incremental_snapshot.rs" {
+        binding: stringify!(use app_components::incremental_snapshot::IncrementalSnapshotChain;),
+        interface: "IncrementalSnapshotChain::new(base), add_snapshot(next) -> usize, materialize(), snapshot_at(step), squash(), delta_count()",
+        name: "Incremental snapshot chain",
+        purpose: "Store a base snapshot plus per-step deltas and materialize any step on demand.",
+        assumption: "Adding a snapshot diffs against the materialized state, costing a full pass per step.",
+        example: "Keep many restore points without storing every full copy.",
+        requires: &[],
+        aliases: &["incremental snapshot", "delta chain", "snapshot chain"],
+    }
 }

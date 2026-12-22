@@ -72,4 +72,14 @@ modules! {
         requires: &[],
         aliases: &["adaptive batch size", "aimd batching", "batch tuning"],
     }
+    "backend.quota_scheduler@0.1.0" => "quota_scheduler.rs" {
+        binding: stringify!(use app_components::quota_scheduler::DrrScheduler;),
+        interface: "DrrScheduler::new(quantum), register(queue, weight), next(queue_len, item_cost) -> Option<K>",
+        name: "Deficit round-robin scheduler",
+        purpose: "Serve weighted queues fairly by deficit counters carried between rounds.",
+        assumption: "Empty queues lose their deficit. One item is served per call, deficits carry over.",
+        example: "Share a link fairly between tenants with different weights.",
+        requires: &[],
+        aliases: &["deficit round robin", "quota scheduler", "weighted fair queueing"],
+    }
 }

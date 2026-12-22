@@ -119,4 +119,14 @@ modules! {
         requires: &["backend.deadline_backoff@0.1.0"],
         aliases: &["retry queue", "backoff queue", "scheduled retries"],
     }
+    "backend.retry_storm_guard@0.1.0" => "retry_storm_guard.rs" {
+        binding: stringify!(use app_components::retry_storm_guard::RetryStormGuard;),
+        interface: "RetryStormGuard::new(capacity_tokens, refill_tokens_per_tick, now), allow_retry(now), available(now)",
+        name: "Retry storm guard",
+        purpose: "Spend one refilling token per retry so failures cannot amplify into a retry storm.",
+        assumption: "The bucket starts full as an initial burst allowance and refills with time, not successes.",
+        example: "Cap client retries while a downstream service is down.",
+        requires: &["backend.token_bucket@0.1.0"],
+        aliases: &["retry storm guard", "retry throttling", "retry budget"],
+    }
 }

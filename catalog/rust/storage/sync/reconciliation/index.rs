@@ -99,4 +99,14 @@ modules! {
         requires: &[],
         aliases: &["checkpoint negotiation", "fork detection", "common checkpoint"],
     }
+    "storage.checkpoint_sync_planner@0.1.0" => "checkpoint_sync_planner.rs" {
+        binding: stringify!(use app_components::checkpoint_sync_planner::plan_sync;),
+        interface: "plan_sync(local, remote, remote_segments) -> SyncPlan<I>",
+        name: "Checkpoint sync planner",
+        purpose: "Negotiate a common checkpoint and list the remote segments still to fetch.",
+        assumption: "A fork fetches nothing until the caller resolves it. Segment walking follows the remote index order.",
+        example: "Plan replica catch-up after a partition heals.",
+        requires: &["storage.checkpoint_negotiation@0.1.0", "storage.segment_index@0.1.0"],
+        aliases: &["sync planner", "checkpoint sync", "fetch plan"],
+    }
 }

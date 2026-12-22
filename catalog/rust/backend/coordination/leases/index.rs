@@ -59,4 +59,14 @@ modules! {
         requires: &[],
         aliases: &["leader election", "election terms", "majority leader"],
     }
+    "backend.leader_lease@0.1.0" => "leader_lease.rs" {
+        binding: stringify!(use app_components::leader_lease::LeaderLease;),
+        interface: "LeaderLease::new(lease_duration_ticks, renew_before_ticks), register_voter(node), campaign(&node, now), grant_vote(&voter, term, &candidate, now), heartbeat(&node, now), leader(now)",
+        name: "Lease-bound leader election",
+        purpose: "Elect a leader by majority and keep it in office only while it renews its lease.",
+        assumption: "Rivals cannot campaign while the lease lives. Expiry steps the leader down on the next observation.",
+        example: "Let a replica take over when the coordinator's heartbeats stop.",
+        requires: &["backend.leader_election@0.1.0", "backend.lease_renewal@0.1.0"],
+        aliases: &["leader lease", "lease based leadership", "leader heartbeat"],
+    }
 }

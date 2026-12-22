@@ -100,4 +100,14 @@ modules! {
         requires: &[],
         aliases: &["atomic generation", "thread-safe epoch", "generation cell"],
     }
+    "backend.sync_watch@0.1.0" => "sync_watch.rs" {
+        binding: stringify!(use app_components::sync_watch::SyncWatch;),
+        interface: "SyncWatch::new(initial), send(value), get(), version(), wait_for_version(after, timeout)",
+        name: "Sync watch cell",
+        purpose: "Share the latest cloned value across threads and block waiters until a newer version lands.",
+        assumption: "Only the latest value is kept; slow waiters skip versions. Lock poisoning is reported.",
+        example: "Publish configuration updates worker threads wait on.",
+        requires: &[],
+        aliases: &["sync watch", "watch channel", "latest value notify"],
+    }
 }

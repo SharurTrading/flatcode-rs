@@ -9,4 +9,14 @@ modules! {
         requires: &[],
         aliases: &["mediator pattern", "mediator", "typed command bus", "request reply dispatcher", "type keyed handlers", "in-process request routing"],
     }
+    "backend.command_gateway@0.1.0" => "command_gateway.rs" {
+        binding: stringify!(use app_components::command_gateway::CommandGateway;),
+        interface: "CommandGateway::new(validators, idempotency_capacity, max_key_bytes), handle(key, input, routes, handlers) -> GatewayOutcome",
+        name: "Validating command gateway",
+        purpose: "Validate, route by decision table, and idempotently dispatch a command in one guarded path.",
+        assumption: "Validation and routing failures never consume the idempotency key.",
+        example: "Accept external commands once, only when valid and routable.",
+        requires: &["backend.validation_pipeline@0.1.0", "backend.idempotent_dispatch@0.1.0", "backend.idempotency@0.1.0", "backend.decision_table@0.1.0"],
+        aliases: &["command gateway", "validated dispatch", "command intake"],
+    }
 }
