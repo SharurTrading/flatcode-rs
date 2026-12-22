@@ -423,7 +423,10 @@ mod tests {
         );
         repo.begin()?;
         repo.insert("a".to_owned(), 2)?;
-        assert_eq!(repo.commit().unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            repo.commit().unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
         assert!(repo.in_transaction());
         assert_eq!(repo.journal().len_bytes(), 0);
         drop(repo);
