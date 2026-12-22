@@ -89,4 +89,14 @@ modules! {
         requires: &["storage.version_vector@0.1.0"],
         aliases: &["causal delivery", "vector clock readiness", "dependency check"],
     }
+    "storage.checkpoint_negotiation@0.1.0" => "checkpoint_negotiation.rs" {
+        binding: stringify!(use app_components::checkpoint_negotiation::negotiate_checkpoint;),
+        interface: "negotiate_checkpoint(local, remote) -> Negotiation",
+        name: "Checkpoint negotiation",
+        purpose: "Find two replicas' highest agreed checkpoint or their fork point.",
+        assumption: "Inputs are sorted ascending by sequence in the same sequence space.",
+        example: "Agree where two replicas can resume syncing.",
+        requires: &[],
+        aliases: &["checkpoint negotiation", "fork detection", "common checkpoint"],
+    }
 }

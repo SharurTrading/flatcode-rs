@@ -55,4 +55,14 @@ modules! {
         requires: &[],
         aliases: &["event store", "optimistic append", "expected version"],
     }
+    "storage.stream_compaction@0.1.0" => "stream_compaction.rs" {
+        binding: stringify!(use app_components::stream_compaction::compact_indexes;),
+        interface: "compact_indexes(events, key_of) -> Vec<usize>, compact_by_key(events, key_of) -> Vec<T>",
+        name: "Last-event-per-key compaction",
+        purpose: "Select only the last event per key, preserving their original order.",
+        assumption: "Selection is stable by last occurrence position.",
+        example: "Compact a change log before snapshotting current state.",
+        requires: &[],
+        aliases: &["stream compaction", "log compaction", "last event per key"],
+    }
 }

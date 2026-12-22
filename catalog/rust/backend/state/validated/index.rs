@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["undo history", "undo redo stack", "state history"],
     }
+    "backend.bounded_counter@0.1.0" => "bounded_counter.rs" {
+        binding: stringify!(use app_components::bounded_counter::BoundedCounter;),
+        interface: "BoundedCounter::new(min, max, initial), value(), try_add(delta), try_set(value), saturating_add(delta)",
+        name: "Bounded counter",
+        purpose: "Keep a counter within inclusive bounds, rejecting moves that would leave them.",
+        assumption: "Rejected moves leave the value unchanged. Saturating moves clamp at the bounds.",
+        example: "Track a level that must stay between empty and full.",
+        requires: &[],
+        aliases: &["bounded counter", "clamped counter", "range counter"],
+    }
 }

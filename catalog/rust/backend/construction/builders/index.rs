@@ -9,4 +9,14 @@ modules! {
         requires: &[],
         aliases: &["typestate builder", "builder pattern", "staged builder", "required builder fields", "typed service construction", "request service pipeline", "bounded request handler"],
     }
+    "backend.staged_pipeline_builder@0.1.0" => "staged_pipeline_builder.rs" {
+        binding: stringify!(use app_components::staged_pipeline_builder::StagedPipelineBuilder;),
+        interface: "StagedPipelineBuilder::new(), stage(name, stage_fn) -> Self, stage_names(), finish() -> Result<StagePipeline, EmptyPipeline>",
+        name: "Validating stage pipeline builder",
+        purpose: "Collect named pipeline stages and refuse to build an empty pipeline.",
+        assumption: "Stage names are labels and may repeat; failures report by stage index.",
+        example: "Fail fast when no transform stages were wired.",
+        requires: &["backend.stage_pipeline@0.1.0"],
+        aliases: &["pipeline builder", "staged pipeline builder", "validated pipeline"],
+    }
 }

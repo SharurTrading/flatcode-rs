@@ -75,4 +75,14 @@ modules! {
         requires: &[],
         aliases: &["length prefixed write", "frame writer", "u32 length header"],
     }
+    "storage.counting_writer@0.1.0" => "counting_writer.rs" {
+        binding: stringify!(use app_components::counting_writer::CountingWriter;),
+        interface: "CountingWriter::new(inner), bytes_written(), get_ref(), into_inner()",
+        name: "Counting writer",
+        purpose: "Count the bytes a writer actually accepts.",
+        assumption: "Failed writes count nothing. Vectored writes count their accepted total.",
+        example: "Report how many bytes an export really wrote.",
+        requires: &[],
+        aliases: &["counting writer", "byte counting sink", "written counter"],
+    }
 }

@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["work deque", "work stealing", "steal queue"],
     }
+    "backend.sync_priority_channel@0.1.0" => "sync_priority_channel.rs" {
+        binding: stringify!(use app_components::sync_priority_channel::SyncPriorityChannel;),
+        interface: "SyncPriorityChannel::new(), send(priority, item), recv_timeout(timeout), len()",
+        name: "Thread priority channel",
+        purpose: "Deliver highest-priority items first between threads, first-in-first-out within a priority.",
+        assumption: "The channel is unbounded; the caller bounds production another way.",
+        example: "Let control messages overtake bulk work between threads.",
+        requires: &[],
+        aliases: &["priority channel", "thread priority queue", "prioritized handoff"],
+    }
 }

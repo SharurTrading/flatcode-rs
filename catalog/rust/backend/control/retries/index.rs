@@ -109,4 +109,14 @@ modules! {
         requires: &["backend.retry_budget@0.1.0", "backend.deadline_backoff@0.1.0"],
         aliases: &["budgeted retries", "retry budget scheduler", "deadline retry budget"],
     }
+    "backend.retry_queue@0.1.0" => "retry_queue.rs" {
+        binding: stringify!(use app_components::retry_queue::RetryQueue;),
+        interface: "RetryQueue::new(first_delay, max_delay, deadline), schedule(key, item, failed_at), record_failure(&key, failed_at), due(now), take_exhausted()",
+        name: "Per-item backoff retry queue",
+        purpose: "Hold failed items each with its own deadline backoff until due or exhausted.",
+        assumption: "Exhausted items move aside for the caller instead of being dropped silently.",
+        example: "Retry failed deliveries on independent schedules.",
+        requires: &["backend.deadline_backoff@0.1.0"],
+        aliases: &["retry queue", "backoff queue", "scheduled retries"],
+    }
 }

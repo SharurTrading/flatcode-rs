@@ -76,4 +76,16 @@ modules! {
         requires: &["runtime.revision_watcher@0.1.0"],
         aliases: &["coalescing refresh", "latest revision worker", "debounced rebuild"],
     }
+    "runtime.periodic_publisher@0.1.0" => "periodic_publisher.rs" {
+        completion: Asynchronous,
+        async_inputs: &["runtime.revision_watcher@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        binding: stringify!(use app_components::periodic_publisher::periodic_publisher;),
+        interface: "periodic_publisher(publisher, shutdown, make_interval, sample).await -> u64",
+        name: "Periodic revision publisher",
+        purpose: "Publish a sampled value as a new revision on each interval until shutdown.",
+        assumption: "Tokio runtime. The first publish waits for the first interval; shutdown wins over a pending tick.",
+        example: "Publish a metrics snapshot every interval.",
+        requires: &["runtime.revision_watcher@0.1.0", "runtime.shutdown_signal@0.1.0"],
+        aliases: &["periodic publisher", "sample publisher", "interval revisions"],
+    }
 }

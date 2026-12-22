@@ -99,4 +99,14 @@ modules! {
         requires: &["backend.lru_cache@0.1.0"],
         aliases: &["read-through cache", "cache loader", "load on miss"],
     }
+    "backend.expiry_jitter@0.1.0" => "expiry_jitter.rs" {
+        binding: stringify!(use app_components::expiry_jitter::JitteredTtl;),
+        interface: "JitteredTtl::new(ttl_ticks, max_jitter_ticks), expiry_tick(now_tick, random) -> u64",
+        name: "Jittered expiry ticks",
+        purpose: "Shorten each expiry by a caller-random amount so many entries do not expire together.",
+        assumption: "Jitter is below the time to live, so expiry is always in the future. The caller supplies randomness.",
+        example: "Spread cache expiries to avoid a refresh stampede.",
+        requires: &[],
+        aliases: &["expiry jitter", "ttl jitter", "stampede spread"],
+    }
 }

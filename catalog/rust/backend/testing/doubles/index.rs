@@ -49,4 +49,14 @@ modules! {
         requires: &[],
         aliases: &["countdown latch", "test latch", "wait for workers"],
     }
+    "backend.fake_handler@0.1.0" => "fake_handler.rs" {
+        binding: stringify!(use app_components::fake_handler::FakeHandler;),
+        interface: "FakeHandler::new(responses, exhausted_error), handle(input) -> Result<R, E>, calls(), remaining_responses()",
+        name: "Scripted handler double",
+        purpose: "Answer handler calls from a scripted response queue while recording every input.",
+        assumption: "Exhausting the script returns the configured error. Recorded inputs grow without bound.",
+        example: "Drive a retry loop through two failures then success.",
+        requires: &[],
+        aliases: &["fake handler", "scripted handler", "handler double"],
+    }
 }

@@ -189,4 +189,24 @@ modules! {
         requires: &["backend.approval_chain@0.1.0", "backend.timeout_escalation@0.1.0"],
         aliases: &["approval escalation", "stuck approval", "approver timeout"],
     }
+    "backend.branch_executor@0.1.0" => "branch_executor.rs" {
+        binding: stringify!(use app_components::branch_executor::execute_branches;),
+        interface: "execute_branches(state, branches) -> Result<BranchReport<E>, DuplicateBranch>, Branch {name, run}",
+        name: "Parallel branch executor",
+        purpose: "Run named branches against one state and report join readiness, stopping at the first failure.",
+        assumption: "Branches evaluate sequentially in slice order; the join bookkeeping is the parallel contract.",
+        example: "Run independent order checks and stop when one fails.",
+        requires: &["backend.parallel_join@0.1.0"],
+        aliases: &["branch executor", "parallel branches", "join execution"],
+    }
+    "backend.workflow_runner@0.1.0" => "workflow_runner.rs" {
+        binding: stringify!(use app_components::workflow_runner::run_workflow;),
+        interface: "run_workflow(state, initial, terminal, max_steps, step) -> WorkflowOutcome<St, E>",
+        name: "Bounded workflow runner",
+        purpose: "Drive a caller step function through states until a terminal state, failure, or step limit.",
+        assumption: "The failed step is not counted as taken. A terminal initial state finishes with zero steps.",
+        example: "Run a small state machine with a hard step budget.",
+        requires: &[],
+        aliases: &["workflow runner", "bounded state machine", "step limit runner"],
+    }
 }

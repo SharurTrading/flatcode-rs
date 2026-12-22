@@ -89,4 +89,14 @@ modules! {
             "capture previous values",
         ],
     }
+    "storage.version_gc@0.1.0" => "version_gc.rs" {
+        binding: stringify!(use app_components::version_gc::versions_to_delete;),
+        interface: "versions_to_delete(versions, keep_last, keep_after_tick) -> Vec<usize>",
+        name: "Version retention planner",
+        purpose: "Plan which superseded record versions may be deleted under count and age retention.",
+        assumption: "Input groups by consecutive equal keys in ascending version order. The newest version per key is never deleted.",
+        example: "Prune old record revisions while keeping recent history.",
+        requires: &[],
+        aliases: &["version gc", "version retention", "revision pruning"],
+    }
 }

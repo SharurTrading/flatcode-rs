@@ -139,4 +139,14 @@ modules! {
         requires: &[],
         aliases: &["secondary index", "inverted index", "index key lookup"],
     }
+    "storage.memtable@0.1.0" => "memtable.rs" {
+        binding: stringify!(use app_components::memtable::Memtable;),
+        interface: "Memtable::new(), put(key, value, entry_bytes), delete(key, entry_bytes), get(&key), scan(range), freeze(), should_flush(limit)",
+        name: "Sorted memtable",
+        purpose: "Buffer sorted puts and tombstoned deletes with a byte estimate for flush decisions.",
+        assumption: "Estimated bytes count only the latest entry per key, using caller-supplied entry sizes.",
+        example: "Buffer writes before flushing a sorted run.",
+        requires: &[],
+        aliases: &["memtable", "lsm write buffer", "tombstone table"],
+    }
 }

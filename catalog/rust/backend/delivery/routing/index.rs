@@ -109,4 +109,14 @@ modules! {
         requires: &[],
         aliases: &["consistent hashing", "hash ring", "virtual nodes"],
     }
+    "backend.weighted_round_robin@0.1.0" => "weighted_round_robin.rs" {
+        binding: stringify!(use app_components::weighted_round_robin::WeightedRoundRobin;),
+        interface: "WeightedRoundRobin::add(node, weight), remove(&node), next() -> Option<&K>, total_weight()",
+        name: "Smooth weighted round robin",
+        purpose: "Pick nodes in smooth proportion to their weights without long runs of one node.",
+        assumption: "Weights are positive and fixed per node while registered.",
+        example: "Balance traffic 5:1:1 across three backends smoothly.",
+        requires: &[],
+        aliases: &["weighted round robin", "smooth wrr", "proportional balancing"],
+    }
 }

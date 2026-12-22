@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["two-phase commit", "2pc voting", "unanimous commit"],
     }
+    "backend.barrier_coordinator@0.1.0" => "barrier_coordinator.rs" {
+        binding: stringify!(use app_components::barrier_coordinator::BarrierCoordinator;),
+        interface: "BarrierCoordinator::new(parties, deadline_tick), arrive(now_tick) -> BarrierState, state(now), reset(new_deadline, now)",
+        name: "Deadline barrier coordinator",
+        purpose: "Release when the counted parties arrive, or expire the generation at a deadline.",
+        assumption: "Arrivals after the deadline do not count. Reset starts a new generation only once finished.",
+        example: "Start a phase when all workers check in on time.",
+        requires: &[],
+        aliases: &["deadline barrier", "arrival barrier", "phase barrier"],
+    }
 }

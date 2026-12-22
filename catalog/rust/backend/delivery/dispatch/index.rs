@@ -89,4 +89,14 @@ modules! {
         requires: &["backend.outbox_relay@0.1.0"],
         aliases: &["outbox dispatcher", "outbox pump", "relay cycle"],
     }
+    "backend.deadline_dispatcher@0.1.0" => "deadline_dispatcher.rs" {
+        binding: stringify!(use app_components::deadline_dispatcher::DeadlineDispatcher;),
+        interface: "DeadlineDispatcher::new(window_capacity), try_dispatch(key, budget, now_tick), ack(&key), available()",
+        name: "Deadline-aware dispatcher",
+        purpose: "Refuse dispatch when the request budget expired or the in-flight window is full.",
+        assumption: "Expiry is checked first, so dead work never consumes a window slot.",
+        example: "Stop sending work whose client already timed out.",
+        requires: &["backend.inflight_window@0.1.0", "runtime.deadline_budget@0.1.0"],
+        aliases: &["deadline dispatcher", "budget-aware dispatch", "expired work rejection"],
+    }
 }

@@ -57,4 +57,14 @@ modules! {
         requires: &["backend.change_feed@0.1.0"],
         aliases: &["feed projector", "change projection", "cursor projector"],
     }
+    "backend.subscription_manager@0.1.0" => "subscription_manager.rs" {
+        binding: stringify!(use app_components::subscription_manager::SubscriptionManager;),
+        interface: "SubscriptionManager::subscribe(id), subscribe_latest(id, feed), poll(id, feed, max, apply), unsubscribe(&id), cursor_of(&id)",
+        name: "Change-feed subscription manager",
+        purpose: "Track one feed cursor per subscriber and poll each against a shared change feed.",
+        assumption: "Starting at latest first drains retained history with a no-op pass. Lagged subscribers apply nothing.",
+        example: "Fan record changes out to independent projectors.",
+        requires: &["backend.change_feed@0.1.0", "backend.feed_projector@0.1.0"],
+        aliases: &["subscription manager", "feed subscribers", "per-subscriber cursor"],
+    }
 }

@@ -69,4 +69,14 @@ modules! {
         requires: &["storage.varint_codec@0.1.0"],
         aliases: &["varint framing", "leb128 frames", "incremental frame parser"],
     }
+    "storage.delimited_frame_writer@0.1.0" => "delimited_frame_writer.rs" {
+        binding: stringify!(use app_components::delimited_frame_writer::write_delimited_frame;),
+        interface: "write_delimited_frame(writer, payload, delimiter, max_payload) -> Result<(), DelimitedWriteError>",
+        name: "Delimited frame writer",
+        purpose: "Write one validated single-byte-delimited frame matching the delimiter accumulator.",
+        assumption: "Validation errors write nothing. The delimiter is excluded from payload length checks.",
+        example: "Append newline-delimited records to a stream.",
+        requires: &[],
+        aliases: &["delimited frame writer", "delimiter framing", "line frame writer"],
+    }
 }

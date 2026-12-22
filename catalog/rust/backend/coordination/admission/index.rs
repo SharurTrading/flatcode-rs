@@ -79,4 +79,14 @@ modules! {
         requires: &[],
         aliases: &["max min allocation", "fair share quota"],
     }
+    "backend.admission_queue@0.1.0" => "admission_queue.rs" {
+        binding: stringify!(use app_components::admission_queue::AdmissionQueue;),
+        interface: "AdmissionQueue::new(max_active, max_waiters), enter(key, now_tick), leave(&key), expire_waiters(now, max_wait_ticks)",
+        name: "Admission queue with waiters",
+        purpose: "Admit up to a concurrency cap and queue the rest with wait expiry and promotion on leave.",
+        assumption: "Promotion takes the longest-waiting waiter. Expired waiters leave only via expire_waiters.",
+        example: "Queue requests fairly instead of rejecting at a hard cap.",
+        requires: &[],
+        aliases: &["admission queue", "waiting room", "queued admission"],
+    }
 }

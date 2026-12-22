@@ -54,4 +54,14 @@ modules! {
         requires: &["storage.record_frame@0.1.0", "storage.segment_rotation@0.1.0"],
         aliases: &["journal writer", "segment writer", "log append"],
     }
+    "storage.segment_index@0.1.0" => "segment_index.rs" {
+        binding: stringify!(use app_components::segment_index::SegmentIndex;),
+        interface: "SegmentIndex::append_segment(info), segment_for(sequence), segments_before(sequence), total_bytes(), last_sequence()",
+        name: "Journal segment index",
+        purpose: "Locate the journal segment holding a sequence across contiguous segments.",
+        assumption: "Segments must be contiguous; the first segment may start at any sequence.",
+        example: "Find which segment file to open for a recovery sequence.",
+        requires: &[],
+        aliases: &["segment index", "segment directory", "journal segments"],
+    }
 }

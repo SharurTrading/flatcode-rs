@@ -67,4 +67,14 @@ modules! {
         requires: &[],
         aliases: &["snapshot retention", "snapshots to delete", "periodic snapshot keeping", "snapshot pruning"],
     }
+    "storage.snapshot_catalog@0.1.0" => "snapshot_catalog.rs" {
+        binding: stringify!(use app_components::snapshot_catalog::SnapshotCatalog;),
+        interface: "SnapshotCatalog::add(entry), latest(), at_or_before(tick), remove(&id), total_bytes(), entries()",
+        name: "Snapshot catalog",
+        purpose: "Track snapshot metadata and pick the newest snapshot at or before a tick.",
+        assumption: "Ties on tick go to the later-added entry. Duplicate ids are returned to the caller.",
+        example: "Choose the restore point for a point-in-time recovery.",
+        requires: &[],
+        aliases: &["snapshot catalog", "snapshot registry", "restore point selection"],
+    }
 }

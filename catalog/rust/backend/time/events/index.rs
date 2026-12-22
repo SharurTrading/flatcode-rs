@@ -55,4 +55,14 @@ modules! {
         requires: &[],
         aliases: &["throttle notifications", "leading trailing throttle", "coalesced trailing call"],
     }
+    "backend.session_window@0.1.0" => "session_window.rs" {
+        binding: stringify!(use app_components::session_window::SessionWindow;),
+        interface: "SessionWindow::new(gap_ticks), record(now_tick) -> SessionEvent, close_if_idle(now_tick), current_session()",
+        name: "Session window tracker",
+        purpose: "Group activity into sessions separated by gaps longer than a caller timeout.",
+        assumption: "A backward tick counts as no gap. Starting a session reports the previous closed one.",
+        example: "Split a click stream into visits.",
+        requires: &[],
+        aliases: &["session window", "sessionization", "activity sessions"],
+    }
 }

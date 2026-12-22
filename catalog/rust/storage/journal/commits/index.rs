@@ -39,4 +39,14 @@ modules! {
         requires: &[],
         aliases: &["commit batcher", "group commit", "batch by bytes"],
     }
+    "storage.commit_index@0.1.0" => "commit_index.rs" {
+        binding: stringify!(use app_components::commit_index::CommitIndex;),
+        interface: "CommitIndex::new(stride), record(seq, offset), offset_at_or_before(seq), last_indexed(), latest_seq()",
+        name: "Sparse commit offset index",
+        purpose: "Index every stride-th commit offset so recovery can seek near a sequence.",
+        assumption: "Sequences start at 1 and arrive in order; offsets must not regress.",
+        example: "Seek into a journal near a checkpoint sequence.",
+        requires: &[],
+        aliases: &["commit index", "sparse offset index", "journal seek index"],
+    }
 }

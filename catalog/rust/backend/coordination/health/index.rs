@@ -59,4 +59,34 @@ modules! {
         requires: &["backend.heartbeat_tracker@0.1.0", "backend.flap_detector@0.1.0"],
         aliases: &["health aggregator", "fleet health", "health verdict"],
     }
+    "backend.metrics_registry@0.1.0" => "metrics_registry.rs" {
+        binding: stringify!(use app_components::metrics_registry::MetricsRegistry;),
+        interface: "MetricsRegistry::increment(name, by) -> u64, set_gauge(name, value), adjust_gauge(name, delta), counter(name), gauge(name), snapshot()",
+        name: "Named metrics registry",
+        purpose: "Hold named counters and gauges and snapshot them in sorted order.",
+        assumption: "One name may hold both a counter and a gauge. Counts saturate; gauges clamp on adjust.",
+        example: "Expose request and queue metrics under stable names.",
+        requires: &[],
+        aliases: &["metrics registry", "counters and gauges", "metric snapshot"],
+    }
+    "backend.latency_histogram@0.1.0" => "latency_histogram.rs" {
+        binding: stringify!(use app_components::latency_histogram::LatencyHistogram;),
+        interface: "LatencyHistogram::new(bucket_bounds), record(value), count(), bucket_counts(), percentile_bound(p_bp), mean_floor()",
+        name: "Fixed-bucket latency histogram",
+        purpose: "Count values into caller-chosen buckets and answer percentile bounds from them.",
+        assumption: "Percentiles return the bucket upper bound, so precision follows the chosen bounds.",
+        example: "Report p95 latency without storing every sample.",
+        requires: &[],
+        aliases: &["latency histogram", "percentile buckets", "latency distribution"],
+    }
+    "backend.uptime_tracker@0.1.0" => "uptime_tracker.rs" {
+        binding: stringify!(use app_components::uptime_tracker::UptimeTracker;),
+        interface: "UptimeTracker::new(start_tick, starts_up), record(is_up, now), uptime_bp(now), uptime_ticks(now), current_streak_ticks(now)",
+        name: "Streaming uptime tracker",
+        purpose: "Accumulate up and down durations from a stream of health reports.",
+        assumption: "Durations use saturating tick differences; the open interval counts up to the query tick.",
+        example: "Report rolling availability from live probes.",
+        requires: &[],
+        aliases: &["uptime tracker", "availability tracker", "up down durations"],
+    }
 }

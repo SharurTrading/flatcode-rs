@@ -72,4 +72,14 @@ modules! {
         requires: &["backend.shard_router@0.1.0", "backend.bounded_queue@0.1.0"],
         aliases: &["affinity dispatch", "sharded queues", "keyed queues"],
     }
+    "backend.fair_shard_dispatcher@0.1.0" => "fair_shard_dispatcher.rs" {
+        binding: stringify!(use app_components::fair_shard_dispatcher::FairShardDispatcher;),
+        interface: "FairShardDispatcher::new(shard_hashes, queue_capacity), dispatch(key_hash, item), take_next() -> Option<(usize, T)>",
+        name: "Fair sharded dispatcher",
+        purpose: "Drain key-affinity shard queues round-robin so no shard starves.",
+        assumption: "Dispatch affinity follows the underlying rendezvous routing.",
+        example: "Serve sharded queues fairly from one worker.",
+        requires: &["backend.affinity_dispatcher@0.1.0"],
+        aliases: &["fair shard dispatch", "round robin shards", "shard fairness"],
+    }
 }

@@ -79,4 +79,14 @@ modules! {
         requires: &[],
         aliases: &["page map", "page table", "page allocation"],
     }
+    "storage.bloom_filter@0.1.0" => "bloom_filter.rs" {
+        binding: stringify!(use app_components::bloom_filter::BloomFilter;),
+        interface: "BloomFilter::new(bit_count, hash_count), insert_hash(hash), may_contain_hash(hash), set_bits(), fill_bp()",
+        name: "Bloom filter",
+        purpose: "Test hashed-key membership in fixed memory with no false negatives.",
+        assumption: "The caller supplies stable hashes; the standard default hasher is not stable across runs.",
+        example: "Skip disk reads for keys a segment cannot contain.",
+        requires: &[],
+        aliases: &["bloom filter", "membership filter", "probabilistic set"],
+    }
 }

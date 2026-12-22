@@ -42,4 +42,15 @@ modules! {
         requires: &[],
         aliases: &["first successful async operation", "bounded hedged read"],
     }
+    "runtime.single_flight@0.1.0" => "single_flight.rs" {
+        completion: Asynchronous,
+        binding: stringify!(use app_components::single_flight::SingleFlight;),
+        interface: "SingleFlight::new(), call(key, make_future).await -> Option<V>",
+        name: "Single-flight request sharing",
+        purpose: "Share one in-flight async computation per key among concurrent callers.",
+        assumption: "Tokio runtime. Followers get None when the leader vanishes without publishing; retrying is the caller's choice.",
+        example: "Compute an expensive report once for many simultaneous requesters.",
+        requires: &[],
+        aliases: &["single flight", "request deduplication", "shared computation"],
+    }
 }
