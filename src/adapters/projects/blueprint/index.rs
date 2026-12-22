@@ -7,7 +7,11 @@ use crate::{
         navigation::{Binding, ProjectIndex, ProjectReader},
     },
 };
-use std::{collections::BTreeMap, fs, io, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::Path,
+};
 
 #[derive(Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -48,16 +52,16 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
                         .iter()
                         .map(|n| format!("service.{n}")),
                 );
+                let mut reviews = BTreeSet::new();
                 for (module, total) in plan.scheduled_totals() {
                     if total.schedule.workflow == id {
                         uses.push(format!("module.{module}"));
                         if total.consensus.workflow != id {
-                            uses.push(format!("workflow.{}", total.consensus.workflow));
+                            reviews.insert(&total.consensus.workflow);
                         }
                     }
                 }
-                uses.sort_unstable();
-                uses.dedup();
+                uses.extend(reviews.into_iter().map(|name| format!("workflow.{name}")));
                 format!("src/workflows/{id}.rs")
             }
             "service" => {
