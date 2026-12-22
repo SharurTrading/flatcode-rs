@@ -1,6 +1,6 @@
 # Can a small AI build more reliable apps with tested code?
 
-**Flatcode helped Muse and Luna avoid failures in a print shop app.** Sol passed every check either way. In a separate trial, fine-tuning Gemma 4 E4B helped it choose tools. Both versions of Gemma struggled to turn the pieces into a working app.
+**Flatcode helped Muse and Luna avoid failures in a print shop app.** Sol passed every check either way. Fine-tuning helped two sizes of Gemma choose the right tools. Neither size finished the app.
 
 ## The idea
 
@@ -39,28 +39,32 @@ We wanted the catalog to grow without retraining the model every time we add cod
 
 We added five components after training. Gemma fetched **all five** by catalog name. With descriptions alone it found **none**.
 
-### Stock and fine-tuned Gemma in the print shop
+## Stock and fine-tuned Gemma in the print shop
 
-We gave both versions of E4B the same work, one function at a time. Each tried plain Rust and Flatcode. **None of the four builds compiled after two repair rounds.** Both versions struggled with search. With Flatcode they called the generated search service incorrectly, even with the interface in the prompt.
+We tried Gemma 4 E4B and 12B before and after one pass through the same 9,155 tool conversations (V3). **Both tuned models picked the right command for all eight requests.** We scored these separately. For the Flatcode builds, we supplied the correct interfaces regardless of the tool score.
 
-We then supplied the connections between the Flatcode services ourselves. That let us test the models’ rules for which jobs could run and what to charge.
+Each version tried to build the app one function at a time, once in plain Rust and once with Flatcode. **None of the eight builds compiled after two rounds of fixes.**
 
-| Task | Stock E4B | Fine-tuned E4B |
-| --- | ---: | ---: |
-| Pick the right tool for eight print shop requests | 5/8 | **8/8** |
-| Original rules, first attempt with connections supplied | **65/67** | 10/67 |
-| Same rules after compiler and lint feedback | **67/67** | 10/67 |
-| Add volume pricing, first attempt with connections supplied | **21/73** | 14/73 |
+We then connected the services ourselves to see whether Gemma could decide which jobs could run and what to charge.
 
-The shop charges for every started pack of 50. Fine-tuned Gemma counted only full packs. When we added a discount after two packs, stock Gemma billed even a one-pack order for two. Replacing only the pricing function with a reference implementation passed all 73 checks. Both models passed the separate 12,000-job scheduling check at each stage using Flatcode’s scheduler.
+| Task | Stock E4B | Tuned E4B | Stock 12B | Tuned 12B |
+| --- | ---: | ---: | ---: | ---: |
+| Choose a tool | 5/8 | **8/8** | 4/8 | **8/8** |
+| Original rules, first attempt | 65/67 | 10/67 | 16/67 | Didn’t compile |
+| Original rules after feedback | 67/67 | 10/67 | 16/67 | 15/67 |
+| Add a volume discount, first attempt | 21/73 | 14/73 | 22/73 | Didn’t compile |
 
-This was one local trial per setup. We scored tool requests separately and gave both models the same correct interface information for the Flatcode builds. These checks measure business rules inside a working app. They don’t count as completed app builds. [E4B measurements](gemma-e4b.csv)
+**Pricing exposed the problem.** Tuned E4B charged only for full packs of 50. After feedback, both 12B versions still charged for jobs the shop couldn’t print. Tuned 12B also tried to call Flatcode from inside the app when adding the discount. That code couldn’t compile, so the checks never ran.
 
-### Repair shop
+One pricing mistake can affect many orders. With the services connected, replacing only the pricing function with a known-good version made all 73 checks pass for both 12B versions. This was a separate diagnostic and doesn’t count toward either score.
 
-Fine-tuned Gemma handled all four lookups, but returned commands when asked for Rust. Given those lookups, the original Gemma E4B and 12B models each needed two corrections to get three functions right. Muse passed on its first try. All three used Flatcode.
+We ran each setup once. Compare stock and tuned within each size because the output limits differed. See the [E4B measurements](gemma-e4b.csv) and [12B measurements](gemma-12b.csv).
 
-### Finding bugs in existing apps
+## Repair shop
+
+Fine-tuned Gemma E4B handled all four lookups, but returned commands when asked for Rust. Given those lookups, the original Gemma E4B and 12B models each needed two corrections to get three functions right. Muse passed on its first try. All three used Flatcode.
+
+## Finding bugs in existing apps
 
 Two apps each passed all 44 tests. One allowed empty film reels to be exported. The other admitted passengers to a full coach. Some tests asked the faulty rule itself what the right answer should be. We added an independent test to each app. Both failed before the fixes and passed afterward.
 
@@ -77,4 +81,4 @@ One investigation per method per app. We counted the reported commands and repla
 
 Can a small model [trained on the new tools](design/development-lifecycle.md#train-tool-selection) save the architect several rounds of `grep`? We’ll check whether it finds the right files, callers and tests when a business rule changes.
 
-Can we supply the connections automatically and let a small model focus on one business rule at a time? For Gemma 12B we’ll compare the original model and the tool-trained version on the same tasks. We’ll count successful builds, correct prices and repairs separately.
+Can Muse learn the tools without losing its ability to write Rust? We’ll first try the original model on fresh requests. If it needs help, we’ll test a removable adapter and check tool choices, working builds and correct prices separately.

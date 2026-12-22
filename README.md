@@ -10,7 +10,7 @@ What might break if we change when a job is ready to print? [`flatcode context r
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — We fine-tuned Gemma 4 E4B in about 58 minutes on a 32 GB M2 Max. It chose the right command on 191 of 204 requests. In the [print shop trial](docs/proof-of-concept.md#stock-and-fine-tuned-gemma-in-the-print-shop), fine-tuning improved tool selection, but stock Gemma handled pricing better. Neither version finished the app on its own.
+**[Proof of concept](docs/proof-of-concept.md)** — We fine-tuned Gemma 4 E4B in about 58 minutes on a 32 GB M2 Max. It chose the right command on 191 of 204 requests. In the [print shop trial](docs/proof-of-concept.md#stock-and-fine-tuned-gemma-in-the-print-shop), both fine-tuned Gemma models (E4B and 12B) chose the right command for all eight requests. Neither could build the full app, even after two rounds of fixes.
 
 ## Development
 
