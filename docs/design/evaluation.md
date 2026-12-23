@@ -14,6 +14,35 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Cold-chain build and maintenance
+
+At `dd35a50` we gave stock Muse Glimmer 1.5 30B UD-Q4_K_XL the same Rust API and depot rules. Plain Muse started with an empty crate. For the assisted path the architect supplied a blueprint with six records, six workflows and 13 service steps. Muse chose optional components before generation. Both built audit, intake, routing and billing, then changed clinic fees and cross-depot eligibility in their own libraries. The brief, independent tests and fault conditions were fixed before application coding. Both had visible Cargo feedback. Independent checks stayed outside the repair loop.
+
+One local llama.cpp slot on a 32 GB M2 Max used Q4_0 keys and values, 1,048,576 tokens of context, seven DFlash2 draft tokens, low reasoning, temperature zero and seed 505. The peak request including output was 11,398 tokens. [All turns](../coldchain.csv) include prefix reuse, retries and catalog selection. Time sums server prompt and generation timings. Blueprint authorship, tool execution, restarts, grading and pauses are excluded. Some grading overlapped generation. The small time difference is inconclusive.
+
+| Stage | Plain input (cached) | Assisted input (cached) | Plain output | Assisted output |
+| --- | ---: | ---: | ---: | ---: |
+| Build | 33,140 (14,507) | 64,709 (37,439) | 21,134 | 20,028 |
+| Changes | 27,490 (14,957) | 10,762 (3,893) | 7,555 | 5,165 |
+| Total | 60,630 (29,464) | 75,471 (41,332) | 28,689 | 25,193 |
+
+**Interventions.** The harness initially stopped both paths on a duplicate lookup. We resumed both with a duplicate notice. Plain routing recovered. Assisted intake repeated its search again and failed to finish unaided. We restarted only that assignment with the same interfaces and no optional lookups. All failed turns count. Plain Muse could replace files or append tests. Assisted maintenance used versioned function bodies and test additions. Both retained the original test assertions. Plain routing dropped two comments.
+
+**Discovery and repair.** Eleven catalog queries and selection cost 2,964 output tokens. Two choices duplicated existing blueprint dependencies. Muse reused capped totals and ceiling division, but missed the pool. It first rounded the product of cases and cents instead of rounding up pallet count before multiplication. Its tests caught this. A later single-test repair correctly changed 275 cents to 255 for 100 chilled cases. The editor rejected the whole function, costing another 2,191 tokens for a file rewrite. In a separate replay, removing the matching test declaration and approving just the body reproduced the formatted file and passed the suite. The reported totals retain the rewrite.
+
+**Checks.** Both libraries passed formatting, strict Clippy, their project suites and the independent checks. [Fault conditions](../coldchain-faults.csv) invert a van eligibility decision or toggle the low bit of a charge on separate copies. One means a project test failed and an independent test witnessed the fault. A dash marks a later rule. Both missed maximum case count and lowercase `relay:` with exactly three spare spaces. Only assisted missed the cross-depot fault at the maximum case count. These probes cover two functions.
+
+**Runtime.** [Sorted microseconds](../coldchain-runtime.csv) use Rust 1.100.1 release builds after unloading Muse, one warmup and five timed calls per size. Each independent load had eight chilled cases, one accepted scan, one signed rate and one credit. All vans were local and eligible, with descending capacity by ID. The chain separately gave each load its predecessor as a dependency. Inputs were built before timing and every answer checked afterward.
+
+| Median milliseconds at 2,048 loads | Plain | Assisted |
+| --- | ---: | ---: |
+| Intake | 1.61 | 2.17 |
+| Routing | 84.81 | 75.16 |
+| Billing | 0.95 | 1.01 |
+| Dependency chain | 454.85 | 2.38 |
+
+Plain Muse walked dependencies from every load. Generated scheduling avoided those repeated walks. Both routing implementations scanned the fleet for each load. Plain sorted candidates and assisted used a minimum. The plain billing calculation used standard integer arithmetic directly. The assisted version retained a general ratio helper with a multiplier of one.
+
 ## Stageworks build and maintenance
 
 One paired local trial on a 32 GB M2 Max. Stock Muse Glimmer 1.5 30B UD-Q4_K_XL started from an empty Rust library or a Flatcode blueprint with four record types, four workflows, nine services and three application modules. Each path built production planning, billing and dispatch, then changed its own prices for matinees and eligibility for travelling crews. The same public API and rules applied to both. The assisted path received generated code, binding hints and a versioned function and test editor. The plain path could replace files or append tests. Both could read or search their own source. Known targets bypassed the decision model.

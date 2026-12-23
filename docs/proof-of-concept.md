@@ -1,49 +1,48 @@
-# Can a local AI build a business app and keep it working?
+# Can a local AI build and maintain a delivery service?
 
-We asked Muse to build the Rust library behind a stage production company twice. It had to search jobs, schedule work in order, calculate balances and assign crews. Then the company introduced cheaper matinees and travelling crews. Each version had to adapt its own code and keep the old tests passing.
+We asked the same local model to build two Rust libraries for a refrigerated depot. Each had to track arrivals, assign vans and bill customers. Then we changed the rules for clinic deliveries and vans crossing depot boundaries. Each version had to maintain its own code.
 
-**Both worked. The biggest difference was how the code handled more work.** The scheduler Flatcode supplied was much faster on long chains of jobs. Muse wrote better payment handling on its own.
+**Both finished with the right answers on all 18 checks. Flatcode saved 32% of the model’s output during maintenance.** The assisted build needed a fresh conversation after repeated searches, and its tests missed one more planted bug. This was a supervised comparison.
 
 ```mermaid
 flowchart TD
-    A[Same business rules] --> B[Empty Rust library]
-    A --> C[Blueprint for four workflows]
-    C --> D[Flatcode generates tested Rust]
-    B --> E[Muse builds the whole library]
-    D --> F[Muse connects the business rules]
-    E --> G[Change prices and crew rules in this library]
-    F --> H[Change prices and crew rules in this library]
-    G --> I[Independent checks, planted bugs and timing]
-    H --> I
+    A[Same depot rules] --> B[Empty Rust library]
+    A --> C[Blueprint with six record types]
+    B --> D[Muse writes all the Rust]
+    C --> E[Muse chooses extra components]
+    E --> F[Flatcode generates services and tests]
+    F --> G[Muse writes business rules]
+    D --> H[Update this library]
+    G --> I[Update this library]
+    H --> J[Independent checks and planted bugs]
+    I --> J
 ```
 
 | One paired trial | Muse alone | Muse with Flatcode |
 | --- | ---: | ---: |
-| Independent checks before → after changes | 13/13 → 15/15 | 13/13 → 15/15 |
-| Planted bugs caught by each project's tests | 9/9 → 15/15 | 9/9 → 15/15 |
-| Schedule 2,048 jobs in a chain | 271.46 ms | **2.30 ms** |
-| Bill 2,048 independent jobs | **2.09 ms** | 7.94 ms |
-| Coder output including repairs | 37,007 tokens | 37,932 tokens |
-| Local model time | 24m 52s | 25m 08s |
+| Independent checks before → after changes | 16/16 → 18/18 | 16/16 → 18/18 |
+| Planted bugs caught by the project's tests | 8/9 → 14/16 | 8/9 → 13/16 |
+| Build output tokens | 21,134 | 20,028 |
+| Maintenance output tokens | 7,555 | 5,165 |
+| Total output including searches and retries | 28,689 | 25,193 |
+| Model time | 21m 06s | 20m 58s |
 
-**Why the difference?** Imagine each job must wait for the previous one. Plain Muse traced the chain again from every job. Flatcode’s scheduler could advance through the chain in order. In billing, plain Muse grouped payments once. The assisted coder searched every payment again for each job.
+The independent tests ask whether the software works. The planted bugs ask whether its own tests would warn the next developer. For example, assisted Muse tested van capacity near the largest possible load but missed a fault at the exact maximum.
 
-**Where the savings went.** For the core services, Flatcode cut coder output from 14,094 to 2,656 tokens. Connecting those services and repairing tests used up the savings. Four repairs rewrote a whole test file for one case. We replayed just the changed test bodies and got identical files after formatting.
+## Did Muse find the right code?
 
-## What improved after the trial?
+Muse found [grouped totals](../catalog/rust/data/collections/grouping/saturating_totals.rs) and used it twice, for scanned cases and customer credits. It missed the [resource pool](../catalog/rust/data/optimization/allocation/best_fit_pool.rs) and searched the fleet for every load. It also chose a rounding helper that it first used incorrectly. Its tests caught the billing error.
 
-We added two reusable Rust components and wired them into a copy of the assisted project by hand. With 2,048 jobs, [grouping payments once](../catalog/rust/data/collections/grouping/saturating_totals.rs) cut billing from **7.55 to 2.68 ms**. [Reserving crews by capacity](../catalog/rust/data/optimization/allocation/best_fit_pool.rs) cut assignment from **86.30 to 2.10 ms** when every crew qualified. When nobody qualified, the new version still spent 20.62 ms checking candidates.
-
-The updated copy passed the same checks and caught all 15 faults. These [fresh timings](design/evaluation.md#stageworks-replay) measure the code changes. We haven’t tested whether Muse would choose the components unaided.
+**The clearest repeatable gain so far is scheduling.** For 2,048 loads that each depended on the previous one, the generated scheduler took 2.38 ms against 454.85 ms. It also won the [earlier Stageworks chain test](design/evaluation.md#stageworks-build-and-maintenance). Plain Muse was faster on depot intake and billing. These timings apply to individual operations.
 
 ## The two local models
 
-Muse Glimmer 1.5 30B wrote both libraries on a 32 GB M2 Max. Our smaller navigation model, `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit`, can suggest tools for ambiguous requests. This trial supplied known targets directly and ran Muse alone in both paths.
+Stock Muse Glimmer 1.5 30B ran both paths on a 32 GB M2 Max. In the [rental trial](design/evaluation.md#rental-build-and-maintenance), a smaller model, `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit`, suggested a lookup. This time Muse chose its own extra components. We trained neither model for this trial.
 
 ### What SQLite changed
 
-The [project index](design/architecture-model.md#navigate-a-generated-project) caches source locations in SQLite. The editor can retrieve a function and its test outline together, saving repeated searches with `grep`. We measured the whole workflow here. The timing rows measure the resulting Rust libraries, which work independently of Flatcode.
+The [project index](design/architecture-model.md#navigate-a-generated-project) caches source locations in SQLite. The editor can open a function and its tests together. That can replace repeated `grep` calls when the target is known. The depot trial measured the workflow as a whole. Generated libraries run independently of Flatcode.
 
-**What we’ll try next.** Give Muse a different business with similar problems and see whether it uses the components and fixes individual tests without rewriting files. One supervised pair and faults in two functions can’t establish a general advantage.
+**Next experiment.** Give the coder a short list of relevant component signatures for each assignment. Check whether it chooses the right helper without getting stuck in searches. For repairs, accept a matching test function as well as a body while preserving independent approval.
 
-[Stageworks method and data](design/evaluation.md#stageworks-build-and-maintenance) · [Earlier rental trial](design/evaluation.md#rental-build-and-maintenance)
+[Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)

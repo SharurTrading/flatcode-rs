@@ -14,7 +14,7 @@ For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#n
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — Both Stageworks libraries passed 15 independent checks and caught 15 planted faults. Flatcode’s scheduler ran 118× faster on a long dependency chain. Plain Muse’s billing ran 3.8× faster on independent jobs. Coder output was within 3%.
+**[Proof of concept](docs/proof-of-concept.md)** — In a supervised cold-chain trial both libraries passed 18 independent checks. With Flatcode, Muse used 32% fewer output tokens for maintenance. It needed a restart during the build and its tests caught one fewer planted fault.
 
 ## Development
 
