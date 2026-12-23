@@ -54,7 +54,3 @@ The [project index](docs/design/architecture-model.md#navigate-a-generated-proje
 When selecting components, agents see [which checks passed](docs/design/evaluation.md#catalog-snapshot) and whether the results are stale. A component result cannot certify the finished app.
 
 [Architect skill](.agents/skills/flatcode-architect/SKILL.md) · [Author skill](.agents/skills/flatcode-author/SKILL.md) · [Blueprint reference](docs/design/architecture-model.md#blueprint-vocabulary) · [Development plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp)
-
-## License
-
-Under the [Flatcode Source-Available License](LICENSE), you can use, modify and share Flatcode for free, and sell the apps you build with it. Selling Flatcode or its catalogs, or charging for hosted access to either, requires written permission. Third-party materials keep their own licenses.
