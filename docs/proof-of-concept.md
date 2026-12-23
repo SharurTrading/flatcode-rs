@@ -25,6 +25,14 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 **The architect and coder now see the checks when choosing code.** A [catalog snapshot](design/evaluation.md#catalog-snapshot) flags earlier results as stale when the code or checks change. The finished app still needs its own tests.
 
+## Can the same model maintain what it built?
+
+**The first change touched one source file. The second touched three.** In a [power auction trial](design/evaluation.md#power-auction-trial), local Muse built a command-line app from Flatcode assignments. We then gave renewable bids priority and later added minimum orders and setup fees. The parser, undo history and command loop stayed unchanged.
+
+Each finished release passed the same 114 independent command histories. Getting there required help. Muse duplicated the app in its first entry point and made mistakes calculating test answers. A setup fee also disappeared when a plant supplied power for free. A clearer blueprint example let Muse fix that rule.
+
+The final tests caught **11 of 12 planted faults**. They missed a skipped bid using up capacity needed by a later bid at the same plant. This single run shows how changes stayed local. It cannot establish an advantage over unaided Muse.
+
 ## Did it help the coder?
 
 **Giving Muse one module at a time produced stronger tests on a familiar task.** In the [original trial](design/evaluation.md#warehouse-trial), local Muse Glimmer 1.5 30B designed a warehouse app twice. On the [third run](design/evaluation.md#architect-led-warehouse-retest), Astra planned the module boundaries. Flatcode generated the price selection service. Muse implemented the individual modules, then added transfers and quarantine.
@@ -52,6 +60,6 @@ All three used the same command syntax adjustment. The third run had more guidan
 
 **What changed after the trial.** The [warehouse example](../examples/blueprints/warehouse.toml) now turns the architect’s rules into separate coding assignments and tests that call the actual functions. In a regression test, the generated check rejected a rule that accepted four units when only three remained. This targeted replay is separate from the scores above.
 
-This is evidence for dividing work and testing across modules. We still need a fresh task to find out whether Flatcode lets Muse build a system it couldn’t otherwise handle.
+This is evidence for dividing work and testing across modules. Whether Flatcode lets Muse build a larger system than it could handle alone remains open.
 
 [Earlier EV charging comparison](design/evaluation.md#ev-charging-trial) · [Food-bank regression replay](design/evaluation.md#portable-regression-replay) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

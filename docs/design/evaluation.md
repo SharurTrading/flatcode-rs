@@ -14,6 +14,24 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Power auction trial
+
+At `ace6819`, stock local Muse Glimmer 1.5 30B UD-Q4_K_XL used greedy decoding, seed 505, low effort, 1,048,576 context, Q4 KV and seven DFlash2 draft tokens. One assisted path, no retraining or control. The architect supplied interfaces, prompts, rules and examples. Flatcode generated records, revision selection, three typed assignments and protected fixtures. Muse wrote the business functions, parser, state, dispatch loop, CLI and integration tests. Both upgrades modified the same project.
+
+| Release | First executable result | Final histories | Verified tests | Application source files changed |
+| --- | --- | ---: | ---: | --- |
+| Auction and undo | Duplicate modules blocked compilation | 114/114 | 36 | 8 initial |
+| Renewable priority | 114/114 | 114/114 | 38 | merit |
+| Minimum quantities and setup fee | 95/114 | 114/114 | 42 | eligible, clearing, settlement |
+
+Each release replayed 14 directed histories and 100 seeded histories of 60 operations alternating with queries (Python Random seed 4298). The separate calculator rebuilt state from surviving writes. The 12,076 output lines per release are correlated. All final snapshots passed formatting, strict Clippy, offline Cargo tests and Flatcode verification.
+
+**Assistance.** A narrower prompt fixed the entry point. Eight of 23 initial integration tests failed. The evaluator recalculated expected values from the specification, including rejection of two-digit boolean flags. On the last upgrade we updated obsolete answers and corrected one new arithmetic error. The first implementation omitted the fee on positive quantities at zero price (180 wrong lines). We clarified the rule, added a public example and asked Muse to redo settlement. Final scores include that feedback.
+
+**Maintenance review.** Revision selection precedes filtering. The undo log records prior limits and the largest application source file was 95 lines. Dispatch still scans bid history on every query. The fee change required editing many expected totals across unrelated tests. A test labelled as checking total saturation already saturated the first award, so it cannot isolate addition overflow.
+
+**Fault replay.** All 12 separately compiled changes altered CLI output. Project tests caught price ceiling, withdrawal, green ranking, multiplication overflow, setup fee, shared limit, minimum size, ID ordering, undo, signed input and revision tie faults. Only spending capacity on a skipped bid survived. A separate same-plant regression detected it after scoring. These are selected faults in a small in-memory CLI.
+
 ## Architect-led warehouse retest
 
 At `f9982e2`, GPT-6.3 Astra high planned a third implementation from the original brief and launcher without the earlier sources or fault list. The orchestrator knew the prior results, translated the design into assignments and planned later changes. The same stock local Muse model and [settings](#warehouse-trial) handled one file at a time. The Flatcode blueprint supplied the quote type and latest-price service. The module interfaces and test assignments were written separately. This trial changes several factors at once.
