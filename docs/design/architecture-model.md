@@ -206,6 +206,23 @@ The selector works on copies. It keeps required cases, then repeatedly picks the
 
 **Limits.** Trace follows the applied design and source references separately, up to six levels and 48 links each. Impact follows references in reverse. `+1` means a direct link. Aliases, methods, conditional compilation and macros can hide or add matches. Confirm important references in source or with compiler tooling. A test declaration or proof file gives a location to inspect. The index cannot establish that the working tree passed. Use the trusted plan and independent checks for verification.
 
+## Portable command-line checks
+
+For a Rust binary that reads lines from standard input, an architect can supply [independent examples](../../examples/checks/pantry.toml) without requiring a particular implementation. From the Flatcode checkout, with Python 3.11+ and rustfmt, run the following against a trusted app with a matching binary name.
+
+```sh
+mkdir -p app/tests
+python3 tools/behavior_checks.py examples/checks/pantry.toml app/tests/behavior.rs
+cargo test --manifest-path app/Cargo.toml --test behavior
+```
+
+Set `binary` to the Cargo target. Each `row` is one line without its newline. Supply exact stdout including final newlines. An optional `prefix` supplies complete input lines before each case.
+
+- `latest.<name>` checks each record alone and both arrival orders for an older and newer record, a tie with the newer record (first wins), and an optional later withdrawal. Use `suffix` for input after the records.
+- `capped_sum.<name>` takes a known subtotal and three rows with amounts that bring it below, exactly to and above the cap. Use decimal strings for large unsigned values. The generator adds before clamping to `cap` (default `u64::MAX`), substitutes `{total}` once per expected output and prepends optional `output_prefix`.
+
+Review the examples against the business rules. The generator cannot infer prices or revision numbers from arbitrary rows. It creates a new file and refuses to overwrite existing tests. Cargo checks successful exit and exact stdout. These sampled tests do not certify the app or replace independent acceptance checks.
+
 ## Application contracts
 
 The [print shop plan](../../examples/blueprints/pressroom.toml) assigns wiring to `contracts.main` and pricing to `contracts.costing`. Each section names a `responsibility` and at least one `checks.<name>` with a `kind` and an `ensures` statement. A module name identifies its starter file in `src/`. Reapplying preserves business code. Wire newly added modules into an existing main yourself.

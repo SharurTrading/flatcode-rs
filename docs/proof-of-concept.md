@@ -41,6 +41,8 @@ The [earlier version](design/evaluation.md#food-bank-build-and-maintenance) rout
 
 The reviewers liked the shared revision rule and tests that followed a request from input to printed bill. They still found extra layers. The plain code was identical to the earlier trial, yet its score moved by one point. A small lead on one task is encouraging and uncertain.
 
-**Simplifying cost us an overflow check.** Both suites missed a total that wrapped around. The earlier Flatcode version caught it with a reusable helper’s tests. The next question is whether we can share that check while keeping the simpler calculation.
+**Can we reuse the tests even when the model writes its own code?** Both apps missed a bug that turned a huge bill into a small one. One also missed an older stock count replacing a newer one. The other missed a cancelled request coming back to life.
+
+We wrote [examples](../examples/checks/pantry.toml) of what should go in and what should print. Flatcode generated 20 tests from them. We added the same file to each app without changing its code. [Both suites went from 10 to 12 bugs caught](design/evaluation.md#portable-regression-replay). We knew the misses when we wrote the examples. The next test is to agree on examples before either app is built and see what they catch on a fresh task.
 
 [Detailed experiments and limitations](design/evaluation.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

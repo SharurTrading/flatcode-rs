@@ -28,6 +28,14 @@ All 24 [faulty copies](../pantry-direct-faults.csv) compiled and failed an indep
 
 **Cost and performance.** [All turns](../pantry-direct.csv) total 6,620 input and 7,361 output tokens for plain versus 20,397 input and 10,640 output for assisted. Excluding the abandoned design gives 19,235 input and 9,153 output, still more than plain. Model time was 259 versus 461 seconds. The assisted design was retried after a prompt change, so this measures a development iteration. The benchmark recorded [paired medians](../pantry-direct-runtime.csv) of 56.7 and 66.2 ms. For a like-for-like comparison with the previous architecture, we [rotated all three release binaries](../pantry-rotation.csv) through each run position, with three warmups and 12 measured runs each. On the same 100,000 lines all outputs matched the independent reference. Medians including process startup were 57.2 ms plain, 66.3 ms with workflows and 64.8 ms with direct services. Timings from different sessions varied substantially.
 
+## Portable regression replay
+
+After the direct service retest, we generated [public input and output checks](architecture-model.md#portable-command-line-checks) for request revisions, stock revisions and capped charges. The same 20 tests passed on both unchanged revised apps. Both passed formatting, strict Clippy and their original tests with the extra file present.
+
+We reapplied the [original faults](../pantry-direct-faults.csv) individually. All 24 copies compiled and reproduced the same first independent failing case. On **each** app, the generated tests alone caught 8/12, including six already caught and both misses. The original tests alone caught 10/12. Together they caught 12/12. The [replay data](../pantry-behavior.csv) records the zero-based witness, detection flags and failing test names.
+
+We chose the rules after seeing the failures. This measures regression coverage. It leaves the original comparison intact and adds no new model, speed or maintainability measurements.
+
 ## Food-bank build and maintenance
 
 At `505669d`, stock Muse Glimmer 1.5 30B UD-Q4_K_XL designed two Rust command-line apps from the same specification. Each started in an empty directory with a separate prompt. Both read revisioned requests and stock snapshots, assigned scarce stock in priority order and printed itemised charges and hub totals. Each then changed its own app to require full fills for priority 9, waive the fee on partial fills and reduce the second tier price. Neither saw the independent answers. No training or decision helper ran.

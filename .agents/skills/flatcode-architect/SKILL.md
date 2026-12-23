@@ -79,6 +79,8 @@ When using a model trained only to select tools, give its lookup results to a co
 
 ## Generate and verify
 
+For a line-based CLI, agree on independent examples before implementation. Use [portable checks](../../../docs/design/architecture-model.md#portable-command-line-checks) for latest-record selection or capped totals even when the model writes the calculation itself. Preserve the examples separately from the implementation and keep hidden acceptance cases independent.
+
 For capped sums by key use `data.saturating_totals@0.1.0` after resolving disputes and exclusions. For greedy allocation use `data.best_fit_pool@0.1.0` with a fixed capacity snapshot and reset between rounds. Keep eligibility in the application.
 
 ```sh
