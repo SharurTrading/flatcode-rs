@@ -1,0 +1,13 @@
+app,fault,description,first_failing_history,caught_by_project_tests,failing_tests
+standalone,1,BOOK accepts a draft equal to the berth depth,4,false,
+standalone,2,BOOK gives the discount from 8 days instead of 7,3,true,desk::tests::examples_and_writes
+standalone,3,LEAVE rounds the charge down,3,false,
+standalone,4,CANCEL keeps no fee,5,true,desk::tests::shift_example_and_limits desk::tests::examples_and_writes
+standalone,5,SELL accepts a vessel with a live stay,4,false,
+standalone,6,SHUT accepts an occupied berth,4,false,
+standalone,7,ORDER ignores litres already reserved,8,false,
+standalone,8,EXTEND allows 31 days in total,4,true,desk::tests::extend_arrive_leave_cancel
+standalone,9,PUMP leaves the tank's reserved litres unchanged,7,true,desk::tests::order_pump_drop desk::tests::examples_and_writes
+standalone,10,ORDER accepts a vessel that is not in port,7,true,desk::tests::order_pump_drop
+standalone,11,SHIFT accepts a vessel longer than the destination,9,true,desk::tests::shift_example_and_limits
+standalone,12,BOOK allows a third live stay for one owner,10,true,desk::tests::owner_live_limit_two

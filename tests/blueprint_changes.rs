@@ -242,3 +242,25 @@ fn a_selected_component_reaches_the_coder_and_its_absence_is_reported() {
     );
     assert!(!called.contains("never mentions"), "{called}");
 }
+
+#[test]
+fn an_incomplete_default_explains_when_to_omit_it() {
+    let root = project("");
+    fs::write(
+        root.path().join("plan.toml"),
+        format!(
+            "{PLAN}\n[records.Van]\nseats = \"u64\"\ndepot = \"u64\"\n[defaults.Van]\nseats = 0\n"
+        ),
+    )
+    .unwrap();
+    let output = flatcode(
+        root.path(),
+        &["apply", "plan.toml", "--out", "app", "--preview"],
+    );
+    assert!(!output.status.success());
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        error.contains("omit the section unless a missing Van should read as these values"),
+        "{error}"
+    );
+}

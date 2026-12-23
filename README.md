@@ -20,7 +20,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 
 Speed and token use matter less. A local model can afford a second attempt, but a person still has to trust the result.
 
-In the latest [side-by-side trial](docs/proof-of-concept.md#does-it-help-the-same-model), local Muse built the same grants app with and without Flatcode. Both passed all 77 hidden checks. With Flatcode, a later change added one 34-line file and left every other command untouched. Working alone, Muse kept everything in one 653-line file. Both apps’ own tests missed half of the faults we planted, so we have since made Flatcode point out missing examples.
+In the latest [side-by-side trial](docs/proof-of-concept.md#does-it-help-the-same-model), local Muse built the same grants app with and without Flatcode. Both passed all 77 hidden checks. With Flatcode, a later change added one 34-line file and left every other command untouched. Working alone, Muse kept everything in one 653-line file. Both apps’ own tests missed half of the faults we planted, so we have since made Flatcode point out missing examples. On a [larger app](docs/proof-of-concept.md#does-it-hold-up-on-a-larger-app), Flatcode’s first attempt did not compile. We fixed the main cause and are retesting.
 
 ## Quick start
 

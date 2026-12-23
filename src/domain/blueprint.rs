@@ -346,7 +346,9 @@ impl Blueprint {
                 .get(name)
                 .ok_or_else(|| format!("defaults.{name}: unknown record"))?;
             if fields.keys().ne(initial.keys()) {
-                return Err(format!("defaults.{name}: specify every field exactly once"));
+                return Err(format!(
+                    "defaults.{name}: set every {name} field, or omit the section unless a missing {name} should read as these values"
+                ));
             }
             for (field, value) in initial {
                 let kind = fields[field];

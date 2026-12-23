@@ -27,7 +27,11 @@ For a new exported module fed by one applied workflow, use [workflow_handoff](..
 
 For other new modules give the coder the task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Library imports already use `crate::`. Check that the executable calls the library, each selected component has a real caller and test modules are registered once. Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.
 
-## Hand off one working slice
+## Delegate the work in sections
+
+For anything beyond a few commands, divide the app into sections one engineer could own, such as accounts, bookings and fuel. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, exact limits and interactions its tests must cover. Build and test one section, review it, then start the next.
+
+### Hand off one working slice
 
 Keep the full plan with the architect. Give the coder one behaviour, its edit target, the interfaces it needs and the observable result. Use `flatcode task` for the existing contract. For example, assign releasing a reservation and check both the available stock and the customer’s balance.
 

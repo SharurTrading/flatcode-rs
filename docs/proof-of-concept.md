@@ -28,13 +28,24 @@ We gave local Muse Glimmer 1.5 30B the same unfamiliar app twice. It matches don
 
 This was one run on a small app. We also fixed a Flatcode bug midway, when it rejected a command called `MOVE`.
 
+## Does it hold up on a larger app?
+
+**Not yet.** We tried a harbour office with 19 commands, about twice as many as grants. Flatcode’s [first attempt](design/evaluation.md#harbour-trial) never compiled. Muse kept giving a loaded record the same name as its ID. We have changed how Flatcode names IDs, and a second attempt is running.
+
+Muse alone passed all 85 hidden checks, but that did not make the code trustworthy. Its own tests caught 7 of 12 planted faults, and reading its single 1,280-line file turned up a refund bug that every check had missed.
+
+## What has helped most?
+
+**Letting an architect delegate the work in sections.** In a [warehouse app](design/evaluation.md#architect-led-warehouse-retest), a stronger model set the module boundaries and said what to test. Local Muse then wrote one file at a time. The app’s tests caught 10 of 10 planted faults, up from 6 when Muse planned the work itself.
+
+That run also had more guidance and more tests, so we can’t yet say how much the delegation contributed. The harbour runs so far have worked differently, with Muse as its own architect. Next we’ll give Muse the same blueprint twice, once in sections and once all together.
+
 ## What have the other trials shown?
 
 | Question | Evidence so far |
 | --- | --- |
 | Can Muse extend an app? | It added [refunds, rerouting and transfers](design/evaluation.md#freight-trial) to a freight app. All three releases matched an independent calculator. An architect supplied the interfaces and some repairs. |
 | Which checks find bugs? | In freight, the app’s tests caught 3 of 7 planted faults. Adding checks just below, at and above each limit caught 7 of 7. |
-| Does planning the modules help? | With an architect setting the boundaries, a [warehouse app’s](design/evaluation.md#architect-led-warehouse-retest) tests caught 10 of 10 planted faults, up from 6. That run also had more guidance and more tests. |
 | Can a smaller model do it? | [Ministral 14B](design/evaluation.md#command-guard-replay) could not build the freight app unaided. We have returned to Muse. |
 | Is the reused code sound? | Verus verified [16 functions](design/evaluation.md#blueprint-rate-checks) against their specifications. Shared [property checks](design/evaluation.md#catalog-property-checks) exercise 133 modules. The finished app still needs its own tests. |
 
@@ -43,6 +54,6 @@ This was one run on a small app. We also fixed a Flatcode bug midway, when it re
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
 3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
-4. **Try a larger app.** This is running now. Muse could finish the grants app alone. The open question is whether Flatcode helps once the system no longer fits comfortably in one file.
+4. **Test delegation in sections.** Finish the harbour retest, then compare the two ways of handing out the same blueprint on planted faults and how easy the code is to review.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

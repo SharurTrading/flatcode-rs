@@ -53,6 +53,24 @@ Of the 3,440 tokens, 1,637 came from a runner defect. The fair comparison is abo
 
 **Expected replies need checking.** Muse’s own replies matched the reference on 233 of 246 steps. The 13 errors fell in three scenarios. One of them was meant to test the match rate limit, and the gap report still listed its command afterwards.
 
+## Harbour trial
+
+One run per path on an app Muse had not seen, with the grants model settings. A harbour office books berths, holds deposits and sells fuel through 19 write commands and six queries. The later request adds a `SHIFT` command and limits each owner to two live stays. We hashed the brief, reference, 85 scoring histories and 12 fault descriptions before the first model call.
+
+| Path | Release | Model calls | Output tokens | Hidden histories |
+| --- | --- | ---: | ---: | ---: |
+| Standalone | First build | 6 | 16,411 | 41/41 |
+| Standalone | Change | 5 | 7,726 | 44/44 |
+| Flatcode, first run | First build | 31 | 25,196 | Did not compile |
+
+**Flatcode’s first run failed.** One of 19 handlers still did not compile when the attempts ran out, so the change was never tried. Most errors had one cause. Flatcode passed the ID in as `berth`, and Muse gave the loaded row the same name. ID arguments now end in `_id`. The design also lacked a stored flag for “has no live stay”. Our test runner made it worse, because one broken handler hid the errors in the next. After the score we stopped a call that was comparing scenarios with an out-of-date binary. It is not counted.
+
+**Scenarios were a strength.** From the rules alone, Muse wrote 105 scenarios and left no gaps in the report. The reference agreed with 559 of its 563 replies.
+
+**Standalone passed every hidden history, but its own tests caught [7 of 12 faults](../../results/harbour-faults.csv).** They missed a draft equal to the berth’s depth, a charge rounded down, a sale during a live stay, shutting an occupied berth and ordering reserved fuel.
+
+**Found after scoring.** Standalone’s `LEAVE`, `CANCEL` and `PUMP` add the full amount to the owner’s balance before subtracting the charge. Near the `u64` limit they refuse requests whose final balances fit. We found this by reading the code, and no hidden history covers it. The library is one 1,280-line file, tests included. The [call log](../../results/harbour.csv) lists every counted call.
+
 ## Freight trial
 
 One assisted build with stock Muse Glimmer 1.5 30B UD-Q4_K_XL (greedy, seed 505, low reasoning, DFlash2 draft 7). The architect supplied the [initial blueprint](../../examples/blueprints/freight.toml), service signatures, protocol, independent Python calculator and test designs. Flatcode generated dispatch, typed handler stubs, pricing components and checks. Muse wrote the business services, journal, handlers and service tests.
