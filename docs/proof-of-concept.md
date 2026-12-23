@@ -58,6 +58,12 @@ The first app rewrote both helpers. The second used them and avoided an unnecess
 
 **When should the small model ask for help?** In a separate [architecture trial](design/evaluation.md#architecture-specialist-trial), a confidence cutoff caught all four wrong answers. It also held back 15 correct ones. Of 48 requests, the model answered 24 correctly and passed 24 back to the architect. These were short, hand-written requirements.
 
-**What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. These two assisted builds cannot establish superior code quality.
+## Can a fresh model session catch mistakes?
+
+A stage planner passed all 84 project tests. We deliberately broke six business rules one at a time. **The original tests caught none.** We gave Muse the rules and function signature in a fresh session and reviewed its proposed tests before adding them.
+
+The [first guarded pass](design/evaluation.md#cue-desk-regression-tests) caught five faults. It missed reversed queue order because only one cue spilled over. We asked for several items beyond the cutoff. The next suite caught all six. We rejected one of 37 proposals because it expected a search to find an outdated title. This was one supervised app, and we already knew the faults when refining the instructions.
+
+**What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. Overall code quality remains an open question.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)

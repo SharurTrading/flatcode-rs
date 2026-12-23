@@ -1,4 +1,4 @@
-//! Narrow edits to standalone application test modules.
+//! Narrow edits to application test modules.
 use super::{edit::checked_body, sync};
 use std::{collections::BTreeSet, fmt::Write as _, path::Path};
 use syn::{Item, ItemFn, ext::IdentExt as _, spanned::Spanned as _};
@@ -16,9 +16,29 @@ fn plain_test(function: &ItemFn) -> bool {
         && sig.variadic.is_none()
 }
 
-fn append(text: &str, file: &syn::File, input: &str) -> Result<String, String> {
-    let mut names: BTreeSet<_> = file
-        .items
+fn inline_tests(file: &syn::File) -> Result<(&[Item], usize), String> {
+    let mut modules = file.items.iter().filter_map(|item| match item {
+        Item::Mod(module) if module.ident.unraw() == "tests" => Some(module),
+        _ => None,
+    });
+    let module = modules
+        .next()
+        .ok_or("expected an inline #[cfg(test)] mod tests")?;
+    if modules.next().is_some()
+        || !matches!(&module.attrs[..], [attr] if attr.path().is_ident("cfg")
+            && attr.parse_args::<syn::Ident>().is_ok_and(|arg| arg == "test"))
+    {
+        return Err("expected exactly one #[cfg(test)] mod tests".into());
+    }
+    let (brace, items) = module
+        .content
+        .as_ref()
+        .ok_or("select the separate tests.rs file")?;
+    Ok((items, brace.span.close().byte_range().start))
+}
+
+fn append(text: &str, items: &[Item], at: usize, input: &str) -> Result<String, String> {
+    let mut names: BTreeSet<_> = items
         .iter()
         .filter_map(|item| match item {
             Item::Fn(f) => Some(f.sig.ident.unraw().to_string()),
@@ -26,7 +46,7 @@ fn append(text: &str, file: &syn::File, input: &str) -> Result<String, String> {
         })
         .collect();
     let additions = syn::parse_str::<syn::File>(input).map_err(|e| e.to_string())?;
-    if !additions.attrs.is_empty() || additions.items.is_empty() {
+    if additions.shebang.is_some() || !additions.attrs.is_empty() || additions.items.is_empty() {
         return Err("supply one or more #[test] functions".into());
     }
     for item in &additions.items {
@@ -40,12 +60,16 @@ fn append(text: &str, file: &syn::File, input: &str) -> Result<String, String> {
             return Err(format!("duplicate function {}", f.sig.ident));
         }
     }
-    Ok(format!("{text}\n{}\n", input.trim()))
+    let (before, after) = text
+        .split_at_checked(at)
+        .ok_or("invalid test module span")?;
+    let indent = if after.is_empty() { "" } else { "    " };
+    Ok(format!("{before}\n{indent}{}\n{after}", input.trim()))
 }
 
-fn overview(text: &str, file: &syn::File, selected: Option<&ItemFn>) -> Result<String, String> {
+fn overview(text: &str, items: &[Item], selected: Option<&ItemFn>) -> Result<String, String> {
     let mut out = String::new();
-    for item in &file.items {
+    for item in items {
         let span = match item {
             Item::Use(_) => item.span(),
             Item::Fn(f) if f.attrs.iter().any(|attr| attr.path().is_ident("test")) => {
@@ -79,10 +103,14 @@ pub(super) fn edit(
     name: Option<&str>,
     replacement: Option<(&str, &str)>,
 ) -> Result<String, String> {
-    if !path.ends_with("/tests.rs") {
-        return Err("select an application tests.rs file".into());
-    }
     let file = syn::parse_str::<syn::File>(text).map_err(|e| e.to_string())?;
+    let (items, at) = if path.ends_with("/tests.rs") {
+        (file.items.as_slice(), text.len())
+    } else if name.is_some() {
+        return Err("inline test modules only support additions".into());
+    } else {
+        inline_tests(&file)?
+    };
     let selected = if let Some(name) = name {
         let mut matches = file.items.iter().filter_map(|item| match item {
             Item::Fn(f) if f.sig.ident == name => Some(f),
@@ -99,7 +127,7 @@ pub(super) fn edit(
     let version =
         sync::digest(format!("tests\0{path}\0{}\0{text}", name.unwrap_or_default()).as_bytes());
     let Some((expected, input)) = replacement else {
-        return Ok(format!("{version}\n{}", overview(text, &file, selected)?));
+        return Ok(format!("{version}\n{}", overview(text, items, selected)?));
     };
     if version != expected {
         return Err("stale test edit, inspect again".into());
@@ -113,7 +141,7 @@ pub(super) fn edit(
         updated.replace_range(f.block.span().byte_range(), body);
         updated
     } else {
-        append(text, &file, super::edit::rust_source(input)?)?
+        append(text, items, at, super::edit::rust_source(input)?)?
     };
     syn::parse_str::<syn::File>(&updated).map_err(|e| e.to_string())?;
     sync::replace_source(root, path, text, &updated).map_err(|e| e.to_string())?;

@@ -14,6 +14,21 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Cue desk regression tests
+
+A supervised Rust app planned stage cues and payments. The architect selected components and helped integrate stock Muse Glimmer 1.5 30B's code. The original 84 project tests passed. On disposable copies we introduced [six faults](../cue-desk-faults.csv) individually, rebuilt and reran the suite. The independent CLI checks caught each fault. All clean copies passed 18 examples, 34 invalid inputs and 100 seeded comparisons. There were no executable blueprint contracts.
+
+Each test writer started from the original app's rules and interface in a fresh conversation, without source, existing tests, fault descriptions or reference answers. We reviewed expected results against the independent reference and checked invalid inputs against the rules. We excluded incorrect cases before applying additions. No production edits or retraining.
+
+| Test pass | Accepted proposals | Input / output tokens | Faults caught |
+| --- | ---: | ---: | ---: |
+| Original project | — | — | 0/6 |
+| Earlier manual pilot | 17/17 | — | 6/6 |
+| Guarded workflow | 20/22 | 952 / 3,495 | 5/6 |
+| Revised instructions | 36/37 | 989 / 4,802 | 6/6 |
+
+The first guarded run confused arrival order with revision order and mishandled a disputed payment. After inspecting the miss, we requested multiple items on both sides of a cutoff and clarified revision and conflict handling. The second run still expected a match on an old title. The [reusable prompt](../../tools/regression_pass.py) leaves conflict precedence to the supplied rules. Counts cover generation only. These are repeated trials on one app with known faults, without a control for test count or a fresh holdout.
+
 ## Architecture specialist trial
 
 We trained three small classifiers on the frozen `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` encoder. They review version history and changes, duplicate conflicts, and dependency scheduling versus queues. The 686-row training inventory includes renamed templates and earlier test prompts. Subsets overlap. A single encoding supports two general votes and at most one specialist review.

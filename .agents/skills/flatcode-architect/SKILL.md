@@ -88,6 +88,8 @@ Declare public modules above all tables with `exports = ["credits"]`. Implement 
 
 Review the preview. For authorized generation, omit `--preview`. Change the blueprint to update managed files. Preserve `.flatcode.json`, inherited checks and local edits. Implement business logic in application-owned files.
 
+After integration, give a fresh test writer only the approved rules and callable interface. Keep source, earlier answers and independent checks private. Have a separate reviewer derive expected results from the rules. Check ordering with multiple items beyond a cutoff. Use the [regression pass](../../../tools/regression_pass.py) to append approved cases to application-owned `tests.rs` or one inline `#[cfg(test)] mod tests`. Confirm every new case actually ran.
+
 Run formatting, Clippy and tests in the trusted application. For executable contracts, run `flatcode verify approved/blueprint.toml --out app` against the independent copy. Summarize changed files, results and gaps once. Scaffold checks alone cannot establish business correctness.
 
 Only in the experimental worker harness, follow its supplied command guide. Submit one proposal at a time. The trusted caller controls approval for writes and Cargo execution.

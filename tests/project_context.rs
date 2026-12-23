@@ -634,3 +634,60 @@ fn full_test_reply_can_only_replace_the_selected_plain_test_body() {
         CASES.replace("price(0), 0", "0, price(0)")
     );
 }
+
+#[test]
+fn inline_test_additions_preserve_the_surrounding_application() {
+    let temp = pricing_project();
+    let root = temp.path();
+    let path = "src/pricing.rs";
+    let file = root.join(path);
+    let before = format!(
+        "// café\nfn price(n:u64)->u64{{n*3}}\n#[cfg(test)] mod tests {{\n{CASES}}}\nfn later() {{}}\n"
+    );
+    fs::write(&file, &before).unwrap();
+    let view = query(root, "edit-tests", path).unwrap();
+    assert!(view.contains("test free"));
+    assert!(!view.contains("fn price") && !view.contains("later"));
+    assert!(
+        !submit(root, &["edit-tests", path, "free"], "")
+            .status
+            .success()
+    );
+    let args = ["edit-tests", path, "--apply", view.lines().next().unwrap()];
+    for bad in [
+        "#[test] fn free() { check(); }",
+        "#[test] #[ignore] fn skipped() { check(); }",
+        "fn helper() {}",
+    ] {
+        assert!(!submit(root, &args, bad).status.success());
+    }
+    assert_eq!(fs::read_to_string(&file).unwrap(), before);
+    let addition = "#[test] fn single() { assert_eq!(price(1), 3); }";
+    fs::write(&file, before.replace("n*3", "n*4")).unwrap();
+    assert!(!submit(root, &args, addition).status.success());
+    fs::write(&file, &before).unwrap();
+    assert!(submit(root, &args, addition).status.success());
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        before.replace(CASES, &format!("{CASES}\n    {addition}\n"))
+    );
+}
+
+#[test]
+fn inline_tests_require_one_unambiguous_test_only_module() {
+    let temp = pricing_project();
+    let root = temp.path();
+    for source in [
+        "mod tests {}",
+        "#[cfg(test)] mod tests;",
+        "#[cfg(any())] mod tests {}",
+        "#[cfg(test)] mod tests {} mod tests {}",
+        "#[cfg(test)] #[cfg(any())] mod tests {}",
+    ] {
+        fs::write(root.join("src/pricing.rs"), source).unwrap();
+        assert!(
+            query(root, "edit-tests", "src/pricing.rs").is_err(),
+            "{source}"
+        );
+    }
+}

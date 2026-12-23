@@ -133,7 +133,7 @@ Each assignment gets up to three advisory pins with purpose, interface and assum
 
 **Repairing one failed test.** If independent review identifies an incorrect application test, call `repair_failed_test` with the assigned path, rule and failed Cargo result. Only `propose` belongs to the worker. The integrator supplies `approve(view, body)` and `recheck()` for the full suite. A matching plain `#[test]` function is reduced to its body for review. The helper attempts one versioned edit and returns the actual recheck result. Multiple failures, a mismatch with the assigned module or a refusal stop the repair.
 
-**Editing application tests.** Use an existing application-owned `src/**/tests.rs` with top-level plain `#[test]` functions. The [trusted harness](../../tools/tool_guard.py) keeps versions out of prompts.
+**Editing application tests.** Add plain `#[test]` functions to an existing application-owned `src/**/tests.rs` or a single top-level `#[cfg(test)] mod tests { ... }` in an application source file. Inline modules only allow additions. A change anywhere in the file invalidates the edit. The [trusted harness](../../tools/tool_guard.py) keeps versions out of prompts.
 
 | Inspect | Send on stdin after review |
 | --- | --- |
@@ -142,6 +142,13 @@ Each assignment gets up to three advisory pins with purpose, interface and assum
 | `flatcode edit charge --tests FILE` includes referenced local constants and the test outline | First line holds the function version followed by the append version. Apply each as above. |
 
 Writes are separate. Stage paired edits in a disposable checkout and review both before adopting them. Refresh after a stale edit. Managed files and external checks are excluded. Syntax and naming checks cannot establish that an assertion is correct. Run the original and added tests and the independent acceptance suite.
+
+**Separate test pass.** After integration, call [`run_regression_pass`](../../tools/regression_pass.py) in a disposable copy of a trusted Rust 2024 project. Supply the binary, root, test path, approved rules and callable interface. The caller provides two callbacks.
+
+- `generate(prompt)` starts a fresh session without workspace access or prior conversation. Keep implementation, test bodies, diagnostics and independent checks private.
+- `approve(view, proposal)` independently reviews the formatted code, including each expected result and any side effects. Only an explicit `True` allows the write. Reject a bad batch and resubmit reviewed cases separately.
+
+The helper runs formatting checks, strict Clippy and unfiltered offline tests. It checks that Cargo reported each new case passing under its conventional Rust module path. A failed check leaves the additions in the copy for diagnosis. Run independent acceptance checks separately before adopting the changes.
 
 **Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file. For a symptom with four or more distinct keywords like `flatcode find "cancelled orders are still being shipped"`, it can fall back to declarations that contain at least two distinct terms. Treat partial matches as leads. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Grouped reads label each location in request order. Context excerpts flag truncation.
 
