@@ -14,6 +14,21 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Architecture specialist trial
+
+We trained three small classifiers on the frozen `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` encoder. They review version history and changes, duplicate conflicts, and dependency scheduling versus queues. The 686-row training inventory includes renamed templates and earlier test prompts. Subsets overlap. A single encoding supports two general votes and at most one specialist review.
+
+In the first 66 requests, letting a specialist resolve disagreements produced six incorrect pattern recommendations. We switched to vetoing concrete choices on disagreement. On 36 new requests this reduced incorrect pattern recommendations from four to two versus the general votes alone. We used all 102 to select a 0.96 cutoff for the lower of the two general softmax scores. That number is a filter, not an estimated probability of success.
+
+| [48 fresh requests](../architecture-decisions.csv) | Correct | Incorrect | Deferred |
+| --- | ---: | ---: | ---: |
+| Specialist review alone | 39 | 4 | 5 |
+| Review with cutoff | 24 | 0 | 24 |
+
+The cutoff withheld 15 correct decisions. Of the 24 answers, 22 named a pattern and two asked for clarification. One author wrote both requests and labels. This measures selection among eight patterns on short synthetic requests. It cannot establish production accuracy or application quality. The weights stay local.
+
+We replayed five mixed requests then all 48 architecture requests at limits of 1, 2, 3 and 5 resident bundles. All eight bundles were used and the decisions matched across limits. Loads totaled 44, 9, 9 and 8 respectively. The replay reused request encodings. Load counts depend on request order.
+
 ## Art-fair design and build
 
 Two supervised Flatcode iterations, with no baseline or training. Stock Muse Glimmer 1.5 30B UD-Q4_K_XL ran locally with a 1,048,576-token context, Q4_0 KV cache, DFlash2 up to seven drafts, temperature zero and seed 505. [Per-call counts](../art-fair.csv) include failed replies. Cached input is part of input. Seconds cover model calls with returned usage, excluding builds and restarts.

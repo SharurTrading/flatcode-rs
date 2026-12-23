@@ -13,6 +13,8 @@ Sketch the rule in pseudocode before choosing patterns. For example, “Keep the
 
 Use `flatcode --help` for current commands, `flatcode apply --help` for a starter and `flatcode apply --capabilities` for supported designs. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. Let Flatcode resolve dependencies. For a standalone component, pass the known ID to `flatcode get`. If you only know the engineering term, check the returned identity and assumptions before choosing a fresh file for `--out`. Give the next agent the resolved ID.
 
+When using the [local specialist pool](../../../tools/specialists.py), keep one worker alive across assignments. Treat `defer` as a handoff to the architect. Retry only with new information. Check duplicate ties, conflict fallback, queue overflow and real prerequisites against the rule before accepting a pattern.
+
 Before drafting a blueprint, pass the assignment briefs together to [assignment_shortlists](../../../tools/module_choice.py). Give the architect each assignment’s offers once. Use `components` for approved pins and keep ordinary Rust for unmatched work. Pass the current plan on later rounds to skip installed patterns. A schedule needs real prerequisite IDs. Do not add dependency fields to model resource allocation.
 
 For a new module give the coder its task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Library imports already use `crate::`. Check that the executable calls the library, each selected component has a real caller and test modules are registered once. Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.

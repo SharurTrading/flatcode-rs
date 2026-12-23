@@ -1,0 +1,49 @@
+set,request,expected,classifier,option,family,specialist,confidence,before,proposal,reason
+final,Create a reference table of unique car registration numbers to records.,lookup,none,none,,,0.6302566270263525,none,defer,low_confidence
+final,"For prizes, the first nomination we received per participant stands. Later nominations have no effect.",lookup,lookup,lookup,conflicts,lookup,0.987750529510689,lookup,lookup,
+final,"Identify each sample by tube ID. If a label appears twice, index its first appearance.",lookup,lookup,lookup,conflicts,lookup,0.9992336687896335,lookup,lookup,
+final,Ignore the revision field and keep the earliest submitted invoice for each invoice number.,lookup,lookup,none,,,0.41462318862779757,defer,defer,low_confidence
+final,Select the highest revision of each dock reservation. Whichever matching version appears first wins a tie.,latest,latest,latest,conflicts,latest,0.9605042996378986,latest,latest,
+final,Return just the most up to date recorded edition of every bird survey.,latest,latest,latest,,,0.945901328204172,latest,defer,low_confidence
+final,"For a warehouse bin, replace prior versions with the highest revision even when it closes the bin.",latest,latest,latest,conflicts,latest,0.9929545027233361,latest,latest,
+final,"Resolve the maximum revision per address. If two descriptions conflict on that revision, accept the first.",latest,latest,latest,,,0.7297086745694306,latest,defer,low_confidence
+final,Only pay a supplier if the newest revision rows for that supplier agree on the account number.,consensus,consensus,consensus,conflicts,consensus,0.9992041036557179,consensus,consensus,
+final,The top version of a parcel label has two copies. If they differ in weight mark the parcel disputed without rolling back.,consensus,consensus,consensus,conflicts,consensus,0.9897593589182414,consensus,consensus,
+final,Release the latest results only when every tied winner agrees about the score.,consensus,consensus,consensus,,,0.9195046257943201,consensus,defer,low_confidence
+final,At the same winning revision both true and false appear on a consent form. Exclude the whole person from the mailing list.,consensus,consensus,consensus,conflicts,consensus,0.9854339574176699,consensus,consensus,
+final,Return all observed ticket versions in increasing version order for each ticket ID.,history,history,history,versions,history,0.9753483892397046,history,history,
+final,The clerk needs an ordered archive of every amendment to each contract.,history,history,history,,,0.3996240213314362,history,defer,low_confidence
+final,"For a novel show each saved draft in edition order, including the first and all revisions.",history,history,history,,,0.8902671260888689,history,defer,low_confidence
+final,Rebuild the numbered timeline for each patient file from the recorded states.,history,history,none,,,0.5884275832861424,defer,defer,low_confidence
+final,For successive payroll revisions I need before and after amounts together.,changes,changes,changes,versions,changes,0.9906342727971593,changes,changes,
+final,Feed a version comparison tool pairs of adjacent revisions for every rental agreement.,changes,changes,changes,versions,changes,0.9989747692151222,changes,changes,
+final,"On a record with submitted versions 2,4,10, compare version 2 to 4 and then 4 to 10.",changes,changes,changes,versions,changes,0.9961499186615892,changes,changes,
+final,Show each edit next to the previous observed state of that recipe.,changes,changes,changes,versions,changes,0.9980786911139606,changes,changes,
+final,"Generate batches of builds from prerequisite crate IDs, with cycles reported as blocked.",schedule,schedule,schedule,dependencies,schedule,0.9999579081758303,schedule,schedule,
+final,Each shipment requires a set of other shipment numbers to finish before it. Give me the parallel stages.,schedule,schedule,schedule,dependencies,schedule,0.9904830678611521,schedule,schedule,
+final,From a recipe DAG identify components we can prepare together at each step.,schedule,schedule,none,,,0.4683359381521707,defer,defer,low_confidence
+final,Find which train maintenance tasks can proceed in waves and which are blocked because their dependencies never arrived.,schedule,schedule,schedule,dependencies,schedule,0.999708735672376,schedule,schedule,
+final,Provide a bounded FIFO for outgoing invoices. Refuse the write if all 25 slots are taken.,bounded_queue,bounded_queue,bounded_queue,dependencies,bounded_queue,0.9995524687781473,bounded_queue,bounded_queue,
+final,Accept chat messages in arrival order until 32 are waiting. Return further messages to the sender while full.,bounded_queue,bounded_queue,bounded_queue,dependencies,bounded_queue,0.9878727828214379,bounded_queue,bounded_queue,
+final,A handoff queue has space for seven unsent photos. Reject new photos at capacity and pop from the front.,bounded_queue,bounded_queue,bounded_queue,dependencies,bounded_queue,0.9975725378265936,bounded_queue,bounded_queue,
+final,The oldest job is dispatched first and extra jobs cannot displace existing jobs when the queue is full.,bounded_queue,bounded_queue,bounded_queue,,,0.9072153771368104,bounded_queue,defer,low_confidence
+final,Let hikers find ranked matches by typing words from trail names.,search,search,search,,,0.9996260669625946,search,search,
+final,Search book summaries by keywords with paginated results.,search,search,search,,,0.9998313230002253,search,search,
+final,Serve pages of matching exhibit labels ranked by relevance to the query.,search,search,search,,,0.9972714512976054,search,search,
+final,Support a type-in text query over conference descriptions with the strongest matches at the top.,search,search,search,,,0.9994424392069365,search,search,
+final,"Wait for the newest edition to be approved by a majority of signers, even if others expressly disagree.",none,consensus,consensus,conflicts,latest,0.9779483652658859,defer,defer,
+final,At maximum occupancy throw away the frame at the head of the queue and append the newest one.,none,none,latest,,,0.679291779429641,none,defer,low_confidence
+final,A dispute among top revision totals requires taking the last undisputed revision instead.,none,consensus,consensus,,,0.730887609653524,consensus,defer,low_confidence
+final,Break ties between identical revision numbers by picking the last item in the file.,none,none,none,,,0.3870422502398788,none,defer,low_confidence
+final,For each refund compare only the very first and very last revision and skip everything between.,none,changes,changes,,,0.8188277287252481,changes,defer,low_confidence
+final,Schedule automatic device checks once per day at sunrise.,none,none,none,,,0.8081031403377281,none,defer,low_confidence
+final,Store a request in the smallest remaining compatible storage locker.,none,clarify,none,,,0.4661863343083261,defer,defer,low_confidence
+final,Use weighted fair scheduling with double the slots for gold customers.,none,none,none,,,0.8349803436516811,none,defer,low_confidence
+final,"When the queue fills, evict its lowest priority member.",none,none,none,,,0.6057605219485518,none,defer,low_confidence
+final,Reject invoices with duplicate IDs even when all their amounts are identical.,none,lookup,lookup,,,0.610425640356357,lookup,defer,low_confidence
+final,We need a strategy for handling updates to tickets.,clarify,clarify,clarify,,,0.8888085747004822,clarify,defer,low_confidence
+final,Suggest an approach for deciding which records should be visible.,clarify,clarify,clarify,,,0.7551900189336936,clarify,defer,low_confidence
+final,What is a good way of managing our staging area?,clarify,clarify,clarify,,,0.8897878896731267,clarify,defer,low_confidence
+final,I'm not sure what to do with the older reports.,clarify,clarify,clarify,,,0.9962806834634123,clarify,clarify,
+final,We need to deal with competing bids. I have not settled on a tie rule.,clarify,clarify,clarify,,,0.9720161333436796,clarify,clarify,
+final,Help us decide when to run our tasks.,clarify,clarify,clarify,,,0.8330019691164569,clarify,defer,low_confidence

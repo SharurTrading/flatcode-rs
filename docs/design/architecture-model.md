@@ -112,6 +112,10 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 **Reading several files.** Copy the paths from `flatcode map` into one command, such as `flatcode read src/services/mod.rs src/domain/mod.rs`. The map includes generated paths, local files and module roots. A grouped read returns no source if any selection fails.
 
+**Optional local specialists.** The [Python worker pool](../../tools/specialists.py) loads up to three specialists per process. Set `FLATCODE_MAX_SPECIALISTS=1` for minimum residency or `5` for more reuse. Share one encoder outside the pool. The cap counts loaded specialist bundles, excluding the encoder, coder and framework caches. It does not bound GPU bytes. Calls are serialized. A miss releases the least recently used bundle before loading its replacement. Close the pool when the worker exits.
+
+For one assignment, register [architecture_loaders](../../tools/architecture_choice.py) with `SpecialistPool`. The local client supplies NumPy, trusted model weights and one encoding. Pass the centered option vectors, base logits and ordered labels as a tuple to `architecture_advice(pool, encoded)`. The default [0.96 cutoff](evaluation.md#architecture-specialist-trial) uses the lower of two scores. Low scores skip specialist loading. A specialist can veto a proposal. Return `defer` to the architect for review, `clarify` for missing requirements and `none` for no fit. A pattern suggestion does not authorize generation. This pilot is separate from the Rust CLI.
+
 **Assignment shortlists.** Before the first design, the harness can call `assignment_shortlists(dev_binary, briefs)` once for a map of assignment names to requirements. On a revision supply `plan=Path("blueprint.toml")` to omit generated patterns. The [local helper](../../tools/module_choice.py) needs sibling `flatcode` and `flatcode-dev` binaries from the same build. For example, after `cargo build --locked --bins` run this in the checkout.
 
 ```sh

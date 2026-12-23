@@ -56,6 +56,8 @@ We gave Muse the rules for an art fair. It had to assign booths and calculate ba
 
 The first app rewrote both helpers. The second used them and avoided an unnecessary scheduler, but vague feedback led to three rejected drafts. It accepted punctuation in zone names. We added a regression test and clarified the rule. Flatcode brought the failure and parser together, and Muse fixed it in one reply. The repaired copy passed 126/126.
 
+**When should the small model ask for help?** In a separate [architecture trial](design/evaluation.md#architecture-specialist-trial), a confidence cutoff caught all four wrong answers. It also held back 15 correct ones. Of 48 requests, the model answered 24 correctly and passed 24 back to the architect. These were short, hand-written requirements.
+
 **What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. These two assisted builds cannot establish superior code quality.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)
