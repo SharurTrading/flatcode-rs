@@ -1,0 +1,16 @@
+fault,condition,plain-2,plain-4,assisted-2,assisted-4
+first pack,job.units == 1,1,1,1,1
+ten exact,job.units == 10,1,1,1,1
+third pack,job.units == 30,1,1,1,1
+discount starts,job.units == 31,1,1,1,1
+round per pack,job.units == 41,1,1,1,1
+max units,job.units == u64::MAX,1,1,1,1
+unavailable,!crew.available,1,1,1,1
+same venue exact,crew.venue == job.venue && crew.capacity == job.units && crew.available,1,1,1,1
+short crew,crew.venue == job.venue && crew.capacity < job.units,1,1,1,1
+matinee discount,"job.title.starts_with(""Matinee:"") && job.units > 30",-,1,-,1
+matinee case,"job.title.starts_with(""matinee:"") && job.units > 30",-,1,-,1
+tour double,"crew.name.starts_with(""Tour:"") && crew.venue != job.venue && crew.available && Some(crew.capacity) == job.units.checked_mul(2)",-,1,-,1
+tour short,"crew.name.starts_with(""Tour:"") && crew.venue != job.venue && crew.capacity.checked_add(1) == job.units.checked_mul(2)",-,1,-,1
+tour case,"crew.name.starts_with(""tour:"") && crew.venue != job.venue && crew.capacity >= job.units.saturating_mul(2)",-,1,-,1
+tour overflow,"crew.name.starts_with(""Tour:"") && crew.venue != job.venue && job.units > u64::MAX/2",-,1,-,1

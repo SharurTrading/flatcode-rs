@@ -14,6 +14,28 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Stageworks build and maintenance
+
+One paired local trial on a 32 GB M2 Max. Stock Muse Glimmer 1.5 30B UD-Q4_K_XL started from an empty Rust library or a Flatcode blueprint with four record types, four workflows, nine services and three application modules. Each path built production planning, billing and dispatch, then changed its own prices for matinees and eligibility for travelling crews. The same public API and rules applied to both. The assisted path received generated code, binding hints and a versioned function and test editor. The plain path could replace files or append tests. Both could read or search their own source. Known targets bypassed the decision model.
+
+The [turns](../stageworks.csv) include failures and repairs. Server time covers prompt processing and generation, excluding setup, blueprint preparation, Cargo, grading and pauses. Some grading overlapped inference. Local llama.cpp ran one slot with 1,048,576 tokens, Q4_0 keys and values, DFlash2 with seven draft tokens, low reasoning, temperature zero and seed 505. Each stage started a fresh conversation. Prefix reuse was enabled. No time or turn cutoff was set. Cached tokens are part of input. The longest turn used 14,935 tokens including output. The configured capacity says nothing about accuracy near one million tokens.
+
+This was a supervised pilot. The plain build used Rust 1.95 initially. We reproduced both Clippy errors under 1.100.1 and pinned both paths to that version before accepting the core. Muse twice returned a bare filename while starting plain billing. We resumed from that path after allowing exact matches in the project inventory. Both attempts count. The assisted run took place between that pause and restart. We gave the coder only visible diagnostics. No person corrected the code.
+
+Independent Rust tests cover history, search, dependency ordering, blocked work, conflicting records, payments, prices and assignments. In separate copies we changed one price by one unit or inverted one crew decision under a [specific condition](../stageworks-faults.csv). A detection requires a clean baseline, unchanged test counts, a failing project unit test and an independent witness. The nine original probes were repeated alongside six new ones. They sample two functions. They say little about the rest of the library.
+
+| Stage | Plain input (cached) | Assisted input (cached) | Plain output | Assisted output |
+| --- | ---: | ---: | ---: | ---: |
+| Build | 62,050 (35,105) | 72,087 (46,654) | 25,764 | 26,849 |
+| Maintenance | 18,063 (7,206) | 15,964 (7,614) | 11,243 | 11,083 |
+| Total | 80,113 (42,311) | 88,051 (54,268) | 37,007 | 37,932 |
+
+Both first core submissions failed compilation. Plain Muse needed three repairs for the core, two for billing and none for dispatch. Assisted Muse needed one, five and two respectively. Maintenance needed two repairs plain and three assisted. These counts exclude lookups and rejected path requests. Each final test file retained the entire original as a prefix. A further diagnostic compared 66,150 prices and 774,900 crew decisions per library with separate reference calculations. Both matched. The extra grid is outside the 15 checks.
+
+[Runtime samples](../stageworks-runtime.csv) are sorted microseconds from release builds on Rust 1.100.1 after unloading Muse. We discarded one warmup and took five measurements per size. The chain requires each job to follow its predecessor. Billing uses independent jobs with one approved quote and one payment per job. Inputs were built before timing and all output waves and balances checked afterward. These are targeted diagnostics chosen after inspecting the code. They do not measure overall application speed.
+
+After generation we replayed four assisted billing repairs with the single-case editor. The bodies totalled 4,221 characters versus 26,461 for the test files. Each formatted file matched the corresponding full replacement. This measures edit size only. The live run includes the full cost of those retries. Public policy import hints, borrowed-map examples and automatic single-case lookup were added after observing these failures. The scores do not credit those changes.
+
 ## Rental build and maintenance
 
 At `b07550d` we gave the same stock Muse 1.5 30B GGUF the same tool-hire specification. One arm started with an empty Rust crate, file listing, reads and grep. The other received a generated library with version selection, conflict detection, search, a registered billing module and boundary-test guidance. Its first lookup went through the navigation model. On maintenance, the editor opened the known function directly. Both arms had to change their own implementation and add tests. Only visible Cargo feedback was returned. No human fixed the submissions.

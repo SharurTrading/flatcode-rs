@@ -8,9 +8,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 if __package__:
-    from .tool_guard import build_context, inspect_change, inspect_function, inspect_tests, run_proposal
+    from .tool_guard import (
+        build_context, inspect_change, inspect_failed_test, inspect_function,
+        inspect_tests, lookup_request, run_proposal, split_change,
+    )
 else:
-    from tool_guard import build_context, inspect_change, inspect_function, inspect_tests, run_proposal
+    from tool_guard import (
+        build_context, inspect_change, inspect_failed_test, inspect_function,
+        inspect_tests, lookup_request, run_proposal, split_change,
+    )
 
 
 class WorkerApprovals(unittest.TestCase):
@@ -98,21 +104,84 @@ class WorkerApprovals(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_tests(self.binary, self.workspace, path, "")
 
+    def test_failure_can_focus_only_one_case_in_the_selected_suite(self):
+        output = "failures:\n---- accounts::tests::large_charge stdout ----\n"
+        path = "src/accounts/tests.rs"
+        for other, report in [
+            (path, output * 2), (path, "compiler error"), ("src/dispatch/tests.rs", output),
+            ("tests/independent.rs", output), (path, output.replace("large_charge", "--apply")),
+        ]:
+            with self.subTest(other=other, report=report), self.assertRaises(ValueError):
+                inspect_failed_test(self.binary, self.workspace, other, report)
+        self.launch.assert_not_called()
+        self.launch.return_value.stdout = "v1\n#[test] fn large_charge() {}"
+        view = inspect_failed_test(self.binary, self.workspace, path, output)
+        self.assertEqual(view.name, "large_charge")
+        self.launch.assert_called_once()
+        self.assertEqual(self.launch.call_args.args[0], [self.binary, "edit-tests", path, "large_charge"])
+
     def test_initial_build_reads_only_requested_bindings_once(self):
         plan = self.workspace / "plan.toml"
-        plan.touch()
+        plan.write_text('project="venue-app"')
         self.launch.side_effect = [
             subprocess.CompletedProcess([], 0, stdout=text)
-            for text in ["src/seats.rs", "struct Event", "available(id)"]
+            for text in ["src/seats.rs", "use venue_app::domain::Event;", "venue_app::services::available(id)\nstd::time::Duration"]
         ]
         brief = build_context(self.binary, plan, "seats", ("Event", "available", "Event"))
-        self.assertIn("src/seats.rs\nstruct Event\navailable(id)", brief)
+        self.assertNotIn(".copied()", brief)
+        self.assertIn("src/seats.rs\nuse crate::domain::Event;\ncrate::services::available(id)\nstd::time::Duration", brief)
         self.assertEqual(
             [c.args[0][1:] for c in self.launch.call_args_list],
             [[op, name, "--plan", str(plan)] for op, name in [
                 ("task", "module.seats"), ("show", "Event"), ("show", "available")
             ]],
         )
+
+    def test_eligibility_import_uses_the_public_reexport_only_once(self):
+        plan = self.workspace / "plan.toml"
+        plan.write_text('project="stageworks"')
+        self.launch.side_effect = [
+            subprocess.CompletedProcess([], 0, stdout=text)
+            for text in [
+                "src/production.rs",
+                "stageworks::services::latest | BTreeMap<u64, &Job>",
+                "stageworks::services::waves | edit src/policies/active.rs (&Job) -> bool",
+                "stageworks::services::scheduled | edit src/policies/active.rs",
+            ]
+        ]
+        brief = build_context(self.binary, plan, "production", ("latest", "waves", "scheduled"))
+        self.assertIn("map.values().copied()", brief)
+        self.assertEqual(brief.count("use crate::policies::active;"), 1)
+
+    def test_proposals_are_parsed_without_executing_them(self):
+        self.assertEqual(lookup_request('Need imports.\n```json\n{"tool":"read","arg":"src/lib.rs"}\n```'),
+                         ("read", "src/lib.rs"))
+        self.assertEqual(lookup_request('{"tool":"grep","arg":"{ seats }"}'), ("grep", "{ seats }"))
+        tests = "#[test] fn empty() { assert_eq!(seats(), 0); }"
+        self.assertEqual(split_change(f"=== body ===\r\n{{ 0 }}\r\n=== tests ===\r\n{tests}"),
+                         ("{ 0 }", tests))
+        self.launch.assert_not_called()
+
+    def test_bare_paths_must_match_an_allowed_source_exactly(self):
+        path = "src/services.rs"
+        self.assertEqual(lookup_request(path + "\n", readable={path}), ("read", path))
+        for answer in ["src", "src/../src/services.rs", "src/other.rs", "read " + path]:
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                lookup_request(answer, readable={path})
+        self.launch.assert_not_called()
+
+    def test_ambiguous_or_mutating_proposals_are_rejected(self):
+        for answer in ['{"tool":"read","arg":"x","arg":"y"}', '{"tool":"edit","arg":"x"}',
+                       '{"tool":"grep","arg":" "}', '{"tool":"read","arg":1}',
+                       '{"tool":"read","arg":"x","approved":true}', '{"tool":"read","arg":"x"} {}']:
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                lookup_request(answer)
+        valid = "=== body ===\n{}\n=== tests ===\n#[test] fn check() {}"
+        for answer in [valid + "\n" + valid, "extra\n" + valid, valid.replace("{}", "x"),
+                       "=== body ===\n{}\n=== tests ===", "=== tests ===\nt\n=== body ===\n{}"]:
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                split_change(answer)
+        self.launch.assert_not_called()
 
     def test_preview_cannot_become_a_write(self):
         write = "flatcode apply blueprint.toml --out sky_app"

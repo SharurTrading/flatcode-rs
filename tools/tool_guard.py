@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
+import json
+import re
 import shlex
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 
@@ -98,7 +102,9 @@ class RegressionView:
 
     def prompt(self, rule: str, *, diagnostic: str = "") -> str:
         request = (
-            "Return only the corrected braced test body. Preserve the stated requirement."
+            "Return only the corrected braced test body. Preserve the stated requirement. "
+            "Use exact arithmetic for large expected values. If the implementation is wrong, "
+            "report the mismatch instead of changing the test."
             if self.name else
             "Return only new #[test] functions. Reuse the listed helpers. "
             "Cross branches with thresholds and near misses. Derive expected values from the rule."
@@ -126,6 +132,20 @@ def inspect_tests(binary: Path, root: Path, path: str, name: str | None = None) 
     return RegressionView(binary, root, path, name, version, context)
 
 
+def inspect_failed_test(binary: Path, root: Path, path: str, output: str) -> RegressionView:
+    """Focus one Cargo failure in an independently chosen application test file."""
+    if not re.fullmatch(r"src/(?:[A-Za-z_]\w*/)*tests\.rs", path):
+        raise ValueError("expected an application test module")
+    module = path[4:-3].replace("/", "::")
+    failures = re.findall(r"(?m)^---- (.+) stdout ----\r?$", output)
+    if len(failures) != 1:
+        raise ValueError("expected a single failing case")
+    owner, _, case = failures[0].rpartition("::")
+    if owner != module or not case.isidentifier():
+        raise ValueError("failure does not belong to the chosen module")
+    return inspect_tests(binary, root, path, case)
+
+
 @dataclass(frozen=True)
 class ChangeView:
     function: FunctionView
@@ -139,6 +159,42 @@ class ChangeView:
             "Check each branch at its boundaries and near misses. "
             "Read more only for a specific missing dependency."
         )
+
+
+def split_change(answer: str) -> tuple[str, str]:
+    """Separate proposed edits without authorizing or applying either one."""
+    sections = re.split(r"(?m)^[ \t]*===[ \t]*(body|tests)[ \t]*===[ \t]*\r?$", answer)
+    if len(sections) != 5 or sections[0].strip() or sections[1::2] != ["body", "tests"]:
+        raise ValueError("expected one body section followed by one tests section")
+    body, tests = (part.strip() for part in sections[2::2])
+    if not body.startswith("{") or not body.endswith("}") or not tests:
+        raise ValueError("supply a braced body and new tests")
+    return body, tests
+
+
+def lookup_request(answer: str, *, readable: Collection[str] = ()) -> tuple[str, str]:
+    """Accept a trailing lookup or an exact file from the caller’s source inventory."""
+    path = answer.strip()
+    if path and not isinstance(readable, str) and path in readable:
+        return "read", path
+    start = answer.find("{")
+    if start < 0:
+        raise ValueError("expected a lookup object")
+
+    def unique_fields(pairs: list[tuple[str, str]]) -> dict[str, str]:
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("duplicate lookup field")
+        return fields
+
+    payload = answer[start:].strip().removesuffix("```")
+    request = json.loads(payload, object_pairs_hook=unique_fields)
+    if not isinstance(request, dict) or request.keys() != {"tool", "arg"}:
+        raise ValueError("expected only tool and arg")
+    tool, arg = request["tool"], request["arg"]
+    if tool not in ("read", "grep") or not isinstance(arg, str) or not arg.strip():
+        raise ValueError("expected read or grep with a nonempty argument")
+    return tool, arg
 
 
 def inspect_change(binary: Path, root: Path, name: str, path: str) -> ChangeView:
@@ -159,14 +215,27 @@ def inspect_change(binary: Path, root: Path, name: str, path: str) -> ChangeView
 def build_context(binary: Path, plan: Path, module: str, bindings: tuple[str, ...]) -> str:
     """Give a new module its assignment and selected blueprint interfaces up front."""
     binary, plan = binary.resolve(strict=True), plan.resolve(strict=True)
+
     def describe(action: str, name: str) -> str:
         return _inspect(binary, plan.parent, action, name, "--plan", str(plan))
 
     assignment = describe("task", f"module.{module}")
-    interfaces = [describe("show", key) for key in dict.fromkeys(bindings)]
+    project = tomllib.loads(plan.read_text(encoding="utf-8"))["project"].replace("-", "_")
+    local_path = re.compile(rf"(?m)^(use )?{re.escape(project)}::")
+    interfaces = []
+    for key in dict.fromkeys(bindings):
+        interface = describe("show", key)
+        interfaces.append(local_path.sub(r"\1crate::", interface))
+    policies = dict.fromkeys(
+        policy for interface in interfaces
+        for policy in re.findall(r"\| edit src/policies/([a-zA-Z_][a-zA-Z_0-9]*)\.rs\b", interface)
+    )
+    if any(re.search(r"BTreeMap<[^,]+, &", item) for item in interfaces):
+        interfaces.append("For maps of borrowed records, map.values().copied() yields &Record.")
     return "\n".join([
         assignment, *interfaces,
-        "Inside a library module use crate:: for this project's paths. "
+        *(f"Public policy import: use crate::policies::{name};" for name in policies),
+        "Library module. "
         "Use these interfaces directly. Look up only missing details.",
     ])
 
