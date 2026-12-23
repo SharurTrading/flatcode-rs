@@ -1,71 +1,58 @@
-# Would the tests catch a broken box office?
+# Can a local AI build a courier service with less code to write?
 
-**The same local AI built two ticketing libraries, then changed each one. Both passed 35 of 36 independent checks.** The clearest difference showed up when we deliberately broke search. The tests supplied by Flatcode caught six of eight bugs. The tests Muse wrote from scratch caught one.
+**Muse used 59% fewer output tokens with Flatcode. Both Rust libraries passed all 22 independent checks.** Most of the saving came from building the first version. The project built from scratch caught more of our planted business bugs.
 
-## Same brief, two empty directories
+## One brief, two projects
 
-An oversold theatre needs to decide who gets in, who waits and how much to refund. We gave Muse the same rules and Rust interfaces twice. It could fix its work using compiler messages and its own tests. We kept the independent checks hidden.
+A courier needs to find parcels and credit customers for late deliveries. A parcel can have several updates. If the latest updates disagree, the courier must flag the parcel and hold the credit.
 
 ```mermaid
 flowchart TD
-    A[Same theatre brief] --> B[Empty Rust library]
-    A --> C[Architect blueprint]
-    C --> D[Flatcode generates records, services and tests]
-    B --> E[Muse builds the whole library]
-    D --> F[Muse adds the theatre rules]
-    E --> G[Muse changes its own library]
-    F --> H[Muse changes its own library]
-    G --> I[Same independent checks]
+    A[Same courier brief] --> B[Empty Rust library]
+    A --> C[147-token architect blueprint]
+    C --> D[Flatcode generates records, search and conflict checks]
+    B --> E[Muse writes the whole library]
+    D --> F[Muse adds the credit rules]
+    E --> G[Change its own project]
+    F --> H[Change its own project]
+    G --> I[Same hidden tests]
     H --> I
 ```
 
-Then we surprised both with a sponsor policy. A sponsor group can split if at least half its members get seats. The door and refunds must agree.
+Then we changed the rules for air deliveries. Both versions passed all seven new cases on their first attempt. The assisted version needed one cleanup for duplicate branches.
 
 ```mermaid
 flowchart LR
-    A[5 sponsor tickets] --> B{Seats left?}
-    B -->|3| C[Admit 3 and refund 2]
-    B -->|2| D[Waitlist all 5 and refund 5]
+    A[Air parcel delayed] --> B{How long?}
+    B -->|Under 10 minutes| C[No credit]
+    B -->|10 to 59 minutes| D[15% up to 750 cents]
+    B -->|60 minutes or more| E[35% up to 1500 cents]
 ```
 
-Both handled all nine new cases on the first try. Both missed the same original check. The brief said to include zero totals. The check expected an empty report when nobody qualified for a refund. We kept the miss in the score.
+## What changed?
 
-## What would survive a bad edit?
-
-We introduced one mistake at a time in copies of each finished project and ran the tests a developer would inherit.
-
-| Bugs caught by the project's tests | Muse alone | Muse with Flatcode |
+| One paired trial, including repairs | Muse alone | Muse with Flatcode |
 | --- | ---: | ---: |
-| Missing results, chosen before the trial | 6/6 | 6/6 |
-| Seating and refund mistakes, chosen afterwards | 6/8 | 8/8 |
-| Search mistakes, chosen afterwards | 1/8 | 6/8 |
+| Build output tokens | 8,480 | 2,139 |
+| Maintenance output tokens | 2,693 | 2,411 |
+| Total coder output | 11,173 | 4,550 |
+| Total coder input, including reuse | 19,766 | 27,927 |
+| Build repairs + maintenance repairs | 3 + 0 | 1 + 1 |
+| Model and tool time | 12m 58s | 7m 53s |
+| Business faults caught by project tests | 8/8 | 6/8 |
 
-**A test named “rounds up” can still miss a rounding bug.** Muse alone checked 90% of 30 cents. Either rounding direction gives 27. With Flatcode, Muse checked 101 cents and expected 91. Rounding down gives 90 and fails the test. Muse wrote both business tests. Flatcode supplied the search tests, which still missed double-counting repeated words and ranking repetition above distinct matches.
+**The biggest gain came from reuse.** Muse alone had to fix reference errors and a search that returned every parcel for punctuation. Flatcode supplied those pieces. Its search indexed words once. Preparing 10,000 current parcels and running 40 searches took 8 ms versus 91 ms. Muse alone calculated credits faster, 2.1 ms versus 3.4 ms.
 
-## How easy was the code to maintain?
+**The ordinary project had clearer credit calculations.** Its tests also caught two specific mistakes the assisted tests missed, involving lowercase route names at 60 minutes and the cap on a 10,000-cent fee. Both suites caught broader versions of those mistakes.
 
-Muse alone expressed the sponsor threshold clearly with `seats.div_ceil(2)`, but repeated the logic for finding the latest booking. Flatcode shared that logic across services. Muse still ran it twice for refunds and copied whole bookings unnecessarily.
-
-| One local trial | Muse alone | Muse with Flatcode |
-| --- | ---: | ---: |
-| Build repairs | 1 | 4 |
-| Coder input tokens including reuse | 17,859 | 48,148 |
-| Coder output tokens including repairs | 13,072 | 13,122 |
-| Prepare 10,000 bookings and run 40 searches | 61.8 ms | 10.1 ms |
-| Calculate refunds | 4.3 ms | 8.0 ms |
-
-Flatcode's Rust search indexed words once. Muse alone scanned every booking on every query. Muse alone was faster at seating, door lists and refunds. **The assisted project had stronger regression tests, with no overall saving in coder output.** One paired trial cannot establish a general advantage.
+**One update failed.** Our trial asked Muse to register a module in a file Flatcode manages. Flatcode then refused to overwrite the changed file during a blueprint preview. The next test should require the blueprint to register that module and survive another update.
 
 ## The two local models
 
-On a 32 GB M2 Max, stock `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` wrote code. A classifier on `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` learned from 1,304 navigation requests without snippet code. It chose the project map in both assisted sessions. The architect supplied a separate 297-token blueprint.
+On a 32 GB M2 Max, stock `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` wrote the Rust. A classifier on `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` learned from 1,304 tool requests without snippet code.
 
 ### What SQLite changed
 
-The [project index](design/architecture-model.md#navigate-a-generated-project) helps agents find code without repeated `grep` searches. Its optional SQLite cache reuses unchanged file information and checks the source on each lookup. In an [earlier timing test](design/evaluation.md#local-repair-trial), an exact snippet lookup took 10.3 ms with the cache and 16.6 ms without. The theatre library runs independently and uses no SQLite.
+The [project index](design/architecture-model.md#navigate-a-generated-project) helps agents find code without repeated `grep` searches. SQLite caches unchanged source information. The courier library runs independently. This trial measured the whole workflow. It cannot isolate the effect of SQLite, the editor or the navigator.
 
-## What to test next
-
-Muse rewrote whole files to fix small type errors. We’ve since added a [function editor](design/architecture-model.md#navigate-a-generated-project) and tests for the two missed search bugs. The regenerated scaffold caught **8/8** on a replay of those same search faults. Can Muse now finish with fewer repairs? The next comparison needs a fresh project and fault cases chosen in advance.
-
-[Trial design and measurements](design/evaluation.md#box-office-build-and-maintenance) · [Earlier navigation trials](design/evaluation.md#warehouse-change)
+[Method and measurements](design/evaluation.md#courier-build-and-maintenance) · [Earlier box office trial with almost identical output totals](design/evaluation.md#box-office-build-and-maintenance)

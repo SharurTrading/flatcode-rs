@@ -14,7 +14,7 @@ For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#n
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — Muse built and maintained two box office libraries from scratch. Both passed 35 of 36 independent checks. When we deliberately broke search, the tests supplied by Flatcode caught six of eight bugs. Muse’s own search test caught one. The assisted build needed more repairs.
+**[Proof of concept](docs/proof-of-concept.md)** — In one courier trial, Muse used 59% fewer output tokens with Flatcode. Both libraries passed 22 independent checks. Muse alone caught more planted business bugs, and a subsequent blueprint update was blocked.
 
 ## Development
 

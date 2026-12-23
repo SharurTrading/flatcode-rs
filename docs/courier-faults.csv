@@ -1,0 +1,12 @@
+group,fault,ordinary_example_failure,indexed_example_failure,external_witness
+faults,late30,credits::tests::air_prefix_is_case_sensitive,credits::tests::credit_rounds_up_once_and_caps_at_750,cap
+faults,late29,credits::tests::credit_threshold_and_rounding,credits::tests::credit_is_zero_for_voided_or_short_delays,ordinary_boundaries
+faults,air10,credits::tests::air_credit_threshold_and_low_rate,credits::tests::air_routes_qualify_from_10_minutes_at_15_percent,air_early
+faults,air60,credits::tests::report_uses_air_credit_policy,credits::tests::report_uses_air_policy_for_air_routes,air_late
+faults,case,credits::tests::air_prefix_is_case_sensitive,missed,prefixes
+faults,void,credits::tests::report_uses_highest_revision_only,credits::tests::air_prefix_is_case_sensitive_and_voided_air_parcels_get_no_credit,newest_void
+faults,floor,credits::tests::credit_threshold_and_rounding,credits::tests::credit_rounds_up_once_and_caps_at_750,newer_clears_dispute
+faults,cap,credits::tests::credit_cap_and_overflow_safety,missed,cap
+sensitivity,case,credits::tests::air_prefix_is_case_sensitive,credits::tests::air_prefix_is_case_sensitive_and_voided_air_parcels_get_no_credit,prefixes
+sensitivity,cap,credits::tests::credit_cap_and_overflow_safety,credits::tests::credit_rounds_up_once_and_caps_at_750,cap
+sensitivity,floor,credits::tests::credit_threshold_and_rounding,credits::tests::credit_rounds_up_once_and_caps_at_750,newer_clears_dispute

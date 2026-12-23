@@ -14,6 +14,27 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Courier build and maintenance
+
+At `6e465e8` we ran one serial pair with the [same stock coder](../proof-of-concept.md#the-two-local-models), greedy decoding, low reasoning effort and seed 505. The brief fixed the Rust interfaces, credit function and test file location. Each path started in an empty directory, used only its own files and received full visible Cargo diagnostics. We saved submissions before rustfmt, then built, tested and ran strict Clippy. Neither path had a time, output, lookup or repair limit. Each maintained its own result in a fresh session. The change and independent checks stayed hidden during the build.
+
+- **Ordinary** received a bare Cargo library, file listing, regex search and grouped reads. Two submissions failed compilation. The next failed its own punctuation search test and strict Clippy. The third repair passed all 15 independent build cases.
+- **Indexed** received records, latest revision selection, agreement, snapshot search, a workflow and 35 tests from an architect-written blueprint. The initial submission passed all 15 cases and needed one Clippy repair. Muse used the generated agreement service directly. Its maintenance submission used the versioned editor for the credit body and replaced the test file. The lint repair resubmitted the policy file and corrected stale documentation.
+
+[Attempts](../courier.csv) include all coder turns. Input includes 3,103 reused tokens ordinary and 7,465 indexed. The 147-token blueprint and selector inputs are separate. Time includes inference and requested lookups, excluding loading, blueprint preparation, the automatic editor opening, grading and a setup failure before model loading. A local timing script shadowed a Python module. Renaming it allowed the harness to resume from the saved response. Training and model weights stayed unchanged.
+
+Build time fell from 598 to 261 seconds. Maintenance rose from 180 to 212 seconds. The harness required an initial selector question per assisted phase. It returned the map for the build and deferred the maintenance question. Muse then requested a map and read the policy again despite having the function open. The SQLite cache was enabled. Ordinary used Rust 1.95.0, indexed pinned 1.100.1. Rechecking every submission on 1.100.1 reproduced all compilation, lint and test outcomes. Feedback during generation could still differ.
+
+### What the courier checks establish
+
+After the change both passed 15 original and seven new independent cases. The unassisted project passed nine local tests and the assisted one passed 44, including 35 generated tests. Both added four business tests. The reference passed all 22 external cases. It used the generated search, with separately authored expected results.
+
+We specified [eight credit faults](../courier-faults.csv) before inference and injected each separately into copies of the final projects. Each compiled and failed independent checks. Only project test failures count. The probes changed ordinary eligibility at 29 or 30 minutes, air eligibility at 10, air rate at 60, lowercase routing at 60 or later, void handling, rounding on 101 cents and the cap at 10,000 cents. We refined the wrappers against the reference to avoid triggering unrelated void cases. After scoring, we also tried general lowercase matching, removing the ordinary cap and always rounding ordinary credits down. Both suites detected all three broader faults.
+
+An unblinded review found that the ordinary policy named its thresholds and widened once before multiplication. The assisted implementation split the fee into quotient and remainder, but avoided hand-written grouping and conflict logic. The trial required an export in managed `src/lib.rs`. Muse removed its guide while adding the export. A later `apply --preview` rejected that file. Rust acceptance therefore leaves blueprint regeneration unresolved.
+
+[Release timings](../courier-runtime.csv) are microseconds on Rust 1.100.1 with one warm-up per path and 11 alternating pairs. We used 10,000 parcel IDs, 5,000 older rows and a conflicting row for every ID divisible by 31. Forty first-page searches requested 20 IDs each, equally split among route, recipient plus route, absent and common terms. Outputs matched. Median snapshot plus search took 90.902 ms ordinary and 8.003 ms indexed. Median credit reporting took 2.075 and 3.355 ms respectively. This workload was added after the trial began.
+
 ## Box office build and maintenance
 
 At `88f4cd8` we compared two complete workflows on one Rust 2024 library. Both used the [same stock coder](../proof-of-concept.md#the-two-local-models), greedy decoding, seed 505 and low reasoning effort. Each started in its own empty directory. The brief fixed public interfaces and business rules. Only the standard library was allowed.
