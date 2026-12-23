@@ -17,12 +17,12 @@ We gave local Muse Glimmer 1.5 30B the same unfamiliar app twice. It matches don
 | [Grants trial](design/evaluation.md#grants-trial) | Muse alone | Muse with Flatcode |
 | --- | ---: | ---: |
 | Hidden checks after the change | 77/77 | 77/77 |
-| Output tokens, first build | 15,410 | 6,438 |
-| Output tokens, change | 1,553 | 3,440 |
 | Planted faults caught by project tests | 4/8 | 4/8 |
 | Largest source file, lines | 653 | 245 |
+| Output tokens, first build | 15,410 | 6,438 |
+| Output tokens, change | 1,553 | 3,440 |
 
-**Both apps worked.** Flatcode used fewer than half the output tokens on the first build because Muse alone needed four repairs to compile. The later change cost more with Flatcode because Muse rewrote the whole blueprint, once more than necessary due to our test runner. It added one 34-line file and left the other commands untouched.
+**Both apps worked.** The later change was easier to review with Flatcode, which added one 34-line file and left the other commands untouched. It used more tokens because Muse rewrote the whole blueprint, once more than necessary due to our test runner. We judge trials on correctness, tests and readability first. Tokens come last because the model runs locally.
 
 **Neither app had strong enough tests.** Both missed the same four faults, such as paying out from a campaign that was still open. Nobody had written an example of that being refused.
 
@@ -41,7 +41,8 @@ This was one run on a small app. We also fixed a Flatcode bug midway, when it re
 ## What’s next?
 
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
-2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults. Sending only the blueprint additions cut the later change to 966 tokens.
-3. **Try a larger app.** This is running now. Muse could finish the grants app alone. The open question is whether Flatcode helps once the system no longer fits comfortably in one file.
+2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
+3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
+4. **Try a larger app.** This is running now. Muse could finish the grants app alone. The open question is whether Flatcode helps once the system no longer fits comfortably in one file.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

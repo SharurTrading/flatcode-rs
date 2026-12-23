@@ -14,11 +14,13 @@ The experiment is simple. Can a small local model produce code a human engineer 
 
 | Goal | How Flatcode helps |
 | --- | --- |
-| Better code from smaller models | Reuse readable Rust with named tests and give the model one business decision at a time. |
-| Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
-| Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
+| Code a person can read | Each business rule lives in its own small file. Generated code handles parsing, storage and rollback. |
+| Building blocks you can trust | Reuse components with named tests. Some also have property checks or formal proofs. |
+| Tests that catch mistakes | Name every command your examples never show being accepted or refused. |
 
-In the latest [side-by-side trial](docs/proof-of-concept.md#does-it-help-the-same-model), local Muse built the same grants app with and without Flatcode. Both passed all 77 hidden checks. Flatcode cut output tokens for the first build from 15,410 to 6,438 and kept each command in its own small file. A later change used more tokens with Flatcode, and both apps still needed stronger tests.
+Speed and token use matter less. A local model can afford a second attempt, but a person still has to trust the result.
+
+In the latest [side-by-side trial](docs/proof-of-concept.md#does-it-help-the-same-model), local Muse built the same grants app with and without Flatcode. Both passed all 77 hidden checks. With Flatcode, a later change added one 34-line file and left every other command untouched. Working alone, Muse kept everything in one 653-line file. Both apps’ own tests missed half of the faults we planted, so we have since made Flatcode point out missing examples.
 
 ## Quick start
 

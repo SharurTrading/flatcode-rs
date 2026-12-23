@@ -9,6 +9,7 @@ mod evidence;
 mod fixtures;
 mod guide;
 mod handoff;
+mod helpers;
 mod index;
 mod render;
 mod symbol_cache;

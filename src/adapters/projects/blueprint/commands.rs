@@ -146,10 +146,11 @@ pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
             .get(name)
             .map_or_else(String::new, |rule| format!("Rule: {rule}\n"));
         let methods = super::tables::guidance(plan, query);
+        let helpers = super::helpers::guidance(plan);
         let handler = handler(name);
         entries.insert(
             format!("module.{name}"),
-            format!("src/{handler}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {handler}::{handler}.{checks}{methods}"),
+            format!("src/{handler}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {handler}::{handler}.{checks}{helpers}{methods}"),
         );
     }
 }

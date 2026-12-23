@@ -175,13 +175,14 @@ pub(super) fn verify(
         project.required.insert(format!("scenario_{name}"));
         let _ = writeln!(report, "{name} (console scenario) passed");
     }
+    let unmentioned = super::helpers::unmentioned(plan, &project.managed, root)?;
     let inputs = inventory(root)?;
     let passed = delivery::check(project, root)?;
     if inventory(root)? != inputs {
         return Err(invalid("staged application changed during verification"));
     }
     Ok(format!(
-        "{report}{} named tests passed on the staged application. No formal proof claimed.",
+        "{report}{} named tests passed on the staged application. No formal proof claimed.{unmentioned}",
         passed.len()
     ))
 }

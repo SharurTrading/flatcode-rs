@@ -15,12 +15,13 @@ This page is for whoever plans the next change to generated command handlers. Th
 | Declare facts that always hold | Deferred | The four faults missed in grants were untested refusals and limits. Facts such as `held <= balance` would not reveal most of them. |
 | Retest after each step | **Kept** | It changed this plan. |
 
-Three needs were missing from the original plan.
+Four needs were missing from the original plan.
 
 | Added | Problem it solves |
 | --- | --- |
 | **Scenario gaps**: `apply` and `verify` name commands never shown accepted or refused | Both grants apps missed the same four faults. The report names three of the commands involved. |
 | **Distinct argument names**: `berth` arrives as `berth_id` | Muse named the loaded row after its argument. That caused its one failure in grants, then stopped several commands from compiling in a larger app. |
+| **Components in assignments**: `task` shows the checked helpers the architect chose, and `verify` names any left unmentioned | Muse wrote its own rounding because no assignment told it a tested version existed. |
 | **`flatcode merge`**: combine a plan with only the new entries | Muse rewrote the whole blueprint to add one command. |
 
 The [reference](docs/design/architecture-model.md#wire-commands-to-handlers) explains how to use them.

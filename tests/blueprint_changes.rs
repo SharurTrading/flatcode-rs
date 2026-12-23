@@ -206,3 +206,39 @@ fn a_key_argument_cannot_be_confused_with_the_row_it_loads() {
     let taken = shared.replace("\"depot\"]\n\n[rules]", "\"parcel_id\"]\n\n[rules]");
     assert!(task(&taken).contains("parcel: u64, parcel_id: u64"));
 }
+
+#[test]
+fn a_selected_component_reaches_the_coder_and_its_absence_is_reported() {
+    let root = project("");
+    let app = root.path().join("app");
+    fs::write(
+        root.path().join("plan.toml"),
+        format!("components = [\"data.ceil_product_ratio@0.1.0\"]\n{PLAN}"),
+    )
+    .unwrap();
+    let run = |args: &[&str]| text(&flatcode(root.path(), args));
+    let task = run(&["task", "send", "--plan", "plan.toml"]);
+    assert!(
+        task.contains("crate::patterns::ceil_product_ratio::ceil_product_ratio"),
+        "{task}"
+    );
+    assert!(task.contains("divisor: std::num::NonZeroU64) -> Option<u64>"));
+    run(&["apply", "plan.toml", "--out", "app"]);
+    let handler = |body: &str| {
+        fs::write(
+            app.join("src/send.rs"),
+            format!(
+                "pub(crate) fn send(state: &mut crate::commands::Changes<'_>, id: u64, depot: u64) -> Option<()> {{\n{body}    state.put_parcels(id, crate::domain::Parcel {{ depot }});\n    Some(())\n}}\n"
+            ),
+        )
+        .unwrap();
+        run(&["verify", "plan.toml", "--out", "app"])
+    };
+    let unused = "Chosen components the application never mentions: ceil_product_ratio.";
+    let report = handler("");
+    assert!(report.contains(unused), "{report}");
+    let called = handler(
+        "    let depot = crate::patterns::ceil_product_ratio::ceil_product_ratio(\n        depot,\n        1,\n        std::num::NonZeroU64::MIN,\n    )?;\n",
+    );
+    assert!(!called.contains("never mentions"), "{called}");
+}

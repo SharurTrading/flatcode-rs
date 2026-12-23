@@ -71,7 +71,7 @@ Search returns a read-only `SearchResults` that borrows the original records. Ke
 Search and schedule take an optional `policy` name. A matching `[policies.name]` can specify the record in `input`, `returns = "bool"` and one line of `intent`. Intent documents the rule and travels with the bindings. It never executes as code. The function takes one borrowed record and returns a boolean. Selection runs before the policy. Without a selector, the last eligible row wins for repeated IDs. A policy that excludes a prerequisite leaves dependent work blocked. On success, `plan.blocked` lists missing inputs and cycle members. If 1 and 2 need each other, 3 and 4 need each other and 2 also needs 3, the causes for 1 are all four IDs. The causes for 3 are only 3 and 4. An error means the remaining graph still failed planning after blocked records were removed.
 
 - `[factories.name]` takes `pattern = "bounded_queue"`, a `record` and a positive `capacity`. The queue returns an unaccepted item to its caller when full.
-- Optionally set top-level `components = ["data.page_range@0.1.0"]` for exact catalog bindings outside these recipes. The compiler resolves their dependencies and tests once. Calling an extra component remains application work. External crates need a populated local Cargo cache.
+- Optionally set top-level `components = ["data.page_range@0.1.0"]` for exact catalog bindings outside these recipes. The compiler resolves their dependencies and tests once. Command assignments show each one’s import, signature and assumptions. Calling it remains application work, and `verify` names any that no application file mentions. A mention does not prove the call is right, so review it. External crates need a populated local Cargo cache.
 
 ## Applying a blueprint
 
