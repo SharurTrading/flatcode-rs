@@ -16,11 +16,21 @@ For desktop work, inspect the running application at wide and compact sizes. Che
 
 ## Catalog property checks
 
-The [validation workspace](../../validation/lib.rs) imports 81 catalog modules directly, including dependencies. On Apple Silicon, `./check properties` passed 198 inherited tests and 44 Bolero 0.13.7 properties configured for 4,096 iterations each. Examples include comparing booking peaks with a minute-by-minute ledger and ranked search with a small table after replacements and deletions. Random samples cannot establish universal correctness.
+The [validation workspace](../../validation/lib.rs) imports 133 catalog modules, including dependencies. On Apple Silicon, `./check properties` passed 406 tests. These comprise 351 inherited tests, 50 Bolero 0.13.7 properties and five focused integration tests. The properties use 1,024 to 4,096 iterations per run. Sampling cannot establish universal correctness.
 
-Kani 0.69.0 with CBMC 6.11.0 verified all 12 [symbolic properties](../../validation/symbolic.rs) with a reachable input for each. The window check uses three full-width unsigned timestamps or durations. Other checks narrow the domain. For example, the audio check fixes stereo 24-bit frames and varies the byte count over `u16`. We stopped a separate full `i64` timestamp proof after five minutes without a verdict. The completed symbolic check covers signed 16-bit seconds around the epoch. Bolero also samples full-width seconds.
+All 14 non-UI components marked as architectures were exercised directly or through another component. [Scheduling](../../validation/planning.rs) checks six-task graphs against path enumeration and two resource pools against a tick-by-tick ledger. [Search](../../validation/discovery.rs) checks that edits, removals and rejected replacements leave the right ranked results and tag counts. [Delivery](../../validation/delivery.rs) covers journal replay, queued cancellation, draining invoices and obsolete search results. The four delivery scenarios also passed ten repeated runs. They do not cover all thread interleavings or power failures.
 
-We changed one implementation at a time in disposable copies and ran only the relevant new property. The first run detected seven of nine changes. It missed an exclusive start time and rounding every half down. Kani caught the time error. After generating exact starts and half units, the repeat detected all nine. The other changes broke negative seconds, ranking order, FIFO order, search deletion, record size limits, audio sign extension and row boundaries. This is a regression check on known faults, with no estimate of defect rates in new code.
+Kani 0.69.0 with CBMC 6.11.0 verified all 13 [symbolic properties](../../validation/symbolic.rs) with a reachable input for each. One checks that stale completions and cancellations cannot claim a newer search result. The window check uses full-width unsigned timestamps and durations. Other checks narrow the domain. The audio check fixes stereo 24-bit frames and varies the byte count over `u16`. We stopped a separate full `i64` timestamp proof after five minutes without a verdict. The completed symbolic check covers signed 16-bit seconds around the epoch. Bolero also samples full-width seconds.
+
+In the initial pilot we changed one implementation at a time in disposable copies and ran only the relevant new property. The first run detected seven of nine changes. It missed an exclusive start time and rounding every half down. Kani caught the time error. After generating exact starts and half units, the repeat detected all nine. The other changes broke negative seconds, ranking order, FIFO order, search deletion, record size limits, audio sign extension and row boundaries. This is a regression check on known faults, with no estimate of defect rates in new code.
+
+In a separate architecture trial, all ten faulty copies compiled and the targeted new scenario failed on each. We restored the original source between faults. An earlier edit that failed compilation was discarded and replaced with a compiling change.
+
+| Interaction | Planted faults detected |
+| --- | --- |
+| Rebuilds and bookings | Rebuilt unaffected tasks. Discarded the first pool’s blocked times. |
+| Search | Kept old tags after replacement. Reversed exclusions. Reversed suggestion popularity. Left a deleted document in the index. |
+| Storage and workers | Accepted a stale write. Ignored cancellation. Dropped admitted requests on drain. Displayed an old search result as current. |
 
 ## Blueprint rate checks
 

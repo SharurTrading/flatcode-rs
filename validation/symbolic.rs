@@ -224,3 +224,38 @@ fn half_units_round_to_the_adjacent_even_invoice_amount() {
             );
         });
 }
+
+#[test]
+#[cfg_attr(kani, kani::proof)]
+fn only_the_current_submission_can_finish_or_cancel_a_search() {
+    use crate::{
+        revision_mailbox::Revision,
+        revision_status::{CurrentStatus, RevisionStatus},
+    };
+    bolero::check!()
+        .with_iterations(4096)
+        .with_type::<(u64, u64, u8)>()
+        .for_each(|&(submitted, observed, value)| {
+            let response = RevisionStatus::Finished(Revision {
+                number: observed,
+                value,
+            });
+            let cancellation = RevisionStatus::<u8>::Cancelled(observed);
+            assert_eq!(response.current(None), CurrentStatus::Idle);
+            assert_eq!(
+                response.current(Some(observed)),
+                CurrentStatus::Finished(&value)
+            );
+            assert_eq!(
+                cancellation.current(Some(observed)),
+                CurrentStatus::Cancelled
+            );
+            if observed != submitted {
+                assert_eq!(response.current(Some(submitted)), CurrentStatus::Pending);
+                assert_eq!(
+                    cancellation.current(Some(submitted)),
+                    CurrentStatus::Pending
+                );
+            }
+        });
+}

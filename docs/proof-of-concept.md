@@ -17,10 +17,10 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 | Question | Evidence so far |
 | --- | --- |
 | Does the reusable code follow its stated rules? | [Verus verified 16 functions](design/evaluation.md#blueprint-rate-checks) against their specifications. Each proof rejected a deliberately broken version. |
-| Do components work together? | [44 property tests](design/evaluation.md#catalog-property-checks) exercise 81 modules including dependencies. Kani also verified 12 of those properties within their stated input ranges. |
+| Do components work together? | The [shared checks](design/evaluation.md#catalog-property-checks) exercise 133 modules including dependencies. Kani verified 13 of the 50 properties within their stated input ranges. |
 | Can a blueprint supply expected answers? | The [same pricing rule format](../examples/blueprints/credits.toml) handled water credits and freight bills. The reference calculation and both Rust apps matched [1,362 independent cases](design/evaluation.md#blueprint-rate-checks). |
 
-One lesson came from a delivery window. Random timestamps missed a change that rejected deliveries exactly at opening time. Kani caught it. After adding exact boundaries for time and rounding, the tests caught **9 of 9** planted bugs, up from **7 of 9**. This was a repeat on known faults. The pricing and verification trials measured the tools directly.
+**The new tests caught 10 of 10 planted integration bugs.** For example, a booking needs both a van and a driver. We deliberately made the calendar forget the first resource’s busy times when it checked the second. A simple tick-by-tick calculation exposed the double booking. Other tests caught lost invoices and stale search results. These [selected faults](design/evaluation.md#catalog-property-checks) show what the checks can catch. They don’t predict how many unknown bugs remain.
 
 ## Did it help the coder?
 
