@@ -30,9 +30,17 @@ This was one run on a small app. We also fixed a Flatcode bug midway, when it re
 
 ## Does it hold up on a larger app?
 
-**Not yet.** We tried a harbour office with 19 commands, about twice as many as grants. Flatcode’s [first attempt](design/evaluation.md#harbour-trial) never compiled. Muse kept giving a loaded record the same name as its ID. We have changed how Flatcode names IDs, and a second attempt is running.
+**Yes, after fixes.** We tried a [harbour office](design/evaluation.md#harbour-trial) with 19 commands, about twice as many as grants. Flatcode’s first attempt never compiled, because Muse kept giving a loaded record the same name as its ID. We fixed that and three other problems, then ran it again.
 
-Muse alone passed all 85 hidden checks, but that did not make the code trustworthy. Its own tests caught 7 of 12 planted faults, and reading its single 1,280-line file turned up a refund bug that every check had missed.
+| Harbour, after a later change | Muse alone | Muse with Flatcode, second attempt |
+| --- | ---: | ---: |
+| Hidden checks | 85/85 | 85/85 |
+| Planted faults caught by project tests | 7/12 | **10/12** |
+| Refund bug found by reading the code | Yes | No |
+| Uses the tested rounding component | No | Yes |
+| Longest file with business rules, lines | 1,280, about 420 of them tests | 53 |
+
+**Passing hidden checks did not make the code trustworthy.** Muse alone’s app refuses some valid refunds, and every check missed it. The comparison is not even, though. Muse alone had one attempt, and we improved Flatcode after watching its first one fail. A new app has to confirm this.
 
 ## What has helped most?
 
@@ -54,6 +62,6 @@ That run also had more guidance and more tests, so we can’t yet say how much t
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
 3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
-4. **Test delegation in sections.** Finish the harbour retest, then compare the two ways of handing out the same blueprint on planted faults and how easy the code is to review.
+4. **Test delegation in sections.** This is running now. Muse gets the same harbour blueprint twice, and we compare planted faults and how easy the code is to review.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

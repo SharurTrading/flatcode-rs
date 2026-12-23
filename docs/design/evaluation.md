@@ -55,21 +55,36 @@ Of the 3,440 tokens, 1,637 came from a runner defect. The fair comparison is abo
 
 ## Harbour trial
 
-One run per path on an app Muse had not seen, with the grants model settings. A harbour office books berths, holds deposits and sells fuel through 19 write commands and six queries. The later request adds a `SHIFT` command and limits each owner to two live stays. We hashed the brief, reference, 85 scoring histories and 12 fault descriptions before the first model call.
+One standalone run and two Flatcode runs on an app Muse had not seen, with the grants model settings. A harbour office books berths, holds deposits and sells fuel through 19 write commands and six queries. The later request adds a `SHIFT` command and limits each owner to two live stays. We hashed the brief, reference, 85 scoring histories and 12 fault descriptions before the first model call.
 
 | Path | Release | Model calls | Output tokens | Hidden histories |
 | --- | --- | ---: | ---: | ---: |
 | Standalone | First build | 6 | 16,411 | 41/41 |
 | Standalone | Change | 5 | 7,726 | 44/44 |
 | Flatcode, first run | First build | 31 | 25,196 | Did not compile |
+| Flatcode, second run | First build | 28 | 20,826 | 41/41 |
+| Flatcode, second run | Change | 11 | 10,520 | 44/44 |
 
 **Flatcode’s first run failed.** One of 19 handlers still did not compile when the attempts ran out, so the change was never tried. Most errors had one cause. Flatcode passed the ID in as `berth`, and Muse gave the loaded row the same name. ID arguments now end in `_id`. The design also lacked a stored flag for “has no live stay”. Our test runner made it worse, because one broken handler hid the errors in the next. After the score we stopped a call that was comparing scenarios with an out-of-date binary. It is not counted.
 
-**Scenarios were a strength.** From the rules alone, Muse wrote 105 scenarios and left no gaps in the report. The reference agreed with 559 of its 563 replies.
+**The second run was not blind.** We wrote its fixes after seeing the first one fail. They were the `_id` names, a review of the design for missing stored fields, components shown in each assignment and a runner that sets a broken command aside. We also restarted it once, after three calls that remain in the log, because the runner discarded a useful review over an incomplete `[defaults]` section. Standalone had one untouched attempt. This shows the fixes work here, not that Flatcode wins on new apps.
 
-**Standalone passed every hidden history, but its own tests caught [7 of 12 faults](../../results/harbour-faults.csv).** They missed a draft equal to the berth’s depth, a charge rounded down, a sale during a live stay, shutting an occupied berth and ordering reserved fuel.
+**Test strength.** Each app’s own tests faced the [same 12 faults](../../results/harbour-faults.csv).
 
-**Found after scoring.** Standalone’s `LEAVE`, `CANCEL` and `PUMP` add the full amount to the owner’s balance before subtracting the charge. Near the `u64` limit they refuse requests whose final balances fit. We found this by reading the code, and no hidden history covers it. The library is one 1,280-line file, tests included. The [call log](../../results/harbour.csv) lists every counted call.
+| App | Faults caught | Missed |
+| --- | ---: | --- |
+| Standalone | 7/12 | 1, 3, 5, 6, 7 |
+| Flatcode, second run | 10/12 | 3, 7 |
+
+Both missed a `LEAVE` charge rounded down and an order for reserved fuel. Muse’s rounding scenarios happened to divide evenly. From the rules alone it wrote 105 scenarios for the first build and left no gaps in the report. The reference agreed with 559 of its 563 replies. A fresh context found and corrected the other four from the brief.
+
+**Tested component.** Muse described the calculations it needed, was offered 21 components and chose only `ceil_product_ratio`, which `LEAVE` calls. In the first run it wrote its own rounding.
+
+**Review.** The change rewrote three Flatcode handlers, added a 53-line `shift.rs` and left the other 16 identical. The longest handler file is 53 lines. One oddity survived, `order` stores `cost / litres` instead of the tank’s price, which gives the same value.
+
+**What only standalone missed.** Its tests also let through a draft equal to the berth’s depth, a sale during a live stay and shutting an occupied berth.
+
+**Found after scoring.** Standalone’s `LEAVE`, `CANCEL` and `PUMP` add the full amount to the owner’s balance before subtracting the charge. Near the `u64` limit they refuse requests whose final balances fit. We found this by reading the code, and no hidden history covers it. The second Flatcode app handles all three. The library is one 1,280-line file, tests included. The [call log](../../results/harbour.csv) lists every counted call.
 
 ## Freight trial
 

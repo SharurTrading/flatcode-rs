@@ -1,13 +1,25 @@
 app,fault,description,first_failing_history,caught_by_project_tests,failing_tests
+flatcode-second,1,BOOK accepts a draft equal to the berth depth,4,true,scenario_book_draft_equal_rejected
+flatcode-second,2,BOOK gives the discount from 8 days instead of 7,3,true,scenario_book_accepted_discount scenario_example_0 scenario_shift_exact_seven_days_discount
+flatcode-second,3,LEAVE rounds the charge down,3,false,
+flatcode-second,4,CANCEL keeps no fee,5,true,scenario_cancel_accepted scenario_example_1 scenario_example_3 scenario_owner_cancel_frees_place scenario_shift_cancel_fee_to_destination
+flatcode-second,5,SELL accepts a vessel with a live stay,4,true,scenario_sell_live_stay_rejected
+flatcode-second,6,SHUT accepts an occupied berth,4,true,scenario_shut_occupied_rejected
+flatcode-second,7,ORDER ignores litres already reserved,8,false,
+flatcode-second,8,EXTEND allows 31 days in total,4,true,scenario_extend_over_30_rejected
+flatcode-second,9,PUMP leaves the tank's reserved litres unchanged,7,true,scenario_drop_accepted scenario_example_2 scenario_pump_accepted scenario_pump_exact_remaining_limit
+flatcode-second,10,ORDER accepts a vessel that is not in port,7,true,scenario_order_vessel_not_in_port_rejected
+flatcode-second,11,SHIFT accepts a vessel longer than the destination,9,true,scenario_shift_length_too_short_refused
+flatcode-second,12,BOOK allows a third live stay for one owner,10,true,scenario_owner_arrived_stay_still_counts scenario_owner_third_live_stay_refused scenario_owner_shift_still_counts
 standalone,1,BOOK accepts a draft equal to the berth depth,4,false,
 standalone,2,BOOK gives the discount from 8 days instead of 7,3,true,desk::tests::examples_and_writes
 standalone,3,LEAVE rounds the charge down,3,false,
-standalone,4,CANCEL keeps no fee,5,true,desk::tests::shift_example_and_limits desk::tests::examples_and_writes
+standalone,4,CANCEL keeps no fee,5,true,desk::tests::examples_and_writes desk::tests::shift_example_and_limits
 standalone,5,SELL accepts a vessel with a live stay,4,false,
 standalone,6,SHUT accepts an occupied berth,4,false,
 standalone,7,ORDER ignores litres already reserved,8,false,
 standalone,8,EXTEND allows 31 days in total,4,true,desk::tests::extend_arrive_leave_cancel
-standalone,9,PUMP leaves the tank's reserved litres unchanged,7,true,desk::tests::order_pump_drop desk::tests::examples_and_writes
+standalone,9,PUMP leaves the tank's reserved litres unchanged,7,true,desk::tests::examples_and_writes desk::tests::order_pump_drop
 standalone,10,ORDER accepts a vessel that is not in port,7,true,desk::tests::order_pump_drop
 standalone,11,SHIFT accepts a vessel longer than the destination,9,true,desk::tests::shift_example_and_limits
 standalone,12,BOOK allows a third live stay for one owner,10,true,desk::tests::owner_live_limit_two
