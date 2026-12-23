@@ -18,7 +18,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
 | Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
 
-In our [food-bank trial](docs/proof-of-concept.md#did-it-help-the-coder), both apps passed all 194 checks before and after a rule change. Flatcode helped catch one more planted bug. The simpler app used fewer tokens and both reviewers found it easier to maintain.
+For independent operations on in-memory records, start with a [direct service](examples/blueprints/direct.toml). In our [food-bank retest](docs/proof-of-concept.md#did-it-help-the-coder), both reviewers preferred the simpler Flatcode version. Both apps caught 10 of 12 planted bugs. Muse alone used fewer tokens and produced the faster app.
 
 ## Quick start
 

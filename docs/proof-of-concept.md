@@ -27,18 +27,20 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 ## Did it help the coder?
 
-**The shared tests caught one more bug. The simpler app was easier to maintain.** We gave the same local model, Muse Glimmer 1.5 30B, two empty directories and one [food-bank specification](design/evaluation.md#food-bank-build-and-maintenance). Each run designed and built its own Rust app. Only one had Flatcode. Then we changed who got scarce supplies and how much they paid.
+**Both reviewers preferred the code from the simpler Flatcode design. It still took more work to generate.** We asked the same local model, Muse Glimmer 1.5 30B, to build a food-bank app twice from scratch, then change who gets scarce stock and how much they pay. Only one run had Flatcode.
 
-| Result | Muse alone | Muse with Flatcode |
+The [earlier version](design/evaluation.md#food-bank-build-and-maintenance) routed each lookup through a separate workflow. In the [retest](design/evaluation.md#direct-service-retest), the model called two functions that share one rule for choosing the latest record. It calculated each hub’s total while allocating stock.
+
+| Retest | Muse alone | Muse with direct services |
 | --- | ---: | ---: |
-| Independent checks passed, before and after | 194/194 each | 194/194 each |
-| Planted bugs caught by the project’s tests | 10/12 | 11/12 |
-| Maintainability, two AI reviewers | 18/20 each | 16/20 each |
-| Output tokens including design and repairs | 7,361 | 8,717 |
-| Median runtime for 100,000 rows | 41.1 ms | 49.6 ms |
+| Independent checks passed before and after the change | 194/194 each | 194/194 each |
+| Planted bugs caught by project tests | 10/12 | 10/12 |
+| Maintainability scores from two AI reviewers | 17 and 17 out of 20 | 18 and 19 out of 20 |
+| Output tokens including failed attempts | 7,361 | 10,640 |
+| Median runtime on 100,000 lines | 57.2 ms | 64.8 ms |
 
-Flatcode caught an outdated stock count and a total that wrapped around. Its tests missed a cancellation that could bring an old request back to life. Both apps needed changes in just two files. The assisted app stored charges twice and leaked memory in test helpers.
+The reviewers liked the shared revision rule and tests that followed a request from input to printed bill. They still found extra layers. The plain code was identical to the earlier trial, yet its score moved by one point. A small lead on one task is encouraging and uncertain.
 
-**What we’d change next.** Keep the reusable checks, show the model how to test borrowed data safely and let it calculate simple totals directly. This single trial cannot establish a general quality advantage.
+**Simplifying cost us an overflow check.** Both suites missed a total that wrapped around. The earlier Flatcode version caught it with a reusable helper’s tests. The next question is whether we can share that check while keeping the simpler calculation.
 
 [Detailed experiments and limitations](design/evaluation.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)
