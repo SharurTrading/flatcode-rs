@@ -13,6 +13,8 @@ pub mod activity_strip;
 pub mod activity_timeline;
 #[path = "../catalog/rust/backend/scheduling/policy/adaptive_batch_size.rs"]
 pub mod adaptive_batch_size;
+#[path = "../catalog/rust/data/numeric/fixed/add_band_charge.rs"]
+pub mod add_band_charge;
 #[path = "../catalog/rust/backend/coordination/admission/admission_hysteresis.rs"]
 pub mod admission_hysteresis;
 #[path = "../catalog/rust/backend/coordination/admission/admission_queue.rs"]

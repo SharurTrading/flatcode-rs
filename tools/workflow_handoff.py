@@ -1,6 +1,8 @@
 """Wire an applied Rust workflow before delegating a new business function."""
 
 from dataclasses import dataclass
+import hashlib
+import json
 from pathlib import Path
 import re
 
@@ -20,6 +22,10 @@ class WorkflowHandoff:
     fields: str
     signature: str
     interface: str
+    schema: dict
+    entry: str
+    parameters: dict[str, str]
+    output: str
 
     def apply_approved(self, binary: Path, root: Path, module: str, answer: str) -> None:
         """Stage the reviewed body in a disposable copy with an untouched starter."""
@@ -64,6 +70,7 @@ def workflow_handoff(
     root: Path,
     workflow: str,
     *,
+    plan: Path,
     entry: str,
     handler: str,
     output: str,
@@ -81,27 +88,19 @@ def workflow_handoff(
         raise ValueError("expected distinct application names without binding collisions")
     if not re.fullmatch(r"[a-z][a-z0-9_]*", workflow):
         raise ValueError("expected a workflow name")
-    details = _inspect(binary, root, "show", f"workflow.{workflow}")
-    record = re.search(r"^records: Vec<(\w+)>$", details, re.MULTILINE)
-    signature = re.search(
-        rf"^src/workflows/{workflow}\.rs:\d+ fn {workflow}\(source: &impl crate::ports::(\w+)\)"
-        r" -> (\w+(?:<'_>)?)$",
-        details,
-        re.MULTILINE,
-    )
-    if not record or not signature:
-        raise ValueError("expected an applied workflow with a single record input")
-    record = record[1]
-    source, result = signature.groups()
-    fields = _inspect(binary, root, "show", record)
-    fields = next((line for line in fields.splitlines() if line.startswith(f"{record} {{")), None)
-    steps = [line.strip() for line in details.splitlines() if line.strip().startswith("result.")]
-    if not fields or not steps:
+    schema = _schema(binary, root, workflow, plan)
+    record, source = schema["record"], schema["source"]
+    result = schema["result"] + ("<'_>" if schema["borrowed"] else "")
+    members = ", ".join(f"{key}: {kind}" for key, kind in schema["fields"].items())
+    fields = f"{record} {{ {members} }}"
+    outputs = schema["outputs"]
+    if not members or not outputs:
         raise ValueError("missing record fields or workflow results")
+    steps = [f"result.{item['name']} {item['description']}" for item in outputs]
     steps.append(f"{record} is already imported from crate::domain.")
-    if any(f", &{record}>" in step for step in steps):
+    if any(item["borrowed_map"] for item in outputs):
         steps.append(f"For borrowed maps, values().copied() yields &{record}.")
-    if any("winners and disputed IDs" in step for step in steps):
+    if any(item["consensus"] for item in outputs):
         steps.append(
             "Winners already exclude disputed IDs. Iterate winners directly. "
             "Only conflicting rows at the SAME highest revision are disputed. "
@@ -126,4 +125,32 @@ def workflow_handoff(
 #[cfg(test)]
 mod tests {{}}
 """
-    return WorkflowHandoff(handler, starter, public, fields, private, "\n".join([fields, *steps]))
+    return WorkflowHandoff(
+        handler,
+        starter,
+        public,
+        fields,
+        private,
+        "\n".join([fields, *steps]),
+        schema,
+        entry,
+        dict(parameters),
+        output,
+    )
+
+
+def _schema(binary: Path, root: Path, workflow: str, plan: Path) -> dict:
+    # Only the trusted plan supplies types and reference rules. Check its bindings against the checkout.
+    schema = json.loads(
+        _inspect(binary, root, "show", f"handoff.{workflow}", "--plan", str(plan.resolve(strict=True)))
+    )
+    outline = json.loads((root / ".flatcode.json").read_text(encoding="utf-8"))["outline"]
+    bindings = schema["bindings"]
+    actual = {
+        item["name"]: hashlib.sha256(item["detail"].encode()).hexdigest()
+        for item in outline["files"].values()
+        if item["name"] in bindings
+    }
+    if outline["project"] != schema["project"] or bindings != actual:
+        raise ValueError("workflow or record differs from the applied blueprint")
+    return schema

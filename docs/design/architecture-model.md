@@ -91,18 +91,18 @@ Apply checks formatting, Clippy, inherited cases, generated bindings and doctest
 
 ## Hand off a workflow result
 
-When one generated workflow supplies the inputs to a business function, wire it before asking for code. The [Rust handoff helper](../../tools/workflow_handoff.py) reads the applied workflow and record through `flatcode show`. For example, an architect with a parcel intake workflow and an exported `refunds` module can use the following.
+When one generated workflow supplies the inputs to a business function, wire it before asking for code. The [Rust handoff helper](../../tools/workflow_handoff.py) reads structured JSON with `flatcode show handoff.intake --plan design.toml` and checks the record and workflow bindings against the applied index. For example, an architect with a parcel intake workflow and an exported `refunds` module can use the following.
 
 ```python
 from tools.workflow_handoff import workflow_handoff
 
 step = workflow_handoff(
-    binary, app, "intake", entry="refunds", handler="pay_customers",
+    binary, app, "intake", plan=trusted_plan, entry="refunds", handler="pay_customers",
     output="Vec<(u64, u64)>", parameters={"cap": "u64"},
 )
 ```
 
-Use paths for `binary` and `app`. In a disposable copy, put `step.starter` in the untouched `src/refunds.rs` export. The public function takes the raw records and calls intake. The private function receives its result and the cap. The architect supplies trusted Rust types and names. Use an owned return value because the adapter is local to the entry.
+Use paths for `binary`, `app` and the architect’s frozen `trusted_plan`. Matching two index entries does not verify the checkout. In a disposable copy, put `step.starter` in the untouched `src/refunds.rs` export. The public function takes the raw records and calls intake. The private function receives its result and the cap. The architect supplies trusted Rust types and names. Use an owned return value because the adapter is local to the entry.
 
 Give the coder `step.prompt(rule)`. Review the braced function body before calling `step.apply_approved(binary, app, "refunds", answer)`. Format the staged module. Start the test writer in a fresh session. When you have an independently approved calculation, ask it for [scenario inputs](../../tools/scenario_pass.py) only.
 
@@ -118,6 +118,10 @@ run_scenario_pass(
 The reference takes immutable rows in the field order shown by `step.fields`, then the scalar arguments in order. Freeze it before generation. Keep it separate from the application and independent acceptance checks. The worker sees the rules and input shape. Flatcode checks the JSON, keeps the first of identical inputs, runs the reference twice and renders ordinary Rust tests with literal answers. Review the scenario names and whether each input reaches its intended rule. Agreement between repeated calls cannot establish that the reference is correct.
 
 This path supports `u64` fields and extra arguments, with `u64`, `bool`, `Vec<u64>` or `Vec<(u64, u64)>` results. Return a Python list for a vector and tuples for pairs. For other shapes or rules without a trusted calculation, use `run_regression_pass(binary, app, "src/refunds.rs", rule, step.test_interface(), generate=generate, approve=approve)` and review each expected answer.
+
+For [grouped rates](../../examples/blueprints/credits.toml), omit `reference` to derive expected results from the approved contract. Use the named export and entry, `parameters={"minimum": "u64"}` and `output="Vec<(u64, u64)>"`. The first record at the highest revision wins per key. Sum positive quantities per group, charge successive bands through each inclusive limit, ignore excess and add the optional bonus once at the active record threshold. Cap each award at `u64::MAX`, include amounts equal to the minimum and sort by descending amount then ascending group ID.
+
+The Python calculation is independent of the Rust handler. The example supplies [a verified Rust helper](../../catalog/rust/data/numeric/fixed/add_band_charge.rs) for one band. Its proof covers the arithmetic alone. Keep independently authored acceptance checks for the business rules.
 
 Both steps try the reviewed proposal on a disposable copy. The [Cargo helper](../../tools/cargo_repair.py) accepts only unambiguous machine-applicable edits inside the proposal. It can replace manual ceiling division in the handler and insert a compiler-suggested clone for a moved value in new tests. It reruns strict Clippy and tests after one repair attempt. Review a changed test proposal again. Resolve other diagnostics separately and run independent acceptance checks before adopting changes.
 

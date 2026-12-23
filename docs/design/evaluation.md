@@ -14,6 +14,14 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Blueprint rate checks
+
+We replayed [water credits](../../examples/blueprints/credits.toml) against the earlier per-unit calculation (362/362 matches). A second generated app used shipment tracking, sequence numbers and accounts. Its first three boxes cost 100 each and the next five cost 25 each, with no bonus. The reference matched a separate price-list calculation on 1,000 randomized inputs (seed 8027). Two scenarios per app went through review, Rust formatting, Clippy and test execution. After comparing the calculations in Python, we also ran all 1,362 cases against Rust using the separate calculations for expected values. All passed. We adapted the previous water handler to call the new Rust band helper and wrote the freight handler by hand. No model benchmark ran in this replay.
+
+Rendering 100, 1,000 and 10,000 distinct two-reading scenarios took 0.9, 9.4 and 98.8 ms respectively (median of five runs, including JSON parsing and repeated reference evaluation). Output reached 2.45 MB. These figures exclude compilation, review and fault selection. Fault selection still runs Cargo per mutation. Keep a small set of tests that catch different mistakes.
+
+Run `python3 tools/check_proofs.py target/debug/flatcode-dev` with the pinned Verus release after building both binaries. All four targets verified and rejected their altered implementations. For the band calculation we replaced the upper clip with a maximum. The proof checks the Rust source against its arithmetic specification. It says nothing about the Python reference, the chosen prices or the app’s use of that source.
+
 ## Greenhouse admission scenarios
 
 We froze the tour rules and two independent calculations before local Muse Glimmer 1.5 30B ran. The reference computed expected charges from the proposed inputs. A separate implementation supplied 144 constructed and 200 seeded acceptance cases. The two agreed on those 344 cases. Neither was given to the model.

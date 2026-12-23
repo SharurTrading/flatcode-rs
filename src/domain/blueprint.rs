@@ -330,6 +330,17 @@ impl Blueprint {
                 return Err(format!("duplicate result {}", flow.result));
             }
         }
+        for (module, contract) in &self.contracts {
+            if let Some(rule) = &contract.grouped_rates {
+                if !self.exports.contains(module) || contract.scheduled_total.is_some() {
+                    return Err(format!(
+                        "contracts.{module}: grouped rates need a dedicated export"
+                    ));
+                }
+                rule.validate(self)
+                    .map_err(|e| format!("contracts.{module}.grouped_rates: {e}"))?;
+            }
+        }
         for (name, total) in self.scheduled_totals() {
             total
                 .validate(self)

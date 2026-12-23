@@ -862,3 +862,56 @@ fn empty_order() { assert_eq!(reports::costing::price(&[]), 0); }
     assert!(!failure.status.success());
     assert!(String::from_utf8_lossy(&failure.stderr).contains("verifies_charge"));
 }
+
+const CREDITS: &str = include_str!("../examples/blueprints/credits.toml");
+
+#[test]
+fn handoff_identifies_the_selected_revision_and_rate_contract() {
+    let workspace = tempfile::tempdir().unwrap();
+    let plan = workspace.path().join("rates.toml");
+    fs::write(
+        &plan,
+        CREDITS.replace("revision =", "sequence =").replace(
+            "pattern = \"latest\"",
+            "pattern = \"latest\", revision = \"sequence\"",
+        ),
+    )
+    .unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .args(["show", "handoff.meters", "--plan"])
+        .arg(plan)
+        .output()
+        .unwrap();
+    let info: serde_json::Value = serde_json::from_str(&success(output)).unwrap();
+    assert_eq!(info["outputs"][0]["revision"], "sequence");
+    assert_eq!(info["fields"]["sequence"], "u64");
+    assert_eq!(info["grouped_rates"]["rebates"]["bands"][1]["rate"], 2);
+    for binding in ["record.Reading", "workflow.meters"] {
+        assert_eq!(info["bindings"][binding].as_str().unwrap().len(), 64);
+    }
+}
+
+#[test]
+fn inconsistent_rate_contracts_stop_before_delivery() {
+    let workspace = tempfile::tempdir().unwrap();
+    let plan = workspace.path().join("rates.toml");
+    let project = workspace.path().join("app");
+    for (original, replacement) in [
+        ("through = 10", "through = 0"),
+        ("through = 30", "through = 10"),
+        ("at = 2", "at = 0"),
+        ("group = \"site\"", "group = \"id\""),
+        ("quantity = \"units\"", "quantity = \"site\""),
+        ("units = \"u64\"", "units = \"text\""),
+        ("selection = \"latest_readings\"", "selection = \"other\""),
+        ("entry = \"credits\"", "entry = \"bad-name\""),
+        ("rate = 4", "rates = 4"),
+    ] {
+        fs::write(&plan, CREDITS.replace(original, replacement)).unwrap();
+        assert!(
+            !apply(&plan, &project, false).status.success(),
+            "{replacement}"
+        );
+        assert!(!project.exists());
+    }
+}

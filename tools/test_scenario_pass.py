@@ -19,6 +19,10 @@ def handoff(output="Vec<(u64, u64)>"):
         "Reading { site: u64, units: u64 }",
         "private signature",
         "internal details",
+        {"record": "Reading", "fields": {"site": "u64", "units": "u64"}},
+        "credits",
+        {"minimum": "u64"},
+        output,
     )
 
 
@@ -118,3 +122,43 @@ class ScenarioTests(unittest.TestCase):
         self.assertNotIn("internal", prompt)
         self.assertIn("assert_eq!", approve.call_args.args[1])
         view.apply_approved.assert_not_called()
+
+
+class GroupedRatesTests(unittest.TestCase):
+    def setUp(self):
+        self.step = handoff()
+        self.rule = dict(
+            entry="credits",
+            selection="current",
+            group="site",
+            quantity="units",
+            bands=[dict(through=10, rate=4), dict(through=30, rate=2)],
+            bonus=dict(at=2, amount=9),
+        )
+        self.step.schema.update(
+            fields=dict.fromkeys(["key", "version", "site", "units"], "u64"),
+            outputs=[dict(name="current", key="key", revision="version")],
+            grouped_rates={"rebates": self.rule},
+        )
+        self.calculate = scenarios.grouped_reference(self.step, "src/rebates.rs")
+
+    def test_first_tie_wins_and_zero_replacement_removes_prior_usage(self):
+        rows = [(1, 1, 2, 5), (1, 1, 9, 20), (2, 1, 2, 8), (2, 2, 2, 0)]
+        self.assertEqual(self.calculate(rows, 0), [(2, 20)])
+
+    def test_tiers_and_bonus_apply_once_per_group_before_inclusive_cutoff(self):
+        rows = [(1, 0, 5, 6), (2, 0, 5, 5), (3, 0, 2, 11), (4, 0, 1, 11), (5, 0, 3, 100)]
+        self.assertEqual(self.calculate(rows, 42), [(3, 80), (5, 51), (1, 42), (2, 42)])
+        self.assertEqual(self.calculate(rows, 52), [(3, 80)])
+
+    def test_rate_overflow_saturates_without_bonus(self):
+        self.rule.update(bands=[dict(through=30, rate=2**63)], bonus=None)
+        calculate = scenarios.grouped_reference(self.step, "src/rebates/tests.rs")
+        self.assertEqual(calculate([(1, 1, 9, 3)], 0), [(9, 2**64 - 1)])
+
+    def test_unrelated_export_or_entry_cannot_supply_expected_values(self):
+        with self.assertRaises(ValueError):
+            scenarios.grouped_reference(self.step, "src/other.rs")
+        self.rule["entry"] = "other"
+        with self.assertRaises(ValueError):
+            scenarios.grouped_reference(self.step, "src/rebates.rs")

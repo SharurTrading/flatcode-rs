@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 #[serde(deny_unknown_fields)]
 pub(crate) struct Contract {
     pub responsibility: String,
+    pub grouped_rates: Option<super::grouped_rates::GroupedRates>,
     pub scheduled_total: Option<super::scheduled_total::ScheduledTotal>,
     pub checks: BTreeMap<String, Check>,
 }

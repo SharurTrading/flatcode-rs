@@ -8,9 +8,11 @@ import re
 
 if __package__:
     from .regression_pass import _apply_tests, inspect_tests, RegressionView
+    from .grouped_rates import grouped_reference
     from .workflow_handoff import WorkflowHandoff
 else:
     from regression_pass import _apply_tests, inspect_tests, RegressionView
+    from grouped_rates import grouped_reference
     from workflow_handoff import WorkflowHandoff
 
 
@@ -24,23 +26,13 @@ class ScenarioPlan:
 
     @classmethod
     def from_step(cls, step: WorkflowHandoff) -> "ScenarioPlan":
-        signature = re.fullmatch(
-            r"pub fn (\w+)\(records: Vec<(\w+)>((?:, \w+: u64)*)\) -> (.+)", step.public
-        )
-        if not signature:
-            raise ValueError("expected a record vector and u64 arguments")
-        entry, record, args, output = signature.groups()
-        fields = re.fullmatch(rf"{record} \{{ (\w+: u64(?:, \w+: u64)*) \}}", step.fields)
-        output = output.replace(" ", "")
-        if not fields or output not in {"u64", "bool", "Vec<u64>", "Vec<(u64,u64)>"}:
+        fields = step.schema["fields"]
+        if any(t != "u64" for t in (*fields.values(), *step.parameters.values())):
+            raise ValueError("expected u64 fields and arguments")
+        output = step.output.replace(" ", "")
+        if output not in {"u64", "bool", "Vec<u64>", "Vec<(u64,u64)>"}:
             raise ValueError("unsupported scenario interface, use reviewed Rust tests instead")
-        return cls(
-            entry,
-            record,
-            tuple(re.findall(r"(\w+):", fields[1])),
-            tuple(re.findall(r"(\w+):", args)),
-            output,
-        )
+        return cls(step.entry, step.schema["record"], tuple(fields), tuple(step.parameters), output)
 
     def prompt(self, rule: str) -> str:
         if not rule.strip():
@@ -131,12 +123,14 @@ def run_scenario_pass(
     rule: str,
     step: WorkflowHandoff,
     *,
-    reference: Callable,
+    reference: Callable | None = None,
     generate: Callable[[str], str],
     approve: Callable[[RegressionView, str], bool],
 ) -> tuple[str, ...]:
     """Use a trusted independent reference taking immutable rows in declared order and scalar arguments."""
     plan = ScenarioPlan.from_step(step)
+    if reference is None:
+        reference = grouped_reference(step, path)
     view = inspect_tests(binary, root, path)
     source = plan.render(generate(plan.prompt(rule)), reference)
     return _apply_tests(view, source, approve)

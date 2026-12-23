@@ -1,0 +1,30 @@
+project = "meter_credit"
+architecture = "onion"
+components = ["data.add_band_charge@0.1.0"]
+exports = ["rebates"]
+
+[records.Reading]
+id = "u64"
+revision = "u64"
+site = "u64"
+units = "u64"
+
+[workflows.meters]
+source = "Readings"
+result = "Meters"
+record = "Reading"
+key = "id"
+steps.latest_readings = { pattern = "latest" }
+
+[contracts.rebates]
+responsibility = "Credit positive latest readings per site, highest award first and lowest site ID first on ties."
+checks.tiers = { kind = "unit", ensures = "Credit 4 per unit through 10, then 2 through 30. Add 9 once for two or more active readings. Include awards equal to the minimum." }
+
+[contracts.rebates.grouped_rates]
+entry = "credits"
+workflow = "meters"
+selection = "latest_readings"
+group = "site"
+quantity = "units"
+bands = [{ through = 10, rate = 4 }, { through = 30, rate = 2 }]
+bonus = { at = 2, amount = 9 }

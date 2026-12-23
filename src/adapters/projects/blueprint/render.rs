@@ -154,6 +154,9 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
             }
             check_name(&total.rule)?;
         }
+        if let Some(rule) = &contract.grouped_rates {
+            check_name(&rule.entry)?;
+        }
         for name in contract.checks.keys() {
             check_name(name)?;
         }

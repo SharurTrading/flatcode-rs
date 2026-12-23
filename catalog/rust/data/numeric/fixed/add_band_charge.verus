@@ -1,0 +1,6 @@
+result as int == ({
+    let end = if quantity < through { quantity as int } else { through as int };
+    let units = if end > lower { end - lower } else { 0int };
+    let sum = total as int + units * rate as int;
+    if sum > u64::MAX as int { u64::MAX as int } else { sum }
+}),

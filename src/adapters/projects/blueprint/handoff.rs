@@ -76,7 +76,11 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
 }
 
 pub(super) fn show(resolved: &ResolvedBlueprint, name: Option<&str>) -> io::Result<String> {
-    select("show", &calls(resolved)?, name)
+    let bindings = calls(resolved)?;
+    if let Some(workflow) = name.and_then(|key| key.strip_prefix("handoff.")) {
+        return handoff(resolved.design(), workflow, &bindings);
+    }
+    select("show", &bindings, name)
 }
 
 pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String, String>> {
@@ -125,4 +129,61 @@ pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String,
         );
     }
     Ok(entries)
+}
+
+// Keep the trusted design separate from application files. Digests identify the applied bindings.
+fn handoff(
+    plan: &Blueprint,
+    name: &str,
+    bindings: &BTreeMap<String, String>,
+) -> io::Result<String> {
+    use crate::domain::blueprint::Pattern;
+    use serde_json::json;
+    let flow = plan
+        .workflows
+        .get(name)
+        .ok_or_else(|| invalid("unknown workflow"))?;
+    let record = flow.input(plan).map_err(invalid)?;
+    let fields: BTreeMap<_, _> = plan.records[record]
+        .iter()
+        .map(|(field, kind)| (field, render::field_type(*kind)))
+        .collect();
+    let mut outputs = Vec::new();
+    let mut borrowed = false;
+    for output in &flow.outputs {
+        let service = &plan.services[output];
+        let mut description = String::new();
+        guide::service_details(&mut description, service);
+        borrowed |= service.pattern != Pattern::Schedule;
+        outputs.push(json!({
+            "name":output, "description":description,
+            "consensus":service.pattern == Pattern::Consensus,
+            "borrowed_map":matches!(service.pattern, Pattern::Lookup|Pattern::Latest|Pattern::Consensus),
+            "key":service.key, "revision":service.revision,
+        }));
+    }
+    let rates: BTreeMap<_, _> = plan
+        .contracts
+        .iter()
+        .filter_map(|(module, contract)| {
+            contract
+                .grouped_rates
+                .as_ref()
+                .filter(|rule| rule.workflow == name)
+                .map(|rule| (module, rule))
+        })
+        .collect();
+    let mut hashes = BTreeMap::new();
+    for binding in [format!("workflow.{name}"), format!("record.{record}")] {
+        let detail = bindings
+            .get(&binding)
+            .ok_or_else(|| invalid("missing handoff binding"))?;
+        hashes.insert(binding, super::sync::digest(detail.as_bytes()));
+    }
+    Ok(json!({
+        "project":plan.project,"record":record,"fields":fields,"source":flow.source,
+        "result":flow.result,"borrowed":borrowed,"outputs":outputs,"grouped_rates":rates,
+        "bindings":hashes,
+    })
+    .to_string())
 }

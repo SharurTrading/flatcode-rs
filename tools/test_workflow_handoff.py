@@ -1,5 +1,7 @@
 """The caller owns workflow wiring and the worker receives only the business step."""
 
+import json
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -11,26 +13,54 @@ else:
     import workflow_handoff as wiring
 
 
-FLOW = """generated src/workflows/bidding.rs
-src/workflows/bidding.rs:6 fn bidding(source: &impl crate::ports::Offers) -> Bidding<'_>
-Applied workflow.bidding | use growers::domain::Bid;
-records: Vec<Bid>
-let source = growers::adapters::MemoryOffers { records };
-let result = growers::workflows::bidding(&source); // Bidding
-  result.current BTreeMap<u64, &Bid>, highest revision, first tie | key id
-Possible references by name: 10"""
-RECORD = "struct Bid\nBid { id: u64, revision: u64, price: u64 }"
+FLOW = {
+    "record": "Bid",
+    "fields": {"id": "u64", "revision": "u64", "price": "u64"},
+    "project": "growers",
+    "source": "Offers",
+    "result": "Bidding",
+    "borrowed": True,
+    "outputs": [
+        {
+            "name": "current",
+            "description": "highest revision, first tie",
+            "borrowed_map": True,
+            "consensus": False,
+        }
+    ],
+    "bindings": {"workflow.bidding": hashlib.sha256(b"bids").hexdigest()},
+}
 ANSWER = "{ result.current.len() }"
 
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
-        self.lookup = self.enterContext(patch.object(wiring, "_inspect", side_effect=[FLOW, RECORD]))
+        self.lookup = self.enterContext(patch.object(wiring, "_inspect", return_value=json.dumps(FLOW)))
+
+        self.plan = self.root / "plan.toml"
+        self.plan.touch()
+        (self.root / ".flatcode.json").write_text(
+            json.dumps(
+                {
+                    "outline": {
+                        "project": "growers",
+                        "files": {"src/orders.rs": {"name": "workflow.bidding", "detail": "bids"}},
+                    }
+                }
+            )
+        )
 
     def build(self, **options):
         return wiring.workflow_handoff(
-            self.root, self.root, "bidding", entry="count", handler="eligible", output="usize", **options
+            self.root,
+            self.root,
+            "bidding",
+            plan=self.plan,
+            entry="count",
+            handler="eligible",
+            output="usize",
+            **options,
         )
 
     def test_only_the_public_entry_has_access_to_the_incoming_bids(self):
@@ -56,18 +86,19 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("result.current", interface)
 
     def test_owned_results_need_no_lifetime(self):
-        self.lookup.side_effect = [FLOW.replace("Bidding<'_>", "Bidding"), RECORD]
+        self.lookup.return_value = json.dumps(dict(FLOW, borrowed=False))
         self.assertEqual(
             self.build().signature, "fn eligible(result: crate::workflows::Bidding) -> usize"
         )
 
     def test_incomplete_index_cannot_silently_fall_back_to_raw_records(self):
         for info in [
-            [FLOW.replace("fn bidding", "fn old"), RECORD],
-            [FLOW, "struct Bid"],
-            [FLOW.replace("result.current", "missing"), RECORD],
+            dict(FLOW, bindings={"workflow.bidding": "stale"}),
+            dict(FLOW, project="other"),
+            dict(FLOW, fields={}),
+            dict(FLOW, outputs=[]),
         ]:
-            self.lookup.side_effect = info
+            self.lookup.return_value = json.dumps(info)
             with self.assertRaises(ValueError):
                 self.build()
 
@@ -95,10 +126,9 @@ class WorkflowTests(unittest.TestCase):
             check.assert_called_once()
 
     def test_consensus_distinguishes_overrides_from_disputes(self):
-        self.lookup.side_effect = [
-            FLOW.replace("highest revision, first tie", "winners and disputed IDs"),
-            RECORD,
-        ]
+        self.lookup.return_value = json.dumps(
+            dict(FLOW, outputs=[dict(FLOW["outputs"][0], consensus=True)])
+        )
         prompt = self.build().prompt("Count eligible bids")
         self.assertIn("SAME highest revision", prompt)
         self.assertIn("Winners already exclude disputed IDs", prompt)

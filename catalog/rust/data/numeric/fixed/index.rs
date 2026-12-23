@@ -1,4 +1,16 @@
 modules! {
+    "data.add_band_charge@0.1.0" => "add_band_charge.rs" {
+        proof: ("add_band_charge.verus", "exact charge over the clipped band, saturating the accumulated total"),
+        overflow: Saturate,
+        binding: stringify!(use app_components::add_band_charge::add_band_charge;),
+        interface: "add_band_charge(total: u64, quantity: u64, lower: u64, through: u64, rate: u64) -> u64",
+        name: "Tiered usage charge",
+        purpose: "Accumulate the cost of units above one limit through the next inclusive limit.",
+        assumption: "Use cumulative usage and integer rates. Empty bands add nothing. The total saturates.",
+        example: "add_band_charge(40, 11, 10, 30, 2)",
+        requires: &[],
+        aliases: &["progressive rates", "tiered pricing", "usage bands"],
+    }
     "data.interpolate_integer_endpoints@0.1.0" => "interpolate_integer_endpoints.rs" {
         binding: stringify!(use app_components::interpolate_integer_endpoints::interpolate_integer_endpoints;),
         interface: "interpolate_integer_endpoints(start_tick: u64, end_tick: u64, query: u64, start_value: i32, end_value: i32) -> Option<i32>",

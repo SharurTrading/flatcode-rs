@@ -9,6 +9,7 @@ import tempfile
 
 
 MUTATIONS = {
+    "data.add_band_charge": ("quantity.min(through)", "quantity.max(through)"),
     "data.page_range": ("start..end", "end..start"),
     "backend.time_window": ("start_tick <= now_tick", "start_tick < now_tick"),
     "backend.next_periodic_tick": ("return Some(origin);", "return Some(now);"),

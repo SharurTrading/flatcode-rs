@@ -80,6 +80,8 @@ We split [water credits](design/evaluation.md#separate-coding-and-test-sessions)
 
 We then asked Muse to design [greenhouse admission scenarios](design/evaluation.md#greenhouse-admission-scenarios) and let an independent calculation supply the answers. Four selected tests caught eight of nine planted bugs. A reviewer added the missing case and caught the ninth. All 344 independent checks passed after integration fixes. This approach needs a trustworthy calculation and someone to check that each example exercises the intended rule.
 
+**Can the blueprint supply the answers?** For tiered prices, yes. We changed the names, limits and rates from water credits to freight bills. The [blueprint calculation](design/evaluation.md#blueprint-rate-checks) matched separate calculations in all 1,362 cases. Both Rust apps passed those same cases. Verus also proved the Rust helper charges exactly the units inside one band and caps the total on overflow. A person still needs to check that the prices and rules are right.
+
 **What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. Overall code quality remains an open question.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)
