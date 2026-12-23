@@ -2,7 +2,7 @@
 
 > Start with a blueprint, generate Rust and hand off the business rules.
 
-The [quick start](../../README.md#development) and [blueprint vocabulary](architecture-model.md#blueprint-vocabulary) cover the working interface. The [experiments](../proof-of-concept.md) measure tool selection and application quality. The designs below also describe longer-term goals, including [egui and backend coverage](../scope.md#beyond-the-pilot).
+The [quick start](../../README.md#quick-start) and [blueprint vocabulary](architecture-model.md#blueprint-vocabulary) cover the working interface. The [experiments](../proof-of-concept.md) measure tool selection and application quality. The designs below also describe longer-term goals, including [egui and backend coverage](../scope.md#beyond-the-pilot).
 
 ## At a glance
 

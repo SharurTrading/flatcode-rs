@@ -2,7 +2,7 @@
 
 > What we are building first, how we will judge it and when to revisit the design.
 
-[M1](https://github.com/SharurTrading/flatcode-rs/milestone/1) settles the design and workflow. The [Rust MVP](#rust-mvp) tests them with a real application. The [quick start](../README.md#development) generates an application from a blueprint. The [desktop demo](../examples/job_desktop/) exercises the shared service. Publication and model comparisons have separate acceptance criteria.
+[M1](https://github.com/SharurTrading/flatcode-rs/milestone/1) settles the design and workflow. The [Rust MVP](#rust-mvp) tests them with a real application. The [quick start](../README.md#quick-start) generates an application from a blueprint. The [desktop demo](../examples/job_desktop/) exercises the shared service. Publication and model comparisons have separate acceptance criteria.
 
 ## The goals
 
