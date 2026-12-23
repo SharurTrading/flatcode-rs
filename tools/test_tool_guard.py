@@ -8,9 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 if __package__:
-    from .tool_guard import run_proposal
+    from .tool_guard import inspect_function, run_proposal
 else:
-    from tool_guard import run_proposal
+    from tool_guard import inspect_function, run_proposal
 
 
 class WorkerApprovals(unittest.TestCase):
@@ -22,6 +22,16 @@ class WorkerApprovals(unittest.TestCase):
         self.binary = self.workspace / "flatcode"
         self.binary.touch()
         self.launch = self.enterContext(patch.object(subprocess, "run"))
+
+    def test_integrator_retains_the_original_function_and_version(self):
+        self.launch.return_value.stdout = "first-version\nfn seat() {}\n"
+        view = inspect_function(self.binary, self.workspace, "seat")
+        self.assertEqual(view.source, "fn seat() {}\n")
+        view.apply_approved_body("{\n    admit();\n}")
+        self.assertEqual(self.launch.call_args.args[0], [self.binary, "edit", "seat", "first-version"])
+        self.assertEqual(self.launch.call_args.kwargs["input"], "{\n    admit();\n}")
+        self.assertEqual(self.launch.call_args.kwargs["cwd"], self.workspace)
+        self.assertTrue(self.launch.call_args.kwargs["check"])
 
     def test_preview_cannot_become_a_write(self):
         write = "flatcode apply blueprint.toml --out sky_app"
@@ -112,6 +122,7 @@ class WorkerApprovals(unittest.TestCase):
 
     def test_maintenance_queries_cannot_enable_writes_or_checks(self):
         for command in (
+            "flatcode edit seat first-version",
             "flatcode read",
             "flatcode read ' '",
             "flatcode read foo ''",

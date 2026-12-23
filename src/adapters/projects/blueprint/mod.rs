@@ -2,6 +2,7 @@
 
 mod acceptance;
 mod delivery;
+mod edit;
 mod evidence;
 mod fixtures;
 mod guide;

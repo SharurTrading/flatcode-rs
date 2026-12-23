@@ -39,11 +39,15 @@ The reference passed 22 policy, five search and nine maintenance cases. Both sub
 
 The initial assisted submission used 3,480 output tokens versus 5,779 ordinary. The initial assisted build and two later repairs failed on Rust iterator types. The first repair compiled and its own test exposed refund overflow. The ordinary build had the same overflow and passed its own tests. Muse corrected it while addressing Clippy feedback. Each fix required resubmitting whole changed files. After repairs the builds cost 9,348 versus 9,051 output tokens, and maintenance used 3,774 versus 4,021.
 
+**Repair replay.** In a copy of the initial assisted build, a reviewer used the function editor to keep borrowed bookings with `values().copied()` and check multiplication before rounding refunds. The two replacement bodies used 254 and 356 Muse tokenizer tokens. The same two corrected files used 993 and 1,227. This counts Rust source only. The copy passed strict Clippy, all 44 project tests and 26/27 independent checks. The ambiguous zero-total case remained. These reviewer edits do not measure model performance.
+
 ### Testing the tests
 
 We [introduced faults](../box-office-faults.csv) separately in disposable copies. Each compiled. The CSV names one failing project test per detection. We excluded independent checks from detection counts. Six preselected faults removed public outputs. Both suites caught all six before and after maintenance.
 
 After reading the final submissions we tried eight business and eight search changes. The business detections came from Muse's tests. The indexed search detections came from generated tests. External checks confirmed that each change altered required behavior, including a supplemental repeated-word example. The review was unblinded. These targeted cases do not estimate real-world defect rates.
+
+**Follow-up replay.** We added two tests to the search component. For “red red blue”, the record “blue blue” must beat “red”. For “red blue”, the record “red blue” must beat “red red red”. We regenerated the original blueprint and reran the same eight search faults against its supplied tests. All eight caused test failures. This measures coverage of known faults. No model ran again and the original scores stand.
 
 ### Timing the finished libraries
 

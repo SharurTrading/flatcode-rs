@@ -334,3 +334,105 @@ fn source_offsets_follow_file_prefixes_without_stripping_attributes_or_newlines(
         assert_eq!(String::from_utf8(group.stdout).unwrap(), expected);
     }
 }
+
+fn replace_body(root: &Path, name: &str, version: &str, body: &str) -> std::process::Output {
+    use std::{io::Write as _, process::Stdio};
+    let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .args(["edit", name, version])
+        .current_dir(root)
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(body.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn changing_a_body_preserves_docs_signature_and_neighbors_and_refreshes_reads() {
+    let project = project();
+    let root = project.path();
+    let path = root.join("src/pricing.rs");
+    let source =
+        "// α\n/// Café {price}\n#[must_use]\npub fn price(n: u32) -> u32 { n }\nfn other() {}\n";
+    fs::write(&path, source).unwrap();
+    let view = query(root, "edit", "pricing::price").unwrap();
+    let (version, decl) = view.split_once('\n').unwrap();
+    assert_eq!(decl.trim_end(), query(root, "read", "price").unwrap());
+    let changed = replace_body(root, "price", version, "{ n.saturating_mul(2) }\n");
+    assert!(changed.status.success(), "{changed:?}");
+    let expected = source.replace("{ n }", "{ n.saturating_mul(2) }");
+    assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+    assert!(
+        query(root, "read", "price")
+            .unwrap()
+            .contains("saturating_mul")
+    );
+    assert!(
+        !replace_body(root, "price", version, "{ 0 }")
+            .status
+            .success()
+    );
+    assert_eq!(fs::read_to_string(path).unwrap(), expected);
+}
+
+#[test]
+fn rejects_line_drift_wrong_target_and_extra_declarations_without_writing() {
+    let project = project();
+    let root = project.path();
+    let path = root.join("src/pricing.rs");
+    let source = "fn price() {}\nfn tax() {}";
+    fs::write(&path, source).unwrap();
+    let view = query(root, "edit", "price").unwrap();
+    let version = view.lines().next().unwrap();
+    for (name, body) in [
+        ("tax", "{}"),
+        ("price", "{} fn extra() {}"),
+        ("price", "{ let }"),
+        ("price", "{} //"),
+    ] {
+        assert!(!replace_body(root, name, version, body).status.success());
+        assert_eq!(fs::read_to_string(&path).unwrap(), source);
+    }
+    let moved = format!("// moved\n{source}");
+    fs::write(&path, &moved).unwrap();
+    let stale = replace_body(root, "price", version, "{ return; }");
+    assert!(
+        String::from_utf8_lossy(&stale.stderr).contains("stale"),
+        "{stale:?}"
+    );
+    assert_eq!(fs::read_to_string(path).unwrap(), moved);
+}
+
+#[test]
+fn edit_requires_an_unambiguous_application_function() {
+    let project = project();
+    let root = project.path();
+    fs::write(root.join(".flatcode.json"),r#"{"version":2,"managed":{"src/lib.rs":"old"},"seeds":[],"outline":{"project":"checkout","files":{}}}"#).unwrap();
+    fs::write(root.join("src/lib.rs"), "fn generated() {}").unwrap();
+    fs::write(root.join("tests/orders.rs"), "fn fixture() {}").unwrap();
+    fs::write(
+        root.join("src/orders.rs"),
+        "fn price() {}\n#[test] fn checks() {}\nstruct Order;",
+    )
+    .unwrap();
+    fs::write(root.join("src/fees.rs"), "fn price() {}").unwrap();
+    for name in [
+        "generated",
+        "fixture",
+        "price",
+        "checks",
+        "Order",
+        "src/orders.rs:1",
+        "src/orders.rs",
+    ] {
+        assert!(query(root, "edit", name).is_err(), "{name}");
+    }
+    assert!(query(root, "edit", "orders::price").is_ok());
+}

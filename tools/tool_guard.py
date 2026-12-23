@@ -2,10 +2,51 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import shlex
 import subprocess
 import sys
 from pathlib import Path
+
+
+@dataclass(frozen=True)
+class FunctionView:
+    """The caller keeps the target and version. Only send source to the coder."""
+
+    binary: Path
+    root: Path
+    name: str
+    version: str
+    source: str
+
+    def apply_approved_body(self, body: str) -> subprocess.CompletedProcess[str]:
+        """Called by the trusted integrator after reviewing this exact body."""
+        return subprocess.run(
+            [self.binary, "edit", self.name, self.version],
+            cwd=self.root,
+            input=body,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+
+def inspect_function(binary: Path, root: Path, name: str) -> FunctionView:
+    """Open one application function for a focused repair."""
+    binary = binary.resolve(strict=True)
+    root = root.resolve(strict=True)
+    view = subprocess.run(
+        [binary, "edit", name],
+        cwd=root,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    version, _, source = view.stdout.partition("\n")
+    if not version or not source:
+        raise ValueError("missing function version or source")
+    return FunctionView(binary, root, name, version, source)
 
 
 def _local(root: Path, value: str) -> bool:

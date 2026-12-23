@@ -347,6 +347,7 @@ use crate::patterns::latest_consensus;
 use std::collections::{{BTreeMap,BTreeSet}};
 
 /// Separate disagreements at the latest revision without falling back to older rows.
+/// Reuse the agreed map across views. `agreed.values().copied()` yields `&{record}` without cloning records.
 pub fn {name}(records: &[{record}]) -> (BTreeMap<u64,&{record}>,BTreeSet<u64>) {{
     latest_consensus::latest_consensus(records,|record| record.{key}, |record| record.{revision}, |record| {payload})
 }}",

@@ -66,6 +66,6 @@ The [project index](design/architecture-model.md#navigate-a-generated-project) h
 
 ## What to test next
 
-Muse rewrote whole files to fix small type errors. Can the index help it read and change just one named function safely, even after other edits move the lines? We’ll compare on a fresh project with the fault cases chosen in advance.
+Muse rewrote whole files to fix small type errors. We’ve since added a [function editor](design/architecture-model.md#navigate-a-generated-project) and tests for the two missed search bugs. The regenerated scaffold caught **8/8** on a replay of those same search faults. Can Muse now finish with fewer repairs? The next comparison needs a fresh project and fault cases chosen in advance.
 
 [Trial design and measurements](design/evaluation.md#box-office-build-and-maintenance) · [Earlier navigation trials](design/evaluation.md#warehouse-change)

@@ -183,7 +183,7 @@ fn rust_source(path: &str) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
 }
 
-fn read(root: &Path) -> io::Result<Option<ProjectIndex>> {
+pub(super) fn read(root: &Path) -> io::Result<Option<ProjectIndex>> {
     let Some((mut hashes, outline)) = sync::inventory(root)? else {
         return Ok(None);
     };

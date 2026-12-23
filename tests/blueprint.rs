@@ -294,6 +294,7 @@ fn fulfillment_reuses_order_services_and_exposes_only_the_requested_results() {
     .unwrap();
     let guide = success(apply(&design, &project, false));
     assert!(guide.contains("result.agreed_quotes"));
+    assert!(guide.contains("agreed.values().copied().collect()"));
     assert!(guide.contains("agree carrier, fee_cents, accepted"));
     let dispatch = fs::read_to_string(project.join("src/workflows/plan_dispatch.rs")).unwrap();
     assert_eq!(

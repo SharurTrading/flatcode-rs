@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use crate::application::{
     blueprint::{self, BlueprintStore, Delivery},
-    navigation::ProjectReader,
+    navigation::{ProjectEditor, ProjectReader},
     transactions::{ExportKind, ProjectTools},
 };
 
@@ -16,6 +16,8 @@ const USAGE: &str = "USAGE:
     flatcode show [NAME] [--plan FILE]    Generated types and calls
     flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
     Use flatcode apply --help for a complete, editable TOML example.
+    flatcode edit NAME              Print version and application function
+    flatcode edit NAME VERSION      Replace its body from stdin, including braces
     flatcode get 'FEATURE' --out src/NAME.rs
     Sketch the business rules in pseudocode first. Use a short pattern, type or function name for FEATURE.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
@@ -25,7 +27,7 @@ const USAGE: &str = "USAGE:
 /// Generate a complete project or export a single feature.
 pub fn run(
     args: impl IntoIterator<Item = String>,
-    projects: &(impl ProjectTools + BlueprintStore + ProjectReader),
+    projects: &(impl ProjectTools + BlueprintStore + ProjectReader + ProjectEditor),
 ) -> ExitCode {
     let args: Vec<_> = args.into_iter().collect();
     let Some((action, rest)) = args.split_first() else {
@@ -37,6 +39,13 @@ pub fn run(
         }
         ("-h" | "--help", []) => help(),
         ("map" | "issues" | "changes" | "show" | "task", []) => inspect(projects, action, rest),
+        ("edit", [name]) => super::projects::print_result(projects.edit_function(name, None)),
+        ("edit", [name, version]) => {
+            let result = io::read_to_string(io::stdin())
+                .map_err(|e| e.to_string())
+                .and_then(|body| projects.edit_function(name, Some((version, &body))));
+            super::projects::print_result(result)
+        }
         ("read", [_, ..]) if rest.iter().all(|name| !name.starts_with('-') && !name.trim().is_empty()) => {
             inspect(projects, action, rest)
         }

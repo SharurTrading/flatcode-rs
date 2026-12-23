@@ -11,6 +11,33 @@ pub trait ProjectReader {
     fn read_project(&self) -> Result<Option<ProjectIndex>, String>;
 }
 
+/// Inspect a named function or replace its body against a reviewed version.
+pub trait ProjectEditor {
+    /// Without a replacement, return the version and declaration.
+    ///
+    /// # Errors
+    /// Reject ambiguous, protected, invalid or stale edits.
+    fn edit_function(
+        &self,
+        name: &str,
+        replacement: Option<(&str, &str)>,
+    ) -> Result<String, String>;
+}
+
+impl ProjectIndex {
+    pub(crate) fn editable(&self, name: &str) -> Result<Entry<'_>, String> {
+        let entry = self.resolve(name)?;
+        let symbol = entry.symbol.ok_or("select a named function")?;
+        if entry.source.managed || !entry.path.starts_with("src/") || symbol.test {
+            return Err("only application functions under src can be edited".into());
+        }
+        if name != symbol.name && name != symbol.qualified {
+            return Err("edit by function name or qualified name".into());
+        }
+        Ok(entry)
+    }
+}
+
 pub(crate) fn select_binding<'a>(
     command: &str,
     entries: impl Iterator<Item = (&'a str, &'a str)>,

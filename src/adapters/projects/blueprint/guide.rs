@@ -241,7 +241,11 @@ pub(super) fn workflow_call(
                 );
             }
             Pattern::Consensus => {
-                let _ = write!(report, "\n  let (agreed, disputed) = &result.{field};");
+                let _ = write!(
+                    report,
+                    "\n  let (agreed, disputed) = &result.{field};\n  let rows: Vec<&{}> = agreed.values().copied().collect();",
+                    service.record
+                );
             }
             _ => {}
         }
@@ -255,7 +259,7 @@ pub(super) fn service_details(report: &mut String, service: &crate::domain::blue
         Pattern::Changes => "Vec<(&Record, &Record)>, consecutive revisions per ID",
         Pattern::Latest => "BTreeMap<u64, &Record>, highest revision, first tie",
         Pattern::Consensus => {
-            "(BTreeMap<u64, &Record>, BTreeSet<u64>) winners and disputed IDs, no fallback"
+            "(BTreeMap<u64, &Record>, BTreeSet<u64>) winners and disputed IDs, no fallback. Reuse the winners across views"
         }
         Pattern::Search => {
             "page(&str, usize, NonZeroUsize) -> (total, Vec<u64>), .get(id) -> Option<&Record>"

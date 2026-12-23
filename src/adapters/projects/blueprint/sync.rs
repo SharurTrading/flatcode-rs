@@ -399,6 +399,27 @@ fn require_match(root: &Path, name: &str, expected: Option<&[u8]>) -> io::Result
     Ok(())
 }
 
+pub(super) fn replace_source(
+    root: &Path,
+    name: &str,
+    expected: &str,
+    updated: &str,
+) -> io::Result<()> {
+    let permissions = file_metadata(root, name)?
+        .ok_or_else(|| invalid("missing source"))?
+        .permissions();
+    if permissions.readonly() {
+        return Err(invalid("read-only source"));
+    }
+    write_file(
+        root,
+        name,
+        Some(expected.as_bytes()),
+        Some(updated.as_bytes()),
+        Some(&permissions),
+    )
+}
+
 fn write_file(
     root: &Path,
     name: &str,
@@ -544,7 +565,7 @@ fn location(root: &Path) -> io::Result<(PathBuf, PathBuf)> {
     Err(invalid("missing existing project ancestor"))
 }
 
-fn lock(directory: &Path) -> io::Result<File> {
+pub(super) fn lock(directory: &Path) -> io::Result<File> {
     if !directory_exists(directory)? {
         return Err(invalid("missing blueprint lock directory"));
     }

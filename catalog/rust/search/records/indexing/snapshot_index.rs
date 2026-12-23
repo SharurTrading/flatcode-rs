@@ -112,6 +112,26 @@ mod tests {
     }
 
     #[test]
+    fn repeating_a_query_word_gives_it_no_extra_weight() {
+        let records = [(1, "blue blue"), (2, "red")];
+        let index = SnapshotIndex::new(&records, |row| row.0, |row| [row.1]);
+        assert_eq!(
+            index.page("red red blue", 0, NonZeroUsize::MAX),
+            (2, vec![1, 2])
+        );
+    }
+
+    #[test]
+    fn matching_two_different_words_beats_more_repetitions_of_one() {
+        let records = [(1, "red red red"), (2, "red blue")];
+        let index = SnapshotIndex::new(&records, |row| row.0, |row| [row.1]);
+        assert_eq!(
+            index.page("red blue", 0, NonZeroUsize::MAX),
+            (2, vec![2, 1])
+        );
+    }
+
+    #[test]
     fn lowercases_whole_words_including_final_sigma() {
         let records = ["ΟΣ_東"];
         let index = SnapshotIndex::new(&records, |_| 4, |text| [*text]);

@@ -37,6 +37,10 @@ flatcode diagnose 'src/policies/ready_for_dispatch.rs:4:1'
 
 Use an applied pin with `find` for exact generated uses. Inspect local and test candidates before editing. Feed the first line of a returned range to `read`. Use `trace` for inputs and `impact` for callers. Check the source lines in `context` first. If you need more, group the relevant implementations and tests in one `read NAME [NAME ...]` request. Use `changes` to compare with the scaffold, `issues` for unfinished work and `diagnose` for an existing error location. Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
 
+For a focused fix in a trusted generated app, `flatcode edit NAME` prints a version followed by the application function. Keep the version in the harness with [inspect_function](../../../tools/tool_guard.py). Ask the coder for only the braced body and pipe it to `flatcode edit NAME VERSION`. If stale, read again and reassess. Use `flatcode read` for read-only requests. Run formatting, tests and strict Clippy separately. On failure include the full relevant compiler diagnostic with iterator types and suggestions. Preserve the working parts of the previous edit.
+
+For a service returning a map of borrowed records, reuse the map across views. `agreed.values().copied()` yields borrowed records. Keep the collection borrowed when filtering or sorting.
+
 If a feature description is ambiguous, `flatcode-dev search --modules --json --limit 6 "DESCRIPTION"` includes keyword alternatives. A non-null `selected` identifies the engine’s choice. An optional local selector can suggest one of the remaining candidates. Check the purpose and assumptions before using its ID.
 
 ## Find the work
