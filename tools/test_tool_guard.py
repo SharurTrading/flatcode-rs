@@ -5,17 +5,17 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 if __package__:
     from .tool_guard import (
         build_context, inspect_change, inspect_failed_test, inspect_function,
-        inspect_tests, lookup_request, run_proposal, split_change,
+        inspect_tests, lookup_request, repair_failed_test, run_proposal, split_change,
     )
 else:
     from tool_guard import (
         build_context, inspect_change, inspect_failed_test, inspect_function,
-        inspect_tests, lookup_request, run_proposal, split_change,
+        inspect_tests, lookup_request, repair_failed_test, run_proposal, split_change,
     )
 
 
@@ -119,6 +119,60 @@ class WorkerApprovals(unittest.TestCase):
         self.assertEqual(view.name, "large_charge")
         self.launch.assert_called_once()
         self.assertEqual(self.launch.call_args.args[0], [self.binary, "edit-tests", path, "large_charge"])
+
+    def test_repair_shows_only_the_failure_and_propagates_the_full_recheck(self):
+        path = "src/accounts/tests.rs"
+        failure = subprocess.CompletedProcess([], 101, stdout=(
+            "other_suite ... ok\n---- accounts::tests::large_charge stdout ----\n"
+            "assertion failed\nfailures:\n    accounts::tests::large_charge\n"
+            "test result: FAILED. 7 passed; 1 failed; 0 ignored;"
+        ))
+        self.launch.return_value.stdout = "private-version\n#[test] fn large_charge() {}"
+        body = "{ assert_eq!(charge(11), 2); }"
+        propose = Mock(return_value=body)
+        approve = Mock(return_value=True)
+        recheck = Mock(return_value=subprocess.CompletedProcess([], 101, stdout="another failure"))
+        result = repair_failed_test(
+            self.binary, self.workspace, path, "One charge per started pack", failure,
+            propose=propose, approve=approve, recheck=recheck,
+        )
+        prompt = propose.call_args.args[0]
+        for part in ["started pack", "assertion failed", "large_charge"]:
+            self.assertIn(part, prompt)
+        for part in ["private-version", "other_suite"]:
+            self.assertNotIn(part, prompt)
+        view, proposed = approve.call_args.args
+        self.assertEqual((view.path, view.name, proposed), (path, "large_charge", body))
+        self.assertEqual(self.launch.call_args.args[0][-3:], ["large_charge", "--apply", "private-version"])
+        self.assertEqual(self.launch.call_args.kwargs["input"], body)
+        recheck.assert_called_once_with()
+        self.assertIs(result, recheck.return_value)
+
+    def test_ambiguous_failure_refusal_and_stale_edit_never_trigger_a_recheck(self):
+        self.launch.return_value.stdout = "version\n#[test] fn price() {}"
+        output = "---- accounts::tests::price stdout ----\ntest result: FAILED. 3 passed; 1 failed;"
+        propose = Mock(return_value="{ assert_eq!(price(1), 1); }")
+        recheck = Mock()
+        def repair(report, decision):
+            repair_failed_test(
+                self.binary, self.workspace, "src/accounts/tests.rs", "One per pack",
+                subprocess.CompletedProcess([], 101, stdout=report),
+                propose=propose, approve=lambda *_: decision, recheck=recheck,
+            )
+        with self.assertRaises(ValueError):
+            repair(output.replace("1 failed", "2 failed"), True)
+        propose.assert_not_called()
+        with self.assertRaises(PermissionError):
+            repair(output, False)
+        propose.return_value = "The implementation is wrong."
+        with self.assertRaises(ValueError):
+            repair(output, True)
+        self.assertEqual(self.launch.call_count, 2)
+        propose.return_value = "{ assert_eq!(price(1), 1); }"
+        self.launch.side_effect = [self.launch.return_value, subprocess.CalledProcessError(1, "edit-tests")]
+        with self.assertRaises(subprocess.CalledProcessError):
+            repair(output, True)
+        recheck.assert_not_called()
 
     def test_initial_build_reads_only_requested_bindings_once(self):
         plan = self.workspace / "plan.toml"

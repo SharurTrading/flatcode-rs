@@ -115,6 +115,8 @@ pub mod batch_dispatcher;
 pub mod batch_limits;
 #[path = "../catalog/rust/data/validation/constraints/batch_validation_gate.rs"]
 pub mod batch_validation_gate;
+#[path = "../catalog/rust/data/optimization/allocation/best_fit_pool.rs"]
+pub mod best_fit_pool;
 #[path = "../catalog/rust/backend/control/strategies/best_success.rs"]
 pub mod best_success;
 #[path = "../catalog/rust/data/numeric/integer/binomial_coefficient.rs"]
@@ -1837,6 +1839,8 @@ pub mod sample_count_duration_ns;
 pub mod sample_gaps;
 #[path = "../catalog/rust/data/time/durations/sample_index_at_time_ns.rs"]
 pub mod sample_index_at_time_ns;
+#[path = "../catalog/rust/data/collections/grouping/saturating_totals.rs"]
+pub mod saturating_totals;
 #[path = "../catalog/rust/storage/journal/files/save_session.rs"]
 pub mod save_session;
 #[path = "../catalog/rust/ui/egui/workspace/save_workspace.rs"]

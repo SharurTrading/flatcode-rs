@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["minimum feasible batch count"],
     }
+    "data.best_fit_pool@0.1.0" => "best_fit_pool.rs" {
+        binding: stringify!(use app_components::best_fit_pool::BestFitPool;),
+        interface: "BestFitPool::new(&BTreeMap<u64, T>, capacity), take(minimum, eligible) -> Option<u64>, reset()",
+        name: "Best fit resource pool",
+        purpose: "Assign the smallest eligible resource once per round, breaking capacity ties by lowest ID.",
+        assumption: "Fixed capacities, unique IDs, greedy request order. Reset between rounds. Eligibility may scan all remaining candidates.",
+        example: "pool.take(job.units, |crew| fits(job, crew))",
+        requires: &[],
+        aliases: &["crew selection", "best fit allocation", "resource assignment"],
+    }
 }

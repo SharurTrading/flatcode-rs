@@ -30,6 +30,12 @@ flowchart TD
 
 **Where the savings went.** For the core services, Flatcode cut coder output from 14,094 to 2,656 tokens. Connecting those services and repairing tests used up the savings. Four repairs rewrote a whole test file for one case. We replayed just the changed test bodies and got identical files after formatting.
 
+## What improved after the trial?
+
+We added two reusable Rust components and wired them into a copy of the assisted project by hand. With 2,048 jobs, [grouping payments once](../catalog/rust/data/collections/grouping/saturating_totals.rs) cut billing from **7.55 to 2.68 ms**. [Reserving crews by capacity](../catalog/rust/data/optimization/allocation/best_fit_pool.rs) cut assignment from **86.30 to 2.10 ms** when every crew qualified. When nobody qualified, the new version still spent 20.62 ms checking candidates.
+
+The updated copy passed the same checks and caught all 15 faults. These [fresh timings](design/evaluation.md#stageworks-replay) measure the code changes. We haven’t tested whether Muse would choose the components unaided.
+
 ## The two local models
 
 Muse Glimmer 1.5 30B wrote both libraries on a 32 GB M2 Max. Our smaller navigation model, `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit`, can suggest tools for ambiguous requests. This trial supplied known targets directly and ran Muse alone in both paths.
@@ -38,6 +44,6 @@ Muse Glimmer 1.5 30B wrote both libraries on a 32 GB M2 Max. Our smaller navigat
 
 The [project index](design/architecture-model.md#navigate-a-generated-project) caches source locations in SQLite. The editor can retrieve a function and its test outline together, saving repeated searches with `grep`. We measured the whole workflow here. The timing rows measure the resulting Rust libraries, which work independently of Flatcode.
 
-**What we’ll try next.** Group payments once in reusable code and route single test failures to the affected case. Then repeat on a different business. One supervised pair and faults in two functions can’t establish a general advantage.
+**What we’ll try next.** Give Muse a different business with similar problems and see whether it uses the components and fixes individual tests without rewriting files. One supervised pair and faults in two functions can’t establish a general advantage.
 
 [Stageworks method and data](design/evaluation.md#stageworks-build-and-maintenance) · [Earlier rental trial](design/evaluation.md#rental-build-and-maintenance)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 import json
 import re
@@ -144,6 +144,39 @@ def inspect_failed_test(binary: Path, root: Path, path: str, output: str) -> Reg
     if owner != module or not case.isidentifier():
         raise ValueError("failure does not belong to the chosen module")
     return inspect_tests(binary, root, path, case)
+
+
+def repair_failed_test(
+    binary: Path,
+    root: Path,
+    path: str,
+    rule: str,
+    failure: subprocess.CompletedProcess[str],
+    *,
+    propose: Callable[[str], str],
+    approve: Callable[[RegressionView, str], bool],
+    recheck: Callable[[], subprocess.CompletedProcess[str]],
+) -> subprocess.CompletedProcess[str]:
+    """Try one repair to a confirmed faulty application test. Return the full recheck result.
+
+    Only the proposal callback belongs to the worker. The integrator supplies the rule,
+    reviews the exact replacement and reruns the original checks in the same workspace.
+    """
+    if failure.returncode != 101 or not rule.strip():
+        raise ValueError("expected a failing Cargo test and an independent rule")
+    output = failure.stdout or ""
+    summaries = re.findall(r"(?m)^test result: FAILED\. \d+ passed; (\d+) failed;", output)
+    if summaries != ["1"]:
+        raise ValueError("expected one failed test in Cargo output")
+    view = inspect_failed_test(binary, root, path, output)
+    diagnostic = output.split(" stdout ----", 1)[1].split("\nfailures:", 1)[0].strip()
+    body = propose(view.prompt(rule, diagnostic=diagnostic)).strip()
+    if not body.startswith("{") or not body.endswith("}"):
+        raise ValueError("expected a replacement body; review the reported mismatch")
+    if approve(view, body) is not True:
+        raise PermissionError("test repair requires independent approval")
+    view.apply_approved(body)
+    return recheck()
 
 
 @dataclass(frozen=True)

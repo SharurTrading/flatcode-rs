@@ -29,4 +29,14 @@ modules! {
         requires: &[],
         aliases: &["dedup", "deduplicate", "stable unique", "distinct values"],
     }
+    "data.saturating_totals@0.1.0" => "saturating_totals.rs" {
+        binding: stringify!(use app_components::saturating_totals::saturating_totals;),
+        interface: "saturating_totals(entries: IntoIterator<Item = (K, u64)>) -> BTreeMap<K, u64>",
+        name: "Saturating totals by key",
+        purpose: "Sum nonnegative contributions in one pass, retaining one capped total per key.",
+        assumption: "Every entry counts. Filter and deduplicate first. Use when totals beyond u64::MAX are equivalent.",
+        example: "saturating_totals(payments.map(|p| (p.job, p.amount)))",
+        requires: &[],
+        aliases: &["payment aggregation", "grouped sum", "saturating sum by key"],
+    }
 }

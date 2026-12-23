@@ -116,6 +116,8 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 **Editing one function.** In a trusted checkout, `flatcode edit ready_to_print` returns a version on the first line and the current function below it. Keep the version in the caller and ask the model for just the replacement body including braces. Pipe that body into `flatcode edit ready_to_print VERSION`. Use a unique name or a qualified name like `pricing::total`. Only application functions in `src` are eligible. The editor preserves the signature, attributes and surrounding source. It rejects managed files, indexed tests, invalid syntax and any intervening change to the file. On a stale version, inspect the new code before retrying. The lock coordinates Flatcode writers. Review the diff for concurrent external edits. Run Cargo separately on trusted code.
 
+**Repairing one failed test.** If independent review identifies an incorrect application test, call `repair_failed_test` with the assigned path, rule and failed Cargo result. Only `propose` belongs to the worker. The integrator supplies `approve(view, body)` and `recheck()` for the full suite. The helper attempts one versioned edit and returns the actual recheck result. Multiple failures, a mismatch with the assigned module or a refusal stop the repair.
+
 **Editing application tests.** Use an existing application-owned `src/**/tests.rs` with top-level plain `#[test]` functions. The [trusted harness](../../tools/tool_guard.py) keeps versions out of prompts.
 
 | Inspect | Send on stdin after review |

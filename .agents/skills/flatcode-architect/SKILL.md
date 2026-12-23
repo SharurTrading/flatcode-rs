@@ -20,7 +20,7 @@ For a new module give the coder its task and the signatures it needs with [build
 For known targets skip discovery. The trusted harness keeps the versions and approves each edit.
 
 - Rule and tests together — `inspect_change(binary, root, name, path).prompt(change)` supplies the function, local constants, helper signatures and test names. Return the braced body and only new tests. The integrator uses `split_change(answer)` and reviews each part before applying either.
-- Test only — `inspect_tests(binary, root, path)` for additions. For a single Cargo failure in the assigned file, use `inspect_failed_test(binary, root, path, output)` to open just that case. Confirm the defect is in the test before requesting a correction. Check the expected answer independently against the rule. Never adjust acceptance checks.
+- Test only — `inspect_tests(binary, root, path)` for additions. For a single Cargo failure in the assigned file, use `inspect_failed_test(binary, root, path, output)` to open just that case. Once the integrator confirms the test is wrong, `repair_failed_test` can request just the body, require independent approval and rerun the full check. Report a failed recheck. Check the expected answer independently against the rule. Never adjust acceptance checks.
 - Code only — `inspect_function(binary, root, name).repair_prompt(change, diagnostic=...)`. Include the relevant compiler diagnostic. Preserve working behavior.
 
 Refresh stale views. Check that the original cases remain and run formatting, strict Clippy and tests on the trusted app. See [editor commands](../../../docs/design/architecture-model.md#navigate-a-generated-project).
@@ -70,6 +70,13 @@ When scheduled records need agreed rates, use [scheduled totals](../../../docs/d
 When using a model trained only to select tools, give its lookup results to a coding model. For a small change, provide the imports, local module names and exact function signature. Ask for the body, then compile it in the real project. Include the compiler diagnostic and surrounding code in a repair request.
 
 ## Generate and verify
+
+For capped sums by key use `data.saturating_totals@0.1.0` after resolving disputes and exclusions. For greedy allocation use `data.best_fit_pool@0.1.0` with a fixed capacity snapshot and reset between rounds. Keep eligibility in the application.
+
+```sh
+flatcode get saturating_totals
+flatcode get best_fit_pool
+```
 
 Declare public modules above all tables with `exports = ["credits"]`. Implement `src/credits.rs` and leave registration in `src/lib.rs` to Flatcode. For each business branch test near misses below, at and above thresholds. Include a realistic value well past any cap and assert the exact outcome.
 

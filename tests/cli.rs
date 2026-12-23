@@ -38,6 +38,19 @@ fn author_example_exports_the_queue_with_its_behavior_tests() {
 }
 
 #[test]
+fn architect_examples_export_totals_and_resource_selection_with_tests() {
+    let skill = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
+    let project = tempfile::tempdir().unwrap();
+    let totals = skill_example(skill, project.path(), &["get", "saturating_totals"]);
+    assert!(totals.contains("pub fn saturating_totals"));
+    assert!(totals.contains("fn overflow_stays_local_to_one_key()"));
+
+    let pool = skill_example(skill, project.path(), &["get", "best_fit_pool"]);
+    assert!(pool.contains("pub struct BestFitPool"));
+    assert!(pool.contains("fn rounds_match_a_fresh_scan_with_changing_eligibility()"));
+}
+
+#[test]
 fn architect_examples_locate_the_policy_and_workflow_before_generation() {
     let skill = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
     let project = tempfile::tempdir().unwrap();

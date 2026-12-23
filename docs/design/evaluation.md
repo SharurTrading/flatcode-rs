@@ -36,6 +36,20 @@ Both first core submissions failed compilation. Plain Muse needed three repairs 
 
 After generation we replayed four assisted billing repairs with the single-case editor. The bodies totalled 4,221 characters versus 26,461 for the test files. Each formatted file matched the corresponding full replacement. This measures edit size only. The live run includes the full cost of those retries. Public policy import hints, borrowed-map examples and automatic single-case lookup were added after observing these failures. The scores do not credit those changes.
 
+### Stageworks replay
+
+The [runtime rows](../stageworks-runtime.csv) starting with `replay-` come from a separate run using the same release settings, sizes and five-sample method. We timed both saved libraries and a hand-integrated copy of the assisted library. We pinned `data.saturating_totals@0.1.0` and `data.best_fit_pool@0.1.0` in that copy. No model ran.
+
+| Median milliseconds at 2,048 jobs | Plain | Assisted | Assisted with new components |
+| --- | ---: | ---: | ---: |
+| Billing | 2.12 | 7.55 | 2.68 |
+| Crew assignment | 76.57 | 86.30 | 2.10 |
+| No eligible crew | 20.59 | 27.53 | 20.62 |
+
+Billing groups agreed, unreversed payments before subtracting them. Capping nonnegative totals preserves the zero floor for any charge that fits in a `u64`. Crew assignment uses a single wave of one-unit jobs with an equal number of available local crews. Capacities descend from the job count to one in ID order. All venues match or none do. We checked every assignment and balance outside the timed section. The no-match case still scales quadratically.
+
+The updated project passed the same 15 independent tests and price and eligibility grids. All 15 mutations triggered both project and independent tests. Separately, we ran the single-test repair helper on four saved billing failures with the final reviewed body as the proposal. All four reruns passed and reproduced the same formatted file. This checks routing and application of a known correction. Live repair quality remains unmeasured.
+
 ## Rental build and maintenance
 
 At `b07550d` we gave the same stock Muse 1.5 30B GGUF the same tool-hire specification. One arm started with an empty Rust crate, file listing, reads and grep. The other received a generated library with version selection, conflict detection, search, a registered billing module and boundary-test guidance. Its first lookup went through the navigation model. On maintenance, the editor opened the known function directly. Both arms had to change their own implementation and add tests. Only visible Cargo feedback was returned. No human fixed the submissions.
