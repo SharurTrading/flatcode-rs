@@ -46,6 +46,8 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(text, brief)
         for text in ["MemoryOffers", "Possible references", "todo!", "growers::"]:
             self.assertNotIn(text, brief)
+        self.assertIn("Bid is already imported", brief)
+        self.assertIn("values().copied()", brief)
         self.assertNotIn(step.public, brief)
         interface = step.test_interface()
         self.assertIn("super::Bid", interface)

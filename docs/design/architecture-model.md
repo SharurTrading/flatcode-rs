@@ -104,7 +104,20 @@ step = workflow_handoff(
 
 Use paths for `binary` and `app`. In a disposable copy, put `step.starter` in the untouched `src/refunds.rs` export. The public function takes the raw records and calls intake. The private function receives its result and the cap. The architect supplies trusted Rust types and names. Use an owned return value because the adapter is local to the entry.
 
-Give the coder `step.prompt(rule)`. Review the braced function body before calling `step.apply_approved(binary, app, "refunds", answer)`. Format the staged module. Start a separate test writer with `run_regression_pass(binary, app, "src/refunds.rs", rule, step.test_interface(), generate=generate, approve=approve)`. Keep the worker sessions isolated. Check every expected result against the approved rules.
+Give the coder `step.prompt(rule)`. Review the braced function body before calling `step.apply_approved(binary, app, "refunds", answer)`. Format the staged module. Start the test writer in a fresh session. When you have an independently approved calculation, ask it for [scenario inputs](../../tools/scenario_pass.py) only.
+
+```python
+from tools.scenario_pass import run_scenario_pass
+
+run_scenario_pass(
+    binary, app, "src/refunds.rs", rule, step,
+    reference=refund_reference, generate=generate, approve=approve,
+)
+```
+
+The reference takes immutable rows in the field order shown by `step.fields`, then the scalar arguments in order. Freeze it before generation. Keep it separate from the application and independent acceptance checks. The worker sees the rules and input shape. Flatcode checks the JSON, keeps the first of identical inputs, runs the reference twice and renders ordinary Rust tests with literal answers. Review the scenario names and whether each input reaches its intended rule. Agreement between repeated calls cannot establish that the reference is correct.
+
+This path supports `u64` fields and extra arguments, with `u64`, `bool`, `Vec<u64>` or `Vec<(u64, u64)>` results. Return a Python list for a vector and tuples for pairs. For other shapes or rules without a trusted calculation, use `run_regression_pass(binary, app, "src/refunds.rs", rule, step.test_interface(), generate=generate, approve=approve)` and review each expected answer.
 
 Both steps try the reviewed proposal on a disposable copy. The [Cargo helper](../../tools/cargo_repair.py) accepts only unambiguous machine-applicable edits inside the proposal. It can replace manual ceiling division in the handler and insert a compiler-suggested clone for a moved value in new tests. It reruns strict Clippy and tests after one repair attempt. Review a changed test proposal again. Resolve other diagnostics separately and run independent acceptance checks before adopting changes.
 

@@ -98,6 +98,9 @@ def workflow_handoff(
     steps = [line.strip() for line in details.splitlines() if line.strip().startswith("result.")]
     if not fields or not steps:
         raise ValueError("missing record fields or workflow results")
+    steps.append(f"{record} is already imported from crate::domain.")
+    if any(f", &{record}>" in step for step in steps):
+        steps.append(f"For borrowed maps, values().copied() yields &{record}.")
     if any("winners and disputed IDs" in step for step in steps):
         steps.append(
             "Winners already exclude disputed IDs. Iterate winners directly. "

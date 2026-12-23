@@ -78,6 +78,8 @@ Muse rewrote part of the auction workflow even with a working example. For [parc
 
 We split [water credits](design/evaluation.md#separate-coding-and-test-sessions) between two fresh Muse sessions. The coder used 596 output tokens and passed all 362 independent cases. The test writer used 3,654 output tokens. Nine of its eleven tests were accurate. Review caught two incorrect expected payouts. Writing the tests took most of the output, and checking the answers still needed oversight.
 
+We then asked Muse to design [greenhouse admission scenarios](design/evaluation.md#greenhouse-admission-scenarios) and let an independent calculation supply the answers. Four selected tests caught eight of nine planted bugs. A reviewer added the missing case and caught the ninth. All 344 independent checks passed after integration fixes. This approach needs a trustworthy calculation and someone to check that each example exercises the intended rule.
+
 **What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. Overall code quality remains an open question.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)

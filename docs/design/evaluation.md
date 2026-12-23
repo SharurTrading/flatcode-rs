@@ -14,6 +14,23 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Greenhouse admission scenarios
+
+We froze the tour rules and two independent calculations before local Muse Glimmer 1.5 30B ran. The reference computed expected charges from the proposed inputs. A separate implementation supplied 144 constructed and 200 seeded acceptance cases. The two agreed on those 344 cases. Neither was given to the model.
+
+The coder used 424 input and 954 output tokens. Its first draft failed to compile. The reviewer corrected the record path and borrowed iterator and simplified a nested condition. We then added import and borrowing hints to the handoff. A separate session used 404 input and 2,070 output tokens to propose 56 scenarios. Two repeated inputs and seven misleading cases were excluded. For example, some parties were too large to enter, so their tests could never check the claimed free ticket.
+
+| Application tests added to five scaffold checks | [Planted faults detected](../greenhouse-faults.csv) |
+| --- | ---: |
+| None | 0/9 |
+| 47 reviewed model scenarios | 8/9 |
+| Four selected by replay | 8/9 |
+| Four plus one reviewer scenario | 9/9 |
+
+We chose the nine faults after seeing the code. When a charge exceeded the numeric limit and a seat was still available, capping before the discount gave the wrong answer. The reviewer added a case combining those conditions after seeing the miss. All 344 independent cases passed on the clean full and reduced builds. This diagnostic measures these faults only. Reference development and review are additional work.
+
+Replaying the two previously rejected water-credit inputs with the frozen calculation restored the site exactly at the cutoff and gave 51 cents for eleven units across two meters. Both generated assertions passed.
+
 ## Separate coding and test sessions
 
 We froze 162 constructed cases and 200 seeded comparisons for water conservation credits. The generated workflow picked the latest reading per meter. The business function applied two credit bands, a multi-meter bonus, a minimum and a sort order. Stock local Muse Glimmer 1.5 30B ran in two fresh sessions. The test writer received the public interface and rules without source, diagnostics or independent answers.

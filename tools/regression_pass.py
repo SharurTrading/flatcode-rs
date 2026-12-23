@@ -92,7 +92,12 @@ def run_regression_pass(
     """
     prompt = regression_prompt(specification, interface)
     view = inspect_tests(binary, root, path)
-    proposal = _format_tests(_rust_reply(generate(prompt)), not path.endswith("/tests.rs"))
+    return _apply_tests(view, _rust_reply(generate(prompt)), approve)
+
+
+def _apply_tests(view: RegressionView, source: str, approve: Callable[[RegressionView, str], bool]) -> tuple[str, ...]:
+    path = view.path
+    proposal = _format_tests(source, not path.endswith("/tests.rs"))
     if approve(view, proposal) is not True:
         raise PermissionError("test proposal not approved")
     checked = checked_proposal(view, path, proposal)
