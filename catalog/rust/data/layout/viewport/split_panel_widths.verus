@@ -1,0 +1,15 @@
+result.is_some() == (divider as int + min_left as int + min_right as int <= total as int),
+result.is_some() ==> {
+    let panels = result.unwrap();
+    let available = total as int - divider as int;
+    let upper = available - min_right as int;
+    panels.0 as int == (if preferred_left < min_left {
+        min_left as int
+    } else if preferred_left as int > upper {
+        upper
+    } else {
+        preferred_left as int
+    })
+    && panels.0 >= min_left && panels.1 >= min_right
+    && panels.0 as int + panels.1 as int == available
+},

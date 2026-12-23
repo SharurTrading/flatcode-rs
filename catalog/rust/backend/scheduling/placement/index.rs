@@ -10,6 +10,7 @@ modules! {
         aliases: &["load balancing", "least utilization"],
     }
     "backend.job_slack@0.1.0" => "job_slack.rs" {
+        proof: ("job_slack.verus", "exact feasible waiting slack or infeasible completion without timestamp overflow"),
         binding: stringify!(use app_components::job_slack::job_slack;),
         interface: "job_slack(now: u64, deadline: u64, duration: u64) -> Option<u64>",
         name: "Deadline slack calculation",

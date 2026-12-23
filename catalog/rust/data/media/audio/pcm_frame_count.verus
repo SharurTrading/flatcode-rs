@@ -1,0 +1,5 @@
+result.is_some() ==> {
+    let count = result.unwrap();
+    let width = channels.get() as int * bytes_per_sample.get() as int;
+    width <= usize::MAX as int && count as int == bytes as int / width
+},

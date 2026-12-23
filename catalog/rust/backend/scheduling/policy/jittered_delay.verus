@@ -1,0 +1,9 @@
+minimum == maximum ==> result == Some(minimum),
+{
+    let scaled_span = (maximum as int - minimum as int) * sample as int;
+    let expected_delay = minimum as int + scaled_span / u64::MAX as int;
+    match result {
+        Some(delay) => minimum <= maximum && minimum <= delay && delay as int == expected_delay,
+        None => minimum > maximum || scaled_span > u128::MAX as int || expected_delay > u64::MAX as int,
+    }
+},

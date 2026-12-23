@@ -30,6 +30,7 @@ modules! {
         aliases: &["checked lcm"],
     }
     "data.align_up_checked@0.1.0" => "align_up_checked.rs" {
+        proof: ("align_up_checked.verus", "exact upward alignment in integer arithmetic or rejection when the rounded offset exceeds u64"),
         binding: stringify!(use app_components::align_up_checked::align_up_checked;),
         interface: "align_up_checked(value: u64, alignment: std::num::NonZeroU64) -> Option<u64>",
         name: "Align up checked",

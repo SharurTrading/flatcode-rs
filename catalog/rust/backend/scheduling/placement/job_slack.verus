@@ -1,0 +1,4 @@
+match result {
+    Some(wait) => now as int + duration as int + wait as int == deadline as int,
+    None => now as int + duration as int > deadline as int,
+},

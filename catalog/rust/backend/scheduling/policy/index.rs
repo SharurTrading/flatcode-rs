@@ -33,6 +33,7 @@ modules! {
         aliases: &["periodic deadline", "recurring deadlines", "recurring schedule", "recurring interval", "periodic schedule", "skip missed periods", "next interval", "phase aligned tick"],
     }
     "backend.jittered_delay@0.1.0" => "jittered_delay.rs" {
+        proof: ("jittered_delay.verus", "exact integer interpolation or rejection of reversed bounds or unrepresentable arithmetic"),
         binding: stringify!(use app_components::jittered_delay::jittered_delay;),
         interface: "jittered_delay(minimum: u64, maximum: u64, sample: u64) -> Option<u64>",
         name: "Explicit bounded delay jitter",

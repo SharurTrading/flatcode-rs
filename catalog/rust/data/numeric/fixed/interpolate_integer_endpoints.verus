@@ -1,0 +1,10 @@
+(start_tick >= end_tick || query < start_tick || query > end_tick) ==> result.is_none(),
+result.is_some() ==> ({
+    let offset = query as int - start_tick as int;
+    let span = end_value as int - start_value as int;
+    let width = end_tick as int - start_tick as int;
+    let delta = vstd::arithmetic::div_mod::rust_div(span * offset, width);
+    result.unwrap() as int == start_value as int + delta
+}),
+start_tick < end_tick && start_tick <= query && query <= end_tick
+    && start_value == end_value ==> result == Some(start_value),

@@ -12,6 +12,7 @@ modules! {
         aliases: &["progressive rates", "tiered pricing", "usage bands"],
     }
     "data.interpolate_integer_endpoints@0.1.0" => "interpolate_integer_endpoints.rs" {
+        proof: ("interpolate_integer_endpoints.verus", "invalid tick range or query rejection, exact truncated interpolation on success and constant endpoint results"),
         binding: stringify!(use app_components::interpolate_integer_endpoints::interpolate_integer_endpoints;),
         interface: "interpolate_integer_endpoints(start_tick: u64, end_tick: u64, query: u64, start_value: i32, end_value: i32) -> Option<i32>",
         name: "Interpolate integer endpoints",
@@ -42,6 +43,7 @@ modules! {
         aliases: &["linear regression integer moments"],
     }
     "data.rescale_range@0.1.0" => "rescale_range.rs" {
+        proof: ("rescale_range.verus", "invalid source or input rejection, exact truncated rescaling on success, lower endpoint and constant destination results"),
         binding: stringify!(use app_components::rescale_range::rescale_range;),
         interface: "rescale_range(value: i32, source: (i32, i32), destination: (i32, i32)) -> Option<i32>",
         name: "Rescale range",

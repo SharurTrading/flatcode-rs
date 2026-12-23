@@ -1,0 +1,7 @@
+result.is_none() <==> content > container,
+result.is_some() ==> {
+    let span = result.unwrap();
+    span.start as int == (container as int - content as int) / 2
+        && span.end as int == span.start as int + content as int
+        && span.end <= container
+},

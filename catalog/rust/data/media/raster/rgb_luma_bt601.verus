@@ -1,0 +1,3 @@
+result as int == (
+    299 * pixel[0] as int + 587 * pixel[1] as int + 114 * pixel[2] as int + 500
+) / 1000,

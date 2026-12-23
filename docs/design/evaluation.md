@@ -20,7 +20,9 @@ We replayed [water credits](../../examples/blueprints/credits.toml) against the 
 
 Rendering 100, 1,000 and 10,000 distinct two-reading scenarios took 0.9, 9.4 and 98.8 ms respectively (median of five runs, including JSON parsing and repeated reference evaluation). Output reached 2.45 MB. These figures exclude compilation, review and fault selection. Fault selection still runs Cargo per mutation. Keep a small set of tests that catch different mistakes.
 
-Run `python3 tools/check_proofs.py target/debug/flatcode-dev` with the pinned Verus release after building both binaries. All four targets verified and rejected their altered implementations. For the band calculation we replaced the upper clip with a maximum. The proof checks the Rust source against its arithmetic specification. It says nothing about the Python reference, the chosen prices or the app’s use of that source.
+Run `python3 tools/check_proofs.py target/debug/flatcode-dev` with the pinned Verus release after building both binaries. All 16 isolated functions verified their stated postconditions and each rejected a deliberately faulty version. The generated blueprint carried the same 16 verification units byte for byte. For the band calculation we replaced the upper clip with a maximum. The proof checks the Rust source against its arithmetic specification. It says nothing about the Python reference, the chosen prices or the app’s use of that source.
+
+Read each guarantee with `flatcode-dev catalog --proof --json`. Interpolation and rescaling prove exact results on success and reject invalid inputs. They leave open whether every valid call succeeds. The PCM check establishes the successful quotient and rejects frame-width overflow. Tests still cover partial frames.
 
 ## Greenhouse admission scenarios
 

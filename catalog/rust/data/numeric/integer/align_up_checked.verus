@@ -1,0 +1,6 @@
+result == ({
+    let divisor = alignment.get() as int;
+    let remainder = value as int % divisor;
+    let rounded = value as int + if remainder == 0 { 0int } else { divisor - remainder };
+    if rounded > u64::MAX as int { None } else { Some(rounded as u64) }
+}),

@@ -1,0 +1,4 @@
+result == if row < height && column < width.get()
+    && row as int * width.get() as int + column as int <= usize::MAX as int {
+    Some((row as int * width.get() as int + column as int) as usize)
+} else { None },

@@ -1,4 +1,5 @@
 //! Estimate waiting slack without overflowing an absolute timestamp.
+
 /// Returns the maximum wait in ticks, or `None` when completion is already infeasible.
 #[must_use]
 pub fn job_slack(now: u64, deadline: u64, duration: u64) -> Option<u64> {

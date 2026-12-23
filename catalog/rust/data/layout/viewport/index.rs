@@ -20,6 +20,7 @@ modules! {
         aliases: &["scroll anchor after edit"],
     }
     "data.center_content_span@0.1.0" => "center_content_span.rs" {
+        proof: ("center_content_span.verus", "exact centered content bounds with trailing odd padding and rejection if content exceeds the container"),
         binding: stringify!(use app_components::center_content_span::center_content_span;),
         interface: "center_content_span(container: u64, content: u64) -> Option<std::ops::Range<u64>>",
         name: "Center content span",
@@ -30,6 +31,7 @@ modules! {
         aliases: &["center content span"],
     }
     "data.split_panel_widths@0.1.0" => "split_panel_widths.rs" {
+        proof: ("split_panel_widths.verus", "exact clamped divider placement with both panel minima, total width conservation and infeasibility rejection"),
         binding: stringify!(use app_components::split_panel_widths::split_panel_widths;),
         interface: "split_panel_widths(total: u32, divider: u32, preferred_left: u32, min_left: u32, min_right: u32) -> Option<(u32, u32)>",
         name: "Split panel widths",

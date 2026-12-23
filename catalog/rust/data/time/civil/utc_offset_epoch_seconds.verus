@@ -1,0 +1,6 @@
+result == ({
+    let shifted = seconds as int + 60 * offset_minutes as int;
+    if -1439 <= offset_minutes <= 1439 && i64::MIN <= shifted <= i64::MAX {
+        Some(shifted as i64)
+    } else { None }
+}),

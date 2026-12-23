@@ -80,6 +80,7 @@ modules! {
         aliases: &["alpha bounding box"],
     }
     "data.rgb_luma_bt601@0.1.0" => "rgb_luma_bt601.rs" {
+        proof: ("rgb_luma_bt601.verus", "exact rounded luma for every byte-valued RGB triple"),
         binding: stringify!(use app_components::rgb_luma_bt601::rgb_luma_bt601;),
         interface: "rgb_luma_bt601(pixel: [u8; 3]) -> u8",
         name: "RGB luma BT.601",

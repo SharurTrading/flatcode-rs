@@ -1,0 +1,11 @@
+(source.0 >= source.1 || value < source.0 || value > source.1) ==> result.is_none(),
+result.is_some() ==> ({
+    let offset = value as int - source.0 as int;
+    let span = destination.1 as int - destination.0 as int;
+    let width = source.1 as int - source.0 as int;
+    let delta = vstd::arithmetic::div_mod::rust_div(offset * span, width);
+    result.unwrap() as int == destination.0 as int + delta
+}),
+source.0 < source.1 && value == source.0 ==> result == Some(destination.0),
+source.0 < source.1 && source.0 <= value && value <= source.1
+    && destination.0 == destination.1 ==> result == Some(destination.0),

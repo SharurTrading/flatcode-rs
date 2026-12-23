@@ -1,5 +1,6 @@
 modules! {
     "data.gregorian_days_in_month@0.1.0" => "gregorian_days_in_month.rs" {
+        proof: ("gregorian_days_in_month.verus", "exact Gregorian month length including leap centuries and invalid months"),
         binding: stringify!(use app_components::gregorian_days_in_month::gregorian_days_in_month;),
         interface: "gregorian_days_in_month(year: i32, month: u8) -> Option<u8>",
         name: "Gregorian days in month",
@@ -80,6 +81,7 @@ modules! {
         aliases: &["split epoch seconds"],
     }
     "data.utc_offset_epoch_seconds@0.1.0" => "utc_offset_epoch_seconds.rs" {
+        proof: ("utc_offset_epoch_seconds.verus", "exact minute shift or rejection of invalid offsets and overflow"),
         binding: stringify!(use app_components::utc_offset_epoch_seconds::utc_offset_epoch_seconds;),
         interface: "utc_offset_epoch_seconds(seconds: i64, offset_minutes: i32) -> Option<i64>",
         name: "Utc offset epoch seconds",

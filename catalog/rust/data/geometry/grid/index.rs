@@ -20,6 +20,7 @@ modules! {
         aliases: &["chebyshev distance"],
     }
     "data.grid_index@0.1.0" => "grid_index.rs" {
+        proof: ("grid_index.verus", "exact row-major address with exclusive coordinate bounds and overflow rejection"),
         binding: stringify!(use app_components::grid_index::grid_index;),
         interface: "grid_index(row: usize, column: usize, width: std::num::NonZeroUsize, height: usize) -> Option<usize>",
         name: "Grid index",

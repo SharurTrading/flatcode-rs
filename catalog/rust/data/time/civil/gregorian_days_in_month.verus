@@ -1,0 +1,9 @@
+result == if month == 0 || month > 12 {
+    None
+} else if month == 2 {
+    if year as int % 400 == 0 || (year as int % 4 == 0 && year as int % 100 != 0) {
+        Some(29u8)
+    } else { Some(28u8) }
+} else if (month <= 7) == (month as int % 2 == 1) {
+    Some(31u8)
+} else { Some(30u8) },

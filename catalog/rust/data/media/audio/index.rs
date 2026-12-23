@@ -10,6 +10,7 @@ modules! {
         aliases: &["stereo pcm to mono"],
     }
     "data.pcm_frame_count@0.1.0" => "pcm_frame_count.rs" {
+        proof: ("pcm_frame_count.verus", "frame-count quotient when successful and rejection of overflowing frame widths"),
         binding: stringify!(use app_components::pcm_frame_count::pcm_frame_count;),
         interface: "pcm_frame_count(bytes: usize, channels: std::num::NonZeroUsize, bytes_per_sample: std::num::NonZeroUsize) -> Option<usize>",
         name: "PCM frame count",
