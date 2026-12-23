@@ -10,6 +10,7 @@ use serde::Deserialize;
 pub struct Blueprint {
     pub(crate) project: String,
     architecture: Architecture,
+    pub(crate) console: Option<String>,
     #[serde(default)]
     pub(super) features: BTreeMap<String, Feature>,
     #[serde(default)]
@@ -233,6 +234,17 @@ impl Blueprint {
             }
         }
         self.bind_inputs()?;
+        if let Some(name) = &self.console
+            && (!self.exports.contains(name)
+                || self.contracts.contains_key(name)
+                || self.contracts.contains_key("main"))
+        {
+            return Err("console must name a plain export and owns the main entry point".into());
+        }
+        for (name, rule) in &mut self.modules {
+            rule.resolve_examples()
+                .map_err(|e| format!("modules.{name}: {e}"))?;
+        }
         self.module_order = self.order_modules()?;
         match self.architecture {
             Architecture::Onion => self.check_bindings(),

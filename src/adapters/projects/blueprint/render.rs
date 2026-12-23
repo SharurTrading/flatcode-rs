@@ -18,6 +18,7 @@ pub(super) struct Project {
     pub seeds: Files,
     pub required: BTreeSet<String>,
     pub exports: BTreeSet<String>,
+    pub fixed_console: bool,
 }
 
 impl Project {
@@ -101,6 +102,13 @@ const LIBRARY_GROUPS: &[&str] = &[
 ];
 
 fn validate_exports(plan: &Blueprint) -> io::Result<()> {
+    if plan
+        .console
+        .as_deref()
+        .is_some_and(|name| matches!(name, "main" | "lib" | "mod"))
+    {
+        return Err(invalid("reserved console module"));
+    }
     let mut exports = BTreeSet::new();
     for name in plan.exports.iter().chain(plan.modules.keys()) {
         check_name(name)?;
@@ -545,7 +553,11 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
         project.exports.insert(path.clone());
         project.seeds.insert(
             path,
-            format!("//! Application code for {module}.\n").into_bytes(),
+            if plan.console.as_ref() == Some(module) {
+                include_bytes!("session.rs.in").to_vec()
+            } else {
+                format!("//! Application code for {module}.\n").into_bytes()
+            },
         );
     }
     super::assignments::declare(plan, project, &mut root);
@@ -557,9 +569,13 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     project
         .seeds
         .insert(".gitignore".into(), b"/target\n".to_vec());
-    let mut main = String::from(
-        "//! Wire inputs here. Keep business calculations in a named sibling module.\n",
-    );
+    let mut main = if plan.console.is_some() {
+        String::new()
+    } else {
+        String::from(
+            "//! Wire inputs here. Keep business calculations in a named sibling module.\n",
+        )
+    };
     for (module, contract) in &plan.contracts {
         if module != "main" {
             if !plan.exports.contains(module) {
@@ -578,7 +594,15 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
                 .insert(format!("src/{module}.rs"), seed.into_bytes());
         }
     }
-    main.push_str("fn main() {}\n");
+    if let Some(module) = &plan.console {
+        project.fixed_console = true;
+        main = include_str!("console.rs.in")
+            .replace("PACKAGE", &plan.project)
+            .replace("MODULE", module)
+            + &main;
+    } else {
+        main.push_str("fn main() {}\n");
+    }
     project
         .seeds
         .insert("src/main.rs".into(), main.as_bytes().to_vec());

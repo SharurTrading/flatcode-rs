@@ -157,6 +157,11 @@ pub(super) fn verify(
             "keep the architect plan and checks outside the application",
         ));
     }
+    if plan.console.is_some()
+        && regular(&destination.join("src/main.rs"))? != project.seeds["src/main.rs"]
+    {
+        return Err(invalid("console entry point differs from architect plan"));
+    }
     stage_application(project, root, destination)?;
     Toolchain::open(root)?.cargo(&["fmt", "--all", "--", "--check"])?;
     let mut report = add_checks(plan, root, &checks, project)?;

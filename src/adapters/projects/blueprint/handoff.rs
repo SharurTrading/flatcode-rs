@@ -36,10 +36,12 @@ pub(super) fn task(plan: &Blueprint, name: Option<&str>) -> io::Result<String> {
 pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, String>> {
     render::validate_names(plan)?;
     let mut entries = BTreeMap::new();
-    entries.insert(
-        "module.main".into(),
-        "src/main.rs | Wire the application entry point.".into(),
-    );
+    if plan.console.is_none() {
+        entries.insert(
+            "module.main".into(),
+            "src/main.rs | Wire the application entry point.".into(),
+        );
+    }
     for (name, rule) in &plan.modules {
         let mut detail = format!(
             "src/{name}.rs | {}\n{}\n{} {{ {} }}",
@@ -48,6 +50,19 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
             rule.input,
             fields(plan, &rule.input)
         );
+        if let Some(charge) = &rule.charge {
+            let _ = write!(
+                detail,
+                "\nCharge {} * {}. Add {} once for positive {}. Saturate at u64::MAX.",
+                charge.quantity,
+                charge.unit_price,
+                charge.fee.unwrap_or_default(),
+                charge.quantity
+            );
+            if let Some(flag) = &charge.waive_if {
+                let _ = write!(detail, " Waive only the fee when {flag} is true.");
+            }
+        }
         for dependency in &rule.uses {
             let call = if let Some(peer) = dependency.strip_prefix("module.") {
                 super::assignments::binding("crate", peer, &plan.modules[peer])
@@ -78,6 +93,10 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
         entries.insert(format!("module.{module}"), detail.trim_start().to_owned());
     }
     for module in &plan.exports {
+        if plan.console.as_ref() == Some(module) {
+            entries.insert(format!("module.{module}"),format!("src/{module}.rs | Implement Session::open() -> std::io::Result<Self> and execute(&mut self, line: &str) -> std::io::Result<String>. Return one reply per line. The driver owns stdin and stdout."));
+            continue;
+        }
         let task = entries
             .entry(format!("module.{module}"))
             .or_insert_with(|| format!("src/{module}.rs"));

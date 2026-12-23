@@ -14,6 +14,24 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Lending desk trial
+
+One local run used stock Muse Glimmer 1.5 30B UD-Q4_K_XL with the power auction settings. The architect supplied the [blueprint](../../examples/blueprints/lending.toml), service boundaries, protocol and an independent Python reference. Muse filled Rust modules and later supplied targeted edits. Flatcode generated the console, records, tariff selection and pricing tests from the declared charges.
+
+| Release | Command histories passed | Commands | Recovery checks | Application source files changed |
+| --- | ---: | ---: | ---: | ---: |
+| Loans, wallets and reservations | 55/55 | 10,417 | 5/5 | 9 initial |
+| Freeze and thaw | 56/56 | 10,438 | 5/5 | 5 |
+| Renewals | 57/57 | 10,461 | 5/5 | 5 |
+
+Each release ran directed cases and 50 seeded histories (9900–9949) across restarts. The evaluator compared replies and journal contents. Recovery covered a torn tail and four invalid complete records. Twelve additional histories reopened the same journal across all three releases. Each snapshot passed formatting, strict Clippy, offline Cargo tests and Flatcode verification.
+
+**Assistance.** Cargo fixed two lints. The orchestrator chose non-truncating journal opens, wired enum variants, fields, reporting and renewal reset, and removed a stray borrow after a failed freeze guard and model retry. It restored one missing opening bracket in the scenario JSON. The eight scenarios contained 110 commands. The [console helper](../../tools/console_scenarios.py) recorded replies from the same independent reference used for scoring. The calculator was written specifically for this app.
+
+**Fault replay.** Each separately compiled fault changed at least one witnessed result. Cargo caught setup fee, membership, tariff tie and renewal overflow faults. The restart scenarios caught the first three plus queue priority, return, freeze and journal faults. Neither caught rejection of an exact-balance debit. The broader evaluator included an exact-balance case.
+
+**Maintenance.** The journal, tariff service and console stayed unchanged. Both upgrades touched protocol, dispatch and reporting. The largest application source file was the 131-line parser. Startup still replays the entire journal, and price lookup rebuilds the latest-rate index. This single-writer trial leaves concurrent access and large histories untested.
+
 ## Power auction trial
 
 At `ace6819`, stock local Muse Glimmer 1.5 30B UD-Q4_K_XL used greedy decoding, seed 505, low effort, 1,048,576 context, Q4 KV and seven DFlash2 draft tokens. One assisted path, no retraining or control. The architect supplied interfaces, prompts, rules and examples. Flatcode generated records, revision selection, three typed assignments and protected fixtures. Muse wrote the business functions, parser, state, dispatch loop, CLI and integration tests. Both upgrades modified the same project.

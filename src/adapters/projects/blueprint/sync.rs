@@ -23,6 +23,8 @@ struct Manifest {
     version: u32,
     #[serde(deserialize_with = "unique_hashes")]
     managed: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    console_digest: Option<String>,
     seeds: Vec<String>,
     outline: Outline,
 }
@@ -202,6 +204,7 @@ fn load_manifest(original: Option<&Original>) -> io::Result<Manifest> {
         None => Manifest {
             version: VERSION,
             managed: BTreeMap::new(),
+            console_digest: None,
             seeds: Vec::new(),
             outline: Outline::default(),
         },
@@ -248,7 +251,12 @@ pub(super) fn inventory(root: &Path) -> io::Result<Option<Inventory>> {
     };
     let manifest = load_manifest(Some(&original))?;
     validate_paths(manifest.managed.keys().map(String::as_str).collect())?;
-    Ok(Some((manifest.managed, manifest.outline)))
+    // Index the driver as read-only without granting the manifest permission to prune main.
+    let mut hashes = manifest.managed;
+    if let Some(hash) = manifest.console_digest {
+        hashes.insert("src/main.rs".into(), hash);
+    }
+    Ok(Some((hashes, manifest.outline)))
 }
 
 fn check_application_files(
@@ -256,6 +264,16 @@ fn check_application_files(
     project: &super::render::Project,
     historical: &BTreeSet<&str>,
 ) -> io::Result<()> {
+    if project.fixed_console {
+        let main = "src/main.rs";
+        if let Some(existing) = read_file(root, main)? {
+            if existing.bytes != project.seeds[main] {
+                return Err(invalid("console entry point differs from architect plan"));
+            }
+        } else if historical.contains(main) {
+            return Err(invalid("restore missing console entry point"));
+        }
+    }
     for path in &project.exports {
         let stem = path.trim_end_matches(".rs");
         if file_metadata(root, &format!("{stem}/mod.rs"))?.is_some() {
@@ -361,6 +379,7 @@ fn plan<'a>(
             .iter()
             .map(|(path, bytes)| (path.clone(), digest(bytes)))
             .collect(),
+        console_digest: project.fixed_console.then(|| digest(&seeds["src/main.rs"])),
         seeds: historical
             .into_iter()
             .chain(seeds.keys().map(String::as_str))
@@ -779,6 +798,7 @@ mod tests {
         let state = Manifest {
             version: VERSION,
             managed: BTreeMap::from([(name.into(), digest(b"business"))]),
+            console_digest: None,
             seeds: vec![],
             outline: Outline::default(),
         };

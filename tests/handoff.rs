@@ -245,3 +245,41 @@ fn invalid_assignments_are_rejected_before_coding() {
         assert!(error.contains(reason), "{from}: {error}");
     }
 }
+
+#[test]
+fn lending_rules_compute_expected_amounts_and_reject_configuration_errors() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = root.path().join("blueprint.toml");
+    let design = include_str!("../examples/blueprints/lending.toml");
+    fs::write(&plan, design).unwrap();
+    assert!(
+        !query(root.path(), &["task"])
+            .unwrap()
+            .contains("module.main")
+    );
+    assert!(
+        query(root.path(), &["task", "desk"])
+            .unwrap()
+            .contains("Session::open")
+    );
+    let task = query(root.path(), &["task", "rent"]).unwrap();
+    for amount in ["265", "240", "0", "25", "18446744073709551615"] {
+        assert!(
+            task.lines()
+                .any(|line| line.ends_with(&format!(" -> {amount}")))
+        );
+    }
+    for (old, new) in [
+        ("console = \"desk\"", "console = \"unknown\""),
+        ("quantity = \"days\"", "quantity = \"member\""),
+        ("waive_if = \"member\"", "waive_if = \"days\""),
+        ("fee = 25, ", ""),
+        (
+            "[modules.rent.examples.standard]",
+            "[modules.rent.examples.standard]\nexpected = 240",
+        ),
+    ] {
+        fs::write(&plan, design.replace(old, new)).unwrap();
+        assert!(query(root.path(), &["task"]).is_err(), "{new}");
+    }
+}

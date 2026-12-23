@@ -122,6 +122,14 @@ Implement each body in its assigned file. The generated tests initially fail on 
 
 Reapplying updates the protected interfaces and tests while preserving edited files. If the input or output changes, adapt the function signature and rerun verification. Scaffold checks alone leave application examples unchecked.
 
+## Generate a console and calculate charges
+
+The [lending example](../../examples/blueprints/lending.toml) uses top-level `console = "desk"` and includes `desk` in `exports`. Flatcode writes the stdin loop once. Implement `Session::open` and `execute` in `src/desk.rs`. Each input line gets one reply. Apply and verify reject changes to this entry point. Choose the console when starting a project.
+
+For a numeric rule, add `charge = { quantity = "days", unit_price = "daily_cents", fee = 25, waive_if = "member" }` to the module and supply only `given` in each example. The expected total is quantity times price, plus the optional fee once for positive quantities unless waived, capped at the largest u64. An explicit conflicting answer stops generation.
+
+For stateful interactions, the [console scenario helper](../../tools/console_scenarios.py) takes command lists from a coder and a separate trusted reference callable from the architect. Use `freeze(sessions, reference)` with fresh reference state per scenario. Save the returned pairs for review. Then `replay(binary, scenario)` checks each reply, restarting the trusted executable between sessions in one temporary directory. These are supplemental checks.
+
 ## Hand off a workflow result
 
 When one generated workflow supplies the inputs to a business function, wire it before asking for code. The [Rust handoff helper](../../tools/workflow_handoff.py) reads structured JSON with `flatcode show handoff.intake --plan design.toml` and checks the record and workflow bindings against the applied index. For example, an architect with a parcel intake workflow and an exported `refunds` module can use the following.

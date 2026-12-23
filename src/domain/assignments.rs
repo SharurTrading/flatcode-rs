@@ -12,6 +12,7 @@ pub(crate) struct Assignment {
     pub responsibility: String,
     pub input: String,
     pub output: Field,
+    pub charge: Option<super::charge::Charge>,
     #[serde(default)]
     pub uses: Vec<String>,
     pub examples: BTreeMap<String, Example>,
@@ -21,7 +22,7 @@ pub(crate) struct Assignment {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Example {
     pub given: BTreeMap<String, Value>,
-    pub expected: Value,
+    pub expected: Option<Value>,
 }
 
 fn accepts(kind: Field, value: &Value) -> bool {
@@ -35,6 +36,20 @@ fn accepts(kind: Field, value: &Value) -> bool {
 }
 
 impl Assignment {
+    pub(super) fn resolve_examples(&mut self) -> Result<(), String> {
+        if let Some(charge) = &self.charge {
+            for (name, example) in &mut self.examples {
+                let total = charge.total(example).map_err(|e| format!("{name}: {e}"))?;
+                match example.expected {
+                    None => example.expected = Some(Value::Number(total)),
+                    Some(Value::Number(value)) if value == total => (),
+                    _ => return Err(format!("{name}: expected conflicts with charge rule")),
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn validate(&self, plan: &Blueprint) -> Result<(), String> {
         if !plain(&self.responsibility) || self.examples.is_empty() {
             return Err("provide a one-line responsibility and at least one example".into());
@@ -55,7 +70,11 @@ impl Assignment {
                     return Err(format!("{case}: wrong type for {field}"));
                 }
             }
-            if !accepts(self.output, &example.expected) {
+            if !example
+                .expected
+                .as_ref()
+                .is_some_and(|value| accepts(self.output, value))
+            {
                 return Err(format!("{case}: wrong output type"));
             }
         }

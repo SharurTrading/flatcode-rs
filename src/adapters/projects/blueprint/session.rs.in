@@ -1,0 +1,13 @@
+use std::io;
+
+pub struct Session;
+
+impl Session {
+    pub fn open() -> io::Result<Self> {
+        Ok(Self)
+    }
+
+    pub fn execute(&mut self, _line: &str) -> io::Result<String> {
+        todo!("implement command handling")
+    }
+}

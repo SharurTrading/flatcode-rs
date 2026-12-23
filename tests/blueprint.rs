@@ -1070,3 +1070,77 @@ expected = 'box "B"'
     assert!(report.contains("label.quoted (example) passed"));
     assert!(report.contains("destinations.unrouted (example) passed"));
 }
+
+#[test]
+fn lending_console_processes_multiple_lines_and_guards_the_entry_point() {
+    use std::io::Write as _;
+    use std::process::Stdio;
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("app");
+    let plan = Path::new("examples/blueprints/lending.toml");
+    success(apply(plan, &app, false));
+    let edit = Command::new(env!("CARGO_BIN_EXE_flatcode"))
+        .current_dir(&app)
+        .args(["edit", "main"])
+        .output()
+        .unwrap();
+    assert!(!edit.status.success());
+    fs::write(
+        app.join("src/desk.rs"),
+        r#"use std::io;
+
+pub struct Session(u64);
+
+impl Session {
+    pub fn open() -> io::Result<Self> {
+        Ok(Self(0))
+    }
+
+    pub fn execute(&mut self, line: &str) -> io::Result<String> {
+        self.0 += 1;
+        Ok(format!("{} {line}", self.0))
+    }
+}
+"#,
+    )
+    .unwrap();
+    fs::write(
+        app.join("src/rent.rs"),
+        r"pub fn rent(input: &crate::domain::Rental) -> u64 {
+    let fee = if input.member || input.days == 0 { 0 } else { 25 };
+    input.days.saturating_mul(input.daily_cents).saturating_add(fee)
+}
+",
+    )
+    .unwrap();
+    success(
+        Command::new("cargo")
+            .args(["fmt", "--all"])
+            .current_dir(&app)
+            .output()
+            .unwrap(),
+    );
+    success(apply(plan, &app, false));
+    let report = success(verify_contracts(plan, &app));
+    assert!(report.contains("rent.free_rate (example) passed"));
+    let mut child = Command::new("cargo")
+        .args(["run", "--offline", "--locked", "--quiet"])
+        .current_dir(&app)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"open\n\nclose\n")
+        .unwrap();
+    assert_eq!(
+        success(child.wait_with_output().unwrap()),
+        "1 open\n2 \n3 close\n"
+    );
+    fs::write(app.join("src/main.rs"), "fn main() {}\n").unwrap();
+    assert!(!apply(plan, &app, false).status.success());
+    assert!(!verify_contracts(plan, &app).status.success());
+}

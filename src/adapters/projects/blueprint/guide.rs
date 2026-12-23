@@ -20,6 +20,12 @@ pub(super) fn crate_docs(plan: &Blueprint) -> String {
 pub(super) const TEST_GUIDANCE: &str = "Cross each rule branch with its thresholds and near misses. Check below, at and above each boundary, including an ordinary value beyond a cap. Assert an outcome that changes if the rule is wrong.";
 
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
+    if let Some(module) = &plan.console {
+        let _ = write!(
+            report,
+            "\nThe generated console calls {module}::Session. Implement src/{module}.rs only for command handling."
+        );
+    }
     for name in &plan.module_order {
         let _ = write!(
             report,

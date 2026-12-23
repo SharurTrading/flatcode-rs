@@ -68,7 +68,9 @@ pub(super) fn fixtures(plan: &Blueprint, project: &mut Project, root: &Path) -> 
                 source,
                 "let expected: {} = {}; assert_eq!(actual,expected); }}",
                 field_type(rule.output),
-                literal(&example.expected)
+                literal(example.expected.as_ref().ok_or_else(|| {
+                    crate::adapters::projects::snapshot::invalid("missing expected result")
+                })?)
             );
         }
         source.push_str("}\n");

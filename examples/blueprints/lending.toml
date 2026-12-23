@@ -1,0 +1,39 @@
+project = "lending"
+architecture = "onion"
+console = "desk"
+exports = ["desk", "journal", "protocol", "accounts", "inventory", "loans", "reservations", "reports"]
+
+[records.Tariff]
+id = "u64"
+revision = "u64"
+cents = "u64"
+
+[services.current_tariffs]
+pattern = "latest"
+record = "Tariff"
+
+[records.Rental]
+days = "u64"
+daily_cents = "u64"
+member = "bool"
+
+[modules.rent]
+responsibility = "Charge for the booked days at the agreed price."
+input = "Rental"
+output = "u64"
+charge = {quantity = "days", unit_price = "daily_cents", fee = 25, waive_if = "member"}
+
+[modules.rent.examples.standard]
+given = { days = 3, daily_cents = 80, member = false }
+
+[modules.rent.examples.member]
+given = { days = 3, daily_cents = 80, member = true }
+
+[modules.rent.examples.no_days]
+given = { days = 0, daily_cents = 80, member = false }
+
+[modules.rent.examples.free_rate]
+given = { days = 1, daily_cents = 0, member = false }
+
+[modules.rent.examples.saturation]
+given = { days = 9223372036854775807, daily_cents = 3, member = false }

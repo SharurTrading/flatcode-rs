@@ -1,0 +1,12 @@
+use PACKAGE::MODULE::Session;
+use std::io::{self, BufRead, Write};
+
+fn main() -> io::Result<()> {
+    let mut session = Session::open()?;
+    let mut output = io::stdout().lock();
+    for line in io::stdin().lock().lines() {
+        writeln!(output, "{}", session.execute(&line?)?)?;
+        output.flush()?;
+    }
+    Ok(())
+}

@@ -27,11 +27,16 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 ## Can the same model maintain what it built?
 
-**The first change touched one source file. The second touched three.** In a [power auction trial](design/evaluation.md#power-auction-trial), local Muse built a command-line app from Flatcode assignments. We then gave renewable bids priority and later added minimum orders and setup fees. The parser, undo history and command loop stayed unchanged.
+**A lending desk kept its records through two upgrades.** Local Muse built a [lending app](../examples/blueprints/lending.toml) with prepaid accounts, reservations and a journal. It then added account freezes and renewals. All 12 [upgrade histories](design/evaluation.md#lending-desk-trial) passed. The journal and generated command loop stayed unchanged.
 
-Each finished release passed the same 114 independent command histories. Getting there required help. Muse duplicated the app in its first entry point and made mistakes calculating test answers. A setup fee also disappeared when a plant supplied power for free. A clearer blueprint example let Muse fix that rule.
+The [power auction](design/evaluation.md#power-auction-trial) had exposed two problems. Muse duplicated the app inside its entry point and miscalculated test answers. This time Flatcode supplied the entry point. Muse proposed commands, and an independent calculator supplied the answers.
 
-The final tests caught **11 of 12 planted faults**. They missed a skipped bid using up capacity needed by a later bid at the same plant. This single run shows how changes stayed local. It cannot establish an advantage over unaided Muse.
+| Checks on the final app | Planted faults caught |
+| --- | ---: |
+| Generated Cargo tests | 4/9 |
+| Cargo plus eight scenarios that restarted the app | 8/9 |
+
+Both missed a bug that declined payment when a customer had exactly enough credit. The architect still supplied interfaces, a reference calculator and help with compiler errors. This was one assisted run with no unaided comparison.
 
 ## Did it help the coder?
 
