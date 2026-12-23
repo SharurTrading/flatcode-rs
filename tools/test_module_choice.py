@@ -1,6 +1,9 @@
+import json
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from tools.module_choice import Candidate, Choice, advise
+from tools.module_choice import Candidate, Choice, advise, assignment_shortlists
 
 
 def page(*pins, selected=None):
@@ -72,3 +75,63 @@ class ModuleChoice(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 advise("a", report)
+
+class AssignmentOffers(unittest.TestCase):
+    @staticmethod
+    def report(*pins):
+        report = page(*pins, selected=pins[0] if len(pins) == 1 else None)
+        for row in report["results"]:
+            row.update(interfaces=["signature"], assumptions=["precondition"])
+        return json.dumps(report).encode()
+
+    @patch("tools.module_choice.subprocess.check_output")
+    def test_descriptive_titles_can_disambiguate_short_module_names(self, run):
+        report = page("backend.backoff@0.1.0", "backend.retry_plan@0.1.0")
+        report["results"][0].update(name="Capped exponential backoff", interfaces=[], assumptions=[])
+        run.return_value = json.dumps(report).encode()
+        offers = assignment_shortlists(Path(__file__), {
+            "retry": "Retry transient failures with exponential backoff"
+        })
+        self.assertEqual([row["pin"] for row in offers["retry"]], ["backend.backoff@0.1.0"])
+
+    @patch("tools.module_choice.subprocess.check_output")
+    def test_shared_operation_is_looked_up_once_per_batch(self, run):
+        run.side_effect = [
+            self.report("data.saturating_totals@0.1.0"), self.report("data.best_fit_pool@0.1.0"),
+        ]
+        result = assignment_shortlists(Path(__file__), {
+            "stock": "Subtract summed amounts per bin. Floor zero.",
+            "billing": "Cap the total by account",
+            "dispatch": "Use the smallest available room",
+        })
+        self.assertEqual([c.args[0][-1] for c in run.call_args_list], [
+            "saturating totals", "best fit resource pool",
+        ])
+        self.assertEqual(result["stock"], result["billing"])
+        self.assertEqual(result["dispatch"][0]["assumptions"], ["precondition"])
+        self.assertEqual(result["dispatch"][0]["interfaces"], ["signature"])
+
+    @patch("tools.module_choice.subprocess.check_output")
+    def test_generated_helpers_and_low_confidence_matches_stay_out(self, run):
+        run.side_effect = [
+            "add src/patterns/group_by_key.rs\n",
+            self.report("data.group_by_key@0.1.0"),
+            self.report("data.bin_packing@0.1.0", "backend.retry@0.1.0"),
+        ]
+        offers = assignment_shortlists(Path(__file__), {
+            "already": "data.group_by_key@0.1.0",
+            "other": "sum negative amounts per person with a floor",
+        }, plan=Path(__file__))
+        self.assertEqual(offers, {"already": [], "other": []})
+        self.assertIn("--preview", run.call_args_list[0].args[0])
+        self.assertIn("negative", run.call_args.args[0][-1])
+
+    @patch("tools.module_choice.subprocess.check_output")
+    def test_compound_assignment_preserves_both_operations(self, run):
+        run.side_effect = [self.report("data.best_fit_pool@0.1.0"), self.report("data.saturating_totals@0.1.0")]
+        offers = assignment_shortlists(Path(__file__), {
+            "allocate": "Take the tightest eligible slot and sum capped usage per tenant"
+        })
+        self.assertEqual([r["pin"] for r in offers["allocate"]], [
+            "data.best_fit_pool@0.1.0", "data.saturating_totals@0.1.0",
+        ])

@@ -575,3 +575,62 @@ fn rejected_test_batches_leave_the_module_unchanged() {
         assert!(query(root, "edit-tests", path).is_err(), "{path}");
     }
 }
+
+#[test]
+fn fenced_function_edits_keep_the_original_signature_and_reject_extra_items() {
+    let project = pricing_project();
+    let root = project.path();
+    let view = query(root, "edit", "price").unwrap();
+    let version = view.lines().next().unwrap();
+    for invalid in [
+        "fn other(n:u64)->u64 {n}",
+        "fn price(n:u32)->u64 {n.into()}",
+        "#[inline] fn price(n:u64)->u64 {n}",
+        "fn price(n:u64)->u64 {n} fn other() {}",
+        "```python\n{ n }\n```",
+        "```rust\n{ n }\n```\n```\n{ n }\n```",
+    ] {
+        assert!(
+            !replace_body(root, "price", version, invalid)
+                .status
+                .success()
+        );
+    }
+    let file = root.join("src/pricing.rs");
+    let before = fs::read_to_string(&file).unwrap();
+    let valid = "```rust\nfn price(n: u64) -> u64 { n.saturating_mul(RATE) }\n```";
+    assert!(replace_body(root, "price", version, valid).status.success());
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        before.replace("{RATE*n}", "{ n.saturating_mul(RATE) }")
+    );
+}
+
+#[test]
+fn full_test_reply_can_only_replace_the_selected_plain_test_body() {
+    let temp = pricing_project();
+    let root = temp.path();
+    let view = submit(root, &["edit-tests", TESTS_PATH, "free"], "");
+    let output = String::from_utf8(view.stdout).unwrap();
+    let args = [
+        "edit-tests",
+        TESTS_PATH,
+        "free",
+        "--apply",
+        output.lines().next().unwrap(),
+    ];
+    for invalid in [
+        "#[test] fn paid() { check(); }",
+        "#[ignore] #[test] fn free() { check(); }",
+        "#[test] fn free() {}",
+        "#[test] fn free() { check(); } #[test] fn other() { check(); }",
+    ] {
+        assert!(!submit(root, &args, invalid).status.success());
+    }
+    let input = "```rs\r\n#[test]\r\nfn free() { assert_eq!(0, price(0)); }\r\n```";
+    assert!(submit(root, &args, input).status.success());
+    assert_eq!(
+        fs::read_to_string(root.join(TESTS_PATH)).unwrap(),
+        CASES.replace("price(0), 0", "0, price(0)")
+    );
+}

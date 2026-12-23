@@ -42,9 +42,15 @@ pub fn run(
         }
         ("-h" | "--help", []) => help(),
         ("map" | "issues" | "changes" | "show" | "task", []) => inspect(projects, action, rest),
-        ("edit-tests", [file]) => super::projects::print_result(projects.edit_tests(file, None, None)),
-        ("edit-tests", [file, name]) => super::projects::print_result(projects.edit_tests(file, Some(name), None)),
-        ("edit-tests", [file, names @ .., flag, version]) if flag == "--apply" && names.len() <= 1 => {
+        ("edit-tests", [file]) => {
+            super::projects::print_result(projects.edit_tests(file, None, None))
+        }
+        ("edit-tests", [file, name]) => {
+            super::projects::print_result(projects.edit_tests(file, Some(name), None))
+        }
+        ("edit-tests", [file, names @ .., flag, version])
+            if flag == "--apply" && names.len() <= 1 =>
+        {
             let result = io::read_to_string(io::stdin())
                 .map_err(|e| e.to_string())
                 .and_then(|input| {
@@ -63,14 +69,18 @@ pub fn run(
                 .and_then(|body| projects.edit_function(name, Some((version, &body))));
             super::projects::print_result(result)
         }
-        ("read", [_, ..]) if rest.iter().all(|name| !name.starts_with('-') && !name.trim().is_empty()) => {
-            inspect(projects, action, rest)
-        }
-        ("find" | "impact" | "show" | "task" | "trace" | "context" | "tests" | "evidence" | "diagnose", [name])
-            if !name.starts_with('-') && !name.trim().is_empty() =>
+        ("read", [_, ..])
+            if rest
+                .iter()
+                .all(|name| !name.starts_with('-') && !name.trim().is_empty()) =>
         {
             inspect(projects, action, rest)
         }
+        (
+            "find" | "impact" | "show" | "task" | "trace" | "context" | "tests" | "evidence"
+            | "diagnose",
+            [name],
+        ) if !name.starts_with('-') && !name.trim().is_empty() => inspect(projects, action, rest),
         ("apply", [flag]) if flag == "--capabilities" => {
             super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
         }
@@ -83,14 +93,13 @@ pub fn run(
             read_design(projects, action, name, file)
         }
         ("apply" | "verify", [file, flag, directory, options @ ..])
-            if flag == "--out"
-                && !file.is_empty()
-                && !directory.is_empty()
-                =>
+            if flag == "--out" && !file.is_empty() && !directory.is_empty() =>
         {
             let delivery = match options {
                 [] if action == "verify" => Delivery::Verify(file),
-                _ if action == "verify" => return usage_error("verification always runs every check"),
+                _ if action == "verify" => {
+                    return usage_error("verification always runs every check");
+                }
                 [] => Delivery::Fresh,
                 [flag] if flag == "--preview" => Delivery::Preview,
                 [flag] if flag == "--reuse" => Delivery::Reuse,
@@ -98,28 +107,8 @@ pub fn run(
             };
             run_plan(file, directory, delivery, projects)
         }
-        ("apply", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
-            super::projects::print_result(Ok(concat!(
-                "# flatcode apply blueprint.toml --out . [--preview | --reuse]\n",
-                "# flatcode apply --capabilities prints the JSON map. --reuse allows exact local scaffold evidence.\n",
-                "# For a whole feature use [features.orders] with architecture = \"versioned_repository\" and record = \"Order\".\n",
-                "# The default key is id. Revision-based steps default to revision.\n",
-                "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",
-                "# Name each step once per project. Steps share the workflow record and key.\n",
-                "# Use outputs for ordered result fields. Omit it to return all steps by name.\n",
-                "# Search and schedule can use from = a latest or lookup step. Latest keeps the first tie.\n",
-                "# For disputed IDs use consensus with revision and agree = [\"title\", \"crew\"].\n",
-                "# Search and schedule can share policy = \"ready_for_dispatch\" on the same record.\n",
-                "# --preview shows changed files and exact bindings. Apply saves the guide in src/lib.rs.\n",
-                "# For public business modules set exports = [\"credits\"] above all tables. Implement src/credits.rs. Keep src/lib.rs generated.\n",
-                "# Optional [contracts.costing] assigns src/costing.rs a responsibility and named checks. See --capabilities.\n",
-                "# Omit unused features. Add a bounded_queue factory only for explicit backpressure.\n",
-                include_str!("../../examples/blueprints/dispatch.toml")
-            ).to_owned()))
-        }
-        ("get", [flag]) if matches!(flag.as_str(), "-h" | "--help") => {
-            help()
-        }
+        ("apply", [flag]) if matches!(flag.as_str(), "-h" | "--help") => apply_help(),
+        ("get", [flag]) if matches!(flag.as_str(), "-h" | "--help") => help(),
         ("get", args)
             if args.iter().all(|arg| {
                 !arg.starts_with('-')
@@ -130,6 +119,29 @@ pub fn run(
         }
         _ => usage_error("unrecognised argument"),
     }
+}
+
+fn apply_help() -> ExitCode {
+    super::projects::print_result(Ok(concat!(
+        "# flatcode apply blueprint.toml --out . [--preview | --reuse]\n",
+        "# flatcode apply --capabilities prints the JSON map. --reuse allows exact local scaffold evidence.\n",
+        "# For a whole feature use [features.orders] with architecture = \"versioned_repository\" and record = \"Order\".\n",
+        "# The default key is id. Revision-based steps default to revision.\n",
+        "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",
+        "# Name each step once per project. Steps share the workflow record and key.\n",
+        "# Use outputs for ordered result fields. Omit it to return all steps by name.\n",
+        "# Optional components = [\"full pin\"] goes before tables. Call helpers directly from exported modules.\n",
+        "# Use schedule only when the input already lists prerequisite IDs in an ids field.\n",
+        "# For resource assignment use a business module. Do not invent dependency fields.\n",
+        "# Search and schedule can use from = a latest or lookup step. Latest keeps the first tie.\n",
+        "# For disputed IDs use consensus with revision and agree = [\"title\", \"crew\"].\n",
+        "# Search and schedule can share policy = \"ready_for_dispatch\" on the same record.\n",
+        "# --preview shows changed files and exact bindings. Apply saves the guide in src/lib.rs.\n",
+        "# For public business modules set exports = [\"credits\"] above all tables. Implement src/credits.rs. Keep src/lib.rs generated.\n",
+        "# Optional [contracts.costing] assigns src/costing.rs a responsibility and named checks. See --capabilities.\n",
+        "# Omit unused features. Add a bounded_queue factory only for explicit backpressure.\n",
+        include_str!("../../examples/blueprints/dispatch.toml")
+    ).to_owned()))
 }
 
 fn read_design(

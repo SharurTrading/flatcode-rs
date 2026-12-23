@@ -146,6 +146,25 @@ def inspect_failed_test(binary: Path, root: Path, path: str, output: str) -> Reg
     return inspect_tests(binary, root, path, case)
 
 
+def _rust_reply(text: str) -> str:
+    source = text.strip()
+    if not source.startswith("```"):
+        return source
+    lines = source.splitlines()
+    if (len(lines) < 3 or lines[0].strip() not in ("```", "```rust", "```rs")
+            or lines[-1] != "```"):
+        raise ValueError("expected one fenced Rust response")
+    return "\n".join(lines[1:-1]).strip()
+
+
+def _test_body(source: str, case: str) -> str:
+    declaration = rf"#\s*\[\s*test\s*\]\s*fn\s+{re.escape(case)}\s*\(\s*\)\s*"
+    body = re.sub("^" + declaration, "", source, count=1)
+    if not body.startswith("{") or not body.endswith("}"):
+        raise ValueError("expected the selected test or its body; review the mismatch")
+    return body
+
+
 def repair_failed_test(
     binary: Path,
     root: Path,
@@ -170,12 +189,14 @@ def repair_failed_test(
         raise ValueError("expected one failed test in Cargo output")
     view = inspect_failed_test(binary, root, path, output)
     diagnostic = output.split(" stdout ----", 1)[1].split("\nfailures:", 1)[0].strip()
-    body = propose(view.prompt(rule, diagnostic=diagnostic)).strip()
-    if not body.startswith("{") or not body.endswith("}"):
-        raise ValueError("expected a replacement body; review the reported mismatch")
+    if not view.name:
+        raise ValueError("expected a single selected case")
+    source = _rust_reply(propose(view.prompt(rule, diagnostic=diagnostic)))
+    body = _test_body(source, view.name)
     if approve(view, body) is not True:
         raise PermissionError("test repair requires independent approval")
-    view.apply_approved(body)
+    # Keep any declaration so the Rust editor can verify it against the target.
+    view.apply_approved(source)
     return recheck()
 
 
@@ -196,12 +217,13 @@ class ChangeView:
 
 def split_change(answer: str) -> tuple[str, str]:
     """Separate proposed edits without authorizing or applying either one."""
+    answer = _rust_reply(answer)
     sections = re.split(r"(?m)^[ \t]*===[ \t]*(body|tests)[ \t]*===[ \t]*\r?$", answer)
     if len(sections) != 5 or sections[0].strip() or sections[1::2] != ["body", "tests"]:
         raise ValueError("expected one body section followed by one tests section")
-    body, tests = (part.strip() for part in sections[2::2])
-    if not body.startswith("{") or not body.endswith("}") or not tests:
-        raise ValueError("supply a braced body and new tests")
+    body, tests = (_rust_reply(part) for part in sections[2::2])
+    if not body.endswith("}") or not (body.startswith("{") or re.search(r"\bfn\s+\w+", body)) or not tests:
+        raise ValueError("supply a body or matching function and new tests")
     return body, tests
 
 
@@ -253,23 +275,41 @@ def build_context(binary: Path, plan: Path, module: str, bindings: tuple[str, ..
         return _inspect(binary, plan.parent, action, name, "--plan", str(plan))
 
     assignment = describe("task", f"module.{module}")
-    project = tomllib.loads(plan.read_text(encoding="utf-8"))["project"].replace("-", "_")
+    blueprint = tomllib.loads(plan.read_text(encoding="utf-8"))
+    project = blueprint["project"].replace("-", "_")
+    services = {
+        name for workflow in blueprint.get("workflows", {}).values()
+        for name in workflow.get("steps", {})
+    }
     local_path = re.compile(rf"(?m)^(use )?{re.escape(project)}::")
     interfaces = []
     for key in dict.fromkeys(bindings):
-        interface = describe("show", key)
+        interface = describe("show", f"service.{key}" if key in services else key)
         interfaces.append(local_path.sub(r"\1crate::", interface))
+    records = [
+        name for name in blueprint.get("records", {})
+        if any(re.search(rf"\b{re.escape(name)}\b", line) for line in interfaces)
+        and not any(f"use crate::domain::{name};" in line for line in interfaces)
+    ]
+    if records:
+        interfaces.append("Generated records already exist. Import them in library modules:")
+        interfaces.extend(f"use crate::domain::{name};" for name in records)
     policies = dict.fromkeys(
         policy for interface in interfaces
         for policy in re.findall(r"\| edit src/policies/([a-zA-Z_][a-zA-Z_0-9]*)\.rs\b", interface)
     )
     if any(re.search(r"BTreeMap<[^,]+, &", item) for item in interfaces):
-        interfaces.append("For maps of borrowed records, map.values().copied() yields &Record.")
+        interfaces.append(
+            "For maps of borrowed records, map.values().copied() yields &Record. "
+            "Test helpers returning these maps must borrow the input slice (&[Record])."
+        )
     return "\n".join([
         assignment, *interfaces,
         *(f"Public policy import: use crate::policies::{name};" for name in policies),
-        "Library module. "
-        "Use these interfaces directly. Look up only missing details.",
+        f"In src/main.rs import the library with use {project}::{module}; "
+        f"Do not redeclare mod {module}; or duplicate generated records. "
+        "Call the selected services and components directly. "
+        "For a separate tests.rs, declare #[cfg(test)] mod tests; once without #[path].",
     ])
 
 

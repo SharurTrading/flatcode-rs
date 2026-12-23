@@ -129,7 +129,7 @@ class WorkerApprovals(unittest.TestCase):
         ))
         self.launch.return_value.stdout = "private-version\n#[test] fn large_charge() {}"
         body = "{ assert_eq!(charge(11), 2); }"
-        propose = Mock(return_value=body)
+        propose = Mock(return_value=f"```rust\n#[test]\nfn large_charge() {body}\n```")
         approve = Mock(return_value=True)
         recheck = Mock(return_value=subprocess.CompletedProcess([], 101, stdout="another failure"))
         result = repair_failed_test(
@@ -144,9 +144,18 @@ class WorkerApprovals(unittest.TestCase):
         view, proposed = approve.call_args.args
         self.assertEqual((view.path, view.name, proposed), (path, "large_charge", body))
         self.assertEqual(self.launch.call_args.args[0][-3:], ["large_charge", "--apply", "private-version"])
-        self.assertEqual(self.launch.call_args.kwargs["input"], body)
+        self.assertEqual(self.launch.call_args.kwargs["input"], f"#[test]\nfn large_charge() {body}")
         recheck.assert_called_once_with()
         self.assertIs(result, recheck.return_value)
+
+    def test_paired_edits_allow_fenced_sections_and_preserve_the_signature_for_rust(self):
+        function = "pub fn seats() -> u64 { 0 }"
+        tests = "#[test] fn empty() { assert_eq!(seats(), 0); }"
+        reply = f"=== body ===\n```rust\n{function}\n```\n=== tests ===\n```rs\n{tests}\n```"
+        self.assertEqual(split_change(reply), (function, tests))
+        with self.assertRaises(ValueError):
+            split_change(reply.replace("```rs", "```text"))
+        self.launch.assert_not_called()
 
     def test_ambiguous_failure_refusal_and_stale_edit_never_trigger_a_recheck(self):
         self.launch.return_value.stdout = "version\n#[test] fn price() {}"
@@ -167,7 +176,11 @@ class WorkerApprovals(unittest.TestCase):
         propose.return_value = "The implementation is wrong."
         with self.assertRaises(ValueError):
             repair(output, True)
-        self.assertEqual(self.launch.call_count, 2)
+        for invalid in ["#[test] fn other() { check(); }", "#[ignore] #[test] fn price() { check(); }"]:
+            propose.return_value = invalid
+            with self.assertRaises(ValueError):
+                repair(output, True)
+        self.assertEqual(self.launch.call_count, 4)
         propose.return_value = "{ assert_eq!(price(1), 1); }"
         self.launch.side_effect = [self.launch.return_value, subprocess.CalledProcessError(1, "edit-tests")]
         with self.assertRaises(subprocess.CalledProcessError):
@@ -191,6 +204,25 @@ class WorkerApprovals(unittest.TestCase):
             ]],
         )
 
+    def test_handoff_supplies_only_relevant_record_imports_and_the_binary_path(self):
+        plan = self.workspace / "plan.toml"
+        plan.write_text('project="art-fair"\n[records.Exhibitor]\nid="u64"\n[records.Booth]\nid="u64"')
+        self.launch.return_value.stdout = "art_fair::services::current(&[Exhibitor])"
+        brief = build_context(self.binary, plan, "billing", ("current",))
+        self.assertIn("use crate::domain::Exhibitor;", brief)
+        self.assertNotIn("Booth", brief)
+        self.assertIn("use art_fair::billing;", brief)
+        self.assertIn("#[cfg(test)] mod tests;", brief)
+
+    def test_step_named_like_workflow_gets_a_qualified_lookup(self):
+        plan = self.workspace / "plan.toml"
+        plan.write_text('project="fair"\n[workflows.current.steps.current]\npattern="latest"')
+        self.launch.return_value.stdout = "fair::services::current"
+        brief = build_context(self.binary, plan, "billing", ("current", "workflow.current"))
+        self.assertIn("crate::services::current", brief)
+        self.assertEqual([c.args[0][2] for c in self.launch.call_args_list],
+                         ["module.billing", "service.current", "workflow.current"])
+
     def test_eligibility_import_uses_the_public_reexport_only_once(self):
         plan = self.workspace / "plan.toml"
         plan.write_text('project="stageworks"')
@@ -205,6 +237,7 @@ class WorkerApprovals(unittest.TestCase):
         ]
         brief = build_context(self.binary, plan, "production", ("latest", "waves", "scheduled"))
         self.assertIn("map.values().copied()", brief)
+        self.assertIn("&[Record]", brief)
         self.assertEqual(brief.count("use crate::policies::active;"), 1)
 
     def test_proposals_are_parsed_without_executing_them(self):

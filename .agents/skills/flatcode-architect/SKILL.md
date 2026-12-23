@@ -13,13 +13,17 @@ Sketch the rule in pseudocode before choosing patterns. For example, “Keep the
 
 Use `flatcode --help` for current commands, `flatcode apply --help` for a starter and `flatcode apply --capabilities` for supported designs. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. Let Flatcode resolve dependencies. For a standalone component, pass the known ID to `flatcode get`. If you only know the engineering term, check the returned identity and assumptions before choosing a fresh file for `--out`. Give the next agent the resolved ID.
 
-For a new module give the coder its task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Library imports already use `crate::`. Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.
+Before drafting a blueprint, pass the assignment briefs together to [assignment_shortlists](../../../tools/module_choice.py). Give the architect each assignment’s offers once. Use `components` for approved pins and keep ordinary Rust for unmatched work. Pass the current plan on later rounds to skip installed patterns. A schedule needs real prerequisite IDs. Do not add dependency fields to model resource allocation.
+
+For a new module give the coder its task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Library imports already use `crate::`. Check that the executable calls the library, each selected component has a real caller and test modules are registered once. Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.
 
 ## Maintain a generated project
 
+For trusted builds use [cargo_feedback](../../../tools/cargo_feedback.py) to run locked offline tests or strict Clippy. Give the worker the focused failure first. Verify the suggested target against the rule and rerun the original checks after approval. Keep the full log for other failures.
+
 For known targets skip discovery. The trusted harness keeps the versions and approves each edit.
 
-- Rule and tests together — `inspect_change(binary, root, name, path).prompt(change)` supplies the function, local constants, helper signatures and test names. Return the braced body and only new tests. The integrator uses `split_change(answer)` and reviews each part before applying either.
+- Rule and tests together — `inspect_change(binary, root, name, path).prompt(change)` supplies the function, local constants, helper signatures and test names. Prefer a braced body and new tests. A single fenced Rust block or a matching whole function is also accepted for the replacement. The integrator uses `split_change(answer)` and reviews each part before applying either.
 - Test only — `inspect_tests(binary, root, path)` for additions. For a single Cargo failure in the assigned file, use `inspect_failed_test(binary, root, path, output)` to open just that case. Once the integrator confirms the test is wrong, `repair_failed_test` can request just the body, require independent approval and rerun the full check. Report a failed recheck. Check the expected answer independently against the rule. Never adjust acceptance checks.
 - Code only — `inspect_function(binary, root, name).repair_prompt(change, diagnostic=...)`. Include the relevant compiler diagnostic. Preserve working behavior.
 

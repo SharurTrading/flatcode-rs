@@ -68,14 +68,54 @@ fn with_project(
     operation(&root, &project)
 }
 
-pub(super) fn checked_body(body: &str) -> Result<syn::Block, String> {
-    let body = body.trim();
-    let block = syn::parse_str::<syn::Block>(body)
-        .map_err(|e| format!("expected a braced function body: {e}"))?;
+pub(super) fn rust_source(input: &str) -> Result<&str, String> {
+    let text = input.trim();
+    if !text.starts_with("```") {
+        return Ok(text);
+    }
+    let (language, rest) = text.split_once('\n').ok_or("missing fenced Rust source")?;
+    let (source, end) = rest.rsplit_once('\n').ok_or("missing closing fence")?;
+    if !matches!(language.trim(), "```" | "```rs" | "```rust") || end != "```" {
+        return Err("expected a single Rust code block".into());
+    }
+    Ok(source.trim())
+}
+
+fn header(source: &str, function: &syn::ItemFn) -> Result<String, String> {
+    let prefix = source
+        .get(function.span().byte_range().start..function.block.span().byte_range().start)
+        .ok_or("invalid function span")?;
+    prefix
+        .parse::<proc_macro2::TokenStream>()
+        .map(|tokens| tokens.to_string())
+        .map_err(|e| e.to_string())
+}
+
+pub(super) fn checked_body<'a>(
+    input: &'a str,
+    source: &str,
+    target: &syn::ItemFn,
+) -> Result<(&'a str, syn::Block), String> {
+    let input = rust_source(input)?;
+    let body = if input.starts_with('{') {
+        input
+    } else {
+        let proposed = syn::parse_str::<syn::ItemFn>(input)
+            .map_err(|e| format!("expected a braced body or matching function: {e}"))?;
+        if proposed.span().byte_range() != (0..input.len())
+            || header(input, &proposed)? != header(source, target)?
+        {
+            return Err("keep the selected function's attributes and signature unchanged".into());
+        }
+        input
+            .get(proposed.block.span().byte_range())
+            .ok_or("invalid body span")?
+    };
+    let block = syn::parse_str::<syn::Block>(body).map_err(|e| e.to_string())?;
     if block.span().byte_range() != (0..body.len()) {
         return Err("only supply the braced body".into());
     }
-    Ok(block)
+    Ok((body, block))
 }
 
 fn edit_function(
@@ -107,9 +147,9 @@ fn edit_function(
     if expected != version {
         return Err("stale edit, inspect the function again".into());
     }
-    checked_body(body)?;
+    let (body, _) = checked_body(body, declaration, &function)?;
     let mut changed = declaration.to_owned();
-    changed.replace_range(function.block.span().byte_range(), body.trim());
+    changed.replace_range(function.block.span().byte_range(), body);
     let mut updated = text.clone();
     updated.replace_range(symbol.range.clone(), &changed);
     syn::parse_file(&updated).map_err(|e| e.to_string())?;

@@ -56,6 +56,7 @@ fn architect_examples_locate_the_policy_and_workflow_before_generation() {
     let project = tempfile::tempdir().unwrap();
     let root = project.path();
     let starter = flatcode().args(["apply", "--help"]).output().unwrap();
+    assert!(String::from_utf8_lossy(&starter.stdout).contains("prerequisite IDs"));
     assert!(starter.status.success());
     std::fs::write(root.join("blueprint.toml"), starter.stdout).unwrap();
 

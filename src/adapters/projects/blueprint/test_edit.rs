@@ -105,14 +105,15 @@ pub(super) fn edit(
         return Err("stale test edit, inspect again".into());
     }
     let updated = if let Some(f) = selected {
-        if checked_body(input)?.stmts.is_empty() {
+        let (body, block) = checked_body(input, text, f)?;
+        if block.stmts.is_empty() {
             return Err("a replacement test body cannot be empty".into());
         }
         let mut updated = text.to_owned();
-        updated.replace_range(f.block.span().byte_range(), input.trim());
+        updated.replace_range(f.block.span().byte_range(), body);
         updated
     } else {
-        append(text, &file, input)?
+        append(text, &file, super::edit::rust_source(input)?)?
     };
     syn::parse_str::<syn::File>(&updated).map_err(|e| e.to_string())?;
     sync::replace_source(root, path, text, &updated).map_err(|e| e.to_string())?;

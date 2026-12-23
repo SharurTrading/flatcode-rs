@@ -43,6 +43,19 @@ Stock Muse Glimmer 1.5 30B ran both paths on a 32 GB M2 Max. In the [rental tria
 
 The [project index](design/architecture-model.md#navigate-a-generated-project) caches source locations in SQLite. The editor can open a function and its tests together. That can replace repeated `grep` calls when the target is known. The depot trial measured the workflow as a whole. Generated libraries run independently of Flatcode.
 
-**Next experiment.** Give the coder a short list of relevant component signatures for each assignment. Check whether it chooses the right helper without getting stuck in searches. For repairs, accept a matching test function as well as a body while preserving independent approval.
+## Can the model design its own app?
+
+We gave Muse the rules for an art fair. It had to assign booths and calculate balances. It designed and built two apps from scratch with Flatcode. We split the rules into three assignments and changed when Muse saw component suggestions and how we explained the generated code.
+
+| [Art-fair experiment](design/evaluation.md#art-fair-design-and-build) | Suggestions after first draft | Suggestions up front |
+| --- | ---: | ---: |
+| Design replies | 6 | 2 |
+| Suggested helpers actually used | 0 of 2 | 2 of 2 |
+| Independent checks before feedback | 126/126 | 125/126 |
+| Output tokens through build | 13,490 | 17,635 |
+
+The first app rewrote both helpers. The second used them and avoided an unnecessary scheduler, but vague feedback led to three rejected drafts. It accepted punctuation in zone names. We added a regression test and clarified the rule. Flatcode brought the failure and parser together, and Muse fixed it in one reply. The repaired copy passed 126/126.
+
+**What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. These two assisted builds cannot establish superior code quality.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)
