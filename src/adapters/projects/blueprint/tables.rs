@@ -8,6 +8,27 @@ pub(super) fn copyable(plan: &Blueprint, record: &str) -> bool {
         .all(|kind| matches!(kind, Field::U64 | Field::Bool))
 }
 
+/// Keep a key argument distinct from the row that coders usually name after it.
+pub(super) fn parameter(plan: &Blueprint, names: &[String], name: &str) -> String {
+    let id = format!("{name}_id");
+    let is_key = plan
+        .tables
+        .values()
+        .any(|table| table.keys.iter().any(|key| key == name));
+    if is_key && name != "id" && !name.ends_with("_id") && !names.contains(&id) {
+        id
+    } else {
+        name.to_owned()
+    }
+}
+
+pub(super) fn parameters(plan: &Blueprint, names: &[String]) -> Vec<String> {
+    names
+        .iter()
+        .map(|name| parameter(plan, names, name))
+        .collect()
+}
+
 fn keys(table: &Table) -> (String, String, String) {
     let names = table.keys.join(", ");
     let params = table
@@ -26,7 +47,11 @@ fn keys(table: &Table) -> (String, String, String) {
 pub(super) fn guidance(plan: &Blueprint, query: bool) -> String {
     let mut text = String::new();
     for (name, table) in &plan.tables {
-        let (_, _, params) = keys(table);
+        let params = parameters(plan, &table.keys)
+            .iter()
+            .map(|key| format!("{key}: u64"))
+            .collect::<Vec<_>>()
+            .join(", ");
         let record = &table.record;
         let fields = &plan.records[record];
         let fields = fields

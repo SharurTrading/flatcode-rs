@@ -1,0 +1,37 @@
+# Making Flatcode easier for small models
+
+> What we kept, dropped and built from the original plan, and the evidence behind each choice.
+
+This page is for whoever plans the next change to generated command handlers. The first version proposed five steps from reading the freight example. The [grants trial](docs/design/evaluation.md#grants-trial) then showed which problems were real for local Muse.
+
+## Decisions
+
+| Original step | Decision | Why |
+| --- | --- | --- |
+| State the rule in the assignment | **Built**, one line per command | Our trial script had to scrape Muse’s rules out of TOML comments. |
+| Describe each field and list the rows each command uses | Dropped | In grants, Muse’s one failed command confused two variables, not the meaning of a field. |
+| Load and save rows in generated code | Dropped | Muse got eight of nine commands right first time with the current calls. |
+| Check one handler from given rows | Deferred | Running the public examples as each command was finished gave enough feedback. |
+| Declare facts that always hold | Deferred | The four faults missed in grants were untested refusals and limits. Facts such as `held <= balance` would not reveal most of them. |
+| Retest after each step | **Kept** | It changed this plan. |
+
+Three needs were missing from the original plan.
+
+| Added | Problem it solves |
+| --- | --- |
+| **Scenario gaps**: `apply` and `verify` name commands never shown accepted or refused | Both grants apps missed the same four faults. The report names three of the commands involved. |
+| **Distinct argument names**: `berth` arrives as `berth_id` | Muse named the loaded row after its argument. That caused its one failure in grants, then stopped several commands from compiling in a larger app. |
+| **`flatcode merge`**: combine a plan with only the new entries | Muse rewrote the whole blueprint to add one command. |
+
+The [reference](docs/design/architecture-model.md#wire-commands-to-handlers) explains how to use them.
+
+## Ideas to revisit only with evidence
+
+- **Rows as handler parameters.** Ministral misused the row calls and failed most often on commands that change two rows. Reconsider this if a model we intend to use does the same.
+- **Generated command sequences.** On the freight reference, sequences checked against declared facts caught 8 of 12 planted faults. The scenarios alone caught 6, and both together caught 11. One author chose the faults and the facts.
+- **Checking one handler alone.** Reconsider this if repairs become the main cost.
+
+## Known limits
+
+- The gap report asks for one refusal per command. It cannot tell whether every condition was tested.
+- A model that writes expected replies gets some wrong, so they need a reference or an independent reading of the rules.

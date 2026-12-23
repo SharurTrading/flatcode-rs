@@ -21,3 +21,6 @@ assisted,1,design1,1637,duplicate scenarios section
 assisted,1,design1r,1252,accepted
 assisted,1,assisted1-reduce,551,passed
 standalone,1,plain1-change,1553,passed
+assisted,retest,scenarios,4292,13 of 246 expected replies wrong
+assisted,retest,change,422,accepted
+assisted,retest,assisted1-reduce,544,passed

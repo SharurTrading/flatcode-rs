@@ -37,6 +37,22 @@ All final snapshots passed project tests and strict Clippy. Standalone compiled 
 
 **Maintenance review.** The assisted change added a 34-line `reduce.rs` and left every other handler byte-identical. Standalone added 82 lines to the same library, now 653 lines including tests. Its handlers repeat balance checks before each write because it has no shared rollback. This was an unblinded review of one pair.
 
+### Grants retest
+
+We repeated two parts of the trial after adding [rules, scenario gaps and `flatcode merge`](architecture-model.md#wire-commands-to-handlers). The model settings, hidden histories and faults were unchanged. We already knew the first results, so this shows the changes work, not that they generalise.
+
+| Change request | Model calls | Output tokens | Hidden histories |
+| --- | ---: | ---: | ---: |
+| Whole blueprint rewritten | 3 | 3,440 | 77/77 |
+| Only the additions, merged | 2 | 966 | 77/77 |
+| Standalone, for comparison | 1 | 1,553 | 77/77 |
+
+Of the 3,440 tokens, 1,637 came from a runner defect. The fair comparison is about 1,800 to 966.
+
+**Scenarios written from the rules.** A fresh Muse context saw the brief, public examples and gap report, but no code or faults. It wrote 17 scenarios in 4,292 tokens. With replies taken from the reference, both finished apps passed all 17 and detection rose from four to six of eight faults. The transfer between pools and the exact half-goal limit are now caught. The 201% rate and payment from an open campaign are still missed.
+
+**Expected replies need checking.** Muse’s own replies matched the reference on 233 of 246 steps. The 13 errors fell in three scenarios. One of them was meant to test the match rate limit, and the gap report still listed its command afterwards.
+
 ## Freight trial
 
 One assisted build with stock Muse Glimmer 1.5 30B UD-Q4_K_XL (greedy, seed 505, low reasoning, DFlash2 draft 7). The architect supplied the [initial blueprint](../../examples/blueprints/freight.toml), service signatures, protocol, independent Python calculator and test designs. Flatcode generated dispatch, typed handler stubs, pricing components and checks. Muse wrote the business services, journal, handlers and service tests.

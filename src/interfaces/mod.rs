@@ -10,6 +10,7 @@ mod discovery;
 mod impact;
 mod inputs;
 pub mod maintainer;
+mod merge;
 mod navigation;
 mod project_context;
 mod project_diagnostics;

@@ -12,6 +12,7 @@ use crate::application::{
 const USAGE: &str = "USAGE:
     flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview | --reuse]
     flatcode apply --capabilities    JSON vocabulary
+    flatcode merge BLUEPRINT.toml CHANGE.toml    Print the combined blueprint
     flatcode task [NAME] [--plan FILE]    Business files and checks
     flatcode show [NAME] [--plan FILE]    Generated types and calls
     flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
@@ -84,6 +85,7 @@ pub fn run(
         ("apply", [flag]) if flag == "--capabilities" => {
             super::projects::print_result(Ok(include_str!("blueprint.json").to_owned()))
         }
+        ("merge", [plan, change]) => super::merge::run(plan, change),
         ("task" | "show", [names @ .., flag, file]) if flag == "--plan" && !file.is_empty() => {
             let name = match names {
                 [] => None,

@@ -6,5 +6,6 @@ pub(crate) mod charge;
 pub(crate) mod contracts;
 mod features;
 pub(crate) mod grouped_rates;
+mod scenarios;
 pub(crate) mod scheduled_total;
 pub mod snippets;

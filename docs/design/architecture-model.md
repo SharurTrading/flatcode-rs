@@ -142,7 +142,7 @@ receive = ["depot", "sku", "units"]
 shelf = ["depot", "sku"]
 ```
 
-`RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods. A command named after a Rust keyword keeps its console name. `MOVE` calls `move_` in `src/move_.rs`.
+`RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods. A command named after a Rust keyword keeps its console name. `MOVE` calls `move_` in `src/move_.rs`. An argument named after a table key gains `_id`, so `berth` arrives as `berth_id` and leaves `berth` free for the row.
 
 When one operation updates several records, declare [tables in the blueprint](../../examples/blueprints/freight_tables.toml). Each table uses one or two unsigned keys. Flatcode owns the session. Handlers receive a temporary set of changes. A getter returns an owned row or `None`. A setter stages a row and returns `()`. Return `Some(())` to publish all changes together. Return `None` or use `?` on a failed calculation to discard them. This covers in-memory rejection. Disk recovery still belongs to the app.
 
@@ -157,7 +157,24 @@ This rejects zero units, matching endpoints and an existing transfer key. The ta
 
 Use `[defaults.RecordName]` for the complete initial row, with `"max"` for the largest u64. Use `[views]` for queries that print selected unsigned fields in order or a fixed reply for a missing row. Query arguments must match the table keys. Assign only the remaining handlers to the coder.
 
+State each decision in one line under `[rules]`. `flatcode task send` then shows the rule above the available calls, so the coder needs no other file.
+
+```toml
+[rules]
+send = "Move free units to another depot. Refuse more than its remaining capacity."
+```
+
 In `[scenarios]`, give each business rule a sequence of input and expected reply pairs. Each sequence starts with an empty session. Include a read after a rejected write to catch partial updates. Keep the blueprint outside the app and run `flatcode verify PLAN --out APP` after implementation.
+
+`apply` and `verify` list **scenario gaps**, the commands never shown accepted or never refused by their own rule. Refusals the dispatcher makes from the arguments alone don’t count. An empty list means each command has one example of each kind. It does not mean every condition is tested, so still refuse each condition separately and try each limit exactly and one past.
+
+To change a plan, write only the new or replaced entries and merge them.
+
+```sh
+flatcode merge blueprint.toml change.toml > next.toml
+```
+
+Sections combine, other values replace the original. Comments stay and replaced entries are listed on stderr. Neither input file changes. Remove entries by hand. Review `next.toml` before applying it, then reassign each command whose rule or stored fields changed.
 
 Choose routing on the first apply. Later applies preserve session and handler files, so review their signatures if arguments change. For persistence, the application owns replay and durable writes. Only append accepted commands. Check restarts separately.
 

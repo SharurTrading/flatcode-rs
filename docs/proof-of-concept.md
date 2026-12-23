@@ -41,7 +41,7 @@ This was one run on a small app. We also fixed a Flatcode bug midway, when it re
 ## What’s next?
 
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
-2. **Ask for refusals as well as successes.** Give each business rule an accepted example, a rejected one and its exact limit.
-3. **Try a larger app.** Muse could finish this one alone. The open question is whether Flatcode helps once the system no longer fits comfortably in one file.
+2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults. Sending only the blueprint additions cut the later change to 966 tokens.
+3. **Try a larger app.** This is running now. Muse could finish the grants app alone. The open question is whether Flatcode helps once the system no longer fits comfortably in one file.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

@@ -171,7 +171,12 @@ impl BlueprintStore for LocalProjects {
         destination: &str,
         delivery: Delivery<'_>,
     ) -> Result<String, String> {
-        deliver(resolved, Path::new(destination), delivery).map_err(|error| error.to_string())
+        let mut report = deliver(resolved, Path::new(destination), delivery)
+            .map_err(|error| error.to_string())?;
+        if !matches!(delivery, Delivery::Task(_) | Delivery::Show(_)) {
+            report.push_str(&super::commands::gaps(resolved.design()));
+        }
+        Ok(report)
     }
 }
 

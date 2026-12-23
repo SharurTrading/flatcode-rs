@@ -69,6 +69,21 @@ pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
     Ok(())
 }
 
+/// Name what the examples leave open, so the architect can settle it before coding starts.
+pub(super) fn gaps(plan: &Blueprint) -> String {
+    let [accepted, refused] = plan.scenario_gaps();
+    let mut text = String::new();
+    for (label, names) in [("accepted", accepted), ("refused by its rule", refused)] {
+        if !names.is_empty() {
+            let _ = write!(text, " Never {label}: {}.", names.join(", "));
+        }
+    }
+    if text.is_empty() {
+        return text;
+    }
+    format!("\nScenario gaps.{text} Add independent examples, including exact limits.")
+}
+
 fn signature(plan: &Blueprint, session: &str, name: &str, args: &[String], query: bool) -> String {
     let access = if query { "" } else { "mut " };
     let reply = if query {
@@ -83,7 +98,7 @@ fn signature(plan: &Blueprint, session: &str, name: &str, args: &[String], query
     } else {
         format!("state: &{access}crate::commands::Changes<'_>")
     };
-    for arg in args {
+    for arg in super::tables::parameters(plan, args) {
         let _ = write!(params, ", {arg}: u64");
     }
     format!("pub(crate) fn {}({params}) -> {reply}", handler(name))
@@ -103,28 +118,38 @@ pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
         } else {
             "Return true on success. Leave state unchanged on rejection."
         };
+        let parameter = |arg: &String| super::tables::parameter(plan, args, arg);
         let mut checks = String::new();
         if let Some(guard) = plan.guards.get(name) {
             if let Some(arg) = &guard.positive {
-                let _ = write!(checks, " {arg} > 0.");
+                let _ = write!(checks, " {} > 0.", parameter(arg));
             }
             if let Some([a, b]) = &guard.distinct {
-                let _ = write!(checks, " {a} != {b}.");
+                let _ = write!(checks, " {} != {}.", parameter(a), parameter(b));
             }
             if let Some(table) = &guard.unused {
                 let _ = write!(
                     checks,
                     " {table}({}) is absent.",
-                    plan.tables[table].keys.join(", ")
+                    plan.tables[table]
+                        .keys
+                        .iter()
+                        .map(parameter)
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 );
             }
             checks.insert_str(0, " Already checked:");
         }
+        let rule = plan
+            .rules
+            .get(name)
+            .map_or_else(String::new, |rule| format!("Rule: {rule}\n"));
         let methods = super::tables::guidance(plan, query);
         let handler = handler(name);
         entries.insert(
             format!("module.{name}"),
-            format!("src/{handler}.rs | {signature}\n{guidance} Parsing and dispatch are generated. Edit target: {handler}::{handler}.{checks}{methods}"),
+            format!("src/{handler}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {handler}::{handler}.{checks}{methods}"),
         );
     }
 }
@@ -203,7 +228,9 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
         let path = format!("src/{handler}.rs");
         project.exports.insert(path.clone());
         let signature = signature(plan, session, name, args, query);
-        let mut parameters = String::from("state");
+        let parameters = super::tables::parameters(plan, args)
+            .into_iter()
+            .fold(String::from("state"), |all, arg| format!("{all}, {arg}"));
         let mut pattern = format!("\"{}\"", name.to_ascii_uppercase());
         let mut call = String::from(if plan.tables.is_empty() {
             "state"
@@ -214,7 +241,6 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
         });
         let guards = guard_source(plan, name, args);
         for (i, arg) in args.iter().enumerate() {
-            let _ = write!(parameters, ", {arg}");
             let _ = write!(pattern, ", value{i}");
             if guards.is_empty() {
                 let _ = write!(call, ", number(value{i})?");

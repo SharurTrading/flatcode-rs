@@ -14,6 +14,8 @@ pub struct Blueprint {
     #[serde(default)]
     pub(crate) commands: BTreeMap<String, Vec<String>>,
     #[serde(default)]
+    pub(crate) rules: BTreeMap<String, String>,
+    #[serde(default)]
     pub(crate) guards: BTreeMap<String, Guards>,
     #[serde(default)]
     pub(crate) views: BTreeMap<String, View>,
@@ -460,6 +462,7 @@ impl Blueprint {
     fn check_bindings(&self) -> Result<(), String> {
         self.check_tables()?;
         self.check_guards()?;
+        self.check_rules()?;
         if self.tables.is_empty()
             && self.services.is_empty()
             && self.factories.is_empty()
