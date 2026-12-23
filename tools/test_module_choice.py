@@ -87,11 +87,13 @@ class AssignmentOffers(unittest.TestCase):
     @patch("tools.module_choice.subprocess.check_output")
     def test_descriptive_titles_can_disambiguate_short_module_names(self, run):
         report = page("backend.backoff@0.1.0", "backend.retry_plan@0.1.0")
-        report["results"][0].update(name="Capped exponential backoff", interfaces=[], assumptions=[])
+        report["results"][0].update(name="Capped exponential backoff", interfaces=[], assumptions=[],
+                                    evidence="Catalog snapshot stale")
         run.return_value = json.dumps(report).encode()
         offers = assignment_shortlists(Path(__file__), {
             "retry": "Retry transient failures with exponential backoff"
         })
+        self.assertEqual(offers["retry"][0]["evidence"], "Catalog snapshot stale")
         self.assertEqual([row["pin"] for row in offers["retry"]], ["backend.backoff@0.1.0"])
 
     @patch("tools.module_choice.subprocess.check_output")

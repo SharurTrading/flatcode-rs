@@ -352,6 +352,7 @@ fn standalone(
     let mut notes = format!(
         "{pin} · {status} · {bundled} tests passed. Keep this file unchanged. Keep inherited checks intact. Preserve lints. Recheck after integration or edits.\n{hint}{api}\n{assumption}",
     );
+    write!(notes, "\n{}", item.evidence()).map_err(io::Error::other)?;
     if !deps.is_empty() {
         write!(notes, "\nCargo [dependencies]\n{deps}").map_err(io::Error::other)?;
     }

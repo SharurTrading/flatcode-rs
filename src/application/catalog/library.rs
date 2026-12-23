@@ -6,6 +6,7 @@ use super::{
 };
 
 struct SourceInfo {
+    suite: Option<&'static str>,
     pin: &'static str,
     declarations: &'static [&'static str],
     tests: &'static [&'static str],
@@ -55,6 +56,21 @@ impl Item {
 
     pub(crate) fn tests(&self) -> &'static [&'static str] {
         self.source_info().map_or(&[], |source| source.tests)
+    }
+
+    pub(crate) fn evidence(&self) -> String {
+        let mut checks = vec![format!("{} tests defined", self.tests().len())];
+        if let Some(suite) = self.source_info().and_then(|info| info.suite) {
+            checks.push(suite.to_owned());
+        }
+        if self.proof.is_some() {
+            checks.push("formal specification + negative control".into());
+        }
+        format!(
+            "Catalog snapshot {} ({})",
+            env!("CATALOG_SNAPSHOT"),
+            checks.join(", ")
+        )
     }
 
     pub(crate) fn declarations(&self) -> &'static [&'static str] {

@@ -2514,3 +2514,12 @@ mod offline;
 
 #[path = "scenarios/round_trips.rs"]
 mod round_trips;
+
+#[path = "scenarios/ui_shells.rs"]
+mod ui_shells;
+
+#[path = "scenarios/ui_editors.rs"]
+mod ui_editors;
+
+#[path = "scenarios/ui_workflows.rs"]
+mod ui_workflows;

@@ -32,6 +32,14 @@ In a separate architecture trial, all ten faulty copies compiled and the targete
 | Search | Kept old tags after replacement. Reversed exclusions. Reversed suggestion popularity. Left a deleted document in the index. |
 | Storage and workers | Accepted a stale write. Ignored cancellation. Dropped admitted requests on drain. Displayed an old search result as current. |
 
+## Catalog snapshot
+
+The Rust component suite passed 4,083 tests on Apple Silicon. That includes 28 headless interactions across the 26 egui architectures. The [editors](../../tests/scenarios/ui_editors.rs) cover draft identity and conflict resolution, the [shells](../../tests/scenarios/ui_shells.rs) cover responsive navigation and action gating, and the [workflows](../../tests/scenarios/ui_workflows.rs) cover persistence, cancellation and selection. These tests drive egui frames without a native window. They cannot judge the look of the app or platform integration.
+
+Search results and assignment shortlists carry an `evidence` summary. The coder sees it in pattern descriptions, component handoffs and exports. A property suite participant can be a dependency. A bounded Kani scenario concerns only its stated inputs and a Verus result concerns only the declared specification. No result transfers to a consuming project, changes ranking or skips checks.
+
+To refresh, run `python3 tools/check_catalog_snapshot.py` from the repository root with Kani and the pinned Verus on PATH. It runs the component, property, Kani and Verus suites including negative controls, then prints a fingerprint if the inputs still match. Review the test coverage and tool versions before recording the fingerprint in [snapshot.sha256](../../validation/snapshot.sha256). Rebuild the CLI. The snapshot is historical. A changed catalog, scenario, validation source, pinned dependency or tracked checker makes it stale across the catalog on rebuild. The receipt records no execution on the consumer’s machine.
+
 ## Blueprint rate checks
 
 We replayed [water credits](../../examples/blueprints/credits.toml) against the earlier per-unit calculation (362/362 matches). A second generated app used shipment tracking, sequence numbers and accounts. Its first three boxes cost 100 each and the next five cost 25 each, with no bonus. The reference matched a separate price-list calculation on 1,000 randomized inputs (seed 8027). Two scenarios per app went through review, Rust formatting, Clippy and test execution. After comparing the calculations in Python, we also ran all 1,362 cases against Rust using the separate calculations for expected values. All passed. We adapted the previous water handler to call the new Rust band helper and wrote the freight handler by hand. No model benchmark ran in this replay.

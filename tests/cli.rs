@@ -179,6 +179,13 @@ fn architect_can_trace_a_policy_from_the_generated_project_without_the_original_
         String::from_utf8_lossy(&output.stderr)
     );
     let app = root.join("app");
+    let pattern = flatcode()
+        .current_dir(root)
+        .args(["show", "pattern.bounded_queue", "--plan", "design.toml"])
+        .output()
+        .unwrap();
+    assert!(pattern.status.success());
+    assert!(String::from_utf8_lossy(&pattern.stdout).contains("Catalog snapshot"));
     let manifest = app.join(".flatcode.json");
     let initial = std::fs::read(&manifest).unwrap();
 

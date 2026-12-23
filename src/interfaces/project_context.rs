@@ -11,6 +11,21 @@ const CONTEXT_SOURCE_LINES: usize = 32;
 pub(super) fn query(index: &ProjectIndex, action: &str, name: &str) -> Result<String, String> {
     let entry = index.resolve(name)?;
     let mut report = format!("{} | {}\n", entry.name(), entry.location());
+    if matches!(action, "context" | "evidence")
+        && index.current_generated(entry.path).is_some()
+        && let Some(pattern) = index
+            .patterns
+            .iter()
+            .find(|pattern| pattern.path == entry.path)
+        && let Some(item) = crate::application::catalog::Item::lookup(&pattern.pin)
+    {
+        let _ = writeln!(
+            report,
+            "{} | {} (catalog only)",
+            pattern.pin,
+            item.evidence()
+        );
+    }
     match action {
         "context" => context(index, entry, &mut report),
         "tests" => tests(index, entry, &mut report, None),

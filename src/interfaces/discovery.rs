@@ -67,6 +67,7 @@ fn json(item: &SearchResult<'_>) -> serde_json::Value {
         "folder":Item::folder(&item.package.pin.to_string()),
         "source_file":module.and_then(|item|Item::source_file(item.pin)),
         "tests":module.map(Item::tests),
+        "evidence":module.map(Item::evidence),
         "variant":item.variant.name,
         "proof_available":item.proof_available(),
         "kind":format!("{:?}",item.package.kind),
@@ -403,9 +404,10 @@ pub(super) fn guide(args: &[String]) -> Result<String, String> {
 
 fn task_contract(item: &Item) -> String {
     format!(
-        "{} [{}]\n{}\n{}",
+        "{} [{}]\n{}\n{}\n{}",
         item.pin,
         navigation::summary(item),
+        item.evidence(),
         item.interface,
         navigation::portable(item, item.assumption)
     )
@@ -630,6 +632,7 @@ fn select(
                         "completion":part.completion.as_str(),
                         "boundary":part.boundary.map(navigation::boundary),
                         "overflow":part.overflow.map(navigation::overflow),
+                        "evidence":part.evidence(),
                         "proof_available":part.proof
                     })
             })

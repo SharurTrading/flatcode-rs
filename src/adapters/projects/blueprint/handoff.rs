@@ -80,7 +80,15 @@ pub(super) fn show(resolved: &ResolvedBlueprint, name: Option<&str>) -> io::Resu
     if let Some(workflow) = name.and_then(|key| key.strip_prefix("handoff.")) {
         return handoff(resolved.design(), workflow, &bindings);
     }
-    select("show", &bindings, name)
+    // Keep advisory results out of the persisted binding digests.
+    let mut view = bindings;
+    for item in resolved.library().roots() {
+        let key = format!("pattern.{}", library::module(item.pin)?);
+        if let Some(detail) = view.get_mut(&key) {
+            let _ = write!(detail, "\n{}", item.evidence());
+        }
+    }
+    select("show", &view, name)
 }
 
 pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String, String>> {

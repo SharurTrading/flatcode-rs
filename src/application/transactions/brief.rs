@@ -22,9 +22,10 @@ pub fn brief(pin: &str) -> Result<String, SelectionError> {
                 )
             });
             return Ok(format!(
-                "{} [{}] local unpublished\n{}\n{}\n{}\n{}{includes}{proof}",
+                "{} [{}] local unpublished\n{}\n{}\n{}\n{}\n{}{includes}{proof}",
                 item.pin,
                 item.completion.as_str(),
+                item.evidence(),
                 item.binding,
                 item.interface,
                 item.assumption,

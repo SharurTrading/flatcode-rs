@@ -28,6 +28,7 @@ pub(super) fn handoff(
     ];
     for item in selected {
         lines.push(format!("{} [{}]", item.pin, summary(item)));
+        lines.push(item.evidence());
         lines.push(item.purpose.to_owned());
         lines.push(item.binding.to_owned());
         lines.push(item.interface.to_owned());
@@ -65,8 +66,9 @@ pub(super) fn candidate(item: &Item) -> String {
         .caller_example()
         .map_or_else(String::new, |code| format!("\n{}", portable(item, code)));
     format!(
-        "Local unpublished [{}]\n{}\n{}\n{}\nflatcode get {} --out src/{module}.rs\npub mod {module};\n{}{example}",
+        "Local unpublished [{}]\n{}\n{}\n{}\n{}\nflatcode get {} --out src/{module}.rs\npub mod {module};\n{}{example}",
         summary(item),
+        item.evidence(),
         item.purpose,
         item.interface,
         portable(item, item.assumption),

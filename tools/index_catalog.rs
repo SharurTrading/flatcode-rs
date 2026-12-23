@@ -1,5 +1,6 @@
 //! Index public declarations and required tests in the embedded Rust fixtures once per build.
 mod catalog_api;
+mod catalog_snapshot;
 mod private_indexes;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -8,19 +9,19 @@ use std::{
     env,
     error::Error,
     fs::File,
-    io::{self, BufWriter, Write},
+    io::{BufWriter, Write},
     path::PathBuf,
 };
 use syn::{Item, Visibility};
 
 macro_rules! modules {
     ($($pin:literal => $file:literal { $($fields:tt)* })*) => {
-        &[$(($pin, include_str!($file))),*]
+        &[$(($pin, $file, include_str!($file))),*]
     };
 }
 macro_rules! folders {
     ($($folder:literal,)*) => {
-        &[$(include!(concat!($folder, "/index.rs"))),*]
+        &[$(($folder, include!(concat!($folder, "/index.rs")))),*]
     };
 }
 fn declaration(item: &Item) -> Option<String> {
@@ -136,48 +137,56 @@ fn import_paths(tokens: TokenStream, items: &[Item]) -> Vec<(usize, bool)> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    const SOURCES: &[&[(&str, &str)]] = include!("../catalog/rust/index.rs");
-    writeln!(io::stdout(), "cargo::rerun-if-changed=catalog/rust")?;
+    type Group = (
+        &'static str,
+        &'static [(&'static str, &'static str, &'static str)],
+    );
+    const SOURCES: &[Group] = include!("../catalog/rust/index.rs");
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("missing Cargo output directory")?);
+    catalog_snapshot::record_scope(&out)?;
     let mut private = BufWriter::new(File::create(out.join("private_indexes.rs"))?);
     writeln!(private, "&[")?;
     let mut entries = BTreeMap::new();
-    for &(pin, source) in SOURCES.iter().flat_map(|group| group.iter()) {
-        let tokens = source
-            .parse::<TokenStream>()
-            .map_err(|error| format!("{pin}: {error}"))?;
-        let file: syn::File =
-            syn::parse2(tokens.clone()).map_err(|error| format!("{pin}: {error}"))?;
-        let public_api = catalog_api::summarize(source, tokens.clone(), &file.items)
-            .map_err(|error| format!("{pin}: {error}"))?;
-        let paths = import_paths(tokens, &file.items);
-        if let Some(private_indexes::Projection {
-            source: projected,
-            caller,
-        }) = private_indexes::project(pin, source, &file.items)?
-        {
-            let tokens = projected.parse::<TokenStream>()?;
-            let syntax = syn::parse2::<syn::File>(tokens.clone())?;
-            let api = catalog_api::summarize(&projected, tokens.clone(), &syntax.items)?;
-            let imports = import_paths(tokens, &syntax.items);
-            writeln!(
-                private,
-                "PrivateIndex {{ pin: {pin:?}, source: {projected:?}, paths: &{imports:?}, api: {:?}, caller: {caller:?} }},",
-                api.text
-            )?;
-        }
-        let names: Vec<_> = file.items.iter().filter_map(declaration).collect();
-        let mut tests = Vec::new();
-        required_cases(&file.items, "", &mut tests).map_err(|error| format!("{pin}: {error}"))?;
-        if tests.is_empty() {
-            return Err(format!("{pin} has no required tests").into());
-        }
-        let example = caller_example(source).map_err(|error| format!("{pin}: {error}"))?;
-        if entries
-            .insert(pin, (names, tests, example, paths, public_api))
-            .is_some()
-        {
-            return Err(format!("duplicate catalog pin {pin}").into());
+    for &(folder, group) in SOURCES {
+        for &(pin, filename, source) in group {
+            let suite = catalog_snapshot::suite(folder, filename);
+            let tokens = source
+                .parse::<TokenStream>()
+                .map_err(|error| format!("{pin}: {error}"))?;
+            let file: syn::File =
+                syn::parse2(tokens.clone()).map_err(|error| format!("{pin}: {error}"))?;
+            let public_api = catalog_api::summarize(source, tokens.clone(), &file.items)
+                .map_err(|error| format!("{pin}: {error}"))?;
+            let paths = import_paths(tokens, &file.items);
+            if let Some(private_indexes::Projection {
+                source: projected,
+                caller,
+            }) = private_indexes::project(pin, source, &file.items)?
+            {
+                let tokens = projected.parse::<TokenStream>()?;
+                let syntax = syn::parse2::<syn::File>(tokens.clone())?;
+                let api = catalog_api::summarize(&projected, tokens.clone(), &syntax.items)?;
+                let imports = import_paths(tokens, &syntax.items);
+                writeln!(
+                    private,
+                    "PrivateIndex {{ pin: {pin:?}, source: {projected:?}, paths: &{imports:?}, api: {:?}, caller: {caller:?} }},",
+                    api.text
+                )?;
+            }
+            let names: Vec<_> = file.items.iter().filter_map(declaration).collect();
+            let mut tests = Vec::new();
+            required_cases(&file.items, "", &mut tests)
+                .map_err(|error| format!("{pin}: {error}"))?;
+            if tests.is_empty() {
+                return Err(format!("{pin} has no required tests").into());
+            }
+            let example = caller_example(source).map_err(|error| format!("{pin}: {error}"))?;
+            if entries
+                .insert(pin, (names, tests, example, paths, public_api, suite))
+                .is_some()
+            {
+                return Err(format!("duplicate catalog pin {pin}").into());
+            }
         }
     }
     writeln!(private, "]")?;
@@ -188,13 +197,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     writeln!(imports, "&[")?;
     writeln!(index, "&[")?;
     writeln!(api, "&[")?;
-    for (pin, (names, tests, example, paths, public_api)) in entries {
+    for (pin, (names, tests, example, paths, public_api, suite)) in entries {
         if !paths.is_empty() {
             writeln!(imports, "({pin:?}, &{paths:?}),")?;
         }
         writeln!(
             index,
-            "SourceInfo {{pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}, caller_example: {example:?}}},"
+            "SourceInfo {{suite: {suite:?}, pin: {pin:?}, declarations: &{names:?}, tests: &{tests:?}, caller_example: {example:?}}},"
         )?;
         writeln!(
             api,

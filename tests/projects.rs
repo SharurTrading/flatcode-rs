@@ -938,6 +938,25 @@ fn optional_proof_requires_the_pinned_implementation_and_specification() {
 }
 
 #[test]
+fn catalog_evidence_is_scoped_to_the_selected_module() {
+    let evidence = |pin: &str| {
+        let selection: serde_json::Value =
+            serde_json::from_str(&success(&flatcode(&["select", "--json", pin]))).unwrap();
+        selection["selected"]["evidence"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let deadline = evidence("backend.job_slack");
+    assert!(deadline.contains("bounded Kani scenario"));
+    assert!(deadline.contains("formal specification"));
+    assert!(!deadline.contains("headless"));
+    let editor = evidence("ui.egui.collection_editor");
+    assert!(editor.contains("headless interaction"));
+    assert!(!editor.contains("formal specification"));
+}
+
+#[test]
 fn discovery_map_tracks_folders_and_offers_pinned_choices() {
     let read = |args: &[&str]| -> serde_json::Value {
         serde_json::from_str(&success(&flatcode(args))).unwrap()
@@ -973,7 +992,21 @@ fn discovery_map_tracks_folders_and_offers_pinned_choices() {
             .contains(&serde_json::json!("backend/scheduling/policy"))
     );
     let available = read(&["explore", "--proof", "--json", "backend/scheduling"]);
-    assert_eq!(available["total"], 1);
+    let targets: BTreeSet<_> = available["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["pin"].as_str().unwrap())
+        .collect();
+    assert_eq!(available["total"], targets.len());
+    assert_eq!(
+        targets,
+        BTreeSet::from([
+            "backend.jittered_delay@0.1.0",
+            "backend.job_slack@0.1.0",
+            "backend.next_periodic_tick@0.1.0",
+        ])
+    );
     let selected = read(&[
         "select",
         "--json",
@@ -983,7 +1016,10 @@ fn discovery_map_tracks_folders_and_offers_pinned_choices() {
         "exclusive",
         "periodic_deadline",
     ]);
-    assert_eq!(selected["selected"]["pin"], available["results"][0]["pin"]);
+    assert_eq!(
+        selected["selected"]["pin"],
+        "backend.next_periodic_tick@0.1.0"
+    );
     assert_eq!(selected["selected"]["boundary"], "exclusive");
     assert_eq!(selected["selected"]["overflow"], "return_none");
     assert!(selected["selected"]["proof_available"].is_string());

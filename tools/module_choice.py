@@ -133,7 +133,10 @@ def assignment_shortlists(
             descriptive = len(overlap) >= 2 or (bool(overlap) and len(title & words) >= 2)
             if pin != report["selected"] and not descriptive:
                 continue
-            offers.append({key: row[key] for key in ("pin", "purpose", "interfaces", "assumptions")})
+            offer = {key: row[key] for key in ("pin", "purpose", "interfaces", "assumptions")}
+            if row.get("evidence"):
+                offer["evidence"] = row["evidence"]
+            offers.append(offer)
         return offers
 
     result = {}
