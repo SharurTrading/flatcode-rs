@@ -4,6 +4,12 @@
 
 The [dispatch blueprint](../../examples/blueprints/dispatch.toml) is the working Rust example for [#4](https://github.com/SharurTrading/flatcode-rs/issues/4). Use `flatcode task` to locate application-owned work and `flatcode show` to inspect generated interfaces before writing code. The longer design below describes the broader architecture model.
 
+## Start with the smallest design
+
+For independent operations on records already in memory, [declare services directly](../../examples/blueprints/direct.toml). The caller owns the records and calls `meters::services::current_readings(&rows)`. The generated library includes the records, selection logic, tests and benchmark. It needs no ports, adapters or workflow result types. Test with local rows so borrowed results live only as long as their inputs.
+
+Use a workflow when several results share intermediate work or a replaceable source matters. For a simple running total, prefer adding in the existing loop over collecting a second copy of every value. [Design suggestions](../../tools/module_choice.py) leave that choice to the architect.
+
 ## Blueprint vocabulary
 
 Start with `project = "dispatch"` and `architecture = "onion"`. Use PascalCase for types and snake_case for other names. A record is a table such as `[records.WorkOrder]`. Its fields take `text`, `u64`, `bool` or `ids` (a list of unsigned 64-bit IDs).

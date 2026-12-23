@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.module_choice import Candidate, Choice, advise, assignment_shortlists
+from tools.module_choice import Candidate, Choice, advise, assignment_shortlists, design_context
 
 
 def page(*pins, selected=None):
@@ -77,6 +77,31 @@ class ModuleChoice(unittest.TestCase):
                 advise("a", report)
 
 class AssignmentOffers(unittest.TestCase):
+    @patch("tools.module_choice.assignment_shortlists")
+    @patch("tools.module_choice.subprocess.check_output", return_value=b'{"patterns":{"lookup":"first row"}}')
+    def test_design_starts_with_direct_services_and_keeps_only_nonempty_offers(self, run, shortlist):
+        shortlist.return_value = {
+            "unmatched": [],
+            "pricing": [{"pin": "data.add_band_charge@0.1.0", "evidence": "Catalog snapshot stale"}],
+        }
+        context = design_context(Path("flatcode-dev"), {"pricing": "tiered price"})
+        run.assert_called_once_with([Path("flatcode"), "apply", "--capabilities"])
+        self.assertIn('"lookup": "first row"', context)
+        self.assertIn("\ncomponents = []\n", context)
+        self.assertIn("[services.current_readings]", context)
+        self.assertNotIn("[workflows.", context)
+        self.assertNotIn("unmatched", context)
+        self.assertIn("data.add_band_charge@0.1.0", context)
+        self.assertIn("Catalog snapshot stale", context)
+
+    @patch("tools.module_choice.assignment_shortlists", return_value={})
+    @patch("tools.module_choice.subprocess.check_output", return_value=b'{"patterns":{}}')
+    def test_a_design_without_matches_needs_no_components(self, _run, _shortlist):
+        context = design_context(Path("flatcode-dev"), {})
+        self.assertNotIn("Optional offers by assignment", context)
+        self.assertIn("ordinary Rust", context)
+
+
     @staticmethod
     def report(*pins):
         report = page(*pins, selected=pins[0] if len(pins) == 1 else None)

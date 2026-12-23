@@ -125,6 +125,7 @@ fn apply_help() -> ExitCode {
     super::projects::print_result(Ok(concat!(
         "# flatcode apply blueprint.toml --out . [--preview | --reuse]\n",
         "# flatcode apply --capabilities prints the JSON map. --reuse allows exact local scaffold evidence.\n",
+        "# For in-memory calls use [services.current] with pattern = \"latest\" and record = \"Order\". No workflow required.\n",
         "# For a whole feature use [features.orders] with architecture = \"versioned_repository\" and record = \"Order\".\n",
         "# The default key is id. Revision-based steps default to revision.\n",
         "# Use business names. Fields are text, u64, bool or ids (a list of u64).\n",

@@ -73,6 +73,46 @@ fn success(output: Output) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
+#[test]
+fn direct_selection_borrows_local_rows_without_a_workflow() {
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("meters");
+    let guide = success(apply(
+        Path::new("examples/blueprints/direct.toml"),
+        &app,
+        false,
+    ));
+    assert!(guide.contains("meters::services::current_readings(&[Reading])"));
+    assert!(guide.contains("current_readings(&rows)"));
+    for layer in ["ports", "adapters", "workflows"] {
+        assert!(!app.join("src").join(layer).exists());
+    }
+    assert!(app.join("tests/blueprint.rs").is_file());
+    fs::write(
+        app.join("tests/current.rs"),
+        r"
+use meters::domain::Reading;
+
+#[test]
+fn a_zero_reading_supersedes_the_previous_usage() {
+    let first = Reading { site: 1, revision: 3, units: 7 };
+    let second = Reading { site: 1, revision: 4, units: 0 };
+    let rows = [first, second];
+    let selected = meters::services::current_readings(&rows);
+    assert_eq!(selected[&1].units, 0);
+}
+",
+    )
+    .unwrap();
+    success(
+        Command::new("cargo")
+            .current_dir(app)
+            .args(["test", "--locked", "--offline"])
+            .output()
+            .unwrap(),
+    );
+}
+
 fn snapshot(root: &Path) -> BTreeMap<PathBuf, (Vec<u8>, SystemTime)> {
     let mut files = BTreeMap::new();
     for entry in fs::read_dir(root).unwrap() {

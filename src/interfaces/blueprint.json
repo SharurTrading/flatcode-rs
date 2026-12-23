@@ -8,6 +8,7 @@
     "dependency_scheduler": {"required":["from"], "from":"<repository>.current", "optional":["requires","policy","result"], "requires":"one ids field named prerequisites or dependencies, otherwise explicit"}
   },
   "rules": ["Search needs text and includes pagination.", "Repository policy filters search only.", "Change tracking pairs adjacent observed revisions per ID.", "Service names are project-wide."],
+  "services": {"required":["pattern","record"],"usage":"Direct calls over a slice. No workflow required for independent operations.","example":{"current":{"pattern":"latest","record":"Order"}}},
   "workflows": {"required":["source","result"], "steps":"share record and key", "outputs":"ordered names, default all local steps", "reuse":"omit steps and list existing service names in outputs"},
   "patterns": {
     "lookup": "first row per key",

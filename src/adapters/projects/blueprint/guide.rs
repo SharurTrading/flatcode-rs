@@ -29,6 +29,27 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
     if !plan.exports.is_empty() {
         let _ = write!(report, "\n{TEST_GUIDANCE}");
     }
+    if plan.workflows.is_empty() && !plan.services.is_empty() {
+        for (name, service) in &plan.services {
+            let _ = write!(report, "\n{}", service_call(&plan.project, name, service));
+        }
+        if let Some((name, _)) = plan.services.iter().find(|(_, service)| {
+            matches!(
+                service.pattern,
+                Pattern::Lookup
+                    | Pattern::Latest
+                    | Pattern::Consensus
+                    | Pattern::History
+                    | Pattern::Changes
+            )
+        }) {
+            let _ = write!(
+                report,
+                "\nKeep input records alive. In tests own the rows locally: let rows = [first, second]; let selected = {}::services::{name}(&rows); Test the real selection and your rule together. Never leak fixtures or return references to local data.",
+                plan.project
+            );
+        }
+    }
     if plan.workflows.is_empty() && plan.policies.is_empty() && plan.contracts.is_empty() {
         return;
     }
@@ -268,6 +289,16 @@ pub(super) fn workflow_call(
             _ => {}
         }
     }
+}
+
+pub(super) fn service_call(
+    package: &str,
+    name: &str,
+    service: &crate::domain::blueprint::Service,
+) -> String {
+    let mut call = format!("{package}::services::{name}(&[{}]) | ", service.record);
+    service_details(&mut call, service);
+    call
 }
 
 pub(super) fn service_details(report: &mut String, service: &crate::domain::blueprint::Service) {

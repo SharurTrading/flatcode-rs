@@ -148,6 +148,31 @@ def assignment_shortlists(
     return result
 
 
+def design_context(binary: Path, assignments: dict[str, str]) -> str:
+    """Present optional components alongside a minimal in-memory design."""
+    offers = assignment_shortlists(binary, assignments)
+    starter = Path(__file__).resolve().parents[1] / "examples/blueprints/direct.toml"
+    options = {name: rows for name, rows in offers.items() if rows}
+    vocabulary = json.loads(subprocess.check_output([
+        binary.with_name("flatcode"), "apply", "--capabilities",
+    ]))
+    patterns = json.dumps(vocabulary["patterns"])
+    prompt = (
+        "Start with direct services over slices for in-memory data. Each service supplies "
+        "its own implementation and tests. Reserve workflows for shared steps or replaceable "
+        "data sources. Use ordinary Rust for operations already natural in the caller's loop. "
+        "Skip a helper if it adds a collection or another pass just to do arithmetic. "
+        f"Only these service patterns exist: {patterns}. "
+        "Put all other logic in the caller's Rust. Components are Rust helpers, never "
+        "service patterns. Add only exact offered pins inside components = [] if needed. "
+        "Skip helpers already supplied by a service. Fields: u64, bool, text, ids. "
+        "Use business names. Example TOML:\n" + starter.read_text(encoding="utf-8")
+    )
+    if options:
+        prompt += "\nOptional offers by assignment:\n" + json.dumps(options, separators=(",", ":"))
+    return prompt
+
+
 if __name__ == "__main__":
     import argparse
     import sys

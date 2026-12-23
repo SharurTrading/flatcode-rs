@@ -1,0 +1,14 @@
+project = "meters"
+architecture = "onion"
+components = []
+
+[records.Reading]
+site = "u64"
+revision = "u64"
+units = "u64"
+
+[services.current_readings]
+pattern = "latest"
+record = "Reading"
+key = "site"
+revision = "revision"

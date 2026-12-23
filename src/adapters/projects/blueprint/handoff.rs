@@ -114,12 +114,10 @@ pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String,
         entries.insert(format!("workflow.{workflow}"), detail);
     }
     for (service, definition) in &plan.services {
-        let mut detail = format!(
-            "{package}::services::{service}(&[{}]) | ",
-            definition.record
+        entries.insert(
+            format!("service.{service}"),
+            guide::service_call(package, service, definition),
         );
-        guide::service_details(&mut detail, definition);
-        entries.insert(format!("service.{service}"), detail);
     }
     for (factory, queue) in &plan.factories {
         entries.insert(format!("factory.{factory}"), format!(
