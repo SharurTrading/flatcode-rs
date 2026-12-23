@@ -45,6 +45,16 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
         guide::assignment(&mut detail, module, contract);
         entries.insert(format!("module.{module}"), detail.trim_start().to_owned());
     }
+    for module in &plan.exports {
+        let task = entries
+            .entry(format!("module.{module}"))
+            .or_insert_with(|| format!("src/{module}.rs"));
+        let _ = write!(
+            task,
+            " | Exported by src/lib.rs. Implement in src/{module}.rs. {}",
+            guide::TEST_GUIDANCE
+        );
+    }
     for (caller, service) in &plan.services {
         let Some(policy) = &service.policy else {
             continue;

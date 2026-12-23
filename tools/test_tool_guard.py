@@ -33,6 +33,33 @@ class WorkerApprovals(unittest.TestCase):
         self.assertEqual(self.launch.call_args.kwargs["cwd"], self.workspace)
         self.assertTrue(self.launch.call_args.kwargs["check"])
 
+    def test_known_function_repair_skips_navigation_and_keeps_diagnostics(self):
+        self.launch.side_effect = [
+            subprocess.CompletedProcess([], 0, stdout="version-id\nfn credit() {}"),
+            subprocess.CompletedProcess([], 0, stdout="tests/fees.rs:7 boundary"),
+        ]
+        view = inspect_function(self.binary, self.workspace, "credit")
+        prompt = view.repair_prompt("Fix rounding", diagnostic="expected &Fee, got &&Fee")
+        calls = [call.args[0][1:] for call in self.launch.call_args_list]
+        self.assertEqual(calls, [["edit", "credit"], ["tests", "credit"]])
+        for expected in ["Fix rounding", "fn credit()", "boundary", "expected &Fee, got &&Fee"]:
+            self.assertIn(expected, prompt)
+        self.assertNotIn("version-id", prompt)
+
+    def test_regression_request_keeps_the_business_rule_separate_from_body_edits(self):
+        self.launch.side_effect = [
+            subprocess.CompletedProcess([], 0, stdout="version-id\nfn discount() {}"),
+            subprocess.CompletedProcess([], 0, stdout="tests/rates.rs:12"),
+        ]
+        view = inspect_function(self.binary, self.workspace, "discount")
+        prompt = view.regression_prompt("Only members get a discount.")
+        self.assertIn("Only members", prompt)
+        self.assertIn("tests/rates.rs:12", prompt)
+        self.assertIn("additional named regression tests", prompt)
+        self.assertIn("beyond any cap", prompt)
+        self.assertNotIn("version-id", prompt)
+        self.assertNotIn("braced body", prompt)
+
     def test_preview_cannot_become_a_write(self):
         write = "flatcode apply blueprint.toml --out sky_app"
         preview = write + " --preview"

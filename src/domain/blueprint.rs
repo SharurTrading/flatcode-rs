@@ -23,6 +23,8 @@ pub struct Blueprint {
     #[serde(default)]
     pub(crate) components: Vec<String>,
     #[serde(default)]
+    pub(crate) exports: Vec<String>,
+    #[serde(default)]
     pub(crate) contracts: BTreeMap<String, super::contracts::Contract>,
     #[serde(default)]
     pub(crate) workflows: BTreeMap<String, Workflow>,

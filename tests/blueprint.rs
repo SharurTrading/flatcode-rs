@@ -757,3 +757,108 @@ fn the_print_shop_prices_scheduled_jobs_and_preserves_the_application_rule() {
     let error = String::from_utf8_lossy(&missing.stderr);
     assert!(error.contains("cannot find value `price_job`"), "{error}");
 }
+
+#[test]
+fn exported_business_code_survives_reapply_and_changes_to_the_library_root() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = temp.path().join("dispatch.toml");
+    let project = temp.path().join("dispatch");
+    let design = format!("exports = [\"credits\"]\n{DISPATCH}");
+    fs::write(&plan, &design).unwrap();
+    let guide = success(apply(&plan, &project, false));
+    assert!(guide.contains("Edit src/credits.rs"));
+    let credits = project.join("src/credits.rs");
+    let implementation = "pub fn credit() -> u64 { 42 }\n";
+    fs::write(&credits, implementation).unwrap();
+    let initial = snapshot(&project);
+    success(apply(&plan, &project, false));
+    assert_eq!(snapshot(&project), initial);
+
+    fs::write(
+        &plan,
+        format!("exports = [\"credits\", \"claims\"]\n{DISPATCH}"),
+    )
+    .unwrap();
+    success(apply(&plan, &project, false));
+    let root = fs::read_to_string(project.join("src/lib.rs")).unwrap();
+    assert!(root.contains("pub mod credits;"));
+    assert!(root.contains("pub mod claims;"));
+    assert_eq!(fs::read_to_string(&credits).unwrap(), implementation);
+    let task = success(
+        Command::new(env!("CARGO_BIN_EXE_flatcode"))
+            .current_dir(&project)
+            .args(["task", "module.credits"])
+            .output()
+            .unwrap(),
+    );
+    assert!(task.contains("src/credits.rs"));
+    assert!(task.contains("thresholds"));
+    fs::remove_file(&credits).unwrap();
+    assert!(!apply(&plan, &project, true).status.success());
+    assert!(!credits.exists());
+    fs::write(&credits, implementation).unwrap();
+    fs::write(&plan, DISPATCH).unwrap();
+    success(apply(&plan, &project, false));
+    assert!(
+        !fs::read_to_string(project.join("src/lib.rs"))
+            .unwrap()
+            .contains("pub mod credits;")
+    );
+    assert_eq!(fs::read_to_string(credits).unwrap(), implementation);
+}
+
+#[test]
+fn exports_reject_collisions_before_delivery() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = temp.path().join("dispatch.toml");
+    let project = temp.path().join("dispatch");
+    for exports in [
+        r#""domain""#,
+        r#""main""#,
+        r#""../fees""#,
+        r#""fees", "fees""#,
+    ] {
+        fs::write(&plan, format!("exports = [{exports}]\n{DISPATCH}")).unwrap();
+        assert!(!apply(&plan, &project, true).status.success());
+        assert!(!project.exists());
+    }
+    fs::write(&plan, format!("exports = [\"credits\"]\n{DISPATCH}")).unwrap();
+    fs::create_dir_all(project.join("src/credits")).unwrap();
+    fs::write(project.join("src/credits/mod.rs"), "").unwrap();
+    assert!(!apply(&plan, &project, true).status.success());
+    assert!(!project.join("src/credits.rs").exists());
+}
+
+#[test]
+fn independent_checks_exercise_the_public_module_used_by_consumers() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = temp.path().join("reports.toml");
+    let project = temp.path().join("app");
+    let checks = temp.path().join("checks");
+    fs::create_dir(&checks).unwrap();
+    fs::write(&plan, format!("exports = [\"costing\"]\n{REPORT_PLAN}")).unwrap();
+    success(apply(&plan, &project, false));
+    fs::write(
+        checks.join("costing.rs"),
+        r"
+fn charge(packs: Vec<u64>) -> u64 { reports::costing::price(&packs) }
+fn empty_order() { assert_eq!(reports::costing::price(&[]), 0); }
+",
+    )
+    .unwrap();
+    let costing = project.join("src/costing.rs");
+    fs::write(
+        &costing,
+        "pub fn price(packs: &[u64]) -> u64 {\n    packs.iter().sum()\n}\n",
+    )
+    .unwrap();
+    success(verify_contracts(&plan, &project));
+    fs::write(
+        &costing,
+        "pub fn price(_packs: &[u64]) -> u64 {\n    0\n}\n",
+    )
+    .unwrap();
+    let failure = verify_contracts(&plan, &project);
+    assert!(!failure.status.success());
+    assert!(String::from_utf8_lossy(&failure.stderr).contains("verifies_charge"));
+}

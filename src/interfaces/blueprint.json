@@ -20,6 +20,7 @@
   },
   "factories": {"bounded_queue":["record","capacity"]},
   "policies": {"input":"record type","returns":"bool","intent":"one line of plain text"},
+  "exports": ["Public application module names, e.g. credits. Flatcode registers each in src/lib.rs and seeds src/<name>.rs once."],
   "contracts": {"<module>":{"responsibility":"one line","scheduled_total":{"optional":true,"schedule":"workflow.schedule (also expose its source selection)","consensus":"workflow.consensus","quantity":"selected u64 field","rate":"agreed u64 field","accepted":"agreed bool field","rule":"application function (quantity, rate) -> u64","result":"saturating total and missing IDs, propagate planner errors"},"checks":{"<name>":{"kind":"example | unit | property | overflow","ensures":"one line","given":"example only","expected":"example only"}}},"values":"boolean, nonnegative integer, text or homogeneous list","verification":"Architect supplies checks/<module>.rs separately. Use main for wiring. Implement src/<module>.rs and test the public behavior."},
   "example": {"features":{"orders":{"architecture":"versioned_repository","record":"Order","capabilities":["search","history"],"text":["title"]}}}
 }

@@ -17,15 +17,33 @@ pub(super) fn crate_docs(plan: &Blueprint) -> String {
     docs
 }
 
+pub(super) const TEST_GUIDANCE: &str = "Cross each rule branch with its thresholds and near misses. Check below, at and above each boundary, including an ordinary value beyond a cap. Assert an outcome that changes if the rule is wrong.";
+
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
+    for module in &plan.exports {
+        let _ = write!(
+            report,
+            "\nPublic module {module} is registered. Edit src/{module}.rs and leave src/lib.rs unchanged."
+        );
+    }
+    if !plan.exports.is_empty() {
+        let _ = write!(report, "\n{TEST_GUIDANCE}");
+    }
     if plan.workflows.is_empty() && plan.policies.is_empty() && plan.contracts.is_empty() {
         return;
     }
     let package = &plan.project;
-    let _ = write!(
-        report,
-        "\nUse {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."
-    );
+    if plan.exports.is_empty() {
+        let _ = write!(
+            report,
+            "\nUse {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."
+        );
+    } else {
+        let _ = write!(
+            report,
+            "\nUse crate::domain inside exported modules and {package}::domain in src/main.rs."
+        );
+    }
     for (name, workflow) in &plan.workflows {
         workflow_call(report, plan, name, workflow);
     }

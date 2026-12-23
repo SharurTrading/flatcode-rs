@@ -94,6 +94,7 @@ pub fn run(
                 "# For disputed IDs use consensus with revision and agree = [\"title\", \"crew\"].\n",
                 "# Search and schedule can share policy = \"ready_for_dispatch\" on the same record.\n",
                 "# --preview shows changed files and exact bindings. Apply saves the guide in src/lib.rs.\n",
+                "# For public business modules set exports = [\"credits\"] above all tables. Implement src/credits.rs. Keep src/lib.rs generated.\n",
                 "# Optional [contracts.costing] assigns src/costing.rs a responsibility and named checks. See --capabilities.\n",
                 "# Omit unused features. Add a bounded_queue factory only for explicit backpressure.\n",
                 include_str!("../../examples/blueprints/dispatch.toml")

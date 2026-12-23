@@ -45,7 +45,9 @@ flowchart LR
 
 **The ordinary project had clearer credit calculations.** Its tests also caught two specific mistakes the assisted tests missed, involving lowercase route names at 60 minutes and the cap on a 10,000-cent fee. Both suites caught broader versions of those mistakes.
 
-**One update failed.** Our trial asked Muse to register a module in a file Flatcode manages. Flatcode then refused to overwrite the changed file during a blueprint preview. The next test should require the blueprint to register that module and survive another update.
+**What we fixed after the trial.** We had asked Muse to edit a file Flatcode manages, which blocked the next update. The blueprint now registers the credit module. In a fresh replay we added another module, kept the original credit code and passed all 22 checks.
+
+Two reviewer-written tests also brought the assisted project to **8/8 on the known faults**. The table keeps Muse’s original score. We haven’t yet tested whether the new guidance helps Muse catch those mistakes independently.
 
 ## The two local models
 

@@ -14,7 +14,7 @@ For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#n
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — In one courier trial, Muse used 59% fewer output tokens with Flatcode. Both libraries passed 22 independent checks. Muse alone caught more planted business bugs, and a subsequent blueprint update was blocked.
+**[Proof of concept](docs/proof-of-concept.md)** — In one courier trial, Muse used 59% fewer output tokens with Flatcode. Both libraries passed 22 independent checks. Muse alone caught more planted business bugs. A separate replay confirmed that blueprint updates now preserve the courier code.
 
 ## Development
 
@@ -62,6 +62,8 @@ pub fn ready_to_ship(order: &PurchaseOrder) -> bool {
 ```
 
 The first apply prints the workflow call and saves it in `src/lib.rs`. Later applies summarize changes. Keep the source alive while reading results. Wire inputs in `src/main.rs`, keep calculations in business-named modules and write your own application tests. Edit the blueprint to change the architecture. Preview is optional.
+
+To expose a public business module, put `exports = ["credits"]` above the first blueprint table. Flatcode registers it in `src/lib.rs`. You own `src/credits.rs` and its tests.
 
 ```sh
 flatcode apply blueprint.toml --out . --preview

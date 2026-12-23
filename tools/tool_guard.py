@@ -19,6 +19,35 @@ class FunctionView:
     version: str
     source: str
 
+    def _context(self, change: str) -> str:
+        tests = subprocess.run(
+            [self.binary, "tests", self.name],
+            cwd=self.root,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return f"{change.strip()}\n{self.source.rstrip()}\n{tests.stdout.rstrip()}\n"
+
+    def regression_prompt(self, rule: str) -> str:
+        """Ask separately for new project tests against the supplied business rule."""
+        return (
+            self._context(rule)
+            + "Return only additional named regression tests. Derive expected results from "
+            "the rule. Cross branches with thresholds, including near misses on either side. "
+            "Use a realistic value beyond any cap. Check unchanged behavior too. "
+            "Keep existing tests and production code intact."
+        )
+
+    def repair_prompt(self, change: str, *, diagnostic: str = "") -> str:
+        """Skip discovery for a known target, including when retrying a lint failure."""
+        return (
+            self._context(change)
+            + f"{diagnostic.strip()}\n"
+            "Return only the new braced body. Keep the signature."
+        )
+
     def apply_approved_body(self, body: str) -> subprocess.CompletedProcess[str]:
         """Called by the trusted integrator after reviewing this exact body."""
         return subprocess.run(

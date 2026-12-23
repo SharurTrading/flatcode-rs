@@ -37,6 +37,8 @@ flatcode diagnose 'src/policies/ready_for_dispatch.rs:4:1'
 
 Use an applied pin with `find` for exact generated uses. Inspect local and test candidates before editing. Feed the first line of a returned range to `read`. Use `trace` for inputs and `impact` for callers. Check the source lines in `context` first. If you need more, group the relevant implementations and tests in one `read NAME [NAME ...]` request. Use `changes` to compare with the scaffold, `issues` for unfinished work and `diagnose` for an existing error location. Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
 
+For a known function skip discovery. The trusted harness can use `inspect_function(binary, root, name).repair_prompt(change, diagnostic=...)` for the source, related tests and diagnostic. Refresh the view after each edit. Use `view.regression_prompt(rule)` separately for additional project tests. Check that comments still describe the behavior.
+
 For a focused fix in a trusted generated app, `flatcode edit NAME` prints a version followed by the application function. Keep the version in the harness with [inspect_function](../../../tools/tool_guard.py). Ask the coder for only the braced body and pipe it to `flatcode edit NAME VERSION`. If stale, read again and reassess. Use `flatcode read` for read-only requests. Run formatting, tests and strict Clippy separately. On failure include the full relevant compiler diagnostic with iterator types and suggestions. Preserve the working parts of the previous edit.
 
 For a service returning a map of borrowed records, reuse the map across views. `agreed.values().copied()` yields borrowed records. Keep the collection borrowed when filtering or sorting.
@@ -62,6 +64,8 @@ When scheduled records need agreed rates, use [scheduled totals](../../../docs/d
 When using a model trained only to select tools, give its lookup results to a coding model. For a small change, provide the imports, local module names and exact function signature. Ask for the body, then compile it in the real project. Include the compiler diagnostic and surrounding code in a repair request.
 
 ## Generate and verify
+
+Declare public modules above all tables with `exports = ["credits"]`. Implement `src/credits.rs` and leave registration in `src/lib.rs` to Flatcode. For each business branch test near misses below, at and above thresholds. Include a realistic value well past any cap and assert the exact outcome.
 
 Review the preview. For authorized generation, omit `--preview`. Change the blueprint to update managed files. Preserve `.flatcode.json`, inherited checks and local edits. Implement business logic in application-owned files.
 

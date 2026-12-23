@@ -17,6 +17,7 @@ pub(super) struct Project {
     pub managed: Files,
     pub seeds: Files,
     pub required: BTreeSet<String>,
+    pub exports: BTreeSet<String>,
 }
 
 impl Project {
@@ -88,21 +89,57 @@ impl Project {
     }
 }
 
-pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
-    let check = |name: &str| {
-        if library::is_module_name(name)
-            && !matches!(name, "union" | "macro_rules" | "safe" | "raw")
+const LIBRARY_GROUPS: &[&str] = &[
+    "adapters",
+    "domain",
+    "factories",
+    "patterns",
+    "policies",
+    "ports",
+    "services",
+    "workflows",
+];
+
+fn validate_exports(plan: &Blueprint) -> io::Result<()> {
+    let mut exports = BTreeSet::new();
+    for name in &plan.exports {
+        check_name(name)?;
+        if LIBRARY_GROUPS.contains(&name.as_str())
+            || matches!(
+                name.as_str(),
+                "build" | "scheduled_total" | "search" | "std" | "core" | "alloc"
+            )
+            || name.starts_with("architect_")
+            || name == &plan.project
+            || plan
+                .contracts
+                .get(name)
+                .is_some_and(|c| c.scheduled_total.is_some())
         {
-            Ok(())
-        } else {
-            Err(invalid(format!(
-                "expected a Rust name in snake_case, got {name:?}"
-            )))
+            return Err(invalid(format!("reserved library export {name}")));
         }
-    };
+        if !exports.insert(name) {
+            return Err(invalid(format!("duplicate library export {name}")));
+        }
+    }
+    Ok(())
+}
+
+fn check_name(name: &str) -> io::Result<()> {
+    if library::is_module_name(name) && !matches!(name, "union" | "macro_rules" | "safe" | "raw") {
+        Ok(())
+    } else {
+        Err(invalid(format!(
+            "expected a Rust name in snake_case, got {name:?}"
+        )))
+    }
+}
+
+pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
+    validate_exports(plan)?;
     for (module, contract) in &plan.contracts {
         if module != "main" {
-            check(module)?;
+            check_name(module)?;
         }
         if matches!(module.as_str(), "lib" | "mod" | "build" | "search")
             || module.starts_with("architect_")
@@ -115,10 +152,10 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
                     "a scheduled total needs its own calculation module",
                 ));
             }
-            check(&total.rule)?;
+            check_name(&total.rule)?;
         }
         for name in contract.checks.keys() {
-            check(name)?;
+            check_name(name)?;
         }
     }
     if plan.scheduled_totals().next().is_some() && plan.contracts.contains_key("scheduled_total") {
@@ -126,7 +163,7 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
             "scheduled_total is reserved for the generated report",
         ));
     }
-    check(&plan.project)?;
+    check_name(&plan.project)?;
     if matches!(
         plan.project.as_str(),
         "std" | "core" | "alloc" | "test" | "proc_macro" | "workloads" | "blueprint"
@@ -156,13 +193,13 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
                 "expected a distinct PascalCase record name, got {name:?}"
             )));
         }
-        check(&record_module(name))?;
+        check_name(&record_module(name))?;
         for field in fields.keys() {
-            check(field)?;
+            check_name(field)?;
         }
     }
     for (name, flow) in &plan.workflows {
-        check(name)?;
+        check_name(name)?;
         for ty in [&flow.source, &flow.result] {
             if !ty.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
                 || !ty.bytes().all(|b| b.is_ascii_alphanumeric())
@@ -170,7 +207,7 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
             {
                 return Err(invalid(format!("invalid workflow type {ty:?}")));
             }
-            check(&record_module(ty))?;
+            check_name(&record_module(ty))?;
         }
     }
     for name in plan
@@ -179,7 +216,7 @@ pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
         .chain(plan.factories.keys())
         .chain(plan.services.values().filter_map(|s| s.policy.as_ref()))
     {
-        check(name)?;
+        check_name(name)?;
     }
     Ok(())
 }
@@ -466,22 +503,19 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
     if !plan.workflows.is_empty() {
         super::workflow::render(&mut project, plan)?;
     }
+    library_root(&mut project, plan);
+    manifest(&mut project, plan, library)?;
+    Ok(project)
+}
+
+fn library_root(project: &mut Project, plan: &Blueprint) {
     let mut root = super::guide::crate_docs(plan);
     root.push_str("#![forbid(unsafe_code)]\n");
     if plan.scheduled_totals().next().is_some() {
-        super::total::types(&mut project);
+        super::total::types(project);
         root.push_str("pub mod scheduled_total;\n");
     }
-    for group in [
-        "adapters",
-        "domain",
-        "factories",
-        "patterns",
-        "policies",
-        "ports",
-        "services",
-        "workflows",
-    ] {
+    for group in LIBRARY_GROUPS {
         if project.managed.contains_key(&format!("src/{group}/mod.rs")) {
             let _ = writeln!(root, "pub mod {group};");
         }
@@ -494,9 +528,16 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
         root.push_str("pub mod search;\n");
         project.add("src/search.rs", include_str!("search.rs.in"));
     }
+    for module in &plan.exports {
+        let _ = writeln!(root, "pub mod {module};");
+        let path = format!("src/{module}.rs");
+        project.exports.insert(path.clone());
+        project.seeds.insert(
+            path,
+            format!("//! Application code for {module}.\n").into_bytes(),
+        );
+    }
     project.add("src/lib.rs", root);
-    manifest(&mut project, plan, library)?;
-    Ok(project)
 }
 
 fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::Result<()> {
@@ -509,7 +550,9 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     );
     for (module, contract) in &plan.contracts {
         if module != "main" {
-            let _ = writeln!(main, "mod {module};");
+            if !plan.exports.contains(module) {
+                let _ = writeln!(main, "mod {module};");
+            }
             let mut seed = format!("//! {}\n", contract.responsibility);
             if let Some(total) = &contract.scheduled_total {
                 let signature = super::total::signature(total);

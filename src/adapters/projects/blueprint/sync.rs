@@ -251,12 +251,46 @@ pub(super) fn inventory(root: &Path) -> io::Result<Option<Inventory>> {
     Ok(Some((manifest.managed, manifest.outline)))
 }
 
+fn check_application_files(
+    root: &Path,
+    project: &super::render::Project,
+    historical: &BTreeSet<&str>,
+) -> io::Result<()> {
+    for path in &project.exports {
+        let stem = path.trim_end_matches(".rs");
+        if file_metadata(root, &format!("{stem}/mod.rs"))?.is_some() {
+            return Err(invalid(format!("conflicting module {stem}/mod.rs")));
+        }
+    }
+    // A seed remains user-owned even if deleted or no longer present in the blueprint.
+    for path in historical
+        .iter()
+        .filter(|path| project.seeds.contains_key(**path))
+    {
+        if file_metadata(root, path)?.is_some() {
+            continue;
+        }
+        if project.exports.contains(*path) {
+            return Err(invalid(format!(
+                "restore missing library export {path} or remove its binding"
+            )));
+        }
+        if path.starts_with("src/policies/") {
+            return Err(invalid(format!(
+                "restore missing business policy {path} or remove its binding"
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn plan<'a>(
     root: &Path,
-    files: &'a BTreeMap<String, Vec<u8>>,
-    seeds: &'a BTreeMap<String, Vec<u8>>,
+    project: &'a super::render::Project,
     outline: &Outline,
 ) -> io::Result<Changes<'a>> {
+    let files = &project.managed;
+    let seeds = &project.seeds;
     let original = read_file(root, STATE)?;
     let old = load_manifest(original.as_ref())?;
     let historical: BTreeSet<&str> = old.seeds.iter().map(String::as_str).collect();
@@ -319,14 +353,7 @@ fn plan<'a>(
             },
         );
     }
-    // A seed remains user-owned even if deleted or no longer present in the blueprint.
-    for path in historical.iter().filter(|path| seeds.contains_key(**path)) {
-        if file_metadata(root, path)?.is_none() && path.starts_with("src/policies/") {
-            return Err(invalid(format!(
-                "restore missing business policy {path} or remove its binding"
-            )));
-        }
-    }
+    check_application_files(root, project, &historical)?;
     let next = Manifest {
         outline: outline.clone(),
         version: VERSION,
@@ -581,15 +608,13 @@ pub(super) fn apply(
     outline: &Outline,
     preview: bool,
 ) -> io::Result<Report> {
-    let files = &project.managed;
-    let seeds = &project.seeds;
     let (root, existing) = location(root)?;
     let _lock = lock(&existing)?;
     let parent = root
         .parent()
         .ok_or_else(|| invalid("missing project parent"))?;
     if parent == existing || (preview && !directory_exists(parent)?) {
-        let changes = plan(&root, files, seeds, outline)?;
+        let changes = plan(&root, project, outline)?;
         if !preview {
             commit(&root, &changes)?;
         }
@@ -597,11 +622,11 @@ pub(super) fn apply(
     }
     // A nested destination may lack its parent. Replan once its stable lock exists.
     if !preview {
-        plan(&root, files, seeds, outline)?;
+        plan(&root, project, outline)?;
         ensure_directory(&existing, parent, &mut Vec::new())?;
     }
     let _parent_lock = lock(parent)?;
-    let changes = plan(&root, files, seeds, outline)?;
+    let changes = plan(&root, project, outline)?;
     if !preview {
         commit(&root, &changes)?;
     }
