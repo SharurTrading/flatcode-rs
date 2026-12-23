@@ -1,6 +1,12 @@
 //! Keep the publication boundary private to the generated dispatcher.
-use crate::domain::blueprint::{Blueprint, Table};
+use crate::domain::blueprint::{Blueprint, Field, Table};
 use std::fmt::Write as _;
+
+pub(super) fn copyable(plan: &Blueprint, record: &str) -> bool {
+    plan.records[record]
+        .values()
+        .all(|kind| matches!(kind, Field::U64 | Field::Bool))
+}
 
 fn keys(table: &Table) -> (String, String, String) {
     let names = table.keys.join(", ");
@@ -50,6 +56,11 @@ pub(super) fn source(plan: &Blueprint) -> String {
     let mut access = String::new();
     for (name, table) in &plan.tables {
         let (key_type, key, params) = keys(table);
+        let read = if copyable(plan, &table.record) {
+            "copied"
+        } else {
+            "cloned"
+        };
         let record = format!("crate::domain::{}", table.record);
         let _ = writeln!(tables, "{name}: HashMap<{key_type}, {record}>,");
         let _ = writeln!(
@@ -62,7 +73,7 @@ pub(super) fn source(plan: &Blueprint) -> String {
             access,
             "
             pub fn get_{name}(&self, {params}) -> Option<{record}> {{
-                self.{name}.get(&{key}).cloned()
+                self.{name}.get(&{key}).{read}()
             }}
 
             pub fn put_{name}(&mut self, {params}, value: {record}) {{

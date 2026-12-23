@@ -14,6 +14,8 @@ pub struct Blueprint {
     #[serde(default)]
     pub(crate) commands: BTreeMap<String, Vec<String>>,
     #[serde(default)]
+    pub(crate) guards: BTreeMap<String, Guards>,
+    #[serde(default)]
     pub(crate) views: BTreeMap<String, View>,
     #[serde(default)]
     pub(crate) defaults: BTreeMap<String, BTreeMap<String, super::contracts::Value>>,
@@ -45,6 +47,14 @@ pub struct Blueprint {
     pub(crate) contracts: BTreeMap<String, super::contracts::Contract>,
     #[serde(default)]
     pub(crate) workflows: BTreeMap<String, Workflow>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Guards {
+    pub(crate) positive: Option<String>,
+    pub(crate) distinct: Option<[String; 2]>,
+    pub(crate) unused: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -349,6 +359,43 @@ impl Blueprint {
         Ok(())
     }
 
+    fn check_guards(&self) -> Result<(), String> {
+        for (name, guard) in &self.guards {
+            let args = self
+                .commands
+                .get(name)
+                .ok_or_else(|| format!("guards.{name}: expected a write command"))?;
+            if guard.positive.is_none() && guard.distinct.is_none() && guard.unused.is_none() {
+                return Err(format!("guards.{name}: empty guard"));
+            }
+            if let Some(arg) = &guard.positive
+                && !args.contains(arg)
+            {
+                return Err(format!("guards.{name}: unknown argument {arg}"));
+            }
+            if let Some([left, right]) = &guard.distinct
+                && (left == right || !args.contains(left) || !args.contains(right))
+            {
+                return Err(format!(
+                    "guards.{name}: distinct needs two different command arguments"
+                ));
+            }
+            if let Some(table) = &guard.unused {
+                let keys = &self
+                    .tables
+                    .get(table)
+                    .ok_or_else(|| format!("guards.{name}: unknown table {table}"))?
+                    .keys;
+                if !keys.iter().all(|key| args.contains(key)) {
+                    return Err(format!(
+                        "guards.{name}: command must supply the keys of {table}"
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn check_tables(&self) -> Result<(), String> {
         for (name, view) in &self.views {
             let table = self
@@ -412,6 +459,7 @@ impl Blueprint {
 
     fn check_bindings(&self) -> Result<(), String> {
         self.check_tables()?;
+        self.check_guards()?;
         if self.tables.is_empty()
             && self.services.is_empty()
             && self.factories.is_empty()

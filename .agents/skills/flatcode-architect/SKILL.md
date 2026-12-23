@@ -21,11 +21,17 @@ For a single-record decision, use [modules](../../../docs/design/architecture-mo
 
 For a line-oriented app, [generate its console](../../../docs/design/architecture-model.md#generate-a-console-and-calculate-charges). Assign the session, leave main alone. Use `charge` for unit pricing. For stateful tests, ask the coder for input lines only and freeze replies with an independent reference before running the app.
 
-For numeric console protocols, [declare commands and queries](../../../docs/design/architecture-model.md#wire-commands-to-handlers). Use tables for atomic updates, defaults for missing rows and views for simple reads. Declare scenarios independently, including reads after rejected writes. Assign each remaining handler separately. Use its qualified function name with edit. Test exact balances and capacities with `threshold_cases` when the final command has a monotone success boundary.
+For numeric console protocols, [declare commands and queries](../../../docs/design/architecture-model.md#wire-commands-to-handlers). Use tables for atomic updates, defaults for missing rows and views for simple reads. Use optional command guards for positive amounts, distinct arguments or unused keys. Leave other decisions in Rust. Declare scenarios independently, including reads after rejected writes. Assign each remaining handler separately. Use its qualified function name with edit. Test exact balances and capacities with `threshold_cases` when the final command has a monotone success boundary.
 
 For a new exported module fed by one applied workflow, use [workflow_handoff](../../../docs/design/architecture-model.md#hand-off-a-workflow-result). Pass the frozen architect blueprint as `plan=trusted_plan`. Put its starter in the untouched export in a disposable copy. Give the coder `step.prompt(rule)` for the business function alone. Review its body before `step.apply_approved(...)`, then format the module. With an approved `grouped_rates` contract (omit `reference`) or a frozen independent reference, use the [scenario pass](../../../tools/scenario_pass.py) so the fresh worker supplies only inputs. Check that each scenario reaches the claimed branch. Otherwise use `step.test_interface()` for the fresh regression pass. Review repaired test proposals again. Leave incorrect expectations to independent review. Confirm the worker uses the processed result without repeating selection or dispute checks.
 
 For other new modules give the coder the task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Library imports already use `crate::`. Check that the executable calls the library, each selected component has a real caller and test modules are registered once. Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.
+
+## Hand off one working slice
+
+Keep the full plan with the architect. Give the coder one behaviour, its edit target, the interfaces it needs and the observable result. Use `flatcode task` for the existing contract. For example, assign releasing a reservation and check both the available stock and the customer’s balance.
+
+A single model can play both roles. Start a fresh coding context for each slice. Return the change and check results to the architect, who runs the independent scenarios and earlier regression tests before assigning dependent work. Route a missing interface back to the architect.
 
 ## Maintain a generated project
 

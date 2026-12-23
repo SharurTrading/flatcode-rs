@@ -49,6 +49,8 @@ The first version copied every customer’s wallet to change one balance. We [re
 
 [Ministral 14B](design/evaluation.md#ministral-freight-retest) failed to compile both versions after one repair pass. With separate help, the standalone version passed **0 of 62** histories and the Flatcode version passed **9 of 62**. The repairs differed, so this is a diagnostic result. A separate reference implementation using the same generated architecture passed all 62.
 
+[Adding simple checks](design/evaluation.md#command-guard-replay) for zero quantities, identical endpoints and reused IDs raised the same repaired version from 9 to **11 of 62**. A fresh attempt still failed to build and passed **25 of 62** after help. Moving stock between locations remained the biggest problem.
+
 Flatcode now applies related changes together or discards them together. That protects against half-finished refunds. It still takes a correct business rule to release the right amount of money. Ministral sometimes released one cent per item regardless of price. The generated checks caught that mistake.
 
 ## Did it help the coder?
@@ -78,6 +80,10 @@ All three used the same command syntax adjustment. The third run had more guidan
 
 **What changed after the trial.** The [warehouse example](../examples/blueprints/warehouse.toml) now turns the architect’s rules into separate coding assignments and tests that call the actual functions. In a regression test, the generated check rejected a rule that accepted four units when only three remained. This targeted replay is separate from the scores above.
 
-This is evidence for dividing work and testing across modules. Whether Flatcode lets Muse build a larger system than it could handle alone remains open.
+### Can Muse build a larger system this way?
+
+Next we’ll give Muse the same unfamiliar app twice. In one run it works independently. In the other it first plans the whole system, then switches to a fresh coding session for each [working slice](../.agents/skills/flatcode-architect/SKILL.md#hand-off-one-working-slice). For example, cancelling an order must release both stock and funds.
+
+Each version will then face the same change request in its own codebase. We’ll compare working features, regressions, maintainability and how often a person had to step in.
 
 [Earlier EV charging comparison](design/evaluation.md#ev-charging-trial) · [Food-bank regression replay](design/evaluation.md#portable-regression-replay) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

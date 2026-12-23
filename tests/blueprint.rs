@@ -1293,3 +1293,69 @@ fn rejection_preserves_existing_records_and_missing_keys() {
         assert!(!apply(&plan, &app, false).status.success());
     }
 }
+
+#[test]
+fn reservation_guards_reject_invalid_requests_before_an_unconditional_write() {
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("rooms");
+    let plan = root.path().join("rooms.toml");
+    let design = r#"
+project = "rooms"
+architecture = "onion"
+console = "desk"
+exports = ["desk"]
+[records.Meeting]
+minutes = "u64"
+[records.Room]
+label = "text"
+[tables]
+rooms_by_id = { record = "Room", keys = ["room"] }
+schedule = { record = "Meeting", keys = ["room", "day"] }
+[commands]
+reserve = ["day", "host", "room", "guest", "minutes"]
+[guards]
+reserve = { positive = "minutes", distinct = ["host", "guest"], unused = "schedule" }
+[queries]
+duration = ["room", "day"]
+[views]
+duration = { table = "schedule", fields = ["minutes"], missing = "-" }
+[scenarios]
+valid_meeting = [
+    ["RESERVE 2 0 7 1 0", "ERR"], ["RESERVE 2 0 7 0 1", "ERR"], ["DURATION 7 2", "-"],
+    ["RESERVE 2 0 7 1 1", "OK"], ["RESERVE 2 1 7 2 9", "ERR"], ["DURATION 7 2", "1"],
+    ["RESERVE 3 0 7 1 9", "OK"], ["DURATION 7 3", "9"],
+]
+"#;
+    for invalid in [
+        design.replace("positive = \"minutes\"", "positive = \"hours\""),
+        design.replace("[\"host\", \"guest\"]", "[\"host\", \"host\"]"),
+        design.replace("unused = \"schedule\"", "unused = \"unknown\""),
+        design.replace("reserve = {", "duration = {"),
+        design.replace("reserve = [\"day\",", "reserve = ["),
+    ] {
+        fs::write(&plan, invalid).unwrap();
+        assert!(!apply(&plan, &app, false).status.success());
+        assert!(!app.exists());
+    }
+    fs::write(&plan, design).unwrap();
+    success(apply(&plan, &app, false));
+    fs::write(app.join("src/reserve.rs"), r"pub(crate) fn reserve(state: &mut crate::commands::Changes<'_>, day: u64, _host: u64, room: u64, _guest: u64, minutes: u64) -> Option<()> {
+        let meeting = crate::domain::Meeting { minutes };
+        state.put_schedule(room, day, meeting);
+        assert_eq!(state.get_schedule(room, day), Some(meeting));
+        Some(())
+    }").unwrap();
+    success(
+        Command::new("cargo")
+            .arg("fmt")
+            .current_dir(&app)
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        success(verify_contracts(&plan, &app)).contains("valid_meeting (console scenario) passed")
+    );
+    fs::write(&plan, design.replace("positive = \"minutes\", ", "")).unwrap();
+    success(apply(&plan, &app, false));
+    assert!(!verify_contracts(&plan, &app).status.success());
+}

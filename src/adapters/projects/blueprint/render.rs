@@ -471,10 +471,14 @@ pub(super) fn render(resolved: &ResolvedBlueprint) -> io::Result<Project> {
         return Err(invalid("no inherited checks"));
     }
     let mut records = String::new();
+    let table_records: BTreeSet<_> = plan.tables.values().map(|table| &table.record).collect();
     for (name, fields) in &plan.records {
         let module = record_module(name);
         let _ = writeln!(records, "mod {module};\npub use {module}::{name};");
         let mut source = record_source(name, fields);
+        if table_records.contains(name) && super::tables::copyable(plan, name) {
+            source.insert_str(0, "#[derive(Copy)]\n");
+        }
         if let Some(values) = plan.defaults.get(name) {
             use crate::domain::contracts::Value;
             if values.values().all(|value| match value {

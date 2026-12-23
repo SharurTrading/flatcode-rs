@@ -54,6 +54,15 @@ reroute = ["id", "destination"]
 send = ["id", "source", "destination", "sku", "units"]
 land = ["id", "units"]
 
+[guards]
+receive = { positive = "units" }
+credit = { positive = "amount" }
+book = { positive = "units", unused = "order" }
+ship = { positive = "units" }
+refund = { positive = "units" }
+send = { positive = "units", distinct = ["source", "destination"], unused = "transfer" }
+land = { positive = "units" }
+
 [queries]
 transit = ["id"]
 balance = ["customer"]
@@ -61,6 +70,12 @@ shelf = ["depot", "sku"]
 order = ["id"]
 
 [scenarios]
+reused_ids_leave_the_original_intact = [
+    ["RECEIVE 0 1 9", "OK"], ["RATE 1 1 1", "OK"], ["CREDIT 0 9", "OK"],
+    ["BOOK 0 0 0 1 2", "OK"], ["BOOK 0 0 0 1 1", "ERR"], ["ORDER 0", "2 0 0 0 1"],
+    ["SEND 0 0 0 1 1", "ERR"], ["SEND 0 0 1 1 3", "OK"], ["SEND 0 0 1 1 1", "ERR"],
+    ["TRANSIT 0", "3 0"], ["SHELF 0 1", "6 2 0 18446744073709551615"],
+]
 zero_is_a_valid_price_and_capacity_but_not_a_quantity = [
     ["CREDIT 0 0", "ERR"], ["LIMIT 0 0 0", "OK"], ["RECEIVE 0 0 1", "ERR"],
     ["LIMIT 0 0 1", "OK"], ["RECEIVE 0 0 1", "OK"], ["LIMIT 0 0 0", "ERR"],

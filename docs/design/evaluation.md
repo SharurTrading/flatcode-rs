@@ -59,6 +59,14 @@ One local run per workflow used the [same model settings](#ministral-handler-dia
 
 The revised workflow used earlier failures to simplify prompts, specify defaults and [generate read views](architecture-model.md#wire-commands-to-handlers). Its first build had 10 errors, down from 60 in the initial assisted workflow. The five architect scenarios rejected the patched submission on two rules. We then added zero-value coverage and checked stock after refunds in the [freight blueprint](../../examples/blueprints/freight_tables.toml). The extra stock check caught a deliberately reintroduced reservation error. Those later checks are excluded from the trial scores.
 
+#### Command guard replay
+
+We replayed the same 62 histories after adding [command guards](architecture-model.md#wire-commands-to-handlers). Keeping the earlier assisted diagnostic handlers unchanged isolated the effect of regenerating the scaffold. They passed 5/46 original histories and 6/16 extra cases, up from 3/46 and 6/16. The reference retained 62/62.
+
+One fresh Ministral run received the generated preconditions with each assignment. After one compiler feedback pass there were eight errors. Making scalar table records copyable removed two ownership errors when we regenerated the scaffold. The submission still failed to build. In a diagnostic copy we removed six redundant `.ok_or(())` conversions in the arrival handler. The copy passed 16/46 original histories and 9/16 extra cases. Of the 37 failures, the first mismatch occurred on rerouting 19 times and sending stock 9 times. These counts describe symptoms and can include earlier state errors.
+
+The diagnostic copy passed four of seven architect scenarios. The suite caught invalid rerouting, a rejected refund and a failed booking at zero price. All seven passed on the reference. No new standalone run was made.
+
 ### Ministral handler diagnostic
 
 We gave `unsloth/Ministral-3-14B-Instruct-2512-GGUF` (IQ4_XS, greedy, seed 505, 32,768 context, Q8 KV) the original three Muse briefs for eight operations on the existing freight services. Each request started fresh. This tests integration only. The original brief omitted the quote return type. The model guessed a result object, invented methods and supplied forbidden helpers. Extracting only the requested functions left nine compiler errors.

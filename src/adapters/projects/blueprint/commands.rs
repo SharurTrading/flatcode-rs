@@ -93,12 +93,66 @@ pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
         } else {
             "Return true on success. Leave state unchanged on rejection."
         };
+        let mut checks = String::new();
+        if let Some(guard) = plan.guards.get(name) {
+            if let Some(arg) = &guard.positive {
+                let _ = write!(checks, " {arg} > 0.");
+            }
+            if let Some([a, b]) = &guard.distinct {
+                let _ = write!(checks, " {a} != {b}.");
+            }
+            if let Some(table) = &guard.unused {
+                let _ = write!(
+                    checks,
+                    " {table}({}) is absent.",
+                    plan.tables[table].keys.join(", ")
+                );
+            }
+            checks.insert_str(0, " Already checked:");
+        }
         let methods = super::tables::guidance(plan, query);
         entries.insert(
             format!("module.{name}"),
-            format!("src/{name}.rs | {signature}\n{guidance} Parsing and dispatch are generated. Edit target: {name}::{name}.{methods}"),
+            format!("src/{name}.rs | {signature}\n{guidance} Parsing and dispatch are generated. Edit target: {name}::{name}.{checks}{methods}"),
         );
     }
+}
+
+fn guard_source(plan: &Blueprint, name: &str, args: &[String]) -> String {
+    let Some(guard) = plan.guards.get(name) else {
+        return String::new();
+    };
+    let mut source = String::new();
+    for (i, arg) in args.iter().enumerate() {
+        let _ = writeln!(source, "let arg_{arg} = number(value{i})?;");
+    }
+    let mut reject = Vec::new();
+    if let Some(arg) = &guard.positive {
+        reject.push(format!("arg_{arg} == 0"));
+    }
+    if let Some([a, b]) = &guard.distinct {
+        reject.push(format!("arg_{a} == arg_{b}"));
+    }
+    if let Some(table) = &guard.unused {
+        let keys = plan.tables[table]
+            .keys
+            .iter()
+            .map(|key| format!("arg_{key}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let key = if plan.tables[table].keys.len() == 1 {
+            keys
+        } else {
+            format!("({keys})")
+        };
+        reject.push(format!("changes.{table}.get(&{key}).is_some()"));
+    }
+    let _ = writeln!(
+        source,
+        "if {} {{return Some(Reply::Write(false));}}",
+        reject.join(" || ")
+    );
+    source
 }
 
 pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String) {
@@ -146,10 +200,15 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
         } else {
             "&mut changes"
         });
+        let guards = guard_source(plan, name, args);
         for (i, arg) in args.iter().enumerate() {
             let _ = write!(parameters, ", {arg}");
             let _ = write!(pattern, ", value{i}");
-            let _ = write!(call, ", number(value{i})?");
+            if guards.is_empty() {
+                let _ = write!(call, ", number(value{i})?");
+            } else {
+                let _ = write!(call, ", arg_{arg}");
+            }
         }
         project.seeds.insert(
             path,
@@ -162,10 +221,12 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
         } else {
             ""
         };
-        let _ = writeln!(
-            arms,
-            "[{pattern}] => Reply::{kind}(crate::{name}::{name}({call}){result}),"
-        );
+        let reply = format!("Reply::{kind}(crate::{name}::{name}({call}){result})");
+        if guards.is_empty() {
+            let _ = writeln!(arms, "[{pattern}] => {reply},");
+        } else {
+            let _ = writeln!(arms, "[{pattern}] => {{ {guards} {reply} }},");
+        }
     }
     let parser = if routes(plan).any(|(_, args, _)| !args.is_empty()) {
         "fn number(value: &str) -> Option<u64> { if !value.bytes().all(|byte| byte.is_ascii_digit()) {return None;} value.parse().ok() }"

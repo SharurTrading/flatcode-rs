@@ -146,6 +146,15 @@ shelf = ["depot", "sku"]
 
 When one operation updates several records, declare [tables in the blueprint](../../examples/blueprints/freight_tables.toml). Each table uses one or two unsigned keys. Flatcode owns the session. Handlers receive a temporary set of changes. A getter returns an owned row or `None`. A setter stages a row and returns `()`. Return `Some(())` to publish all changes together. Return `None` or use `?` on a failed calculation to discard them. This covers in-memory rejection. Disk recovery still belongs to the app.
 
+Use optional guards for rules the dispatcher can check before calling a write handler.
+
+```toml
+[guards]
+send = { positive = "units", distinct = ["source", "destination"], unused = "transfer" }
+```
+
+This rejects zero units, matching endpoints and an existing transfer key. The table keys must match command arguments by name. `flatcode task send` lists the checks already done. Keep calculations and decisions that need other records in the handler. Write independent scenarios for both accepted and rejected requests.
+
 Use `[defaults.RecordName]` for the complete initial row, with `"max"` for the largest u64. Use `[views]` for queries that print selected unsigned fields in order or a fixed reply for a missing row. Query arguments must match the table keys. Assign only the remaining handlers to the coder.
 
 In `[scenarios]`, give each business rule a sequence of input and expected reply pairs. Each sequence starts with an empty session. Include a read after a rejected write to catch partial updates. Keep the blueprint outside the app and run `flatcode verify PLAN --out APP` after implementation.
