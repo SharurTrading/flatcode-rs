@@ -7,8 +7,10 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 if __package__:
+    from .cargo_repair import checked_proposal
     from .tool_guard import RegressionView, _rust_reply, inspect_tests
 else:
+    from cargo_repair import checked_proposal
     from tool_guard import RegressionView, _rust_reply, inspect_tests
 
 
@@ -86,12 +88,17 @@ def run_regression_pass(
 ) -> tuple[str, ...]:
     """Use a fresh isolated generator and a separate trusted review callback.
 
-    Check failures leave the approved additions in place for diagnosis.
+    A failed preflight stops the write. Final checks run in the caller’s disposable copy.
     """
     prompt = regression_prompt(specification, interface)
     view = inspect_tests(binary, root, path)
     proposal = _format_tests(_rust_reply(generate(prompt)), not path.endswith("/tests.rs"))
     if approve(view, proposal) is not True:
         raise PermissionError("test proposal not approved")
+    checked = checked_proposal(view, path, proposal)
+    if checked != proposal:
+        proposal = _format_tests(checked, not path.endswith("/tests.rs"))
+        if approve(view, proposal) is not True:
+            raise PermissionError("repaired test proposal not approved")
     view.apply_approved(proposal)
     return _verify(view)

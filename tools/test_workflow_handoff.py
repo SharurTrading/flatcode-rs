@@ -3,7 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 if __package__:
     from . import workflow_handoff as wiring
@@ -20,7 +20,7 @@ let result = growers::workflows::bidding(&source); // Bidding
   result.current BTreeMap<u64, &Bid>, highest revision, first tie | key id
 Possible references by name: 10"""
 RECORD = "struct Bid\nBid { id: u64, revision: u64, price: u64 }"
-ANSWER = "=== body ===\n{ result.current.len() }\n=== tests ===\n#[test] fn empty() { assert_eq!(count(vec![]), 0); }"
+ANSWER = "{ result.current.len() }"
 
 
 class WorkflowTests(unittest.TestCase):
@@ -42,11 +42,16 @@ class WorkflowTests(unittest.TestCase):
             step.signature, "fn eligible(result: crate::workflows::Bidding<'_>, reserve: u64) -> usize"
         )
         brief = step.prompt("Count eligible bids")
-        for text in ["result.current", "first tie", "price: u64", step.signature, step.public]:
+        for text in ["result.current", "first tie", "price: u64", step.signature]:
             self.assertIn(text, brief)
         for text in ["MemoryOffers", "Possible references", "todo!", "growers::"]:
             self.assertNotIn(text, brief)
-        self.assertIn("consumes its input vector", brief)
+        self.assertNotIn(step.public, brief)
+        interface = step.test_interface()
+        self.assertIn("super::Bid", interface)
+        self.assertIn("super::count", interface)
+        self.assertNotIn("eligible", interface)
+        self.assertNotIn("result.current", interface)
 
     def test_owned_results_need_no_lifetime(self):
         self.lookup.side_effect = [FLOW.replace("Bidding<'_>", "Bidding"), RECORD]
@@ -69,28 +74,23 @@ class WorkflowTests(unittest.TestCase):
             self.build(parameters={"result": "u64"})
         self.lookup.assert_not_called()
 
-    def test_reopen_inline_tests_only_after_the_reviewed_body_is_applied(self):
+    def test_only_a_checked_body_can_replace_the_untouched_starter(self):
         step = self.build()
         file = self.root / "src/orders.rs"
         file.parent.mkdir()
         file.write_text(step.starter)
         with (
-            patch.object(wiring, "inspect_function") as function,
-            patch.object(wiring, "inspect_tests") as tests,
+            patch.object(wiring, "inspect_function") as inspect,
+            patch.object(wiring, "checked_proposal", return_value=ANSWER) as check,
         ):
-            function.return_value.apply_approved_body.side_effect = lambda body: file.write_text(body)
-
-            def reopen(*_):
-                self.assertEqual(file.read_text(), "{ result.current.len() }")
-                return tests.return_value
-
-            tests.side_effect = reopen
             step.apply_approved(self.root, self.root, "orders", ANSWER)
-            function.assert_called_once_with(self.root, self.root, "orders::eligible")
-            tests.return_value.apply_approved.assert_called_once_with(ANSWER.split("=== tests ===\n")[1])
+            inspect.assert_called_once_with(self.root, self.root, "orders::eligible")
+            check.assert_called_once_with(inspect.return_value, "src/orders.rs", ANSWER)
+            inspect.return_value.apply_approved_body.assert_called_once_with(ANSWER)
+            file.write_text("changed")
             with self.assertRaisesRegex(ValueError, "unchanged"):
                 step.apply_approved(self.root, self.root, "orders", ANSWER)
-            function.return_value.apply_approved_body.assert_called_once()
+            check.assert_called_once()
 
     def test_consensus_distinguishes_overrides_from_disputes(self):
         self.lookup.side_effect = [
@@ -108,17 +108,8 @@ class WorkflowTests(unittest.TestCase):
                 step.apply_approved(self.root, self.root, "orders", "pub fn count() {}")
             inspect.assert_not_called()
 
-    def test_failed_body_does_not_open_the_test_editor(self):
-        step = self.build()
-        file = self.root / "src/orders.rs"
-        file.parent.mkdir()
-        file.write_text(step.starter)
-        function = Mock()
-        function.apply_approved_body.side_effect = ValueError("stale")
-        with (
-            patch.object(wiring, "inspect_function", return_value=function),
-            patch.object(wiring, "inspect_tests") as tests,
-        ):
-            with self.assertRaisesRegex(ValueError, "stale"):
-                step.apply_approved(self.root, self.root, "orders", ANSWER)
-            tests.assert_not_called()
+    def test_coder_cannot_submit_a_test_batch_with_the_body(self):
+        with self.assertRaisesRegex(ValueError, "braced handler"):
+            self.build().apply_approved(
+                self.root, self.root, "orders", ANSWER + "\n#[test] fn wrong() { check(); };"
+            )

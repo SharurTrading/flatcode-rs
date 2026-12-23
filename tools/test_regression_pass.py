@@ -16,6 +16,9 @@ class RegressionPassTests(unittest.TestCase):
         self.view = workflow.RegressionView(
             Path("flatcode"), Path("app"), "src/orders.rs", None, "private-version", "test existing"
         )
+        self.check = self.enterContext(
+            patch.object(workflow, "checked_proposal", side_effect=lambda view, path, proposal: proposal)
+        )
         self.generate = Mock(return_value="```rust\n#[test] fn overflow() { assert_eq!(limit(3), 2); }\n```")
         self.approve = Mock(return_value=True)
         self.inspect = self.enterContext(patch.object(workflow, "inspect_tests", return_value=self.view))
@@ -80,4 +83,12 @@ class RegressionPassTests(unittest.TestCase):
                     generate=self.generate, approve=self.approve,
                 )
         self.generate.assert_not_called()
+        self.apply.assert_not_called()
+
+    def test_fixture_repair_is_reviewed_before_application(self):
+        self.check.side_effect = lambda view, path, proposal: proposal.replace("limit(3)", "limit(3.clone())")
+        self.approve.side_effect = [True, False]
+        with self.assertRaises(PermissionError):
+            self.propose()
+        self.assertEqual(self.approve.call_count, 2)
         self.apply.assert_not_called()

@@ -104,7 +104,11 @@ step = workflow_handoff(
 
 Use paths for `binary` and `app`. In a disposable copy, put `step.starter` in the untouched `src/refunds.rs` export. The public function takes the raw records and calls intake. The private function receives its result and the cap. The architect supplies trusted Rust types and names. Use an owned return value because the adapter is local to the entry.
 
-Give the worker `step.prompt(rule)`. Review the proposed body and tests before calling `step.apply_approved(binary, app, "refunds", answer)`. The editor checks the starter, applies the body, then opens the new test version. Discard the copy if either edit fails. Format and run strict Clippy, all tests and independent checks before adopting changes. For later changes use the normal editor. For multiple workflows or custom input ownership, use the individual bindings instead.
+Give the coder `step.prompt(rule)`. Review the braced function body before calling `step.apply_approved(binary, app, "refunds", answer)`. Format the staged module. Start a separate test writer with `run_regression_pass(binary, app, "src/refunds.rs", rule, step.test_interface(), generate=generate, approve=approve)`. Keep the worker sessions isolated. Check every expected result against the approved rules.
+
+Both steps try the reviewed proposal on a disposable copy. The [Cargo helper](../../tools/cargo_repair.py) accepts only unambiguous machine-applicable edits inside the proposal. It can replace manual ceiling division in the handler and insert a compiler-suggested clone for a moved value in new tests. It reruns strict Clippy and tests after one repair attempt. Review a changed test proposal again. Resolve other diagnostics separately and run independent acceptance checks before adopting changes.
+
+For later changes use the normal editor. For multiple workflows or custom input ownership, use the individual bindings instead.
 
 ## Navigate a generated project
 
@@ -165,7 +169,7 @@ Writes are separate. Stage paired edits in a disposable checkout and review both
 - `generate(prompt)` starts a fresh session without workspace access or prior conversation. Keep implementation, test bodies, diagnostics and independent checks private.
 - `approve(view, proposal)` independently reviews the formatted code, including each expected result and any side effects. Only an explicit `True` allows the write. Reject a bad batch and resubmit reviewed cases separately.
 
-The helper runs formatting checks, strict Clippy and unfiltered offline tests. It checks that Cargo reported each new case passing under its conventional Rust module path. A failed check leaves the additions in the copy for diagnosis. Run independent acceptance checks separately before adopting the changes.
+The helper runs formatting checks, strict Clippy and unfiltered offline tests. It checks that Cargo reported each new case passing under its conventional Rust module path. A failed preliminary check stops the write. A failed final check leaves the additions in the disposable project for diagnosis. Run independent acceptance checks separately before adopting the changes.
 
 **Selecting additions.** With trusted fault edits and independent Cargo targets, use [`select_regressions`](../../tools/regression_selection.py) on the original application before adopting the reviewed batch. Supply the binary, root, test path, approved Rust, named `faults` mapping each label to a unique old and replacement text pair, baseline target `counts` and the set of `independent` targets. For separate tests, set `production` to the application source to mutate. Use `required` for module-qualified proposed tests that must stay.
 

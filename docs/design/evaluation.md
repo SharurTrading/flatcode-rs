@@ -14,6 +14,19 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Separate coding and test sessions
+
+We froze 162 constructed cases and 200 seeded comparisons for water conservation credits. The generated workflow picked the latest reading per meter. The business function applied two credit bands, a multi-meter bonus, a minimum and a sort order. Stock local Muse Glimmer 1.5 30B ran in two fresh sessions. The test writer received the public interface and rules without source, diagnostics or independent answers.
+
+| Assignment | Input tokens | Output tokens | Model seconds |
+| --- | ---: | ---: | ---: |
+| Business function | 427 | 596 | 14.94 |
+| Business tests | 519 | 3,654 | 88.00 |
+
+The coder's first body passed unchanged apart from formatting. We checked all 31 proposed assertions independently. Two of eleven tests had incorrect answers. One excluded a site exactly at the minimum. Another expected 53 cents where eleven units earned 42 plus a nine-cent bonus. We rejected both tests. The nine accepted tests, five scaffold checks and 362 independent cases passed. This was a supervised trial on one task with no combined-session control. The completed repair helper was also checked by replaying the saved response.
+
+In a separate replay of the last parcel attempt, compiler and Clippy suggestions reproduced both previously reviewed fixes byte for byte. The new helpers made no model calls during replay. Neither tool resolves incorrect business expectations.
+
 ## Parcel refund workflow handoff
 
 We gave stock local Muse Glimmer 1.5 30B a Rust library assignment. A parcel earns a refund after late fees. Contradictory records at the highest revision disqualify it. We supplied the blueprint, public and private function names, cap parameter and return type. The [handoff](architecture-model.md#hand-off-a-workflow-result) wired revision selection into the public entry. Only its processed output and the cap went to the worker's function.

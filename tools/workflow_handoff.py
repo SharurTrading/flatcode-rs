@@ -5,9 +5,11 @@ from pathlib import Path
 import re
 
 if __package__:
-    from .tool_guard import _inspect, inspect_function, inspect_tests, split_change
+    from .cargo_repair import checked_proposal
+    from .tool_guard import _inspect, _rust_reply, inspect_function
 else:
-    from tool_guard import _inspect, inspect_function, inspect_tests, split_change
+    from cargo_repair import checked_proposal
+    from tool_guard import _inspect, _rust_reply, inspect_function
 
 
 @dataclass(frozen=True)
@@ -15,21 +17,31 @@ class WorkflowHandoff:
     handler: str
     starter: str
     public: str
+    fields: str
     signature: str
     interface: str
 
     def apply_approved(self, binary: Path, root: Path, module: str, answer: str) -> None:
-        """Stage the reviewed body and tests in a disposable copy with an untouched starter."""
+        """Stage the reviewed body in a disposable copy with an untouched starter."""
         if not re.fullmatch(r"[a-z][a-z0-9_]*", module):
             raise ValueError("expected an exported module name")
-        body, tests = split_change(answer)
+        body = _rust_reply(answer)
+        if not body.startswith("{") or not body.endswith("}"):
+            raise ValueError("expected only the braced handler body")
         path = f"src/{module}.rs"
         function = inspect_function(binary, root, f"{module}::{self.handler}")
         if (root / path).read_text(encoding="utf-8") != self.starter:
             raise ValueError("expected an unchanged workflow starter")
-        function.apply_approved_body(body)
-        # An inline test edit is versioned against the entire file, including the new body.
-        inspect_tests(binary, root, path).apply_approved(tests)
+        function.apply_approved_body(checked_proposal(function, path, body))
+
+    def test_interface(self) -> str:
+        """The fresh test writer sees the public contract, never the handler or its output."""
+        return f"""Inside an inline tests module use super:: for the function and record.
+{self.public.replace("pub fn ", "super::", 1)}
+super::{self.fields}
+Each call takes ownership of its vector. Use fresh inputs per test and clone
+repeated records explicitly. Calculate expected values independently and
+assert exact literal results. No imports or helper functions."""
 
     def prompt(self, rule: str) -> str:
         """Expose the processed input to the worker. The public entry stays with the caller."""
@@ -42,16 +54,9 @@ Implement only this Rust 2024 function body
 {self.signature}
 
 Use result directly. The workflow has already processed the records.
-Tests call the public entry below. Each call consumes its input vector.
-Use fresh inputs per call. Derive expected amounts step by step from the
-rules, rounding only as specified. The tests already import `super::*`.
-{self.public}
-Return exactly two sections, no prose or fences. No extra imports, unsafe,
-I/O, ignored tests or lint suppression. Include named boundary and interaction tests.
-=== body ===
-{{ ... }}
-=== tests ===
-#[test] fn ..."""
+Return only the braced body. A separate worker writes the tests.
+No tests, extra functions, unsafe, I/O, lint suppression or prose.
+Use idiomatic Rust and pass strict Clippy."""
 
 
 def workflow_handoff(
@@ -97,7 +102,7 @@ def workflow_handoff(
         steps.append(
             "Winners already exclude disputed IDs. Iterate winners directly. "
             "Only conflicting rows at the SAME highest revision are disputed. "
-            "Test that a newer revision replaces an older one separately."
+            "A newer revision replaces an older one."
         )
     extras = "".join(f", {name}: {kind}" for name, kind in parameters.items())
     args = "".join(f", {name}" for name in parameters)
@@ -116,8 +121,6 @@ def workflow_handoff(
 }}
 
 #[cfg(test)]
-mod tests {{
-    use super::*;
-}}
+mod tests {{}}
 """
-    return WorkflowHandoff(handler, starter, public, private, "\n".join([fields, *steps]))
+    return WorkflowHandoff(handler, starter, public, fields, private, "\n".join([fields, *steps]))
