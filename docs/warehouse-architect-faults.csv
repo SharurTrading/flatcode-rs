@@ -1,0 +1,11 @@
+arm,fault,result,failed_tests
+architect,tie,caught,patterns::latest_by_key::tests::chooses_latest_revision_per_sorted_key_and_first_on_ties
+architect,overreceive,caught,contracts::reconciliation_partial_receive_and_return_limits supply::tests::receive_excessive_quantity_fails_without_changes
+architect,overhold,caught,policy2::tests::block_releases_holds_and_blocks_ops
+architect,refund,caught,contracts::cancel_releases_holds_and_return_after_price_change contracts::conservation_loop contracts::reconciliation_partial_receive_and_return_limits
+architect,cancel,caught,contracts::cancel_releases_holds_and_return_after_price_change
+architect,move-held,caught,policy1::tests::move_rejects_held_same_site_and_duplicate_id policy2::tests::block_releases_holds_and_blocks_ops policy2::tests::move_rejects_held_and_same_site
+architect,overland,caught,policy1::tests::move_and_land_partial policy2::tests::move_land_partial_and_transit transfers::tests::land_rejects_exceeding_in_transit
+architect,block-held,caught,policy2::tests::block_releases_holds_and_blocks_ops quarantine::tests::block_zeroes_held_preserves_history_and_clear_unblocks
+architect,block-move,caught,policy2::tests::block_releases_holds_and_blocks_ops
+architect,clear,caught,policy2::tests::block_releases_holds_and_blocks_ops quarantine::tests::block_empty_site_and_clear_missing_block quarantine::tests::block_zeroes_held_preserves_history_and_clear_unblocks

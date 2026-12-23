@@ -18,7 +18,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
 | Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
 
-Can a small model keep a complex system maintainable through successive changes? In our [warehouse trial](docs/proof-of-concept.md#did-it-help-the-coder), both apps handled transfers and quarantine. Both also concentrated most business logic in one file and missed four of ten planted faults.
+Can a small model keep a complex system maintainable? In the [warehouse trial](docs/proof-of-concept.md#did-it-help-the-coder), an architect split the work into modules and Muse implemented each one. The resulting tests caught 10 of 10 planted faults, up from 6 in earlier runs. A separate overbooking fault still slipped through.
 
 ## Quick start
 

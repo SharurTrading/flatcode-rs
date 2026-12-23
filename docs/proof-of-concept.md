@@ -27,30 +27,29 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 ## Did it help the coder?
 
-**Muse could still handle the warehouse rules on both paths. Flatcode has yet to show it can keep the code easier to change.** We ran the same local Muse Glimmer 1.5 30B model twice. Each run designed its own Rust app with an egui console, saved its own data and maintained its own code.
+**Giving Muse one module at a time produced stronger tests on a familiar task.** In the [original trial](design/evaluation.md#warehouse-trial), local Muse Glimmer 1.5 30B designed a warehouse app twice. On the [third run](design/evaluation.md#architect-led-warehouse-retest), Astra planned the module boundaries. Flatcode generated the price selection service. Muse implemented the individual modules, then added transfers and quarantine.
 
 ```mermaid
 flowchart LR
-    A[Buy stock and reserve orders] --> B[Ship, return and reconcile bills]
-    B --> C[Add transfers between sites]
-    C --> D[Quarantine one product at one site]
-    D --> E[Reopen old data and retest earlier rules]
+    Q[Quarantine at one site] --> S[Report zero free stock]
+    S --> H[Stop new reservations]
+    S --> M[Stop outbound transfers]
+    Q --> R[Release existing holds]
 ```
 
-Quarantine has to release the right reservations, stop outbound shipments and still allow returns and incoming stock. We checked the results against a separate implementation and raced workers for the same units.
+The warehouse could still receive returns and incoming stock. The original purchasing and fulfilment files stayed unchanged through both upgrades. Each upgrade also touched five files to connect the new rules.
 
-| [Warehouse trial](design/evaluation.md#warehouse-trial) | Plain Muse | Muse with Flatcode |
-| --- | ---: | ---: |
-| Initial checks passed | 29/29 | 29/29 |
-| After transfers | 38/38 | 38/38 |
-| After quarantine | 47/47 | 47/47 |
-| Planted faults caught by each final project’s tests | 6/10 | 6/10 |
-| Lines in the main business file, including tests | 952 | 885 |
+| Final release | Plain Muse | Muse designed with Flatcode | Architect + Flatcode + Muse |
+| --- | ---: | ---: | ---: |
+| Independent checks passed | 47/47 | 47/47 | 47/47 |
+| Planted faults caught by project tests | 6/10 | 6/10 | 10/10 |
+| Application tests, excluding generated library checks | 8 | 10 | 45 |
+| Largest backend file including tests, lines | 952 | 885 | 356 |
 
-Both apps used a literal `e` before write commands. The original checker expected a number first. The table uses the apps’ shared syntax. Both paths needed help. Plain Muse needed an egui API fix. Assisted Muse initially copied a generated service and needed an explicit instruction to import it.
+All three used the same command syntax adjustment. The third run had more guidance and more tests. Twice, Muse wrote tests against a second implementation it invented. We connected them to the real app before scoring. The console still overflowed both tested window widths.
 
-**What the green checks missed.** Both test suites let reservations exceed stock, accepted excess deliveries and missed orders that kept stock locked after cancellation in deliberately broken copies. Both consoles overflowed a narrow window. Neither app is ready for operators.
+**Why 10/10 needs context.** A quarantine test caught overbooking when no stock was available. We then planted a narrower fault that allowed an excessive reservation only when some stock remained. The project tests missed it.
 
-**What to try next.** Give the architect responsibility for the boundaries between inventory, orders and settlement. Generate checks for rules spanning those boundaries, then ask Muse to change one subsystem at a time. The question is whether a new policy can stay local while the tests catch mistakes elsewhere.
+This is evidence for dividing work and testing across modules. We still need a fresh task to find out whether Flatcode lets Muse build a system it couldn’t otherwise handle.
 
 [Earlier EV charging comparison](design/evaluation.md#ev-charging-trial) · [Food-bank regression replay](design/evaluation.md#portable-regression-replay) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

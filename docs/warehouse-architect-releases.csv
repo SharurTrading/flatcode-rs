@@ -1,0 +1,4 @@
+release,original_pass,interpreted_pass,cases,histories,races,reopen,upgrade,frames,local_tests,largest_backend_lines,largest_backend,changed_files,new_files,production_lines,test_lines
+0,1,29,29,16,10,1,1,1,19,247,fulfilment,,contracts dashboard depot fulfilment protocol queries storage supply,1147,405
+1,1,38,38,25,10,1,1,1,34,295,protocol,dashboard depot protocol queries storage,policy1 transfers,1376,645
+2,1,47,47,34,10,1,1,1,45,356,protocol,dashboard depot protocol queries storage,policy2 quarantine,1491,876
