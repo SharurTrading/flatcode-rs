@@ -1,51 +1,71 @@
-# Can a local AI find and change the right Rust code?
+# Would the tests catch a broken box office?
 
-> Flatcode helped a local coder find its way around a Rust app. On a warehouse change, the revised tools cut lookups from ten to three. The code passed the business checks, but its own tests missed four of six faults.
+**The same local AI built two ticketing libraries, then changed each one. Both passed 35 of 36 independent checks.** The clearest difference showed up when we deliberately broke search. The tests supplied by Flatcode caught six of eight bugs. The tests Muse wrote from scratch caught one.
 
-An architect describes the app in a blueprint. Flatcode supplies Rust files and tests for reusable parts like scheduling. The coding model writes the business rules. The finished app runs without Flatcode.
+## Same brief, two empty directories
+
+An oversold theatre needs to decide who gets in, who waits and how much to refund. We gave Muse the same rules and Rust interfaces twice. It could fix its work using compiler messages and its own tests. We kept the independent checks hidden.
+
+```mermaid
+flowchart TD
+    A[Same theatre brief] --> B[Empty Rust library]
+    A --> C[Architect blueprint]
+    C --> D[Flatcode generates records, services and tests]
+    B --> E[Muse builds the whole library]
+    D --> F[Muse adds the theatre rules]
+    E --> G[Muse changes its own library]
+    F --> H[Muse changes its own library]
+    G --> I[Same independent checks]
+    H --> I
+```
+
+Then we surprised both with a sponsor policy. A sponsor group can split if at least half its members get seats. The door and refunds must agree.
+
+```mermaid
+flowchart LR
+    A[5 sponsor tickets] --> B{Seats left?}
+    B -->|3| C[Admit 3 and refund 2]
+    B -->|2| D[Waitlist all 5 and refund 5]
+```
+
+Both handled all nine new cases on the first try. Both missed the same original check. The brief said to include zero totals. The check expected an empty report when nobody qualified for a refund. We kept the miss in the score.
+
+## What would survive a bad edit?
+
+We introduced one mistake at a time in copies of each finished project and ran the tests a developer would inherit.
+
+| Bugs caught by the project's tests | Muse alone | Muse with Flatcode |
+| --- | ---: | ---: |
+| Missing results, chosen before the trial | 6/6 | 6/6 |
+| Seating and refund mistakes, chosen afterwards | 6/8 | 8/8 |
+| Search mistakes, chosen afterwards | 1/8 | 6/8 |
+
+**A test named “rounds up” can still miss a rounding bug.** Muse alone checked 90% of 30 cents. Either rounding direction gives 27. With Flatcode, Muse checked 101 cents and expected 91. Rounding down gives 90 and fails the test. Muse wrote both business tests. Flatcode supplied the search tests, which still missed double-counting repeated words and ranking repetition above distinct matches.
+
+## How easy was the code to maintain?
+
+Muse alone expressed the sponsor threshold clearly with `seats.div_ceil(2)`, but repeated the logic for finding the latest booking. Flatcode shared that logic across services. Muse still ran it twice for refunds and copied whole bookings unnecessarily.
+
+| One local trial | Muse alone | Muse with Flatcode |
+| --- | ---: | ---: |
+| Build repairs | 1 | 4 |
+| Coder input tokens including reuse | 17,859 | 48,148 |
+| Coder output tokens including repairs | 13,072 | 13,122 |
+| Prepare 10,000 bookings and run 40 searches | 61.8 ms | 10.1 ms |
+| Calculate refunds | 4.3 ms | 8.0 ms |
+
+Flatcode's Rust search indexed words once. Muse alone scanned every booking on every query. Muse alone was faster at seating, door lists and refunds. **The assisted project had stronger regression tests, with no overall saving in coder output.** One paired trial cannot establish a general advantage.
 
 ## The two local models
 
-- **Coder** — `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` wrote the Rust and tests. We kept its weights unchanged.
-- **Navigation assistant** — `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` chose which Flatcode lookup to suggest. We trained its current classifier on 1,304 tool requests without including snippet code.
-
-Both ran together on a 32 GB M2 Max. Peak MLX memory was **13.52 GB** in the revised warehouse run.
-
-## Can the index save repeated grep searches?
-
-Flatcode links the blueprint to the current Rust files. Ask [where a snippet is used](design/architecture-model.md#navigate-a-generated-project) and the index gives file paths and line ranges for recorded uses. It flags possible matches in handwritten code separately. If all you have is a customer complaint, search by its keywords.
-
-**“Cancelled orders are still shipping.”** With ordinary search, Muse listed files, ran `grep` and opened three files. With Flatcode it used two lookups. `flatcode map` showed the project structure. `flatcode context ready_to_ship` brought back the rule, its implementation, likely callers and related tests.
-
-**“Suppliers still pay fees after settling an order.”** Muse searched for the symptom and traced it to handwritten billing code. Both approaches took four lookups.
-
-Across [both repairs](repairs.csv), Muse made identical fixes, passed **13/13 checks** and found all four affected callers with either approach. The indexed workflow reduced coder input from 12,444 to 5,626 tokens. Output stayed at 1,133 tokens.
+On a 32 GB M2 Max, stock `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` wrote code. A classifier on `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` learned from 1,304 navigation requests without snippet code. It chose the project map in both assisted sessions. The architect supplied a separate 297-token blueprint.
 
 ### What SQLite changed
 
-In the indexed runs, Flatcode used an optional SQLite database per checkout to reuse names, signatures and call locations from unchanged files. Flatcode checks the current source on every lookup and can rebuild the index without the database.
+The [project index](design/architecture-model.md#navigate-a-generated-project) helps agents find code without repeated `grep` searches. Its optional SQLite cache reuses unchanged file information and checks the source on each lookup. In an [earlier timing test](design/evaluation.md#local-repair-trial), an exact snippet lookup took 10.3 ms with the cache and 16.6 ms without. The theatre library runs independently and uses no SQLite.
 
-We [timed the same queries with and without SQLite](design/evaluation.md#local-repair-trial). All three returned identical answers. Finding an exact snippet took 10.3 ms with the cache and 16.6 ms without it (median of 15 runs). This measures lookup speed separately from the coder’s token savings.
+## What to test next
 
-## Changing a warehouse app
+Muse rewrote whole files to fix small type errors. Can the index help it read and change just one named function safely, even after other edits move the lines? We’ll compare on a fresh project with the fault cases chosen in advance.
 
-Two updates to the same order can disagree. Customer service still needs to find it, but the warehouse must hold it and any shipments that depend on it. Muse had to find the affected files, update shipping and reporting, and charge handling once per carrier per dispatch wave.
-
-Unlike the [earlier freight test](design/evaluation.md#freight-feature-comparison), every run could read several files at once. All started from the same generated project. We measured [first submissions](warehouse.csv) before repairs.
-
-| How Muse navigated | Lookups | Hidden checks | Muse’s own new tests |
-| --- | ---: | ---: | ---: |
-| Ordinary file tools | 3 | Build failed | Unrun |
-| Optional assistant, skipped by Muse | 3 | 25/25 | 8/9 |
-| Original index and assistant | 10 | Build failed | Unrun |
-| Revised index and assistant | 3 | 25/25 | 8/9 |
-
-The old map omitted paths and Muse guessed wrong twice. We added paths and [retrained the navigation assistant](design/evaluation.md#training-the-navigation-assistant). On replay, the assistant chose the map immediately and both grouped reads succeeded.
-
-**Did the code get better?** We saw no clear advantage over ordinary tools. Fixing one lifetime in a separate copy of the ordinary submission brought it to 25/25 too. Every submission needed formatting and failed strict Clippy. Both working submissions repeated the shipping rule in three places and wrote one incorrect test.
-
-**Would the tests protect a future change?** Muse tested two 100-cent fees. Charging 3% once or twice gives the same answer. Two 1-cent fees reveal the mistake because each charge rounds up. The revised submission’s tests caught **2 of 6** injected faults. A reviewer’s [corrected tests](design/evaluation.md#warehouse-change) caught all six.
-
-## What we’ll try next
-
-Give both setups the same compiler feedback and a chance to fix their work on an unfamiliar task. Check whether the final code is easier to maintain and whether its tests catch realistic mistakes. Keep the original first attempts for comparison.
+[Trial design and measurements](design/evaluation.md#box-office-build-and-maintenance) · [Earlier navigation trials](design/evaluation.md#warehouse-change)

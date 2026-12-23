@@ -1,0 +1,10 @@
+pathway,phase,attempt,lookups,selector_requests,input,reused_input,new_input,output,elapsed_seconds,load_seconds,files_submitted,fmt,build,clippy,tests,hidden,browse,sponsor
+ordinary,build,initial,2,0,3132,2003,1129,5779,404.35,4.43,6,fail,pass,fail,5/5,20/22,5/5,n/a
+ordinary,build,fix1,0,0,6091,0,6091,3272,250.28,4.22,3,pass,pass,pass,5/5,21/22,5/5,n/a
+ordinary,change,initial,2,0,8636,2488,6148,4021,286.35,4.13,3,fail,pass,pass,8/8,21/22,5/5,9/9
+indexed,build,initial,2,1,12157,2509,9648,3480,309.19,4.87,4,fail,fail,fail,unrun,unrun,unrun,n/a
+indexed,build,fix1,0,0,4653,0,4653,1076,105.76,4.75,1,pass,pass,fail,43/44,20/22,5/5,n/a
+indexed,build,fix2,0,0,3848,0,3848,2629,179.35,4.93,2,pass,fail,fail,unrun,unrun,unrun,n/a
+indexed,build,fix3,0,0,4164,0,4164,1072,99.16,4.6,1,pass,fail,fail,unrun,unrun,unrun,n/a
+indexed,build,fix4,0,0,2918,0,2918,1091,89.65,4.87,1,pass,pass,pass,44/44,21/22,5/5,n/a
+indexed,change,initial,2,1,20408,3031,17377,3774,465.81,4.43,2,pass,pass,pass,50/50,21/22,5/5,9/9

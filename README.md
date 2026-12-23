@@ -12,7 +12,7 @@ What might break if we change when a job is ready to print? [`flatcode context r
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — A clearer project map and a retrained Jev-Style 0.8B assistant helped Muse Glimmer 30B navigate a warehouse change in three lookups, down from ten. Muse passed all 25 business checks. Its own tests caught two of six deliberately introduced bugs.
+**[Proof of concept](docs/proof-of-concept.md)** — Muse built and maintained two box office libraries from scratch. Both passed 35 of 36 independent checks. When we deliberately broke search, the tests supplied by Flatcode caught six of eight bugs. Muse’s own search test caught one. The assisted build needed more repairs.
 
 ## Development
 

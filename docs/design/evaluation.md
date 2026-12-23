@@ -14,6 +14,50 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Box office build and maintenance
+
+At `88f4cd8` we compared two complete workflows on one Rust 2024 library. Both used the [same stock coder](../proof-of-concept.md#the-two-local-models), greedy decoding, seed 505 and low reasoning effort. Each started in its own empty directory. The brief fixed public interfaces and business rules. Only the standard library was allowed.
+
+- **Ordinary** started with an empty Cargo library and file listing, regex search and grouped reads.
+- **Indexed** started with an architect-written blueprint for booking and price records, latest revisions, agreement checks, search and two workflows. Flatcode generated these files and 37 tests. Each phase required an opening question to the [v6 selector](#training-the-navigation-assistant), then allowed direct lookups. Both questions returned the map. Both grouped reads succeeded with the SQLite cache enabled.
+
+The architect's blueprint measured 297 tokens with the coder tokenizer. Authoring time was unmeasured. Setup took 0.17 seconds for Cargo and 2.60 seconds for Flatcode. The comparison combines scaffolding, tests, prompting and navigation. It cannot isolate the effect of the small model or SQLite.
+
+### Scoring the submissions
+
+We saved each submission, scored formatting before rustfmt and returned visible build, test and strict Clippy failures for repair. No time, turn or output limit applied to these runs. Earlier capped attempts were discarded before restarting both paths. After the visible checks passed, each coder session started fresh on its own repository with the sponsor change. Neither saw the independent checks or the other repository.
+
+| Stage | Ordinary | Indexed |
+| --- | --- | --- |
+| First build | 25/27 independent checks, strict Clippy failed | Failed to compile, independent checks unrun |
+| Repaired build | 26/27 independent, 5/5 project tests | 26/27 independent, 44/44 project tests |
+| First maintenance submission | 26/27 retained, 9/9 new, 8/8 project tests | 26/27 retained, 9/9 new, 50/50 project tests |
+
+The reference passed 22 policy, five search and nine maintenance cases. Both submissions retained zero totals for supplied sections when nobody qualified for a refund. The reference omitted those sections. The wording allowed both readings. Both final projects passed strict Clippy after formatting.
+
+[All attempts](../box-office.csv) count coder input including reused prefixes (4,491 ordinary and 5,540 indexed) and all coder output. The blueprint and selector inputs are separate. Elapsed seconds include tools and inference, excluding loading and grading. Background repository checks overlapped some runs. Each phase took two lookups per path. The maintenance read returned 15,815 bytes ordinary and 50,969 indexed.
+
+The initial assisted submission used 3,480 output tokens versus 5,779 ordinary. The initial assisted build and two later repairs failed on Rust iterator types. The first repair compiled and its own test exposed refund overflow. The ordinary build had the same overflow and passed its own tests. Muse corrected it while addressing Clippy feedback. Each fix required resubmitting whole changed files. After repairs the builds cost 9,348 versus 9,051 output tokens, and maintenance used 3,774 versus 4,021.
+
+### Testing the tests
+
+We [introduced faults](../box-office-faults.csv) separately in disposable copies. Each compiled. The CSV names one failing project test per detection. We excluded independent checks from detection counts. Six preselected faults removed public outputs. Both suites caught all six before and after maintenance.
+
+After reading the final submissions we tried eight business and eight search changes. The business detections came from Muse's tests. The indexed search detections came from generated tests. External checks confirmed that each change altered required behavior, including a supplemental repeated-word example. The review was unblinded. These targeted cases do not estimate real-world defect rates.
+
+### Timing the finished libraries
+
+[Release measurements](../box-office-runtime.csv) use microseconds. We alternated order for 11 measured runs after one warm-up each. Each workload used 10,000 current bookings, 5,000 older revisions, 100 sections and 10,000 prices. We requested the first 20 results for ten queries each of four kinds — one section, agent plus section, absent word and common word. Both libraries produced identical outputs on this workload.
+
+| Median milliseconds | Ordinary | Indexed |
+| --- | ---: | ---: |
+| Prepare snapshot | 2.520 | 4.292 |
+| 40 queries | 59.229 | 5.714 |
+| Snapshot plus queries, paired per run | 61.790 | 10.098 |
+| Seat allocation | 3.135 | 4.189 |
+| Door list | 5.821 | 6.789 |
+| Refund report | 4.324 | 7.950 |
+
 ## Warehouse change
 
 We extended the [fulfillment project](../../examples/blueprints/fulfillment.toml) with existing per-order billing and packing reports. Stock Muse received the rules without file names. Quarantine an order when the newest events disagree on payment, cancellation or the set of prerequisites. Keep it visible in general search, block dependent shipments and bill only scheduled orders. Pool accepted fees by carrier within each wave before rounding and capping handling.
