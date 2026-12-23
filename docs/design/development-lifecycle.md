@@ -36,7 +36,7 @@ For example, 13 jobs at six per page give two full pages or three pages to displ
 
 ### Train tool selection
 
-The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [current pairing](../proof-of-concept.md#the-two-local-models) keeps navigation training separate from the coder.
+The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [rental experiment](evaluation.md#rental-build-and-maintenance) keeps navigation training separate from the coder.
 
 V4 teaches the same commands an agent uses in a generated project. From a trusted checkout, use Python 3.12 or newer and two fresh output directories. The [first generator](../../tools/tool_training.py) exercises the CLI in disposable projects. The [second](../../tools/worker_v4_data.py) adds [maintenance tasks](architecture-model.md#navigate-a-generated-project) and multi-turn recovery cases.
 

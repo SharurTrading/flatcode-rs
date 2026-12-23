@@ -2,7 +2,7 @@
 
 > A small model can learn the tools while the catalog grows independently.
 
-In the [local model comparison](../proof-of-concept.md#the-two-local-models), Muse wrote the Rust and tests. A smaller model suggested read-only lookups. The architect can also use the same tools directly. Generation works without either model.
+In the [local model comparison](evaluation.md#rental-build-and-maintenance), Muse wrote the Rust and tests. A smaller model suggested read-only lookups. The architect can also use the same tools directly. Generation works without either model.
 
 The broader research role below is a design goal. It requires evidence that the specialist can distinguish similar contracts and ask for clarification when a choice would change behavior.
 
