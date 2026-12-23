@@ -1,6 +1,7 @@
 //! Render a Rust project, run its protected checks in isolation, then reconcile owned files.
 
 mod acceptance;
+mod assignments;
 mod delivery;
 mod edit;
 mod evidence;

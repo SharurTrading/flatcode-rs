@@ -74,12 +74,6 @@ impl Value {
 
 impl Contract {
     pub(super) fn validate(&self) -> Result<(), String> {
-        let plain = |s: &str| {
-            !s.trim().is_empty()
-                && !s.chars().any(char::is_control)
-                && !s.contains("```")
-                && !s.contains("~~~")
-        };
         if !plain(&self.responsibility) || self.checks.is_empty() {
             return Err("provide a one-line responsibility and at least one check".into());
         }
@@ -99,4 +93,11 @@ impl Contract {
         }
         Ok(())
     }
+}
+
+pub(super) fn plain(s: &str) -> bool {
+    !s.trim().is_empty()
+        && !s.chars().any(char::is_control)
+        && !s.contains("```")
+        && !s.contains("~~~")
 }

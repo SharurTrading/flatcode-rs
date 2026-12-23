@@ -50,6 +50,8 @@ All three used the same command syntax adjustment. The third run had more guidan
 
 **Why 10/10 needs context.** A quarantine test caught overbooking when no stock was available. We then planted a narrower fault that allowed an excessive reservation only when some stock remained. The project tests missed it.
 
+**What changed after the trial.** The [warehouse example](../examples/blueprints/warehouse.toml) now turns the architect’s rules into separate coding assignments and tests that call the actual functions. In a regression test, the generated check rejected a rule that accepted four units when only three remained. This targeted replay is separate from the scores above.
+
 This is evidence for dividing work and testing across modules. We still need a fresh task to find out whether Flatcode lets Muse build a system it couldn’t otherwise handle.
 
 [Earlier EV charging comparison](design/evaluation.md#ev-charging-trial) · [Food-bank regression replay](design/evaluation.md#portable-regression-replay) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

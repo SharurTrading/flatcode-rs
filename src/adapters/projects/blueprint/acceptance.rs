@@ -9,7 +9,7 @@ use crate::{
 };
 use std::{fmt::Write as _, fs, io, path::Path};
 
-fn literal(value: &Value) -> String {
+pub(super) fn literal(value: &Value) -> String {
     match value {
         Value::Flag(flag) => flag.to_string(),
         Value::Number(n) => format!("{n}u64"),
@@ -143,7 +143,7 @@ pub(super) fn verify(
     destination: &Path,
     blueprint: &Path,
 ) -> io::Result<String> {
-    if plan.contracts.is_empty() {
+    if plan.contracts.is_empty() && plan.modules.is_empty() {
         return Err(invalid("no application contracts to verify"));
     }
     let trusted = blueprint.canonicalize()?;
@@ -151,7 +151,7 @@ pub(super) fn verify(
     let application = destination.canonicalize()?;
     if trusted.starts_with(&application)
         || checks.starts_with(&application)
-        || !checks.symlink_metadata()?.is_dir()
+        || (!plan.contracts.is_empty() && !checks.symlink_metadata()?.is_dir())
     {
         return Err(invalid(
             "keep the architect plan and checks outside the application",
@@ -159,7 +159,13 @@ pub(super) fn verify(
     }
     stage_application(project, root, destination)?;
     Toolchain::open(root)?.cargo(&["fmt", "--all", "--", "--check"])?;
-    let report = add_checks(plan, root, &checks, project)?;
+    let mut report = add_checks(plan, root, &checks, project)?;
+    for (module, assignment) in &plan.modules {
+        for case in assignment.examples.keys() {
+            project.required.insert(format!("rule_{module}::{case}"));
+            let _ = writeln!(report, "{module}.{case} (example) passed");
+        }
+    }
     let inputs = inventory(root)?;
     let passed = delivery::check(project, root)?;
     if inventory(root)? != inputs {

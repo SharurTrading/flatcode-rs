@@ -104,7 +104,13 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
         let mut uses = Vec::new();
         let path = match kind {
             "record" => format!("src/domain/{}.rs", render::record_module(id)),
-            "module" => format!("src/{id}.rs"),
+            "module" => {
+                if let Some(rule) = plan.modules.get(id) {
+                    uses.push(format!("record.{}", rule.input));
+                    uses.extend(rule.uses.iter().cloned());
+                }
+                format!("src/{id}.rs")
+            }
             "policy" => {
                 uses.extend(
                     plan.services

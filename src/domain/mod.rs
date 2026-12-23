@@ -1,5 +1,6 @@
 //! Language-neutral contracts and invariants.
 
+pub(crate) mod assignments;
 pub mod blueprint;
 pub(crate) mod contracts;
 mod features;

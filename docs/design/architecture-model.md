@@ -95,6 +95,33 @@ Commit the blueprint, project and ownership ledger together. The ledger records 
 
 Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy binding checks cover empty input and compare one synthetic record with the policy’s own answer. Test the business decision independently with real examples. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
 
+## Assign a business rule
+
+Use `modules` when one record goes in and a `bool`, `u64`, `text` or `ids` value comes out. Give each function a business name, a responsibility and at least one example with all input fields. The [warehouse blueprint](../../examples/blueprints/warehouse.toml) includes two related rules.
+
+```toml
+[modules.can_reserve]
+responsibility = "Accept a positive request only when the full quantity is available."
+input = "Reservation"
+output = "bool"
+
+[modules.can_reserve.examples.partial_shortage]
+given = { id = 1, revision = 1, available = 3, requested = 4 }
+expected = false
+```
+
+Optional `uses = ["module.can_reserve", "service.current_reservations"]` on a dependent rule supplies its collaborators to the coder and index. Flatcode checks names and cycles. Review the actual calls separately. Each module is already public, so omit its name from `exports` and `contracts`.
+
+```sh
+flatcode apply examples/blueprints/warehouse.toml --out warehouse
+flatcode task module.can_reserve --plan examples/blueprints/warehouse.toml
+flatcode task module.remaining_stock --plan examples/blueprints/warehouse.toml
+```
+
+Implement each body in its assigned file. The generated tests initially fail on unfinished functions. From the application, run `cargo test --test flatcode_modules`. From the checkout, run `flatcode verify examples/blueprints/warehouse.toml --out warehouse`. These examples need no separate checks directory. Other contracts still require their independent checks.
+
+Reapplying updates the protected interfaces and tests while preserving edited files. If the input or output changes, adapt the function signature and rerun verification. Scaffold checks alone leave application examples unchecked.
+
 ## Hand off a workflow result
 
 When one generated workflow supplies the inputs to a business function, wire it before asking for code. The [Rust handoff helper](../../tools/workflow_handoff.py) reads structured JSON with `flatcode show handoff.intake --plan design.toml` and checks the record and workflow bindings against the applied index. For example, an architect with a parcel intake workflow and an exported `refunds` module can use the following.

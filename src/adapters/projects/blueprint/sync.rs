@@ -225,7 +225,7 @@ fn generated_path(path: &str) -> bool {
         | ["src", "lib.rs" | "search.rs" | "scheduled_total.rs"]
         | ["src", "policies", "mod.rs"]
         | ["benches", "workloads.rs"]
-        | ["tests", "blueprint.rs"] => true,
+        | ["tests", "blueprint.rs" | "flatcode_modules.rs"] => true,
         [
             "src",
             "services" | "domain" | "ports" | "adapters" | "workflows" | "factories" | "patterns",

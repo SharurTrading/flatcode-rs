@@ -20,6 +20,12 @@ pub(super) fn crate_docs(plan: &Blueprint) -> String {
 pub(super) const TEST_GUIDANCE: &str = "Cross each rule branch with its thresholds and near misses. Check below, at and above each boundary, including an ordinary value beyond a cap. Assert an outcome that changes if the rule is wrong.";
 
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
+    for name in &plan.module_order {
+        let _ = write!(
+            report,
+            "\nImplement src/{name}.rs (task module.{name}). Run cargo test --test flatcode_modules rule_{name}::"
+        );
+    }
     for module in &plan.exports {
         let _ = write!(
             report,
@@ -54,7 +60,7 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
         return;
     }
     let package = &plan.project;
-    if plan.exports.is_empty() {
+    if plan.exports.is_empty() && plan.modules.is_empty() {
         let _ = write!(
             report,
             "\nUse {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."

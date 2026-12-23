@@ -40,6 +40,38 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
         "module.main".into(),
         "src/main.rs | Wire the application entry point.".into(),
     );
+    for (name, rule) in &plan.modules {
+        let mut detail = format!(
+            "src/{name}.rs | {}\n{}\n{} {{ {} }}",
+            rule.responsibility,
+            super::assignments::signature(name, rule),
+            rule.input,
+            fields(plan, &rule.input)
+        );
+        for dependency in &rule.uses {
+            let call = if let Some(peer) = dependency.strip_prefix("module.") {
+                super::assignments::binding("crate", peer, &plan.modules[peer])
+            } else if let Some(service) = dependency.strip_prefix("service.") {
+                guide::service_call("crate", service, &plan.services[service])
+            } else {
+                return Err(invalid("unknown module dependency"));
+            };
+            let _ = write!(detail, "\nUse {call}");
+        }
+        for (case, example) in &rule.examples {
+            let _ = write!(
+                detail,
+                "\n{case}: {} -> {}",
+                serde_json::to_string(&example.given)?,
+                serde_json::to_string(&example.expected)?
+            );
+        }
+        let _ = write!(
+            detail,
+            "\nImplement the body only. Test the real function with cargo test --test flatcode_modules rule_{name}::"
+        );
+        entries.insert(format!("module.{name}"), detail);
+    }
     for (module, contract) in &plan.contracts {
         let mut detail = String::new();
         guide::assignment(&mut detail, module, contract);
@@ -96,6 +128,12 @@ pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String,
     render::validate_names(plan)?;
     let package = &plan.project;
     let mut entries = BTreeMap::new();
+    for (name, rule) in &plan.modules {
+        entries.insert(
+            format!("module.{name}"),
+            super::assignments::binding(package, name, rule),
+        );
+    }
     for record in plan.records.keys() {
         entries.insert(
             format!("record.{record}"),

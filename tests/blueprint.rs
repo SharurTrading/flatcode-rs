@@ -955,3 +955,118 @@ fn inconsistent_rate_contracts_stop_before_delivery() {
         assert!(!project.exists());
     }
 }
+
+#[test]
+fn warehouse_fixtures_exercise_the_real_rules_and_survive_replanning() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = root.path().join("warehouse.toml");
+    let app = root.path().join("app");
+    let design = include_str!("../examples/blueprints/warehouse.toml");
+    fs::write(&plan, design).unwrap();
+    let report = success(apply(&plan, &app, false));
+    assert!(report.contains("acceptance are unchecked"));
+    let decision = app.join("src/can_reserve.rs");
+    let signature = "pub fn can_reserve(input: &crate::domain::Reservation) -> bool";
+    assert!(fs::read_to_string(&decision).unwrap().contains(signature));
+    fs::write(
+        app.join("src/remaining_stock.rs"),
+        r"pub fn remaining_stock(input: &crate::domain::Reservation) -> u64 {
+    if crate::can_reserve::can_reserve(input) {
+        input.available.saturating_sub(input.requested)
+    } else {
+        input.available
+    }
+}
+",
+    )
+    .unwrap();
+    fs::write(
+        &decision,
+        format!("{signature} {{\n    input.requested > 0 && input.available > 0\n}}\n"),
+    )
+    .unwrap();
+    let failed = verify_contracts(&plan, &app);
+    let error = String::from_utf8_lossy(&failed.stderr);
+    assert!(
+        !failed.status.success() && error.contains("partial_shortage"),
+        "{error}"
+    );
+    let corrected = format!(
+        "{signature} {{\n    input.requested > 0 && input.requested <= input.available\n}}\n"
+    );
+    fs::write(&decision, &corrected).unwrap();
+    fs::write(
+        &plan,
+        design.replace("partial_shortage", "insufficient_stock"),
+    )
+    .unwrap();
+    success(apply(&plan, &app, false));
+    assert_eq!(fs::read_to_string(&decision).unwrap(), corrected);
+    let report = success(verify_contracts(&plan, &app));
+    assert!(report.contains("can_reserve.insufficient_stock (example) passed"));
+    assert!(report.contains("remaining_stock.accepted (example) passed"));
+    fs::write(app.join("tests/flatcode_modules.rs"), "").unwrap();
+    let changed = verify_contracts(&plan, &app);
+    assert!(!changed.status.success());
+    assert!(String::from_utf8_lossy(&changed.stderr).contains("different from architect plan"));
+}
+
+#[test]
+fn assignments_follow_dependencies_and_preserve_text_and_empty_lists() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = root.path().join("plan.toml");
+    let app = root.path().join("app");
+    fs::write(
+        &plan,
+        r#"project = "parcel"
+architecture = "onion"
+[records.Parcel]
+id = "u64"
+label = "text"
+stops = "ids"
+[services.parcels]
+pattern = "lookup"
+record = "Parcel"
+[modules.destinations]
+responsibility = "Return the stops for a labelled parcel."
+input = "Parcel"
+output = "ids"
+uses = ["module.label"]
+[modules.destinations.examples.unrouted]
+given = { id = 1, label = 'box', stops = [] }
+expected = []
+[modules.label]
+responsibility = "Read the label verbatim."
+input = "Parcel"
+output = "text"
+[modules.label.examples.quoted]
+given = { id = 2, label = 'box "B"', stops = [7] }
+expected = 'box "B"'
+"#,
+    )
+    .unwrap();
+    let guide = success(apply(&plan, &app, false));
+    assert!(
+        guide.find("task module.label").unwrap() < guide.find("task module.destinations").unwrap()
+    );
+    fs::write(
+        app.join("src/label.rs"),
+        "pub fn label(input: &crate::domain::Parcel) -> String {\n    input.label.clone()\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        app.join("src/destinations.rs"),
+        r"pub fn destinations(input: &crate::domain::Parcel) -> Vec<u64> {
+    if crate::label::label(input).is_empty() {
+        Vec::new()
+    } else {
+        input.stops.clone()
+    }
+}
+",
+    )
+    .unwrap();
+    let report = success(verify_contracts(&plan, &app));
+    assert!(report.contains("label.quoted (example) passed"));
+    assert!(report.contains("destinations.unrouted (example) passed"));
+}

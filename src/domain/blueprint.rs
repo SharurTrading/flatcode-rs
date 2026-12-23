@@ -22,6 +22,10 @@ pub struct Blueprint {
     pub(crate) factories: BTreeMap<String, Factory>,
     #[serde(default)]
     pub(crate) components: Vec<String>,
+    #[serde(skip)]
+    pub(crate) module_order: Vec<String>,
+    #[serde(default)]
+    pub(crate) modules: BTreeMap<String, super::assignments::Assignment>,
     #[serde(default)]
     pub(crate) exports: Vec<String>,
     #[serde(default)]
@@ -229,6 +233,7 @@ impl Blueprint {
             }
         }
         self.bind_inputs()?;
+        self.module_order = self.order_modules()?;
         match self.architecture {
             Architecture::Onion => self.check_bindings(),
         }

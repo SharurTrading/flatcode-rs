@@ -49,6 +49,8 @@ Test both outcomes. To change the architecture, edit `blueprint.toml` and rerun 
 
 > Sketch the business rules and acceptance cases first. Use business names in the blueprint. Generate the project, implement the assigned rules and test the public behaviour independently.
 
+For a [warehouse reservation](examples/blueprints/warehouse.toml), the architect specifies what should happen when someone orders four units and only three remain. Flatcode generates the function signature, a [coding assignment](docs/design/architecture-model.md#assign-a-business-rule) and a test that calls the real function.
+
 The [project index](docs/design/architecture-model.md#navigate-a-generated-project) connects the blueprint to current source. Instead of repeated `grep` searches, try `flatcode context ready_for_dispatch` for the code, callers and related tests. An optional SQLite cache speeds up repeat lookups.
 
 When selecting components, agents see [which checks passed](docs/design/evaluation.md#catalog-snapshot) and whether the results are stale. A component result cannot certify the finished app.

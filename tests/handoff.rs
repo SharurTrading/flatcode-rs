@@ -195,3 +195,53 @@ fn the_worker_receives_one_calculation_and_the_integrator_gets_the_real_calls() 
     let quotes = query(root, &["show", "review_quotes"]).unwrap();
     assert!(quotes.contains("let (agreed, disputed) = &result.current_quotes;"));
 }
+
+const WAREHOUSE: &str = include_str!("../examples/blueprints/warehouse.toml");
+
+#[test]
+fn reservation_assignment_includes_its_peer_and_examples() {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(root.path().join("blueprint.toml"), WAREHOUSE).unwrap();
+    let task = query(root.path(), &["task", "module.remaining_stock"]).unwrap();
+    assert!(task.contains("src/remaining_stock.rs"));
+    assert!(task.contains("crate::can_reserve::can_reserve(&crate::domain::Reservation) -> bool"));
+    assert!(task.contains("accepted:") && task.contains(" -> 5"));
+    assert!(!task.contains("partial_shortage"));
+    let call = query(root.path(), &["show", "module.can_reserve"]).unwrap();
+    assert!(
+        call.contains(
+            "warehouse::can_reserve::can_reserve(&warehouse::domain::Reservation) -> bool"
+        )
+    );
+}
+
+#[test]
+fn invalid_assignments_are_rejected_before_coding() {
+    let root = tempfile::tempdir().unwrap();
+    for (from, to, reason) in [
+        ("available = 3, ", "", "exactly the fields"),
+        ("available = 3", "available = true", "wrong type"),
+        ("expected = false", "expected = 1", "wrong output"),
+        ("module.can_reserve", "module.unknown", "unknown dependency"),
+        ("module.can_reserve", "module.remaining_stock", "cycle"),
+        (
+            "[modules.can_reserve]",
+            "[modules.can_reserve]\nuses = [\"module.remaining_stock\"]",
+            "cycle",
+        ),
+        ("partial_shortage", "bad-name", "snake_case"),
+        (
+            "input = \"Reservation\"",
+            "input = \"Missing\"",
+            "unknown input",
+        ),
+    ] {
+        fs::write(
+            root.path().join("blueprint.toml"),
+            WAREHOUSE.replacen(from, to, 1),
+        )
+        .unwrap();
+        let error = query(root.path(), &["task"]).unwrap_err();
+        assert!(error.contains(reason), "{from}: {error}");
+    }
+}

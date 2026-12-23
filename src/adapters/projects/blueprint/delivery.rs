@@ -12,7 +12,7 @@ use super::{
 };
 use crate::application::blueprint::{BlueprintStore, Delivery, ResolvedBlueprint};
 
-fn stage(project: &mut Project, root: &Path) -> io::Result<()> {
+fn stage(resolved: &ResolvedBlueprint, project: &mut Project, root: &Path) -> io::Result<()> {
     project.write(root)?;
     fs::write(root.join("Cargo.lock"), files::DEPENDENCIES)?;
     let tools = Toolchain::open(root)?;
@@ -24,7 +24,7 @@ fn stage(project: &mut Project, root: &Path) -> io::Result<()> {
     for (name, content) in project.managed.iter_mut().chain(&mut project.seeds) {
         *content = fs::read(root.join(name))?;
     }
-    Ok(())
+    super::assignments::fixtures(resolved.design(), project, root)
 }
 
 pub(super) fn check(project: &Project, root: &Path) -> io::Result<BTreeSet<String>> {
@@ -69,7 +69,7 @@ fn deliver(
     let scratch = tempfile::tempdir()?;
     let mut project = render::render(resolved)?;
     let slot = evidence::open(resolved, delivery)?;
-    stage(&mut project, scratch.path())?;
+    stage(resolved, &mut project, scratch.path())?;
     if let Delivery::Verify(plan) = delivery {
         return super::acceptance::verify(
             resolved.design(),

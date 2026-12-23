@@ -102,7 +102,7 @@ const LIBRARY_GROUPS: &[&str] = &[
 
 fn validate_exports(plan: &Blueprint) -> io::Result<()> {
     let mut exports = BTreeSet::new();
-    for name in &plan.exports {
+    for name in plan.exports.iter().chain(plan.modules.keys()) {
         check_name(name)?;
         if LIBRARY_GROUPS.contains(&name.as_str())
             || matches!(
@@ -137,6 +137,14 @@ fn check_name(name: &str) -> io::Result<()> {
 
 pub(super) fn validate_names(plan: &Blueprint) -> io::Result<()> {
     validate_exports(plan)?;
+    for (name, assignment) in &plan.modules {
+        if matches!(name.as_str(), "main" | "lib" | "mod") {
+            return Err(invalid(format!("reserved module {name}")));
+        }
+        for case in assignment.examples.keys() {
+            check_name(case)?;
+        }
+    }
     for (module, contract) in &plan.contracts {
         if module != "main" {
             check_name(module)?;
@@ -540,6 +548,7 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
             format!("//! Application code for {module}.\n").into_bytes(),
         );
     }
+    super::assignments::declare(plan, project, &mut root);
     project.add("src/lib.rs", root);
 }
 
