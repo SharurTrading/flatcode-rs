@@ -14,6 +14,22 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Growers’ auction test selection
+
+We froze the rules, callable interface, 401 independent cases (151 constructed and 250 seeded) and [eight fault descriptions](../auction-faults.csv) before calling stock local Muse Glimmer 1.5 30B. Flatcode supplied revision selection. Muse's first solution passed but duplicated that logic. The reviewer supplied the generated call and removed the unused import. Muse revised the function and kept all 18 business tests alongside five scaffold checks.
+
+A fresh session received the rules and interface. We rejected one of 26 proposals because it expected two crates left after selling all ten. Each accepted test passed independent review. We implemented the predeclared faults as individual edits to the integrated function before generating those tests. Every fault compiled and caused independent failures.
+
+| Suite | Project tests | Faults detected | Clean independent checks |
+| --- | ---: | ---: | ---: |
+| Original | 23 | 7/8 | 401/401 |
+| All approved additions | 48 | 8/8 | 401/401 |
+| Automatic selection | 24 | 8/8 | 401/401 |
+
+The [selector](../../tools/regression_selection.py) replayed saved proposals on disposable copies. Its single choice matched the earlier manual selection. This is a replay on known faults. The other 24 cases may detect different bugs. No original test was removed.
+
+Build and repair used 1,855 input and 3,919 output tokens. Test generation used 630 input and 4,505 output tokens. Selection used local Cargo runs with no further model calls. This trial measures defect detection on one supervised library. It does not compare whole-project quality or cost against an unassisted coder.
+
 ## Cue desk regression tests
 
 A supervised Rust app planned stage cues and payments. The architect selected components and helped integrate stock Muse Glimmer 1.5 30B's code. The original 84 project tests passed. On disposable copies we introduced [six faults](../cue-desk-faults.csv) individually, rebuilt and reran the suite. The independent CLI checks caught each fault. All clean copies passed 18 examples, 34 invalid inputs and 100 seeded comparisons. There were no executable blueprint contracts.

@@ -64,6 +64,12 @@ A stage planner passed all 84 project tests. We deliberately broke six business 
 
 The [first guarded pass](design/evaluation.md#cue-desk-regression-tests) caught five faults. It missed reversed queue order because only one cue spilled over. We asked for several items beyond the cutoff. The next suite caught all six. We rejected one of 37 proposals because it expected a search to find an outdated title. This was one supervised app, and we already knew the faults when refining the instructions.
 
+## How many extra tests were worth keeping?
+
+In a [growers’ auction](design/evaluation.md#growers-auction-test-selection), the original 23 tests caught seven of eight planted bugs. The missed bug could turn a huge bill into a small one. The existing test bought one crate, so it never overflowed when multiplying price by quantity.
+
+A fresh session proposed 26 tests. We rejected one wrong answer. Flatcode tried the other 25 and **kept one extra test to catch all eight bugs**. It bought twelve crates, where the handling fee disappears and cannot mask the billing error. All 401 independent checks still passed. Other bugs could make different tests valuable.
+
 **What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. Overall code quality remains an open question.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)
