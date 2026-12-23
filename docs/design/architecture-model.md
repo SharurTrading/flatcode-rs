@@ -142,7 +142,7 @@ receive = ["depot", "sku", "units"]
 shelf = ["depot", "sku"]
 ```
 
-`RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods.
+`RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods. A command named after a Rust keyword keeps its console name. `MOVE` calls `move_` in `src/move_.rs`.
 
 When one operation updates several records, declare [tables in the blueprint](../../examples/blueprints/freight_tables.toml). Each table uses one or two unsigned keys. Flatcode owns the session. Handlers receive a temporary set of changes. A getter returns an owned row or `None`. A setter stages a row and returns `()`. Return `Some(())` to publish all changes together. Return `None` or use `?` on a failed calculation to discard them. This covers in-memory rejection. Disk recovery still belongs to the app.
 

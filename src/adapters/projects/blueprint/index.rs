@@ -109,7 +109,11 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
                     uses.push(format!("record.{}", rule.input));
                     uses.extend(rule.uses.iter().cloned());
                 }
-                format!("src/{id}.rs")
+                if plan.commands.contains_key(id) || plan.queries.contains_key(id) {
+                    format!("src/{}.rs", super::commands::handler(id))
+                } else {
+                    format!("src/{id}.rs")
+                }
             }
             "policy" => {
                 uses.extend(

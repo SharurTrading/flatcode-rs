@@ -25,6 +25,7 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 | Index | Maps |
 | --- | --- |
 | [Design documents](design/README.md) | Intended mechanisms and the full list of design documents |
+| [Trial results](../results/README.md) | Raw measurements behind the [evaluation](design/evaluation.md) trials |
 | [Domain](../src/domain/README.md) | The pure, language-neutral core and its subareas |
 | [Application](../src/application/README.md) | Use cases, outbound port definitions and their subareas |
 | [Adapters](../src/adapters/README.md) | Outbound implementations of application ports, grouped by target language |

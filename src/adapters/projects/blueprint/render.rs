@@ -111,13 +111,15 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
     }
     super::commands::validate(plan)?;
     let mut exports = BTreeSet::new();
+    let handlers = plan.commands.keys().chain(plan.queries.keys());
     for name in plan
         .exports
         .iter()
         .chain(plan.modules.keys())
-        .chain(plan.commands.keys())
-        .chain(plan.queries.keys())
+        .cloned()
+        .chain(handlers.map(|name| super::commands::handler(name)))
     {
+        let name = &name;
         check_name(name)?;
         if LIBRARY_GROUPS.contains(&name.as_str())
             || matches!(
@@ -133,7 +135,7 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
         {
             return Err(invalid(format!("reserved library export {name}")));
         }
-        if !exports.insert(name) {
+        if !exports.insert(name.clone()) {
             return Err(invalid(format!("duplicate library export {name}")));
         }
     }

@@ -1,6 +1,9 @@
 //! Generate the console parser and dispatch calls from the same argument list as the handlers.
 use super::render::{Project, check_name};
-use crate::{adapters::projects::snapshot::invalid, domain::blueprint::Blueprint};
+use crate::{
+    adapters::projects::{library::is_reserved, snapshot::invalid},
+    domain::blueprint::Blueprint,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
@@ -12,6 +15,15 @@ fn routes(plan: &Blueprint) -> impl Iterator<Item = (&String, &Vec<String>, bool
         .iter()
         .map(|(k, v)| (k, v, false))
         .chain(plan.queries.iter().map(|(k, v)| (k, v, true)))
+}
+
+/// Rust keywords make natural console commands, so only the generated identifier changes.
+pub(super) fn handler(name: &str) -> String {
+    if is_reserved(name) {
+        format!("{name}_")
+    } else {
+        name.to_owned()
+    }
 }
 
 pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
@@ -41,9 +53,7 @@ pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
         }
     }
     for (name, args, _) in routes(plan) {
-        if matches!(name.as_str(), "commands" | "main" | "lib" | "mod")
-            || plan.contracts.contains_key(name)
-        {
+        if name == "commands" || plan.contracts.contains_key(name) {
             return Err(invalid(format!("reserved or duplicate route {name}")));
         }
         let mut seen = BTreeSet::new();
@@ -76,7 +86,7 @@ fn signature(plan: &Blueprint, session: &str, name: &str, args: &[String], query
     for arg in args {
         let _ = write!(params, ", {arg}: u64");
     }
-    format!("pub(crate) fn {name}({params}) -> {reply}")
+    format!("pub(crate) fn {}({params}) -> {reply}", handler(name))
 }
 
 pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
@@ -111,9 +121,10 @@ pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
             checks.insert_str(0, " Already checked:");
         }
         let methods = super::tables::guidance(plan, query);
+        let handler = handler(name);
         entries.insert(
             format!("module.{name}"),
-            format!("src/{name}.rs | {signature}\n{guidance} Parsing and dispatch are generated. Edit target: {name}::{name}.{checks}{methods}"),
+            format!("src/{handler}.rs | {signature}\n{guidance} Parsing and dispatch are generated. Edit target: {handler}::{handler}.{checks}{methods}"),
         );
     }
 }
@@ -187,8 +198,9 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
             );
             continue;
         }
-        let _ = writeln!(root, "mod {name};");
-        let path = format!("src/{name}.rs");
+        let handler = handler(name);
+        let _ = writeln!(root, "mod {handler};");
+        let path = format!("src/{handler}.rs");
         project.exports.insert(path.clone());
         let signature = signature(plan, session, name, args, query);
         let mut parameters = String::from("state");
@@ -221,7 +233,7 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
         } else {
             ""
         };
-        let reply = format!("Reply::{kind}(crate::{name}::{name}({call}){result})");
+        let reply = format!("Reply::{kind}(crate::{handler}::{handler}({call}){result})");
         if guards.is_empty() {
             let _ = writeln!(arms, "[{pattern}] => {reply},");
         } else {

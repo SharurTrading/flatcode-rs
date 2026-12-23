@@ -1359,3 +1359,67 @@ valid_meeting = [
     success(apply(&plan, &app, false));
     assert!(!verify_contracts(&plan, &app).status.success());
 }
+
+#[test]
+fn commands_named_after_rust_keywords_dispatch_to_a_renamed_handler() {
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("parcels");
+    let plan = root.path().join("parcels.toml");
+    let design = r#"
+project = "parcels"
+architecture = "onion"
+console = "desk"
+exports = ["desk"]
+[records.Parcel]
+depot = "u64"
+[tables]
+parcels = { record = "Parcel", keys = ["id"] }
+[commands]
+move = ["id", "depot"]
+[guards]
+move = { positive = "depot" }
+[queries]
+where = ["id"]
+[views]
+where = { table = "parcels", fields = ["depot"], missing = "-" }
+[scenarios]
+parcel_moves = [["MOVE 1 0", "ERR"], ["WHERE 1", "-"], ["MOVE 1 7", "OK"], ["WHERE 1", "7"]]
+"#;
+    fs::write(
+        &plan,
+        design.replace("[guards]", "move_ = [\"id\"]\n[guards]"),
+    )
+    .unwrap();
+    assert!(!apply(&plan, &app, false).status.success());
+    fs::write(&plan, design).unwrap();
+    success(apply(&plan, &app, false));
+    let flatcode = |args: &[&str]| {
+        success(
+            Command::new(env!("CARGO_BIN_EXE_flatcode"))
+                .args(args)
+                .current_dir(&app)
+                .output()
+                .unwrap(),
+        )
+    };
+    assert!(flatcode(&["task", "move"]).contains("Edit target: move_::move_."));
+    assert!(flatcode(&["edit", "move_::move_"]).contains("fn move_("));
+    fs::write(
+        app.join("src/move_.rs"),
+        r"pub(crate) fn move_(state: &mut crate::commands::Changes<'_>, id: u64, depot: u64) -> Option<()> {
+    state.put_parcels(id, crate::domain::Parcel { depot });
+    Some(())
+}",
+    )
+    .unwrap();
+    success(
+        Command::new("cargo")
+            .arg("fmt")
+            .current_dir(&app)
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        success(verify_contracts(&plan, &app)).contains("parcel_moves (console scenario) passed")
+    );
+}

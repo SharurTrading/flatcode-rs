@@ -305,11 +305,17 @@ fn freight_handlers_have_distinct_read_and_write_interfaces() {
             .unwrap()
             .contains("limit::limit")
     );
+    fs::write(&file, plan.replacen("limit =", "fn =", 1)).unwrap();
+    assert!(
+        query(root.path(), &["task", "fn"])
+            .unwrap()
+            .contains("Edit target: fn_::fn_.")
+    );
     for (from, to) in [
         ("order =", "ship ="),
         ("book =", "office ="),
         ("credit =", "commands ="),
-        ("limit =", "fn ="),
+        ("limit =", "Limit ="),
         ("\"depot\", \"sku\"", "\"sku\", \"sku\""),
         ("console = \"office\"", ""),
     ] {

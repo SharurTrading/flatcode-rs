@@ -18,7 +18,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
 | Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
 
-In the [freight trial](docs/proof-of-concept.md#can-the-same-model-maintain-what-it-built), local Muse added refunds and rerouting without changing existing business files. The app’s Rust tests caught 3 of 7 planted faults. Adding independent checks around exact limits caught all 7 together.
+In the latest [side-by-side trial](docs/proof-of-concept.md#does-it-help-the-same-model), local Muse built the same grants app with and without Flatcode. Both passed all 77 hidden checks. Flatcode cut output tokens for the first build from 15,410 to 6,438 and kept each command in its own small file. A later change used more tokens with Flatcode, and both apps still needed stronger tests.
 
 ## Quick start
 
@@ -51,8 +51,6 @@ Test both outcomes. To change the architecture, edit `blueprint.toml` and rerun 
 
 For a [warehouse reservation](examples/blueprints/warehouse.toml), the architect specifies what should happen when someone orders four units and only three remain. Flatcode generates the function signature, a [coding assignment](docs/design/architecture-model.md#assign-a-business-rule) and a test that calls the real function.
 
-The [project index](docs/design/architecture-model.md#navigate-a-generated-project) connects the blueprint to current source. Instead of repeated `grep` searches, try `flatcode context ready_for_dispatch` for the code, callers and related tests. An optional SQLite cache speeds up repeat lookups.
-
-When selecting components, agents see [which checks passed](docs/design/evaluation.md#catalog-snapshot) and whether the results are stale. A component result cannot certify the finished app.
+Try `flatcode context ready_for_dispatch` for the code, callers and related tests from the [project index](docs/design/architecture-model.md#navigate-a-generated-project). Component checks cannot certify the finished app.
 
 [Architect skill](.agents/skills/flatcode-architect/SKILL.md) · [Author skill](.agents/skills/flatcode-author/SKILL.md) · [Blueprint reference](docs/design/architecture-model.md#blueprint-vocabulary) · [Development plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp)

@@ -128,11 +128,15 @@ const RESERVED_NAMES: &[&str] = &[
     "override", "priv", "try", "typeof", "unsized", "virtual", "yield", "lib", "main", "bin",
 ];
 
+pub(super) fn is_reserved(name: &str) -> bool {
+    RESERVED_NAMES.contains(&name)
+}
+
 pub(super) fn is_module_name(name: &str) -> bool {
     let mut bytes = name.bytes();
     bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
         && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
-        && !RESERVED_NAMES.contains(&name)
+        && !is_reserved(name)
 }
 
 pub(super) fn module(pin: &str) -> io::Result<&str> {
