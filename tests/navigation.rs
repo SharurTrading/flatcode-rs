@@ -238,6 +238,38 @@ fn older_outlines_keep_navigation_without_guessing_a_pin() {
 }
 
 #[test]
+fn map_gives_readable_paths_for_generated_services_modules_and_local_code() {
+    let project = tempfile::tempdir().unwrap();
+    fs::write(
+        project.path().join("plan.toml"),
+        include_str!("../examples/blueprints/dispatch.toml"),
+    )
+    .unwrap();
+    query(project.path(), &["apply", "plan.toml", "--out", "app"]).unwrap();
+    let app = project.path().join("app");
+    fs::write(app.join("src/reporting.rs"), "pub fn packing_list() {}").unwrap();
+
+    let map = query(&app, &["map"]).unwrap();
+    assert!(map.contains("service.current_orders src/services/current_orders.rs"));
+    assert!(map.contains("record.WorkOrder src/domain/work_order.rs"));
+    assert!(map.contains("workflow.prepare_dispatch src/workflows/prepare_dispatch.rs -> "));
+    assert!(map.contains("local src/reporting.rs"));
+
+    let mut read = vec!["read"];
+    for path in ["src/services/mod.rs", "src/domain/mod.rs", "src/lib.rs"] {
+        read.push(
+            map.split_whitespace()
+                .find(|word| *word == path)
+                .unwrap_or_else(|| panic!("missing {path} in {map}")),
+        );
+    }
+    let sources = query(&app, &read).unwrap();
+    assert!(sources.contains("mod current_orders"));
+    assert!(sources.contains("mod work_order"));
+    assert!(sources.contains("mod services"));
+}
+
+#[test]
 fn applied_pins_distinguish_shared_calls_selections_and_current_candidates() {
     let project = tempfile::tempdir().unwrap();
     let plan = format!(

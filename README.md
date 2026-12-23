@@ -12,7 +12,7 @@ What might break if we change when a job is ready to print? [`flatcode context r
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — Muse Glimmer 30B added freight billing in eight requests with Flatcode and twelve with ordinary file search. Both versions passed all 18 independent checks. With the Jev-Style 0.8B navigation assistant, Muse used nine requests and passed the same checks.
+**[Proof of concept](docs/proof-of-concept.md)** — A clearer project map and a retrained Jev-Style 0.8B assistant helped Muse Glimmer 30B navigate a warehouse change in three lookups, down from ten. Muse passed all 25 business checks. Its own tests caught two of six deliberately introduced bugs.
 
 ## Development
 

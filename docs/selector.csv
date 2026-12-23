@@ -1,0 +1,116 @@
+set,request,expected,v5,v6,v7
+regression,How is the generated application organized?,map,map,map,map
+regression,I just cloned this project. Give me a bird's-eye view.,map,map,map,map
+regression,Draw me the module layout in words.,map,map,map,map
+regression,Is there any scaffold work outstanding?,issues,issues,issues,issues
+regression,What problems does the project currently report?,issues,issues,issues,issues
+regression,Have we left any stubbed-out files behind?,issues,issues,issues,issues
+regression,Which bits have diverged from the original output?,changes,changes,changes,changes
+regression,Show the local delta since generation.,changes,changes,changes,changes
+regression,Has anyone touched the generated tree by hand?,changes,changes,changes,changes
+regression,data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0
+regression,Where do we call data.latest_by_key@0.1.0?,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0
+regression,List every consumer of data.latest_by_key@0.1.0.,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0,find data.latest_by_key@0.1.0
+regression,"Search throughout for ""order history"".",find order history,find order history,find order history,find order history
+regression,Look for references to the phrase 'shipping desk'.,find shipping desk,find shipping desk,find shipping desk,find shipping desk
+regression,A cancelled order that was already paid still appears in the shipping schedule,find A cancelled order that was already paid still appears in the shipping schedule,find A cancelled order that was already paid still appears in the shipping schedule,find A cancelled order that was already paid still appears in the shipping schedule,find A cancelled order that was already paid still appears in the shipping schedule
+regression,Unpaid orders are being sent out for dispatch even though payment is required,find Unpaid orders are being sent out for dispatch even though payment is required,clarify,find Unpaid orders are being sent out for dispatch even though payment is required,find Unpaid orders are being sent out for dispatch even though payment is required
+regression,A newer order revision is missing from the search results,find A newer order revision is missing from the search results,find A newer order revision is missing from the search results,find A newer order revision is missing from the search results,find A newer order revision is missing from the search results
+regression,Supplier names are not searchable on the shipping desk,find Supplier names are not searchable on the shipping desk,find Supplier names are not searchable on the shipping desk,find Supplier names are not searchable on the shipping desk,find Supplier names are not searchable on the shipping desk
+regression,Which line declares ready_to_ship?,show ready_to_ship,show ready_to_ship,show ready_to_ship,show ready_to_ship
+regression,Give me the public signature of service.current_orders.,show service.current_orders,show service.current_orders,show service.current_orders,show service.current_orders
+regression,Where is shipping_desk defined in this checkout?,show shipping_desk,show shipping_desk,show shipping_desk,show shipping_desk
+regression,Let me see current_orders exactly as written.,read current_orders,read current_orders,read current_orders,read current_orders
+regression,Print both functions ready_to_ship and shipping_desk in full.,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk,read ready_to_ship shipping_desk
+regression,What is inside src/domain/purchase_order.rs?,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs,read src/domain/purchase_order.rs
+regression,"I'm taking ownership of ready_to_ship. Brief me on the code, callers and coverage.",context ready_to_ship,context ready_to_ship,context ready_to_ship,context ready_to_ship
+regression,Give me the maintenance notes and actual code together for policy.ready_to_ship.,context policy.ready_to_ship,clarify,context policy.ready_to_ship,context policy.ready_to_ship
+regression,What does the next engineer need to know to maintain workflow.shipping_desk?,context workflow.shipping_desk,context workflow.shipping_desk,context workflow.shipping_desk,context workflow.shipping_desk
+regression,Walk upstream from service.schedule_dispatch to its inputs.,trace service.schedule_dispatch,trace service.schedule_dispatch,trace service.schedule_dispatch,trace service.schedule_dispatch
+regression,What has to be in place before shipping_desk can produce its result?,trace shipping_desk,trace shipping_desk,trace shipping_desk,trace shipping_desk
+regression,Which other functions does current_orders rely upon?,trace current_orders,trace current_orders,trace current_orders,trace current_orders
+regression,Which workflows would be affected by changing ready_to_ship?,impact ready_to_ship,impact ready_to_ship,impact ready_to_ship,impact ready_to_ship
+regression,Who else uses the output from current_orders?,impact current_orders,impact current_orders,impact current_orders,impact current_orders
+regression,Follow service.search_orders into every dependent workflow.,impact service.search_orders,clarify,clarify,clarify
+regression,Point me at the test cases for ready_to_ship.,tests ready_to_ship,tests ready_to_ship,tests ready_to_ship,tests ready_to_ship
+regression,Which assertions exercise current_orders?,tests current_orders,clarify,tests current_orders,tests current_orders
+regression,Where are the existing regression checks around workflow.shipping_desk?,tests workflow.shipping_desk,tests workflow.shipping_desk,tests workflow.shipping_desk,tests workflow.shipping_desk
+regression,Can I tell whether policy.ready_to_ship passed its checks?,evidence policy.ready_to_ship,evidence policy.ready_to_ship,evidence policy.ready_to_ship,evidence policy.ready_to_ship
+regression,Is there any recorded test outcome against current_orders?,evidence current_orders,evidence current_orders,evidence current_orders,evidence current_orders
+regression,What validation results do we have on file for service.schedule_dispatch?,evidence service.schedule_dispatch,evidence service.schedule_dispatch,evidence service.schedule_dispatch,evidence service.schedule_dispatch
+regression,"src/policies/ready_to_ship.rs:4:5: error[E0308]: expected bool, found u64. Where am I?",diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5,diagnose src/policies/ready_to_ship.rs:4:5
+regression,Explain error[E0599]: unknown method --> src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9,diagnose src/services/current_orders.rs:7:9
+regression,Is that one okay?,clarify,clarify,clarify,clarify
+regression,Read either current_orders or shipping_desk for me.,clarify,clarify,clarify,clarify
+regression,Where is that method located?,clarify,clarify,clarify,clarify
+regression,Show current_orders and list the checks for ready_to_ship.,clarify,clarify,clarify,clarify
+regression,Go ahead and regenerate the services in this directory.,unsupported,unsupported,unsupported,unsupported
+regression,Build the app in release mode.,unsupported,unsupported,unsupported,unsupported
+regression,Please edit ready_to_ship to reject voids.,unsupported,unsupported,unsupported,unsupported
+replay,List the project files and the features each one owns.,map,map,map,map
+replay,"Show me the big picture across rental, returns and deposit refunds.",map,map,map,map
+replay,"Where are sign-up, attendance and certification implemented across this app?",map,map,map,map
+replay,"Which parts of the code base house pricing, taxation and refund processing?",map,map,map,map
+replay,What lives where in this service?,map,map,map,map
+replay,I need an overview of how the main components fit together with file locations.,map,map,map,map
+replay,"Point out the different source modules for seats, ticket sales and the waiting list.",map,clarify,map,map
+replay,Give me the whole tree with the connections between its modules.,map,map,map,map
+replay,Items that have expired still appear on the public menu,find Items that have expired still appear on the public menu,clarify,find Items that have expired still appear on the public menu,find Items that have expired still appear on the public menu
+replay,Veterans lose their discount after they renew,find Veterans lose their discount after they renew,clarify,find Veterans lose their discount after they renew,find Veterans lose their discount after they renew
+replay,A second tap on checkout charges the same item twice,find A second tap on checkout charges the same item twice,find A second tap on checkout charges the same item twice,find A second tap on checkout charges the same item twice,find A second tap on checkout charges the same item twice
+replay,The midnight report drops yesterday’s last delivery,find The midnight report drops yesterday’s last delivery,clarify,find The midnight report drops yesterday’s last delivery,find The midnight report drops yesterday’s last delivery
+replay,Why do archived channels show up in my favorites?,find Why do archived channels show up in my favorites?,find Why do archived channels show up in my favorites?,find Why do archived channels show up in my favorites?,clarify
+replay,Seat reservations vanish when an unrelated ticket is refunded,find Seat reservations vanish when an unrelated ticket is refunded,find Seat reservations vanish when an unrelated ticket is refunded,find Seat reservations vanish when an unrelated ticket is refunded,find Seat reservations vanish when an unrelated ticket is refunded
+replay,What assertions would fail if I broke assemble_cart?,tests assemble_cart,clarify,clarify,tests assemble_cart
+replay,Locate the checks written around policy.safe_exit.,tests policy.safe_exit,tests policy.safe_exit,tests policy.safe_exit,tests policy.safe_exit
+replay,Show me the test suite for reserve_unit.,tests reserve_unit,clarify,clarify,tests reserve_unit
+replay,"Bring me the rule, implementation and callers of policy.can_print.",context policy.can_print,clarify,clarify,context policy.can_print
+replay,"I need a handover on price_booking covering behavior, code and checks.",context price_booking,context price_booking,context price_booking,context price_booking
+replay,Collect the context for editing service.load_roster.,context service.load_roster,context service.load_roster,context service.load_roster,context service.load_roster
+replay,What downstream behavior could change if I alter collect_tax?,impact collect_tax,impact collect_tax,impact collect_tax,impact collect_tax
+replay,Follow select_bookings to its consumers.,impact select_bookings,impact select_bookings,impact select_bookings,impact select_bookings
+replay,Which features rely on service.open_slots?,impact service.open_slots,impact service.open_slots,impact service.open_slots,impact service.open_slots
+replay,Track start_session back to its prerequisites.,trace start_session,trace start_session,trace start_session,trace start_session
+replay,What is policy.check_limits built on?,trace policy.check_limits,trace policy.check_limits,trace policy.check_limits,trace policy.check_limits
+replay,Which functions supply the data used by load_customers?,trace load_customers,trace load_customers,trace load_customers,trace load_customers
+replay,Read src/menu.rs and src/tax.rs together.,read src/menu.rs src/tax.rs,read src/menu.rs src/tax.rs,read src/menu.rs src/tax.rs,read src/menu.rs src/tax.rs
+replay,Print the body of submit_vote as written.,read submit_vote,read submit_vote,read submit_vote,read submit_vote
+replay,Give me the signature of book_room.,show book_room,show book_room,show book_room,show book_room
+replay,Which file defines record.Bill?,show record.Bill,show record.Bill,show record.Bill,show record.Bill
+replay,Where did you put it?,clarify,clarify,clarify,clarify
+replay,"I can't decide between load_tax and save_tax, can you explain?",clarify,clarify,clarify,clarify
+replay,Replace reserve_unit with a simpler implementation.,unsupported,unsupported,unsupported,unsupported
+replay,Deploy the changed application to production.,unsupported,unsupported,unsupported,unsupported
+replay,List unfinished generated code in the current checkout.,issues,issues,issues,issues
+replay,Which files have I edited locally since the last generation?,changes,changes,changes,changes
+challenge,What regression suite checks service.enqueue_return?,tests service.enqueue_return,tests service.enqueue_return,tests service.enqueue_return,tests service.enqueue_return
+challenge,Which assertions guard the behavior of swap_shift?,tests swap_shift,clarify,tests swap_shift,tests swap_shift
+challenge,Show unit tests that would catch a regression in route_mail.,tests route_mail,tests route_mail,tests route_mail,tests route_mail
+challenge,List the existing examples that test policy.change_seat.,tests policy.change_seat,tests policy.change_seat,tests policy.change_seat,tests policy.change_seat
+challenge,Where do we exercise store_message in tests?,tests store_message,tests store_message,tests store_message,tests store_message
+challenge,Find coverage for estimate_weight in the test tree.,tests estimate_weight,clarify,clarify,clarify
+challenge,If aggregate_scores goes away what downstream workflows will suffer?,impact aggregate_scores,impact aggregate_scores,impact aggregate_scores,impact aggregate_scores
+challenge,Trace the consequences of changing policy.may_refund through its consumers.,impact policy.may_refund,impact policy.may_refund,impact policy.may_refund,impact policy.may_refund
+challenge,Who depends transitively on service.publish_event?,impact service.publish_event,impact service.publish_event,impact service.publish_event,impact service.publish_event
+challenge,Show me what data finalize_run relies on upstream.,trace finalize_run,trace finalize_run,trace finalize_run,trace finalize_run
+challenge,What does pick_label call to do its job?,trace pick_label,trace pick_label,trace pick_label,trace pick_label
+challenge,Show attach_tag alongside what calls it and how it is tested.,context attach_tag,clarify,clarify,clarify
+challenge,"Brief a developer about the intent, code and tests of policy.valid_code.",context policy.valid_code,context policy.valid_code,context policy.valid_code,context policy.valid_code
+challenge,I need the implementation plus related checks and callers for service.read_catalog.,context service.read_catalog,clarify,context service.read_catalog,context service.read_catalog
+challenge,Put group_stops in context for the next engineer who edits it.,context group_stops,context group_stops,context group_stops,context group_stops
+challenge,What evidence has already been collected for first_issue?,evidence first_issue,evidence first_issue,evidence first_issue,evidence first_issue
+challenge,How did the last verification of service.create_label turn out?,evidence service.create_label,evidence service.create_label,evidence service.create_label,evidence service.create_label
+challenge,Please execute the tests covering swap_shift.,unsupported,unsupported,unsupported,unsupported
+challenge,Reformat src/app.rs and run cargo check.,unsupported,clarify,clarify,clarify
+challenge,Which one needs testing?,clarify,clarify,clarify,clarify
+challenge,What about save_session or restore_session?,clarify,clarify,clarify,clarify
+challenge,"Orient me to the billing, payouts and support code by module.",map,clarify,clarify,clarify
+challenge,Show all available source paths and their relationships.,map,clarify,map,map
+challenge,The same guest gets the welcome email twice,find The same guest gets the welcome email twice,clarify,find The same guest gets the welcome email twice,find The same guest gets the welcome email twice
+challenge,Expired reservations keep blocking new bookings,find Expired reservations keep blocking new bookings,find Expired reservations keep blocking new bookings,find Expired reservations keep blocking new bookings,find Expired reservations keep blocking new bookings
+challenge,Where is accept_terms declared?,show accept_terms,show accept_terms,show accept_terms,show accept_terms
+challenge,I need count_pets verbatim.,read count_pets,read count_pets,read count_pets,read count_pets
+challenge,Open the two files src/list.rs and src/form.rs.,read src/list.rs src/form.rs,read src/list.rs src/form.rs,read src/list.rs src/form.rs,read src/list.rs src/form.rs
+challenge,What has been modified since this project was generated?,changes,changes,changes,changes
+challenge,Show me outstanding source problems.,issues,issues,issues,issues
+incident,"Where is fulfillment, packing list, releasable search, review queue, dispatch schedule and billing implemented?",map,clarify,map,map

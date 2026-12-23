@@ -14,6 +14,32 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Warehouse change
+
+We extended the [fulfillment project](../../examples/blueprints/fulfillment.toml) with existing per-order billing and packing reports. Stock Muse received the rules without file names. Quarantine an order when the newest events disagree on payment, cancellation or the set of prerequisites. Keep it visible in general search, block dependent shipments and bill only scheduled orders. Pool accepted fees by carrier within each wave before rounding and capping handling.
+
+Each run used an identical copy with 45 Rust files under `src`, greedy decoding, a fresh context, up to 32 lookups and 16,000 characters per result. All allowed grouped reads. We scored the first submission without compiler feedback. The [run data](../warehouse.csv) counts coder input including reused prefixes, output, elapsed time excluding loading and selector requests. Other checks overlapped some runs. Timing is approximate.
+
+- Ordinary tools offered listing, regex search and file reads. Adding optional navigation changed the prompt, but Muse used only ordinary tools. That submission passed all 25 hidden cases and failed its own test. It confused an order eligible for search with one ready to schedule.
+- After that bypass we required an opening request to the selector, then allowed direct index queries. We repeated that condition with the same task after changing the map and classifier together. This is a replay on a known task. It cannot separate their contributions.
+- The original 64 tests passed on the starting project. The unchanged app failed 15 of 25 independent cases. A reference implementation passed all 89. A build failure leaves the hidden checks unrun. Separate diagnostic copies exposed one more regression. The first indexed version silently expanded release search from reference-only to customer names. We checked that separately from the original 25.
+- To assess maintainability, review names, duplicated rules, coupling, Rust idioms and test clarity. Check that the tests fail if the review queue empties, conflicts reach packing, release search or scheduling, handling reverts to per-order billing or the handling cap disappears. The independent suite caught all six faults on the reference. Only new test failures count toward detection.
+- Both compiling submissions expected a blocked dependent to disappear from release search. Its own latest status still qualified it for search. The schedule alone had to block it. In a separate copy of the revised submission, the reviewer corrected that expectation, checked reference-only search and added direct release, dispatch and fee checks. All 78 tests passed and the suite caught six of six faults. No reviewer changes count toward the model results.
+
+### Training the navigation assistant
+
+We retrained only the classifier on top of the frozen decision model. Training used 1,232 requests in v5, 1,304 in v6 and 1,376 in v7. The two additions covered broad project questions, symptom searches, tests and dependency direction. No snippet implementations were training inputs. The confidence threshold stayed at 0.80.
+
+[The request log](../selector.csv) scores the whole suggested command or handoff. The 48 earlier requests are regressions. The 36 labelled replay were fresh for v6 and informed v7. The final 30 were held out from both revisions. The warehouse question is an incident replay, scored separately.
+
+| Requests | v5 | v6 | v7 |
+| --- | ---: | ---: | ---: |
+| Earlier 48 | 44 | 47 | 47 |
+| First 36 | 29 | 33 | 35 |
+| Final 30 | 22 | 26 | 26 |
+
+We kept v6. The second retrain tied on the final 30 and lost a previously correct symptom lookup. The next iteration needs new requests to measure generalization. Keep earlier cases as regressions and record which tools the coder actually used.
+
 ## Freight feature comparison
 
 We ran `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` locally on identical copies of the [fulfillment scaffold](../../examples/blueprints/fulfillment.toml). All copies already contained the same scheduler and quote agreement services. This measures navigation while extending an existing project. It cannot tell us whether generating the original project helped.

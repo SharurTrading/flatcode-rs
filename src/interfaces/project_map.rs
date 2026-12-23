@@ -3,7 +3,7 @@ use crate::application::navigation::{AppliedPattern, Call, Entry, ProjectIndex};
 use std::fmt::Write as _;
 
 pub(super) const HELP: &str = "In a generated project (read only):
-    flatcode map                  Applied design and local files
+    flatcode map                  Source paths and applied dependencies
     flatcode find 'TERMS'         Names, contracts, paths or a reported symptom
     flatcode find ID@VERSION      Applied pattern, generated calls and local candidates
     flatcode show NAME            Current declaration, intent and direct references
@@ -167,15 +167,12 @@ fn overview(index: &ProjectIndex, report: &mut String) {
     );
     for file in index.entries() {
         if let Some(binding) = &file.source.binding {
-            let _ = write!(report, "{} {}", file.kind(), binding.name);
+            let _ = write!(report, "{} {} {}", file.kind(), binding.name, file.path);
             if !binding.uses.is_empty() {
                 let _ = write!(report, " -> {}", binding.uses.join(" "));
             }
-            if !file.source.managed {
-                let _ = write!(report, " {}", file.path);
-            }
             report.push('\n');
-        } else if !file.source.managed {
+        } else {
             let _ = writeln!(report, "{} {}", file.kind(), file.path);
         }
     }

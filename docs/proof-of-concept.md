@@ -1,15 +1,15 @@
 # Can a local AI find and change the right Rust code?
 
-> On two bug fixes, Muse read 55% fewer input tokens with Flatcode’s project index and made the same fixes as with ordinary search. On a new feature, giving Muse a navigation assistant didn’t improve correctness.
+> Flatcode helped a local coder find its way around a Rust app. On a warehouse change, the revised tools cut lookups from ten to three. The code passed the business checks, but its own tests missed four of six faults.
 
 An architect describes the app in a blueprint. Flatcode supplies Rust files and tests for reusable parts like scheduling. The coding model writes the business rules. The finished app runs without Flatcode.
 
 ## The two local models
 
 - **Coder** — `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` wrote the Rust and tests. We kept its weights unchanged.
-- **Navigation assistant** — `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` chose which Flatcode lookup to suggest. We trained its classifier on 1,232 requests without including snippet code.
+- **Navigation assistant** — `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` chose which Flatcode lookup to suggest. We trained its current classifier on 1,304 tool requests without including snippet code.
 
-Both ran together on a 32 GB M2 Max. Peak MLX memory was **13.34 GB**.
+Both ran together on a 32 GB M2 Max. Peak MLX memory was **13.52 GB** in the revised warehouse run.
 
 ## Can the index save repeated grep searches?
 
@@ -27,24 +27,25 @@ In the indexed runs, Flatcode used an optional SQLite database per checkout to r
 
 We [timed the same queries with and without SQLite](design/evaluation.md#local-repair-trial). All three returned identical answers. Finding an exact snippet took 10.3 ms with the cache and 16.6 ms without it (median of 15 runs). This measures lookup speed separately from the coder’s token savings.
 
-## Adding a freight invoice
+## Changing a warehouse app
 
-Does a small model choosing lookups help Muse implement a new feature?
+Two updates to the same order can disagree. Customer service still needs to find it, but the warehouse must hold it and any shipments that depend on it. Muse had to find the affected files, update shipping and reporting, and charge handling once per carrier per dispatch wave.
 
-A carrier can quote a price for an order that never ships. We asked Muse Glimmer 30B (3-bit) to charge only for scheduled orders, flag disputed prices and calculate handling fees. It changed three files and wrote its own tests.
+Unlike the [earlier freight test](design/evaluation.md#freight-feature-comparison), every run could read several files at once. All started from the same generated project. We measured [first submissions](warehouse.csv) before repairs.
 
-Every run started with the same [Rust project](../examples/blueprints/fulfillment.toml). We checked the first submitted code against 18 unseen cases, then introduced six faults to see which ones the model’s tests caught.
+| How Muse navigated | Lookups | Hidden checks | Muse’s own new tests |
+| --- | ---: | ---: | ---: |
+| Ordinary file tools | 3 | Build failed | Unrun |
+| Optional assistant, skipped by Muse | 3 | 25/25 | 8/9 |
+| Original index and assistant | 10 | Build failed | Unrun |
+| Revised index and assistant | 3 | 25/25 | 8/9 |
 
-| How Muse explored the code | Requests | Checks passed | Faults caught | Coder output tokens |
-| --- | ---: | ---: | ---: | ---: |
-| Ordinary file search | 12 | 18/18 | 6/6 | 2,893 |
-| Flatcode directly | 8 | 18/18 | 6/6 | 2,531 |
-| Flatcode with the navigation assistant | 9 | 18/18 | 6/6 | 2,718 |
+The old map omitted paths and Muse guessed wrong twice. We added paths and [retrained the navigation assistant](design/evaluation.md#training-the-navigation-assistant). On replay, the assistant chose the map immediately and both grouped reads succeeded.
 
-Muse skipped the assistant when delegation was optional. When we required Muse to ask it first, the assistant suggested three grouped reads and asked for clarification twice. One read retrieved six files. The direct interface in this trial allowed one file per request.
+**Did the code get better?** We saw no clear advantage over ordinary tools. Fixing one lifetime in a separate copy of the ordinary submission brought it to 25/25 too. Every submission needed formatting and failed strict Clippy. Both working submissions repeated the shipping rule in three places and wrote one incorrect test.
 
-Each setup ran once. The 12 ordinary search requests include two after a restart. All submissions needed formatting, and Clippy flagged manual rounding in each. [See the measurements](freight.csv) and [test method](design/evaluation.md#freight-feature-comparison).
+**Would the tests protect a future change?** Muse tested two 100-cent fees. Charging 3% once or twice gives the same answer. Two 1-cent fees reveal the mistake because each charge rounds up. The revised submission’s tests caught **2 of 6** injected faults. A reviewer’s [corrected tests](design/evaluation.md#warehouse-change) caught all six.
 
 ## What we’ll try next
 
-Give Muse the same ability to request several files at once, then compare direct and assisted lookups on unfamiliar code. Count missed callers and incorrect fixes alongside requests. If Muse still needs help choosing tools, try an adapter that switches on for navigation and off for coding. Check that Muse can still solve unfamiliar Rust tasks before adopting it.
+Give both setups the same compiler feedback and a chance to fix their work on an unfamiliar task. Check whether the final code is easier to maintain and whether its tests catch realistic mistakes. Keep the original first attempts for comparison.

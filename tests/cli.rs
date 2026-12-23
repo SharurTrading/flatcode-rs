@@ -175,11 +175,13 @@ fn architect_can_trace_a_policy_from_the_generated_project_without_the_original_
     assert!(String::from_utf8_lossy(&menu.stdout).contains("workflow.prepare_dispatch"));
     let map = skill_example(skill, &app, &["map"]);
     assert!(
-        map.contains("workflow.prepare_dispatch -> service.find_orders service.dispatch_waves"),
+        map.contains("workflow.prepare_dispatch src/workflows/prepare_dispatch.rs -> service.find_orders service.dispatch_waves"),
         "{map}"
     );
     assert!(
-        map.contains("factory.incoming_orders -> record.WorkOrder"),
+        map.contains(
+            "factory.incoming_orders src/factories/incoming_orders.rs -> record.WorkOrder"
+        ),
         "{map}"
     );
     assert!(map.contains("pattern.bounded_queue"), "{map}");

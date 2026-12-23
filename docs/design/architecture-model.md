@@ -91,7 +91,7 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 | Question | Read-only command |
 | --- | --- |
-| How does the project fit together? | `flatcode map` |
+| Which paths and dependencies belong to each part? | `flatcode map` |
 | Which file or declaration matches these words? | `flatcode find 'print eligibility'` |
 | Where does this exact snippet appear? | `flatcode find data.latest_by_key@0.1.0` |
 | What is the signature and who calls it directly? | `flatcode show ready_to_print` |
@@ -106,7 +106,9 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 **Finding every recorded use.** Search by the full pin, `data.latest_by_key` or `pattern.latest_by_key`. The result separates definitions, generated calls, indirect selections and possible local, test or dependency calls. Ranges are inclusive. Use the start line with `read`. A changed or missing generated file can invalidate an exact location. Keyword matches on pattern files include their pins. Reapply the blueprint to record pins for older projects. Copied files and standalone exports have no recorded identity.
 
-**Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file. For a symptom with four or more distinct keywords like `flatcode find "cancelled orders are still being shipped"`, it can fall back to declarations that contain at least two distinct terms. Treat partial matches as leads. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Use `flatcode read ready_to_print src/main.rs` to open several selections together. Grouped reads label each location in request order and return no source if any selection fails. Context excerpts flag truncation.
+**Reading several files.** Copy the paths from `flatcode map` into one command, such as `flatcode read src/services/mod.rs src/domain/mod.rs`. The map includes generated paths, local files and module roots. A grouped read returns no source if any selection fails.
+
+**Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file. For a symptom with four or more distinct keywords like `flatcode find "cancelled orders are still being shipped"`, it can fall back to declarations that contain at least two distinct terms. Treat partial matches as leads. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Grouped reads label each location in request order. Context excerpts flag truncation.
 
 **Speeding up repeated queries.** To reuse parsed declarations, set `FLATCODE_CACHE_DIR` to an existing private directory outside the checkout. Use an absolute path. Flatcode creates one [disposable SQLite database per checkout](provenance.md#query-index-and-api). With the variable unset it reads the project without a cache.
 
