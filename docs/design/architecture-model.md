@@ -114,6 +114,16 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 **Editing one function.** In a trusted checkout, `flatcode edit ready_to_print` returns a version on the first line and the current function below it. Keep the version in the caller and ask the model for just the replacement body including braces. Pipe that body into `flatcode edit ready_to_print VERSION`. Use a unique name or a qualified name like `pricing::total`. Only application functions in `src` are eligible. The editor preserves the signature, attributes and surrounding source. It rejects managed files, indexed tests, invalid syntax and any intervening change to the file. On a stale version, inspect the new code before retrying. The lock coordinates Flatcode writers. Review the diff for concurrent external edits. Run Cargo separately on trusted code.
 
+**Editing application tests.** Use an existing application-owned `src/**/tests.rs` with top-level plain `#[test]` functions. The [trusted harness](../../tools/tool_guard.py) keeps versions out of prompts.
+
+| Inspect | Send on stdin after review |
+| --- | --- |
+| `flatcode edit-tests FILE` lists imports, helper signatures and test names | New tests only to `flatcode edit-tests FILE --apply VERSION` |
+| `flatcode edit-tests FILE NAME` opens one case | Braced body only to `flatcode edit-tests FILE NAME --apply VERSION` |
+| `flatcode edit charge --tests FILE` includes referenced local constants and the test outline | First line holds the function version followed by the append version. Apply each as above. |
+
+Writes are separate. Stage paired edits in a disposable checkout and review both before adopting them. Refresh after a stale edit. Managed files and external checks are excluded. Syntax and naming checks cannot establish that an assertion is correct. Run the original and added tests and the independent acceptance suite.
+
 **Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file. For a symptom with four or more distinct keywords like `flatcode find "cancelled orders are still being shipped"`, it can fall back to declarations that contain at least two distinct terms. Treat partial matches as leads. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Grouped reads label each location in request order. Context excerpts flag truncation.
 
 **Speeding up repeated queries.** To reuse parsed declarations, set `FLATCODE_CACHE_DIR` to an existing private directory outside the checkout. Use an absolute path. Flatcode creates one [disposable SQLite database per checkout](provenance.md#query-index-and-api). With the variable unset it reads the project without a cache.

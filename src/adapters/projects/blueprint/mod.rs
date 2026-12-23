@@ -12,5 +12,6 @@ mod render;
 mod symbol_cache;
 mod symbols;
 mod sync;
+mod test_edit;
 mod total;
 mod workflow;

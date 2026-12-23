@@ -13,6 +13,23 @@ pub trait ProjectReader {
 
 /// Inspect a named function or replace its body against a reviewed version.
 pub trait ProjectEditor {
+    /// Return both edit versions and focused context for a rule and its tests.
+    ///
+    /// # Errors
+    /// Reject ambiguous, unreadable or protected targets.
+    fn inspect_change(&self, name: &str, tests: &str) -> Result<String, String>;
+
+    /// Inspect application tests, append cases or replace one named case's body.
+    ///
+    /// # Errors
+    /// Reject stale, invalid, ambiguous or protected edits.
+    fn edit_tests(
+        &self,
+        path: &str,
+        name: Option<&str>,
+        replacement: Option<(&str, &str)>,
+    ) -> Result<String, String>;
+
     /// Without a replacement, return the version and declaration.
     ///
     /// # Errors
@@ -25,6 +42,14 @@ pub trait ProjectEditor {
 }
 
 impl ProjectIndex {
+    pub(crate) fn application_source(&self, path: &str) -> Result<&str, String> {
+        self.files
+            .get(path)
+            .filter(|source| path.starts_with("src/") && source.readable && !source.managed)
+            .map(|source| source.text.as_str())
+            .ok_or_else(|| format!("expected an application source under src: {path}"))
+    }
+
     pub(crate) fn editable(&self, name: &str) -> Result<Entry<'_>, String> {
         let entry = self.resolve(name)?;
         let symbol = entry.symbol.ok_or("select a named function")?;

@@ -39,7 +39,7 @@ The independent checks ask whether the shop gets the right answer. The planted f
 
 **Where time went.** Flatcode's first submission passed the independent build checks but three of its own tests expected incorrect prices. The repair included four more lookups and two complete files. The plain version initially failed to compile.
 
-**What to try next.** The assisted coder copied 140 unchanged lines of tests into its maintenance response. Let it submit just the new tests, then check that all original tests still run. The earlier courier trial saved 59% of output with Flatcode. We need more than one example in either direction.
+**What changed afterward.** The assisted coder copied 140 unchanged test lines. The editor can now accept just the new tests. Replaying the saved answer took 1,734 tokens instead of 3,561 and produced identical files after formatting. This replay measures the size of the edit. It leaves the original model scores unchanged.
 
 ## The two local models
 

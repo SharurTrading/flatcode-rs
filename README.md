@@ -10,7 +10,7 @@ The project index connects the blueprint to the current Rust files. An [optional
 
 What might break if we change when a job is ready to print? [`flatcode context ready_to_print`](docs/design/architecture-model.md#navigate-a-generated-project) gives an agent the rule, current code, likely callers and tests in one lookup. Start with `flatcode find "cancelled orders are still being shipped"` if you only know the symptom. For a known snippet, `flatcode find data.latest_by_key@0.1.0` lists generated call sites and flags possible handwritten uses, saving repeated `grep` searches.
 
-For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#navigate-a-generated-project) returns the function and its version. The coder can supply just a new body. Flatcode checks that the file still matches before writing.
+For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#navigate-a-generated-project) returns the function and its version. Add `--tests src/billing/tests.rs` to include helper signatures and test names. The coder can return just a new function body and new tests. Flatcode checks each file version before writing.
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 

@@ -28,6 +28,12 @@ The [fault table](../rental-faults.csv) uses `p` for the rental and `club` for a
 
 Both projects passed strict Clippy after repairs and automatic formatting. The assisted project also returned a clean blueprint preview. In an unblinded review, its named pricing constants and shared reconciliation service made the rules easier to trace. The ordinary implementation grouped references again and needed three dereferences for a comparison. Both maintenance responses included every previous test verbatim. Removing only that text from the saved answers reduced retokenized source by 939 tokens ordinary and 1,820 assisted. This is a diagnostic, not measured savings from a new model run.
 
+### Targeted edit replay
+
+On disposable rental copies we replaced the three mistaken test bodies individually, then applied the saved maintenance body and appended only four new tests. Formatting reproduced both final files byte-for-byte. The 46 project tests, 20 independent cases, additional price grid and strict Clippy passed. The blueprint preview was clean.
+
+Using the same GGUF vocabulary without special tokens, the saved final answer shrank from 3,561 to 1,734 tokens including the new section markers. Original maintenance lookup text was 2,249 tokens. The combined rule and test outline was 393. The initial three build lookup results totaled 3,114 tokens joined by newlines. The module assignment and selected Rental, agreed and browse interfaces took 237. These comparisons exclude prompt wrappers, model reasoning and retries. A replay cannot establish that a model will request fewer files or succeed with the shorter input.
+
 ### Local decoding speed
 
 [Two Rust prompts](../muse-speed.csv) asked for tied product rankings and tests of a capped parking charge. We warmed up each configuration, then counted generated tokens divided by total decode seconds, excluding prompt processing. One pass per setting on a 32 GB M2 Max. Unsloth’s bundled llama.cpp ran `unsloth/Muse-Glimmer-1.5-30B-GGUF` at UD-Q4_K_XL with the matching [DFlash2 draft](https://dev.meta.ai/docs/muse-glimmer/spec-decode). At depths 3 and 7 the target accepted 768/1,014 and 890/1,512 proposals respectively. All three GGUF settings returned identical source on both prompts. Three ranking tests and nine parking tests passed against the generated ranking code and a reference parking rule respectively.

@@ -5,7 +5,7 @@ description: Use when designing, generating, changing or verifying an applicatio
 
 # Flatcode Architect
 
-Read the full blueprint, existing application and acceptance conditions. Respect the requested scope. For a single assignment, go directly to its file and callers.
+Read the assigned rule and acceptance conditions. For architecture decisions review the full plan. For a known task use the smallest relevant view first.
 
 ## Plan in business terms
 
@@ -13,7 +13,17 @@ Sketch the rule in pseudocode before choosing patterns. For example, “Keep the
 
 Use `flatcode --help` for current commands, `flatcode apply --help` for a starter and `flatcode apply --capabilities` for supported designs. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. Let Flatcode resolve dependencies. For a standalone component, pass the known ID to `flatcode get`. If you only know the engineering term, check the returned identity and assumptions before choosing a fresh file for `--out`. Give the next agent the resolved ID.
 
+For a new module give the coder its task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.
+
 ## Maintain a generated project
+
+For known targets skip discovery. The trusted harness keeps the versions and approves each edit.
+
+- Rule and tests together — `inspect_change(binary, root, name, path).prompt(change)` supplies the function, local constants, helper signatures and test names. Return the braced body and only new tests.
+- Test only — `inspect_tests(binary, root, path)` for additions. Supply a fourth argument with the exact test name to repair only its body. Check the expected answer independently against the rule. Never adjust acceptance checks.
+- Code only — `inspect_function(binary, root, name).repair_prompt(change, diagnostic=...)`. Include the relevant compiler diagnostic. Preserve working behavior.
+
+Refresh stale views. Check that the original cases remain and run formatting, strict Clippy and tests on the trusted app. See [editor commands](../../../docs/design/architecture-model.md#navigate-a-generated-project).
 
 For a change spanning several modules, start with `flatcode map`. Copy paths from the map into grouped reads. One unknown path stops the entire read.
 
@@ -36,10 +46,6 @@ flatcode diagnose 'src/policies/ready_for_dispatch.rs:4:1'
 ```
 
 Use an applied pin with `find` for exact generated uses. Inspect local and test candidates before editing. Feed the first line of a returned range to `read`. Use `trace` for inputs and `impact` for callers. Check the source lines in `context` first. If you need more, group the relevant implementations and tests in one `read NAME [NAME ...]` request. Use `changes` to compare with the scaffold, `issues` for unfinished work and `diagnose` for an existing error location. Use a returned path or `path:line` for ambiguous names. Compare applied intent with the actual source before editing. References are candidates from Rust syntax. Confirm aliases and method calls with the compiler or source. Only independent verification can establish that a rule passes.
-
-For a known function skip discovery. The trusted harness can use `inspect_function(binary, root, name).repair_prompt(change, diagnostic=...)` for the source, related tests and diagnostic. Refresh the view after each edit. Use `view.regression_prompt(rule)` separately for additional project tests. Check that comments still describe the behavior.
-
-For a focused fix in a trusted generated app, `flatcode edit NAME` prints a version followed by the application function. Keep the version in the harness with [inspect_function](../../../tools/tool_guard.py). Ask the coder for only the braced body and pipe it to `flatcode edit NAME VERSION`. If stale, read again and reassess. Use `flatcode read` for read-only requests. Run formatting, tests and strict Clippy separately. On failure include the full relevant compiler diagnostic with iterator types and suggestions. Preserve the working parts of the previous edit.
 
 For a service returning a map of borrowed records, reuse the map across views. `agreed.values().copied()` yields borrowed records. Keep the collection borrowed when filtering or sorting.
 

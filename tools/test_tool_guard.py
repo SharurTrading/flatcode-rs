@@ -8,9 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 if __package__:
-    from .tool_guard import inspect_function, run_proposal
+    from .tool_guard import build_context, inspect_change, inspect_function, inspect_tests, run_proposal
 else:
-    from tool_guard import inspect_function, run_proposal
+    from tool_guard import build_context, inspect_change, inspect_function, inspect_tests, run_proposal
 
 
 class WorkerApprovals(unittest.TestCase):
@@ -59,6 +59,60 @@ class WorkerApprovals(unittest.TestCase):
         self.assertIn("beyond any cap", prompt)
         self.assertNotIn("version-id", prompt)
         self.assertNotIn("braced body", prompt)
+
+    def test_change_uses_one_lookup_and_keeps_both_versions_out_of_the_prompt(self):
+        path = "src/seats/tests.rs"
+        self.launch.return_value.stdout = (
+            "code-version suite-version\nconst MAX: u32 = 9;\nfn seat() {}\n"
+            f"Tests in {path}:\nfn event() -> Event\ntest sold_out\n"
+        )
+        change = inspect_change(self.binary, self.workspace, "seat", path)
+        prompt = change.prompt("Reserve the last accessible seat.")
+        self.assertEqual(self.launch.call_args.args[0], [self.binary, "edit", "seat", "--tests", path])
+        self.assertEqual(self.launch.call_count, 1)
+        self.assertNotIn("version", prompt)
+        for part in ["const MAX", "fn event()", "test sold_out", "=== body ===", "=== tests ==="]:
+            self.assertIn(part, prompt)
+        change.function.apply_approved_body("{ reserve(); }")
+        self.assertEqual(self.launch.call_args.args[0][-2:], ["seat", "code-version"])
+        addition = "#[test] fn accessible_seat() { assert!(reserve()); }"
+        change.tests.apply_approved(addition)
+        self.assertEqual(
+            self.launch.call_args.args[0],
+            [self.binary, "edit-tests", path, "--apply", "suite-version"],
+        )
+        self.assertEqual(self.launch.call_args.kwargs["input"], addition)
+
+    def test_test_repair_uses_the_named_case_and_diagnostic_only(self):
+        path = "src/seats/tests.rs"
+        self.launch.return_value.stdout = "bound-version\n#[test] fn sold_out() {}"
+        case = inspect_tests(self.binary, self.workspace, path, "sold_out")
+        prompt = case.prompt("Reject overflow", diagnostic="expected 9")
+        self.assertIn("expected 9", prompt)
+        self.assertNotIn("bound-version", prompt)
+        case.apply_approved("{ assert!(full()); }")
+        self.assertEqual(
+            self.launch.call_args.args[0],
+            [self.binary, "edit-tests", path, "sold_out", "--apply", "bound-version"],
+        )
+        with self.assertRaises(ValueError):
+            inspect_tests(self.binary, self.workspace, path, "")
+
+    def test_initial_build_reads_only_requested_bindings_once(self):
+        plan = self.workspace / "plan.toml"
+        plan.touch()
+        self.launch.side_effect = [
+            subprocess.CompletedProcess([], 0, stdout=text)
+            for text in ["src/seats.rs", "struct Event", "available(id)"]
+        ]
+        brief = build_context(self.binary, plan, "seats", ("Event", "available", "Event"))
+        self.assertIn("src/seats.rs\nstruct Event\navailable(id)", brief)
+        self.assertEqual(
+            [c.args[0][1:] for c in self.launch.call_args_list],
+            [[op, name, "--plan", str(plan)] for op, name in [
+                ("task", "module.seats"), ("show", "Event"), ("show", "available")
+            ]],
+        )
 
     def test_preview_cannot_become_a_write(self):
         write = "flatcode apply blueprint.toml --out sky_app"
@@ -150,6 +204,8 @@ class WorkerApprovals(unittest.TestCase):
     def test_maintenance_queries_cannot_enable_writes_or_checks(self):
         for command in (
             "flatcode edit seat first-version",
+            "flatcode edit-tests src/seats/tests.rs --apply version",
+            "flatcode edit-tests src/seats/tests.rs sold_out --apply version",
             "flatcode read",
             "flatcode read ' '",
             "flatcode read foo ''",

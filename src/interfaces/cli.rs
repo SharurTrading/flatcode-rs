@@ -17,7 +17,10 @@ const USAGE: &str = "USAGE:
     flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
     Use flatcode apply --help for a complete, editable TOML example.
     flatcode edit NAME              Print version and application function
+    flatcode edit NAME --tests FILE  Include referenced constants and test outline
     flatcode edit NAME VERSION      Replace its body from stdin, including braces
+    flatcode edit-tests FILE [NAME]   Show version, helpers and test names or one test
+    flatcode edit-tests FILE [NAME] --apply VERSION   Append tests or replace NAME's body from stdin
     flatcode get 'FEATURE' --out src/NAME.rs
     Sketch the business rules in pseudocode first. Use a short pattern, type or function name for FEATURE.
     Choose a new file for NAME or omit --out to print Rust. Helpers and tests are included.
@@ -39,6 +42,20 @@ pub fn run(
         }
         ("-h" | "--help", []) => help(),
         ("map" | "issues" | "changes" | "show" | "task", []) => inspect(projects, action, rest),
+        ("edit-tests", [file]) => super::projects::print_result(projects.edit_tests(file, None, None)),
+        ("edit-tests", [file, name]) => super::projects::print_result(projects.edit_tests(file, Some(name), None)),
+        ("edit-tests", [file, names @ .., flag, version]) if flag == "--apply" && names.len() <= 1 => {
+            let result = io::read_to_string(io::stdin())
+                .map_err(|e| e.to_string())
+                .and_then(|input| {
+                    let name = names.first().map(String::as_str);
+                    projects.edit_tests(file, name, Some((version, &input)))
+                });
+            super::projects::print_result(result)
+        }
+        ("edit", [name, flag, tests]) if flag == "--tests" => {
+            super::projects::print_result(projects.inspect_change(name, tests))
+        }
         ("edit", [name]) => super::projects::print_result(projects.edit_function(name, None)),
         ("edit", [name, version]) => {
             let result = io::read_to_string(io::stdin())

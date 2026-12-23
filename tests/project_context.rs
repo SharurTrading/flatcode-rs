@@ -336,9 +336,13 @@ fn source_offsets_follow_file_prefixes_without_stripping_attributes_or_newlines(
 }
 
 fn replace_body(root: &Path, name: &str, version: &str, body: &str) -> std::process::Output {
+    submit(root, &["edit", name, version], body)
+}
+
+fn submit(root: &Path, args: &[&str], body: &str) -> std::process::Output {
     use std::{io::Write as _, process::Stdio};
     let mut child = Command::new(env!("CARGO_BIN_EXE_flatcode"))
-        .args(["edit", name, version])
+        .args(args)
         .current_dir(root)
         .stdin(Stdio::piped())
         .stderr(Stdio::piped())
@@ -435,4 +439,139 @@ fn edit_requires_an_unambiguous_application_function() {
         assert!(query(root, "edit", name).is_err(), "{name}");
     }
     assert!(query(root, "edit", "orders::price").is_ok());
+}
+
+const TESTS_PATH: &str = "src/pricing/tests.rs";
+const CASES: &str = "// café\nuse super::price;\nfn amount() -> u64 { 987 }\n#[test]\nfn free() { assert_eq!(price(0), 0); }\n";
+
+fn pricing_project() -> tempfile::TempDir {
+    let temp = project();
+    let root = temp.path();
+    fs::create_dir(root.join("src/pricing")).unwrap();
+    fs::write(root.join(TESTS_PATH), CASES).unwrap();
+    fs::write(root.join("src/pricing.rs"),"const RATE: u64=3;\nconst OTHER:u64=7;\nfn price(n:u64)->u64{RATE*n}\n#[cfg(test)] mod tests;\n").unwrap();
+    temp
+}
+
+#[test]
+fn maintenance_view_includes_rates_and_helpers_without_repeating_existing_cases() {
+    let temp = pricing_project();
+    let root = temp.path();
+    let view = submit(root, &["edit", "price", "--tests", TESTS_PATH], "");
+    assert!(view.status.success(), "{view:?}");
+    let output = String::from_utf8(view.stdout).unwrap();
+    for expected in [
+        "const RATE",
+        "fn price",
+        "use super::price;",
+        "fn amount() -> u64",
+        "test free",
+    ] {
+        assert!(output.contains(expected), "{output}");
+    }
+    for private in ["987", "OTHER", "assert_eq!"] {
+        assert!(!output.contains(private));
+    }
+    let (code, tests) = output.lines().next().unwrap().split_once(' ').unwrap();
+    let additions = "#[test]\nfn one() { assert_eq!(price(1), 3); }\n#[test]\nfn two() { assert_eq!(price(2), 6); }";
+    assert!(
+        replace_body(root, "price", code, "{ n * RATE }")
+            .status
+            .success()
+    );
+    let append = submit(
+        root,
+        &["edit-tests", TESTS_PATH, "--apply", tests],
+        additions,
+    );
+    assert!(append.status.success(), "{append:?}");
+    assert_eq!(
+        fs::read_to_string(root.join(TESTS_PATH)).unwrap(),
+        format!("{CASES}\n{additions}\n")
+    );
+    assert!(query(root, "read", "two").unwrap().contains("price(2)"));
+    assert!(
+        !submit(
+            root,
+            &["edit-tests", TESTS_PATH, "--apply", tests],
+            "#[test] fn more() { check(); }"
+        )
+        .status
+        .success()
+    );
+}
+
+#[test]
+fn replacement_is_bound_to_one_plain_test_and_keeps_its_declaration() {
+    let temp = pricing_project();
+    let root = temp.path();
+    let view = submit(root, &["edit-tests", TESTS_PATH, "free"], "");
+    let output = String::from_utf8(view.stdout).unwrap();
+    assert!(output.contains("fn free() { assert_eq!"), "{output}");
+    let version = output.lines().next().unwrap();
+    for name in ["amount", "missing"] {
+        assert!(
+            !submit(root, &["edit-tests", TESTS_PATH, name], "")
+                .status
+                .success()
+        );
+    }
+    let args = ["edit-tests", TESTS_PATH, "free", "--apply", version];
+    assert!(!submit(root, &args, "{} fn extra() {}").status.success());
+    assert!(
+        !submit(
+            root,
+            &["edit-tests", TESTS_PATH, "--apply", version],
+            "#[test] fn extra() {}"
+        )
+        .status
+        .success()
+    );
+    assert!(!submit(root, &args, "{ /* removed */ }").status.success());
+    let body = "{ assert_eq!(price(0), 0, \"free\"); }";
+    assert!(submit(root, &args, body).status.success());
+    assert!(!submit(root, &args, "{}").status.success());
+    assert_eq!(
+        fs::read_to_string(root.join(TESTS_PATH)).unwrap(),
+        CASES.replace("{ assert_eq!(price(0), 0); }", body)
+    );
+}
+
+#[test]
+fn rejected_test_batches_leave_the_module_unchanged() {
+    let temp = pricing_project();
+    let root = temp.path();
+    let overview = query(root, "edit-tests", TESTS_PATH).unwrap();
+    let version = overview.lines().next().unwrap();
+    for input in [
+        "",
+        "fn helper() {}",
+        "#[test] fn empty() {}",
+        "#[test] fn free() { check(); }",
+        "#[test] fn r#free() { check(); }",
+        "#[test] fn extra() { check(); } #[test] fn extra() { check(); }",
+        "#[test] fn extra() { check(); } mod other;",
+        "#[ignore] #[test] fn ignored() {}",
+        "#![allow(unused)] #[test] fn extra() {}",
+        "#[test] fn wrong(n:u8) {}",
+        "#[test] fn invalid() {",
+    ] {
+        assert!(
+            !submit(root, &["edit-tests", TESTS_PATH, "--apply", version], input)
+                .status
+                .success(),
+            "{input}"
+        );
+    }
+    assert_eq!(fs::read_to_string(root.join(TESTS_PATH)).unwrap(), CASES);
+    fs::write(root.join("tests/tests.rs"), CASES).unwrap();
+    fs::write(root.join(".flatcode.json"),r#"{"version":2,"managed":{"src/pricing/tests.rs":"old"},"seeds":[],"outline":{"project":"checkout","files":{}}}"#).unwrap();
+    for path in [
+        "tests/tests.rs",
+        TESTS_PATH,
+        "src/pricing.rs",
+        "src/../tests/tests.rs",
+    ] {
+        assert!(query(root, "edit-tests", path).is_err(), "{path}");
+    }
 }

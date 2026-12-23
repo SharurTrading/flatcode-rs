@@ -78,6 +78,99 @@ def inspect_function(binary: Path, root: Path, name: str) -> FunctionView:
     return FunctionView(binary, root, name, version, source)
 
 
+def _inspect(binary: Path, root: Path, *args: str) -> str:
+    return subprocess.run(
+        [binary, *args], cwd=root, stdin=subprocess.DEVNULL,
+        capture_output=True, text=True, check=True,
+    ).stdout.rstrip()
+
+
+@dataclass(frozen=True)
+class RegressionView:
+    """Only the trusted caller selects the file, test name and exact approved text."""
+
+    binary: Path
+    root: Path
+    path: str
+    name: str | None
+    version: str
+    context: str
+
+    def prompt(self, rule: str, *, diagnostic: str = "") -> str:
+        request = (
+            "Return only the corrected braced test body. Preserve the stated requirement."
+            if self.name else
+            "Return only new #[test] functions. Reuse the listed helpers. "
+            "Cross branches with thresholds and near misses. Derive expected values from the rule."
+        )
+        return f"{rule.strip()}\n{self.context}\n{diagnostic.strip()}\n{request}"
+
+    def apply_approved(self, source: str) -> subprocess.CompletedProcess[str]:
+        target = [self.name] if self.name else []
+        return subprocess.run(
+            [self.binary, "edit-tests", self.path, *target, "--apply", self.version],
+            cwd=self.root, input=source, capture_output=True, text=True, check=True,
+        )
+
+
+def inspect_tests(binary: Path, root: Path, path: str, name: str | None = None) -> RegressionView:
+    """Open an application test module for additions, or a single test for repair."""
+    binary, root = binary.resolve(strict=True), root.resolve(strict=True)
+    if name is not None and (not name.strip() or name.startswith("-")):
+        raise ValueError("expected a test name")
+    args = [name] if name else []
+    view = _inspect(binary, root, "edit-tests", path, *args)
+    version, _, context = view.partition("\n")
+    if not version:
+        raise ValueError("missing test version")
+    return RegressionView(binary, root, path, name, version, context)
+
+
+@dataclass(frozen=True)
+class ChangeView:
+    function: FunctionView
+    tests: RegressionView
+
+    def prompt(self, change: str) -> str:
+        return (
+            f"{change.strip()}\n{self.function.source}\n{self.tests.context}\n"
+            "Return two sections. Under === body === give just the braced function body. "
+            "Under === tests === give only new #[test] functions using the listed helpers. "
+            "Check each branch at its boundaries and near misses. "
+            "Read more only for a specific missing dependency."
+        )
+
+
+def inspect_change(binary: Path, root: Path, name: str, path: str) -> ChangeView:
+    """Open both targets from one index snapshot. Approval remains per edit."""
+    binary, root = binary.resolve(strict=True), root.resolve(strict=True)
+    view = _inspect(binary, root, "edit", name, "--tests", path)
+    versions, _, context = view.partition("\n")
+    function_version, test_version = versions.split()
+    source, marker, tests = context.rpartition(f"\nTests in {path}:")
+    if not marker or not source:
+        raise ValueError("missing maintenance context")
+    return ChangeView(
+        FunctionView(binary, root, name, function_version, source),
+        RegressionView(binary, root, path, None, test_version, tests.strip()),
+    )
+
+
+def build_context(binary: Path, plan: Path, module: str, bindings: tuple[str, ...]) -> str:
+    """Give a new module its assignment and selected blueprint interfaces up front."""
+    binary, plan = binary.resolve(strict=True), plan.resolve(strict=True)
+    def describe(action: str, name: str) -> str:
+        return _inspect(binary, plan.parent, action, name, "--plan", str(plan))
+
+    assignment = describe("task", f"module.{module}")
+    interfaces = [describe("show", key) for key in dict.fromkeys(bindings)]
+    return "\n".join([
+        assignment, *interfaces,
+        "Inside a library module use crate:: for this project's paths. "
+        "Use these interfaces directly. Look up only missing details.",
+    ])
+
+
 def _local(root: Path, value: str) -> bool:
     path = Path(value)
     return (
