@@ -27,17 +27,18 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 ## Did it help the coder?
 
-In an earlier [supervised depot trial](design/evaluation.md#cold-chain-build-and-maintenance), stock Muse Glimmer 1.5 30B ran locally on a 32 GB M2 Max. One run started with an empty Rust library. The other received an architect’s blueprint. Each built its own delivery service, then changed clinic fees and van eligibility in its own code.
+**The shared tests caught one more bug. The simpler app was easier to maintain.** We gave the same local model, Muse Glimmer 1.5 30B, two empty directories and one [food-bank specification](design/evaluation.md#food-bank-build-and-maintenance). Each run designed and built its own Rust app. Only one had Flatcode. Then we changed who got scarce supplies and how much they paid.
 
 | Result | Muse alone | Muse with Flatcode |
 | --- | ---: | ---: |
-| Independent checks after the changes | 18/18 | 18/18 |
-| Planted bugs caught by the app’s own tests | 14/16 | 13/16 |
-| Output tokens for maintenance | 7,555 | 5,165 |
-| Total output tokens for build and maintenance | 28,689 | 25,193 |
+| Independent checks passed, before and after | 194/194 each | 194/194 each |
+| Planted bugs caught by the project’s tests | 10/12 | 11/12 |
+| Maintainability, two AI reviewers | 18/20 each | 16/20 each |
+| Output tokens including design and repairs | 7,361 | 8,717 |
+| Median runtime for 100,000 rows | 41.1 ms | 49.6 ms |
 
-Flatcode used **32% fewer output tokens for maintenance**. The assisted build needed a restart and its tests missed one more bug. The totals exclude blueprint authorship. This trial predates the new shared checks.
+Flatcode caught an outdated stock count and a total that wrapped around. Its tests missed a cancellation that could bring an old request back to life. Both apps needed changes in just two files. The assisted app stored charges twice and leaked memory in test helpers.
 
-**The open question is code quality.** Can a model use those checks to build something easier to maintain? The next comparison should give both paths the same requirements, let each design and maintain its own app, and have reviewers grade both codebases without knowing which used Flatcode.
+**What we’d change next.** Keep the reusable checks, show the model how to test borrowed data safely and let it calculate simple totals directly. This single trial cannot establish a general quality advantage.
 
 [Detailed experiments and limitations](design/evaluation.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

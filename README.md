@@ -18,7 +18,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
 | Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
 
-In one supervised trial, **both versions passed 18 independent checks**. With Flatcode, the local model used 32% fewer output tokens for maintenance. It needed a restart during the build and its tests caught one fewer planted bug. [Better maintainability is still an open question.](docs/proof-of-concept.md#did-it-help-the-coder)
+In our [food-bank trial](docs/proof-of-concept.md#did-it-help-the-coder), both apps passed all 194 checks before and after a rule change. Flatcode helped catch one more planted bug. The simpler app used fewer tokens and both reviewers found it easier to maintain.
 
 ## Quick start
 

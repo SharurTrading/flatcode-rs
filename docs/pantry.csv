@@ -1,0 +1,8 @@
+arm,stage,input,cached,output,model_seconds
+plain,design,598,0,1713,66.786
+assisted,design,1197,593,1221,45.055
+plain,build0,1819,0,3730,92.815
+assisted,build0,2464,0,3630,108.996
+assisted,build1,6907,2459,1336,64.404
+assisted,change0,4441,0,2530,98.497
+plain,change0,4203,0,1918,83.341
