@@ -2,7 +2,7 @@ use crate::commands::{Reply, dispatch};
 use std::io;
 
 #[derive(Default)]
-pub struct Session {}
+pub struct Session {FIELDS}
 
 impl Session {
     pub fn open() -> io::Result<Self> {

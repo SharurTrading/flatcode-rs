@@ -101,7 +101,7 @@ modules! {
     }
     "storage.sparse_transaction@0.1.0" => "sparse_transaction.rs" {
         binding: stringify!(use app_components::sparse_transaction::SparseTransaction;),
-        interface: "SparseTransaction::new(&mut records), get(&key), edit(key), edit_or_insert_with(key, initial), commit()",
+        interface: "SparseTransaction::new(&mut records), get(&key), edit(key), edit_or_insert_with(key, initial), put(key, value), commit()",
         name: "Sparse transaction for a hash map",
         purpose: "Stage inserts and edits, copy only touched values and discard pending writes on early return.",
         assumption: "Exclusive writer and independent value clones. No rollback of external effects or panics during commit.",

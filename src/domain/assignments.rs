@@ -25,7 +25,7 @@ pub(crate) struct Example {
     pub expected: Option<Value>,
 }
 
-fn accepts(kind: Field, value: &Value) -> bool {
+pub(super) fn accepts(kind: Field, value: &Value) -> bool {
     match (kind, value) {
         (Field::Bool, Value::Flag(_))
         | (Field::U64, Value::Number(_))

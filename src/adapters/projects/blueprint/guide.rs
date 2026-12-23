@@ -20,7 +20,9 @@ pub(super) fn crate_docs(plan: &Blueprint) -> String {
 pub(super) const TEST_GUIDANCE: &str = "Cross each rule branch with its thresholds and near misses. Check below, at and above each boundary, including an ordinary value beyond a cap. Assert an outcome that changes if the rule is wrong.";
 
 pub(super) fn append(report: &mut String, plan: &Blueprint) {
-    if let Some(module) = &plan.console {
+    if !plan.tables.is_empty() {
+        report.push_str("\nImplement command and query bodies only. The generated session publishes staged changes on Some(()) and discards them on None.");
+    } else if let Some(module) = &plan.console {
         let _ = write!(
             report,
             "\nThe generated console calls {module}::Session. Implement src/{module}.rs only for command handling."
@@ -33,6 +35,9 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
         );
     }
     for module in &plan.exports {
+        if !plan.tables.is_empty() && plan.console.as_ref() == Some(module) {
+            continue;
+        }
         let _ = write!(
             report,
             "\nPublic module {module} is registered. Edit src/{module}.rs and leave src/lib.rs unchanged."

@@ -45,6 +45,11 @@ impl<'a, K: Eq + Hash, V: Clone, S: BuildHasher> SparseTransaction<'a, K, V, S> 
             .or_insert_with_key(|key| self.records.get(key).cloned().unwrap_or_else(initial))
     }
 
+    /// Replaces any pending value without copying the original.
+    pub fn put(&mut self, key: K, value: V) {
+        self.pending.insert(key, value);
+    }
+
     /// Publishes only the staged records and releases the exclusive borrow.
     pub fn commit(self) {
         self.records.extend(self.pending);
@@ -66,6 +71,19 @@ mod tests {
             assert_eq!(transfer.get(&"destination"), Some(&7));
         }
         assert_eq!(balances, HashMap::from([("source", 10)]));
+    }
+
+    #[test]
+    fn replacement_is_visible_to_later_edits_and_only_the_final_value_is_published() {
+        let mut store = HashMap::from([(1, 9)]);
+        let mut changes = SparseTransaction::new(&mut store);
+        changes.put(1, 4);
+        changes.put(2, 8);
+        changes.put(1, 7);
+        assert_eq!(changes.get(&1), Some(&7));
+        *changes.edit(2).unwrap() = 6;
+        changes.commit();
+        assert_eq!(store, HashMap::from([(1, 7), (2, 6)]));
     }
 
     #[test]

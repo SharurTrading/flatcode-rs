@@ -14,6 +14,14 @@ pub struct Blueprint {
     #[serde(default)]
     pub(crate) commands: BTreeMap<String, Vec<String>>,
     #[serde(default)]
+    pub(crate) views: BTreeMap<String, View>,
+    #[serde(default)]
+    pub(crate) defaults: BTreeMap<String, BTreeMap<String, super::contracts::Value>>,
+    #[serde(default)]
+    pub(crate) scenarios: BTreeMap<String, Vec<[String; 2]>>,
+    #[serde(default)]
+    pub(crate) tables: BTreeMap<String, Table>,
+    #[serde(default)]
     pub(crate) queries: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub(super) features: BTreeMap<String, Feature>,
@@ -37,6 +45,21 @@ pub struct Blueprint {
     pub(crate) contracts: BTreeMap<String, super::contracts::Contract>,
     #[serde(default)]
     pub(crate) workflows: BTreeMap<String, Workflow>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct View {
+    pub(crate) table: String,
+    pub(crate) fields: Vec<String>,
+    pub(crate) missing: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Table {
+    pub(crate) record: String,
+    pub(crate) keys: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -238,6 +261,7 @@ impl Blueprint {
             }
         }
         self.bind_inputs()?;
+        self.bind_defaults()?;
         if self.console.is_none() && (!self.commands.is_empty() || !self.queries.is_empty()) {
             return Err("commands and queries require a console".into());
         }
@@ -302,8 +326,97 @@ impl Blueprint {
         Ok(())
     }
 
+    fn bind_defaults(&mut self) -> Result<(), String> {
+        use super::contracts::Value;
+        for (name, initial) in &mut self.defaults {
+            let fields = self
+                .records
+                .get(name)
+                .ok_or_else(|| format!("defaults.{name}: unknown record"))?;
+            if fields.keys().ne(initial.keys()) {
+                return Err(format!("defaults.{name}: specify every field exactly once"));
+            }
+            for (field, value) in initial {
+                let kind = fields[field];
+                if kind == Field::U64 && matches!(value,Value::Text(bound) if bound=="max") {
+                    *value = Value::Number(u64::MAX);
+                }
+                if !super::assignments::accepts(kind, value) {
+                    return Err(format!("defaults.{name}.{field}: wrong field type"));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn check_tables(&self) -> Result<(), String> {
+        for (name, view) in &self.views {
+            let table = self
+                .tables
+                .get(&view.table)
+                .ok_or_else(|| format!("views.{name}: unknown table"))?;
+            if self.queries.get(name) != Some(&table.keys)
+                || view.fields.is_empty()
+                || view.missing.contains(['\n', '\r'])
+            {
+                return Err(format!(
+                    "views.{name}: match the query to the table keys, select fields and supply a single-line missing reply"
+                ));
+            }
+            let fields = self
+                .records
+                .get(&table.record)
+                .ok_or_else(|| format!("views.{name}: unknown record"))?;
+            if view
+                .fields
+                .iter()
+                .any(|field| fields.get(field) != Some(&Field::U64))
+            {
+                return Err(format!(
+                    "views.{name}: select unsigned fields from {}",
+                    table.record
+                ));
+            }
+        }
+        for (name, steps) in &self.scenarios {
+            if self.tables.is_empty() || steps.is_empty() {
+                return Err(format!(
+                    "scenarios.{name} needs tables and at least one step"
+                ));
+            }
+            if steps
+                .iter()
+                .flatten()
+                .any(|line| line.contains(['\n', '\r']))
+            {
+                return Err(format!(
+                    "scenarios.{name}: use single-line inputs and replies"
+                ));
+            }
+        }
+        if !self.tables.is_empty() && self.commands.is_empty() {
+            return Err("tables require a console with write commands".into());
+        }
+        for (name, table) in &self.tables {
+            if !self.records.contains_key(&table.record) {
+                return Err(format!("tables.{name}: unknown record {}", table.record));
+            }
+            if !(1..=2).contains(&table.keys.len())
+                || table.keys.windows(2).any(|pair| pair[0] == pair[1])
+            {
+                return Err(format!("tables.{name}: use one or two distinct keys"));
+            }
+        }
+        Ok(())
+    }
+
     fn check_bindings(&self) -> Result<(), String> {
-        if self.services.is_empty() && self.factories.is_empty() && self.components.is_empty() {
+        self.check_tables()?;
+        if self.tables.is_empty()
+            && self.services.is_empty()
+            && self.factories.is_empty()
+            && self.components.is_empty()
+        {
             return Err("declare at least one service, factory or component".into());
         }
         for (name, fields) in &self.records {

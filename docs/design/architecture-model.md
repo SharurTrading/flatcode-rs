@@ -144,6 +144,12 @@ shelf = ["depot", "sku"]
 
 `RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods.
 
+When one operation updates several records, declare [tables in the blueprint](../../examples/blueprints/freight_tables.toml). Each table uses one or two unsigned keys. Flatcode owns the session. Handlers receive a temporary set of changes. A getter returns an owned row or `None`. A setter stages a row and returns `()`. Return `Some(())` to publish all changes together. Return `None` or use `?` on a failed calculation to discard them. This covers in-memory rejection. Disk recovery still belongs to the app.
+
+Use `[defaults.RecordName]` for the complete initial row, with `"max"` for the largest u64. Use `[views]` for queries that print selected unsigned fields in order or a fixed reply for a missing row. Query arguments must match the table keys. Assign only the remaining handlers to the coder.
+
+In `[scenarios]`, give each business rule a sequence of input and expected reply pairs. Each sequence starts with an empty session. Include a read after a rejected write to catch partial updates. Keep the blueprint outside the app and run `flatcode verify PLAN --out APP` after implementation.
+
 Choose routing on the first apply. Later applies preserve session and handler files, so review their signatures if arguments change. For persistence, the application owns replay and durable writes. Only append accepted commands. Check restarts separately.
 
 For a final command that starts succeeding at a threshold, use `threshold_cases(commands, new_reference, maximum)` in the [console helper](../../tools/console_scenarios.py). Supply a function from value to command list and a factory for fresh reference state. Setup must always succeed. The helper finds the first successful value and checks expectations for its immediate neighbours within bounds. Replay the frozen cases against the app.

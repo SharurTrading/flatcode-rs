@@ -113,6 +113,7 @@ pub fn generate(
     let factories = design.factories.values().map(|_| QUEUE);
     for id in services
         .chain(factories)
+        .chain((!design.tables.is_empty()).then_some("storage.sparse_transaction@0.1.0"))
         .chain(design.components.iter().map(String::as_str))
     {
         let item =

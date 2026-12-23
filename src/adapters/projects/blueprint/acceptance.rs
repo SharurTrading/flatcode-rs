@@ -143,7 +143,7 @@ pub(super) fn verify(
     destination: &Path,
     blueprint: &Path,
 ) -> io::Result<String> {
-    if plan.contracts.is_empty() && plan.modules.is_empty() {
+    if plan.contracts.is_empty() && plan.modules.is_empty() && plan.scenarios.is_empty() {
         return Err(invalid("no application contracts to verify"));
     }
     let trusted = blueprint.canonicalize()?;
@@ -170,6 +170,10 @@ pub(super) fn verify(
             project.required.insert(format!("rule_{module}::{case}"));
             let _ = writeln!(report, "{module}.{case} (example) passed");
         }
+    }
+    for name in plan.scenarios.keys() {
+        project.required.insert(format!("scenario_{name}"));
+        let _ = writeln!(report, "{name} (console scenario) passed");
     }
     let inputs = inventory(root)?;
     let passed = delivery::check(project, root)?;

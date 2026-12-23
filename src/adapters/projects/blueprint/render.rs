@@ -474,10 +474,28 @@ pub(super) fn render(resolved: &ResolvedBlueprint) -> io::Result<Project> {
     for (name, fields) in &plan.records {
         let module = record_module(name);
         let _ = writeln!(records, "mod {module};\npub use {module}::{name};");
-        project.add(
-            format!("src/domain/{module}.rs"),
-            record_source(name, fields),
-        );
+        let mut source = record_source(name, fields);
+        if let Some(values) = plan.defaults.get(name) {
+            use crate::domain::contracts::Value;
+            if values.values().all(|value| match value {
+                Value::Flag(v) => !v,
+                Value::Number(v) => *v == 0,
+                Value::Text(v) => v.is_empty(),
+                Value::List(v) => v.is_empty(),
+            }) {
+                source.insert_str(0, "#[derive(Default)]\n");
+            } else {
+                let _ = writeln!(
+                    source,
+                    "impl ::std::default::Default for {name} {{ fn default() -> Self {{ Self {{"
+                );
+                for (field, value) in values {
+                    let _ = writeln!(source, "{field}: {},", super::acceptance::literal(value));
+                }
+                source.push_str("} } }");
+            }
+        }
+        project.add(format!("src/domain/{module}.rs"), source);
     }
     if !records.is_empty() {
         project.add("src/domain/mod.rs", records);
@@ -555,6 +573,12 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
         project.add("src/search.rs", include_str!("search.rs.in"));
     }
     for module in &plan.exports {
+        if !plan.tables.is_empty() && plan.console.as_ref() == Some(module) {
+            let session = include_str!("routed_session.rs.in")
+                .replace("FIELDS", "pub(crate) tables: crate::commands::Tables");
+            let _ = writeln!(root, "pub mod {module} {{ {session} }}");
+            continue;
+        }
         let _ = writeln!(root, "pub mod {module};");
         let path = format!("src/{module}.rs");
         project.exports.insert(path.clone());
@@ -564,7 +588,9 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
                 if plan.commands.is_empty() && plan.queries.is_empty() {
                     include_bytes!("session.rs.in").to_vec()
                 } else {
-                    include_bytes!("routed_session.rs.in").to_vec()
+                    include_str!("routed_session.rs.in")
+                        .replace("FIELDS", "")
+                        .into_bytes()
                 }
             } else {
                 format!("//! Application code for {module}.\n").into_bytes()

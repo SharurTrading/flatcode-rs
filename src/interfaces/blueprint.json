@@ -2,6 +2,7 @@
   "architecture": "onion",
   "fields": ["u64", "text", "ids", "bool"],
   "defaults": {"key": "id", "revision": "revision"},
+  "console": {"commands":"write handlers", "queries":"read handlers", "tables":"record with one or two u64 keys, publish on Some(())", "defaults":"all fields of a record, max for u64::MAX", "views":"query with matching keys, ordered u64 fields and missing reply", "scenarios":"named sequences of input and expected reply pairs"},
   "features": {
     "repository": {"required":["record"], "optional":["key","source","result","capabilities","text","policy"], "capabilities":["search","pagination"], "current":"first per key"},
     "versioned_repository": {"required":["record"], "optional":["key","revision","source","result","capabilities","text","policy"], "capabilities":["search","pagination","history","change_tracking"], "current":"highest revision, first tie"},

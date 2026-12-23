@@ -95,6 +95,9 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
     }
     for module in &plan.exports {
         if plan.console.as_ref() == Some(module) {
+            if !plan.tables.is_empty() {
+                continue;
+            }
             if !plan.commands.is_empty() || !plan.queries.is_empty() {
                 entries.insert(format!("module.{module}"),format!("src/{module}.rs | Define shared Session state. Preserve crate::commands::dispatch(self, line) and its Read(String) and Write(bool) replies. Keep storage in the application."));
                 continue;

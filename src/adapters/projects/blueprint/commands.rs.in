@@ -1,4 +1,4 @@
-pub mod commands {
+pub mod commands {TABLES
     #[derive(Debug, PartialEq, Eq)]
     pub enum Reply {
         Read(String),
@@ -8,9 +8,9 @@ pub mod commands {
     PARSER
     pub fn dispatch(state: &mut crate::SESSION::Session, line: &str) -> Option<Reply> {
         let fields: Vec<_> = line.split_ascii_whitespace().collect();
-        Some(match fields.as_slice() {
+        BEGIN match fields.as_slice() {
             ARMS
             _ => return None,
-        })
+        }FINISH
     }
 }

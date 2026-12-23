@@ -45,9 +45,11 @@ The architect supplied interfaces, a reference calculator and some repairs. This
 
 The first version copied every customer’s wallet to change one balance. We [reworked the app](design/evaluation.md#freight-transaction-replay) to copy only the records being edited. With 10,000 customers, rejecting an underfunded booking took **0.25 microseconds instead of 19.5**. With 10 customers it took about 0.31 either way. This measures the command handler alone. We made the change in a separate engineering pass and reran the same checks.
 
-### Where did a smaller model struggle?
+### Could a smaller model build the freight engine?
 
-[Ministral 14B](design/evaluation.md#ministral-handler-diagnostic) rewrote eight freight operations. After help getting it to compile, all 21 inherited tests passed, yet only **3 of 46** independent histories passed. In one attempt it refunded money that was still on hold. In another it put goods back on the shelf before knowing whether the refund could succeed. This makes completing a transaction safely a good candidate for generated code.
+[Ministral 14B](design/evaluation.md#ministral-freight-retest) failed to compile both versions after one repair pass. With separate help, the standalone version passed **0 of 62** histories and the Flatcode version passed **9 of 62**. The repairs differed, so this is a diagnostic result. A separate reference implementation using the same generated architecture passed all 62.
+
+Flatcode now applies related changes together or discards them together. That protects against half-finished refunds. It still takes a correct business rule to release the right amount of money. Ministral sometimes released one cent per item regardless of price. The generated checks caught that mistake.
 
 ## Did it help the coder?
 

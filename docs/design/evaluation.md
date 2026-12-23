@@ -44,6 +44,21 @@ One local release build per version, original first. Each cell reports median ti
 
 The revised third release passed the same 46 histories and 52 upgrade runs from the original first two releases. The combined checks still caught 7/7 targeted faults. Separately, the component tests compared 4,096 four-operation sequences against a full-copy reference for both commit and rejection. The exclusive borrow protects a single in-memory map. Shared interior state, panics during commit and crash recovery are outside this guarantee.
 
+### Ministral freight retest
+
+One local run per workflow used the [same model settings](#ministral-handler-diagnostic) and freight rules. The standalone model wrote the entire Rust library and unit tests. Flatcode received an architect-supplied design, generated the session, parser and transactions, and supplied selected record interfaces for each handler. The replay driver handled disk writes and restarts in both paths. Each path received one compiler feedback pass. Model calls and guidance differed.
+
+| Workflow | Build after feedback | Original histories after intervention | Extra edge cases after intervention |
+| --- | --- | --- | --- |
+| Standalone | 3 errors | 0/46 | 0/16 |
+| Flatcode with 15 handwritten handlers | 14 errors | Unrun | Unrun |
+| Flatcode with 11 write handlers and 4 generated reads | 3 errors | 3/46 | 6/16 |
+| Separate reviewer implementation using the same scaffold | Passed | 46/46 | 16/16 |
+
+**No model submission earned a runtime score unaided.** The standalone diagnostic used cloned order reads to resolve borrowing. It expected a separate shelf setup command and a query prefix. The revised assisted diagnostic cloned two order values and removed a second stock update referencing a nonexistent field. That removal changed logic. Faults included duplicate bookings, releasing quantities instead of money and rerouting to the same depot.
+
+The revised workflow used earlier failures to simplify prompts, specify defaults and [generate read views](architecture-model.md#wire-commands-to-handlers). Its first build had 10 errors, down from 60 in the initial assisted workflow. The five architect scenarios rejected the patched submission on two rules. We then added zero-value coverage and checked stock after refunds in the [freight blueprint](../../examples/blueprints/freight_tables.toml). The extra stock check caught a deliberately reintroduced reservation error. Those later checks are excluded from the trial scores.
+
 ### Ministral handler diagnostic
 
 We gave `unsloth/Ministral-3-14B-Instruct-2512-GGUF` (IQ4_XS, greedy, seed 505, 32,768 context, Q8 KV) the original three Muse briefs for eight operations on the existing freight services. Each request started fresh. This tests integration only. The original brief omitted the quote return type. The model guessed a result object, invented methods and supplied forbidden helpers. Extracting only the requested functions left nine compiler errors.
@@ -182,7 +197,7 @@ In a separate architecture trial, all ten faulty copies compiled and the targete
 
 ## Catalog snapshot
 
-The Rust component suite passed 4,086 tests on Apple Silicon. That includes 28 headless interactions across the 26 egui architectures. The [editors](../../tests/scenarios/ui_editors.rs) cover draft identity and conflict resolution, the [shells](../../tests/scenarios/ui_shells.rs) cover responsive navigation and action gating, and the [workflows](../../tests/scenarios/ui_workflows.rs) cover persistence, cancellation and selection. These tests drive egui frames without a native window. They cannot judge the look of the app or platform integration.
+The Rust component suite passed 4,087 tests on Apple Silicon. That includes 28 headless interactions across the 26 egui architectures. The [editors](../../tests/scenarios/ui_editors.rs) cover draft identity and conflict resolution, the [shells](../../tests/scenarios/ui_shells.rs) cover responsive navigation and action gating, and the [workflows](../../tests/scenarios/ui_workflows.rs) cover persistence, cancellation and selection. These tests drive egui frames without a native window. They cannot judge the look of the app or platform integration.
 
 Search results and assignment shortlists carry an `evidence` summary. The coder sees it in pattern descriptions, component handoffs and exports. A property suite participant can be a dependency. A bounded Kani scenario concerns only its stated inputs and a Verus result concerns only the declared specification. No result transfers to a consuming project, changes ranking or skips checks.
 

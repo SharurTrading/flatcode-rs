@@ -44,7 +44,7 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
 }
 
 pub(super) fn fixtures(plan: &Blueprint, project: &mut Project, root: &Path) -> io::Result<()> {
-    if plan.modules.is_empty() {
+    if plan.modules.is_empty() && plan.scenarios.is_empty() {
         return Ok(());
     }
     let package = &plan.project;
@@ -74,6 +74,22 @@ pub(super) fn fixtures(plan: &Blueprint, project: &mut Project, root: &Path) -> 
             );
         }
         source.push_str("}\n");
+    }
+    if let Some(console) = &plan.console {
+        for (name, steps) in &plan.scenarios {
+            let _ = writeln!(
+                source,
+                "#[test] fn scenario_{name}() {{ let mut session = ::{package}::{console}::Session::default();"
+            );
+            for (index, [line, expected]) in steps.iter().enumerate() {
+                let step = index.saturating_add(1);
+                let _ = writeln!(
+                    source,
+                    "assert_eq!(session.execute({line:?}).expect(\"command failed\"), {expected:?}, \"step {step}: {{}}\", {line:?});"
+                );
+            }
+            source.push_str("}\n");
+        }
     }
     // Keep application tests outside Cargo discovery in the scaffold-only workspace.
     let file = root.join("flatcode_modules.rs");

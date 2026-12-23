@@ -1190,3 +1190,106 @@ fn console_routes_validate_before_mutation_and_survive_an_upgrade() {
         "OK\nERR\nERR\nERR\nERR\n3\n"
     );
 }
+
+#[test]
+fn table_commands_publish_all_edits_only_after_success() {
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("returns");
+    let plan = root.path().join("returns.toml");
+    let design = r#"
+project = "returns"
+architecture = "onion"
+console = "desk"
+exports = ["desk"]
+[records.Count]
+units = "u64"
+[tables]
+inventory = { record = "Count", keys = ["site", "sku"] }
+refunds = { record = "Count", keys = ["customer"] }
+[commands]
+restore = ["units"]
+[queries]
+totals = []
+stock = ["site", "sku"]
+[views]
+stock = { table = "inventory", fields = ["units"], missing = "-" }
+[defaults.Count]
+units = 0
+[scenarios]
+unchanged = [["STOCK 0 1", "-"], ["RESTORE 7", "OK"], ["RESTORE 18446744073709551615", "ERR"], ["STOCK 0 1", "7"]]
+"#;
+    fs::write(&plan, design).unwrap();
+    success(apply(&plan, &app, false));
+    let handler = r"use crate::domain::Count;
+pub(crate) fn restore(state: &mut crate::commands::Changes<'_>, units: u64) -> Option<()> {
+    state.put_inventory(0, 1, Count { units });
+    let restored = state.get_inventory(0, 1)?;
+    state.put_refunds(0, restored);
+    units.checked_add(1)?;
+    Some(())
+}";
+    fs::write(app.join("src/restore.rs"), handler).unwrap();
+    fs::write(
+        app.join("src/totals.rs"),
+        r#"pub(crate) fn totals(state: &crate::commands::Changes<'_>) -> String {
+    let stock = state.get_inventory(0, 1).map(|row| row.units);
+    let refunds = state.get_refunds(0).map(|row| row.units);
+    format!("{stock:?} {refunds:?}")
+}"#,
+    )
+    .unwrap();
+    success(apply(&plan, &app, false));
+    assert_eq!(
+        fs::read_to_string(app.join("src/restore.rs")).unwrap(),
+        handler
+    );
+    assert!(!app.join("src/stock.rs").exists());
+    success(
+        Command::new("cargo")
+            .arg("fmt")
+            .current_dir(&app)
+            .output()
+            .unwrap(),
+    );
+    let report = success(verify_contracts(&plan, &app));
+    assert!(report.contains("unchanged (console scenario) passed"));
+    fs::create_dir_all(app.join("tests")).unwrap();
+    fs::write(
+        app.join("tests/rejection.rs"),
+        r#"#[test]
+fn rejection_preserves_existing_records_and_missing_keys() {
+    let mut desk = returns::desk::Session::default();
+    for initial in [None,Some(7)] {
+        if initial.is_some() {assert_eq!(desk.execute("RESTORE 7").unwrap(),"OK");}
+        let expected = format!("{initial:?} {initial:?}");
+        assert_eq!(desk.execute("TOTALS").unwrap(),expected);
+        assert_eq!(desk.execute("RESTORE 18446744073709551615").unwrap(),"ERR");
+        assert_eq!(desk.execute("RESTORE 1 extra").unwrap(),"ERR");
+        assert_eq!(desk.execute("TOTALS").unwrap(),expected);
+    }
+}"#,
+    )
+    .unwrap();
+    success(
+        Command::new("cargo")
+            .args(["test", "--locked", "--offline"])
+            .current_dir(&app)
+            .output()
+            .unwrap(),
+    );
+    fs::write(app.join("tests/flatcode_modules.rs"), "").unwrap();
+    assert!(!verify_contracts(&plan, &app).status.success());
+    for invalid in [
+        design.replace("units = 0", "units = true"),
+        design.replace("fields = [\"units\"]", "fields = [\"missing\"]"),
+        design.replace("unchanged = [[", "unchanged = []\n# [["),
+        design.replace("stock = [\"site\", \"sku\"]", "stock = [\"sku\"]"),
+        design.replace("record = \"Count\"", "record = \"Unknown\""),
+        design.replace("[\"site\", \"sku\"]", "[\"site\", \"site\"]"),
+        design.replace("[\"customer\"]", "[\"value\"]"),
+        design.replace("[\"customer\"]", "[]"),
+    ] {
+        fs::write(&plan, invalid).unwrap();
+        assert!(!apply(&plan, &app, false).status.success());
+    }
+}
