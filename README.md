@@ -8,7 +8,7 @@ For example, a dispatch app needs to find the latest version of each order, sear
 
 The experiment is simple. Can a small local model produce code a human engineer would be happy to maintain if it can use a growing library of tested components without memorising them?
 
-[Proof of concept](docs/proof-of-concept.md) · [Example blueprints](examples/blueprints/) · [Rust catalog](catalog/rust/README.md)
+[Proof of concept](docs/proof-of-concept.md) · [Example blueprints](examples/blueprints/) · Rust [catalog](catalog/rust/README.md)
 
 ## What we are trying to achieve
 

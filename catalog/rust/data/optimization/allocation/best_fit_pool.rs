@@ -2,8 +2,7 @@
 //!
 //! ```rust
 //! use app_components::best_fit_pool::BestFitPool;
-//! use std::collections::BTreeMap;
-//! let crews = BTreeMap::from([(1, 8), (2, 5)]);
+//! let crews = std::collections::BTreeMap::from([(1, 8), (2, 5)]);
 //! let mut pool = BestFitPool::new(&crews, |capacity| *capacity);
 //! assert_eq!(pool.take(4, |_| true), Some(2));
 //! assert_eq!(pool.take(4, |_| true), Some(1));

@@ -2043,6 +2043,8 @@ pub mod sparse_extent_coverage;
 pub mod sparse_matrix_vector;
 #[path = "../catalog/rust/data/numeric/matrices/sparse_to_csr.rs"]
 pub mod sparse_to_csr;
+#[path = "../catalog/rust/storage/records/transactions/sparse_transaction.rs"]
+pub mod sparse_transaction;
 #[path = "../catalog/rust/ui/egui/chrome/split_button.rs"]
 pub mod split_button;
 #[path = "../catalog/rust/data/time/civil/split_epoch_seconds.rs"]

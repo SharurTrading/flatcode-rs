@@ -28,7 +28,31 @@ Each release replayed 40 seeded histories (1410–1449) plus directed cases. We 
 
 Six architect-defined scenarios vary one resource with a single success threshold. The [helper](../../tools/console_scenarios.py) searches the independent calculator for the first success and checks both neighbours too. All 18 cases passed. Each of seven targeted faults compiled and changed an observable reply. Cargo caught funding, receipt capacity and a tied price revision. The boundary checks caught the first two plus reservation, refund, rerouting and shipment faults. This is targeted coverage. A separate replay of the missed lending bug caught it at 85 cents, with 84 and 86 unaffected.
 
-Muse corrected a quote type mismatch after compiler feedback. The architect repaired a test with an impossible input, a zero default capacity, journal handling and a lint, and qualified an ambiguous edit. The single-writer app clones entire collections to keep rejected operations from changing state. There was no load test, crash-safety evaluation or unaided control.
+Muse corrected a quote type mismatch after compiler feedback. The architect repaired a test with an impossible input, a zero default capacity, journal handling and a lint, and qualified an ambiguous edit. The original single-writer app clones entire collections to keep rejected operations from changing state. This build had no load test, crash-safety evaluation or unaided control.
+
+### Freight transaction replay
+
+The first implementation copied every wallet, order and stock record before deciding whether to accept a booking. In a separate engineering pass we added [sparse transactions](../../catalog/rust/storage/records/transactions/sparse_transaction.rs) for stock and wallets. Each writer stages only edited values. Orders change directly after all checks succeed. A rejected booking discards the stock reservation when the wallet cannot cover it. We also removed the copy before a direct tariff update.
+
+| Customers | Rejected booking, original → revised | Credit, original → revised |
+| ---: | ---: | ---: |
+| 10 | 316 → 312 ns | 94 → 107 ns |
+| 1,000 | 1,600 → 304 ns | 1,271 → 84 ns |
+| 10,000 | 19,495 → 251 ns | 18,369 → 85 ns |
+
+One local release build per version, original first. Each cell reports median time per command across nine batches of 1,000 calls through the generated dispatcher. At each size we populated wallets with one cent each, tried to book ten units at seven cents using wallet 1 and credited wallet 2. We checked each reply, final stock and wallet 2. The timed section excludes setup, journal writes and disk sync. Small differences may be noise.
+
+The revised third release passed the same 46 histories and 52 upgrade runs from the original first two releases. The combined checks still caught 7/7 targeted faults. Separately, the component tests compared 4,096 four-operation sequences against a full-copy reference for both commit and rejection. The exclusive borrow protects a single in-memory map. Shared interior state, panics during commit and crash recovery are outside this guarantee.
+
+### Ministral handler diagnostic
+
+We gave `unsloth/Ministral-3-14B-Instruct-2512-GGUF` (IQ4_XS, greedy, seed 505, 32,768 context, Q8 KV) the original three Muse briefs for eight operations on the existing freight services. Each request started fresh. This tests integration only. The original brief omitted the quote return type. The model guessed a result object, invented methods and supplied forbidden helpers. Extracting only the requested functions left nine compiler errors.
+
+After one model revision with diagnostics and type guidance, three errors remained. We made two bindings mutable and compared the cancelled count with zero. All 21 inherited tests passed, strict Clippy flagged an unused mut and **43/46 histories failed**. The first wrong replies concerned stock levels (19), cancellations (14), rerouting (6), transfers (3) and booking (1). A wrong stock level can reveal an earlier failed write.
+
+On the revised transaction scaffold we tried one handler per request. The combined build produced 19 compiler errors, including 11 attempts to negate a commit returning unit. Narrower method lists, explicit return types and clearer business rules together reduced the count to eight. That build still failed.
+
+We then installed each final answer separately into the working app. Booking, rerouting and sending failed to compile. The other five passed the original 46 histories in isolation. Ten additional diagnostic cases selected after inspection exposed two failures. A rejected refund changed inventory when the wallet overflowed, and a transfer arrival rejected the largest valid quantity. Shipping, cancellation and transfer lookup passed all sampled cases. The unchanged app passed every case. These observations cannot isolate the effect of prompt wording or establish a model ranking.
 
 ## Lending desk trial
 
@@ -158,7 +182,7 @@ In a separate architecture trial, all ten faulty copies compiled and the targete
 
 ## Catalog snapshot
 
-The Rust component suite passed 4,083 tests on Apple Silicon. That includes 28 headless interactions across the 26 egui architectures. The [editors](../../tests/scenarios/ui_editors.rs) cover draft identity and conflict resolution, the [shells](../../tests/scenarios/ui_shells.rs) cover responsive navigation and action gating, and the [workflows](../../tests/scenarios/ui_workflows.rs) cover persistence, cancellation and selection. These tests drive egui frames without a native window. They cannot judge the look of the app or platform integration.
+The Rust component suite passed 4,086 tests on Apple Silicon. That includes 28 headless interactions across the 26 egui architectures. The [editors](../../tests/scenarios/ui_editors.rs) cover draft identity and conflict resolution, the [shells](../../tests/scenarios/ui_shells.rs) cover responsive navigation and action gating, and the [workflows](../../tests/scenarios/ui_workflows.rs) cover persistence, cancellation and selection. These tests drive egui frames without a native window. They cannot judge the look of the app or platform integration.
 
 Search results and assignment shortlists carry an `evidence` summary. The coder sees it in pattern descriptions, component handoffs and exports. A property suite participant can be a dependency. A bounded Kani scenario concerns only its stated inputs and a Verus result concerns only the declared specification. No result transfers to a consuming project, changes ranking or skips checks.
 

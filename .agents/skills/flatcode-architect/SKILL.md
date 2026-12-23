@@ -87,11 +87,14 @@ When using a model trained only to select tools, give its lookup results to a co
 
 For a line-based CLI, agree on independent examples before implementation. Use [portable checks](../../../docs/design/architecture-model.md#portable-command-line-checks) for latest-record selection or capped totals even when the model writes the calculation itself. Preserve the examples separately from the implementation and keep hidden acceptance cases independent.
 
+When a command can fail after touching a few records in a large hash map, consider `storage.sparse_transaction@0.1.0`. Stage edits with independent value copies, check every condition before committing and test rejection after the first edit. Prefer a direct update when all checks can finish before mutation. Disk writes need a separate recovery plan.
+
 For capped sums by key use `data.saturating_totals@0.1.0` after resolving disputes and exclusions. For greedy allocation use `data.best_fit_pool@0.1.0` with a fixed capacity snapshot and reset between rounds. Keep eligibility in the application.
 
 ```sh
 flatcode get saturating_totals
 flatcode get best_fit_pool
+flatcode get sparse_transaction
 ```
 
 Declare public modules above all tables with `exports = ["credits"]`. Implement `src/credits.rs` and leave registration in `src/lib.rs` to Flatcode. For each business branch test near misses below, at and above thresholds. Include a realistic value well past any cap and assert the exact outcome.

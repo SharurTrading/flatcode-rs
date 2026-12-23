@@ -51,6 +51,15 @@ fn architect_examples_export_totals_and_resource_selection_with_tests() {
 }
 
 #[test]
+fn architect_can_export_staged_edits_and_the_rejected_transfer_test() {
+    let skill = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
+    let project = tempfile::tempdir().unwrap();
+    let source = skill_example(skill, project.path(), &["get", "sparse_transaction"]);
+    assert!(source.contains("pub struct SparseTransaction"));
+    assert!(source.contains("fn rejected_transfer_leaves_both_accounts_unchanged()"));
+}
+
+#[test]
 fn architect_examples_locate_the_policy_and_workflow_before_generation() {
     let skill = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
     let project = tempfile::tempdir().unwrap();

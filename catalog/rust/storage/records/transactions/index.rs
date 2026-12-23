@@ -99,6 +99,16 @@ modules! {
         requires: &[],
         aliases: &["optimistic update", "compare and swap retry", "cas loop", "optimistic concurrency"],
     }
+    "storage.sparse_transaction@0.1.0" => "sparse_transaction.rs" {
+        binding: stringify!(use app_components::sparse_transaction::SparseTransaction;),
+        interface: "SparseTransaction::new(&mut records), get(&key), edit(key), edit_or_insert_with(key, initial), commit()",
+        name: "Sparse transaction for a hash map",
+        purpose: "Stage inserts and edits, copy only touched values and discard pending writes on early return.",
+        assumption: "Exclusive writer and independent value clones. No rollback of external effects or panics during commit.",
+        example: "Reserve stock at two depots and commit after both checks pass.",
+        requires: &[],
+        aliases: &["sparse transaction", "copy on write transaction", "staged record edits", "rollback partial updates"],
+    }
     "storage.transactional_map@0.1.0" => "transactional_map.rs" {
         binding: stringify!(use app_components::transactional_map::TransactionalMap;),
         interface: "TransactionalMap::new(), begin(), commit(), rollback(), insert(key, value), get(&key), in_transaction()",

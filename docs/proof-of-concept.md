@@ -41,6 +41,14 @@ Why check the exact limit? In the [earlier lending trial](design/evaluation.md#l
 
 The architect supplied interfaces, a reference calculator and some repairs. This shows how the two kinds of tests complement each other. We haven't measured how unaided Muse would handle this app.
 
+### What happens as the app grows?
+
+The first version copied every customer’s wallet to change one balance. We [reworked the app](design/evaluation.md#freight-transaction-replay) to copy only the records being edited. With 10,000 customers, rejecting an underfunded booking took **0.25 microseconds instead of 19.5**. With 10 customers it took about 0.31 either way. This measures the command handler alone. We made the change in a separate engineering pass and reran the same checks.
+
+### Where did a smaller model struggle?
+
+[Ministral 14B](design/evaluation.md#ministral-handler-diagnostic) rewrote eight freight operations. After help getting it to compile, all 21 inherited tests passed, yet only **3 of 46** independent histories passed. In one attempt it refunded money that was still on hold. In another it put goods back on the shelf before knowing whether the refund could succeed. This makes completing a transaction safely a good candidate for generated code.
+
 ## Did it help the coder?
 
 **Giving Muse one module at a time produced stronger tests on a familiar task.** In the [original trial](design/evaluation.md#warehouse-trial), local Muse Glimmer 1.5 30B designed a warehouse app twice. On the [third run](design/evaluation.md#architect-led-warehouse-retest), Astra planned the module boundaries. Flatcode generated the price selection service. Muse implemented the individual modules, then added transfers and quarantine.
