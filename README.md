@@ -18,7 +18,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
 | Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
 
-For independent operations on in-memory records, start with a [direct service](examples/blueprints/direct.toml). In our [EV charging trial](docs/proof-of-concept.md#did-it-help-the-coder), both apps caught all 12 planted bugs. Muse alone used fewer output tokens and needed fewer files for the pricing change.
+Can a small model keep a complex system maintainable through successive changes? In our [warehouse trial](docs/proof-of-concept.md#did-it-help-the-coder), both apps handled transfers and quarantine. Both also concentrated most business logic in one file and missed four of ten planted faults.
 
 ## Quick start
 

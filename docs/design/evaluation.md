@@ -14,6 +14,20 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Warehouse trial
+
+At `48cf724`, one stock Muse Glimmer 1.5 30B UD-Q4_K_XL run per path used the [EV trial settings](#ev-charging-trial). Both got the same Rust manifest, terminal and egui window driver, business brief and two successive policy changes. They wrote their own dashboard, storage, command handling and tests. Only the assisted path received catalog offers, blueprint generation, indexed project maps, impact and diagnostic context. The harness requested whole changed files. No retraining or hidden case feedback.
+
+**Protocol and help.** The brief, changes, scoring and fault descriptions preceded design. Both models took `e` in `e PRICE sku revision cents` literally. Our original numeric-first checker passed only the empty case at every stage. We recorded [both results](../warehouse-releases.csv) and replayed with only the prefix added. The shared headless driver needed to clear discarded texture updates. Batch input moved from pipes to files after a blocked write. Expectations stayed fixed.
+
+Plain Muse repeated a lint failure after three repair attempts. We replaced two deprecated egui ID calls with the compiler’s suggestion. Assisted Muse corrected its blueprint from a key-type diagnostic. It then copied the price service and records. We explicitly requested imports before transfers and confirmed both later versions called the generated service. Cargo repairs by release were 3/0/0 plain and 3/1/1 assisted. All six snapshots passed formatting, project tests and strict Clippy after repairs.
+
+**Regression checks.** Each stage retained earlier scenarios. The final 47 comprise 10 targeted and 24 seeded command histories (11,547 commands together), five oversubscription and five duplicate-write races with 16 threads each, a process kill after acknowledgement, a store upgraded through all three binaries and a two-width egui smoke test. The smoke test measures rendering only. A separate headless layout probe measured plain’s horizontal extent at 1,605 points and assisted’s at 525 in a 440-point window. Only assisted fit at 1,200. We did not grade interactive usability.
+
+**Test strength.** Each [fault](../warehouse-faults.csv) was mapped to the final source after generation. Each modified copy compiled and failed an independent example the original passed. Tests included inherited checks. Both missed over-receiving, over-reserving and leaking holds after cancellation. Assisted caught the wrong winner for equal price revisions but missed an incorrect refund. Plain did the reverse. Matched descriptions do not guarantee equivalent difficulty across implementations.
+
+**Maintenance review.** Both paths changed the dashboard and the same large business file at each stage. Plain used SQLite transactions and mixed SQL with business decisions. Assisted used named records but cloned all state, including event history, before each new write. Its generated layer handled one price-selection rule. Both retained a single write handler over 350 lines. This unblinded review of one pair gives no evidence of an overall maintainability advantage or a limit on what Muse can build.
+
 ## EV charging trial
 
 At `98caeeb` we froze the task, maintenance request, [examples](../../examples/checks/meter.toml), reference program, scoring and 12 fault descriptions before design. One run per path used stock Muse Glimmer 1.5 30B UD-Q4_K_XL locally, temperature zero, seed 505, low effort, 1,048,576 context, Q4 KV and DFlash2 with seven draft tokens. Calls ran serially. Each path saw the same initial specification and later changed its own app. The assisted designer also saw catalog options and chose a latest-session service and tiered charging helper. Verus verified the helper’s single-tier specification only.
