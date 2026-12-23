@@ -1,0 +1,5 @@
+arm,stage,prompt,cached,output,inference_seconds,repairs,passed,total,large_ok,authored_src_lines,all_src_lines,changed_src_files
+plain,build,13871,3878,7428,259.83,2,200,200,1,455,455,
+plain,change,10035,820,3566,168.22,1,200,200,1,541,541,1
+assisted,build,7573,2683,7260,304.16,1,200,200,1,301,462,
+assisted,change,14204,1230,6877,303.49,2,200,200,1,434,595,2

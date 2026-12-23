@@ -1,0 +1,25 @@
+arm,fault,witness,project,generated,combined,project_failures,generated_failures
+plain,accept signed numbers,0,1,0,1,parse::tests::rejects_non_digits_signs_and_underscores,
+plain,accept day zero,1,1,0,1,parse::tests::rejects_out_of_range_values,
+plain,last equal revision wins,12,1,1,1,resolve::tests::equal_revision_keeps_first_and_lower_does_not_replace,session_equal_revision_keeps_first_for_newer_then_tie session_equal_revision_keeps_first_for_tie_then_newer
+plain,oldest revision wins,13,1,1,1,resolve::tests::equal_revision_keeps_first_and_lower_does_not_replace resolve::tests::higher_revision_replaces_and_can_change_account_and_day resolve::tests::higher_revision_void_or_zero_discards,session_newer_revision_wins_for_newer_then_older session_newer_revision_wins_for_older_then_newer session_withdrawal_hides_previous_revision_for_newer_then_withdrawn session_withdrawal_hides_previous_revision_for_withdrawn_then_newer
+plain,filter void before resolving,14,1,1,1,resolve::tests::higher_revision_void_or_zero_discards,session_withdrawal_hides_previous_revision_for_newer_then_withdrawn session_withdrawal_hides_previous_revision_for_withdrawn_then_newer
+plain,retain zero-unit sessions,15,1,0,1,report::tests::pipeline_end_to_end resolve::tests::higher_revision_void_or_zero_discards,
+plain,reverse session tie ordering,16,1,0,1,report::tests::sorts_accounts_and_sessions_and_emits_summary,
+plain,carry allowance across days,17,1,0,1,pricing::tests::allowance_resets_per_day pricing::tests::peak_fee_resets_each_day_and_tier_still_applies report::tests::sorts_accounts_and_sessions_and_emits_summary,
+plain,give 11 premium units,16,1,1,1,pricing::tests::allowance_resets_per_day pricing::tests::peak_session_adds_surcharge_and_first_day_fee pricing::tests::peak_surcharge_applies_to_all_units_even_beyond_tier report::tests::pipeline_end_to_end report::tests::sorts_accounts_and_sessions_and_emits_summary,invoice_sum_above_cap invoice_sum_at_cap invoice_sum_below_cap
+plain,exclude hour 19,18,1,0,1,pricing::tests::peak_boundaries_are_inclusive pricing::tests::peak_session_adds_surcharge_and_first_day_fee,
+plain,repeat peak fee every session,16,1,0,1,pricing::tests::peak_charge_saturates pricing::tests::peak_fee_only_on_first_peak_session_per_day,
+plain,wrap account sum,19,1,1,1,report::tests::account_total_saturates,invoice_sum_above_cap
+assisted,accept signed numbers,0,1,0,1,input::tests::bad_numbers_are_rejected,
+assisted,accept day zero,1,1,0,1,input::tests::out_of_range_day_and_hour_are_rejected,
+assisted,last equal revision wins,12,1,1,1,current_sessions_selects_the_first_winner_for_each_id patterns::latest_by_key::tests::chooses_latest_revision_per_sorted_key_and_first_on_ties report::tests::highest_revision_wins_and_first_wins_ties,session_equal_revision_keeps_first_for_newer_then_tie session_equal_revision_keeps_first_for_tie_then_newer
+assisted,oldest revision wins,13,1,1,1,current_sessions_selects_the_first_winner_for_each_id patterns::latest_by_key::tests::chooses_latest_revision_per_sorted_key_and_first_on_ties patterns::latest_by_key::tests::supports_borrowed_key_and_revision_values report::tests::highest_revision_wins_and_first_wins_ties report::tests::void_or_zero_winner_discards_session,session_newer_revision_wins_for_newer_then_older session_newer_revision_wins_for_older_then_newer session_withdrawal_hides_previous_revision_for_newer_then_withdrawn session_withdrawal_hides_previous_revision_for_withdrawn_then_newer
+assisted,filter void before resolving,14,1,1,1,report::tests::void_or_zero_winner_discards_session,session_withdrawal_hides_previous_revision_for_newer_then_withdrawn session_withdrawal_hides_previous_revision_for_withdrawn_then_newer
+assisted,retain zero-unit sessions,15,1,0,1,report::tests::void_or_zero_winner_discards_session,
+assisted,reverse session tie ordering,16,1,0,1,report::tests::allowance_resets_per_day_and_sessions_are_sorted,
+assisted,carry allowance across days,17,1,0,1,report::tests::allowance_resets_per_day_and_sessions_are_sorted report::tests::peak_fee_charged_once_per_account_day,
+assisted,give 11 premium units,16,1,1,1,pricing::tests::eleventh_unit_costs_one pricing::tests::first_ten_units_cost_two_each pricing::tests::off_peak_ignores_first_peak_flag pricing::tests::peak_session_adds_surcharge_and_first_fee pricing::tests::peak_surcharge_applies_to_all_units_regardless_of_tier report::tests::allowance_resets_per_day_and_sessions_are_sorted report::tests::highest_revision_wins_and_first_wins_ties report::tests::peak_boundaries_and_off_peak_unchanged report::tests::peak_fee_charged_once_per_account_day,invoice_sum_above_cap invoice_sum_at_cap invoice_sum_below_cap
+assisted,exclude hour 19,18,1,0,1,pricing::tests::peak_hours_are_16_through_19_inclusive pricing::tests::peak_session_adds_surcharge_and_first_fee report::tests::peak_boundaries_and_off_peak_unchanged,
+assisted,repeat peak fee every session,16,1,0,1,pricing::tests::peak_session_adds_surcharge_and_first_fee report::tests::peak_fee_charged_once_per_account_day,
+assisted,wrap account sum,19,1,1,1,report::tests::account_total_saturates,invoice_sum_above_cap

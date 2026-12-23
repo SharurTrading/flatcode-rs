@@ -27,22 +27,24 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 ## Did it help the coder?
 
-**Both reviewers preferred the code from the simpler Flatcode design. It still took more work to generate.** We asked the same local model, Muse Glimmer 1.5 30B, to build a food-bank app twice from scratch, then change who gets scarce stock and how much they pay. Only one run had Flatcode.
+**On the latest task, Muse alone did just as well and used less output.** We asked the same local model, Muse Glimmer 1.5 30B, to build an EV charging app twice from scratch. Each version had to calculate bills from corrected session records, then add peak pricing and a fee charged only once per account per day.
 
-The [earlier version](design/evaluation.md#food-bank-build-and-maintenance) routed each lookup through a separate workflow. In the [retest](design/evaluation.md#direct-service-retest), the model called two functions that share one rule for choosing the latest record. It calculated each hub’s total while allocating stock.
-
-| Retest | Muse alone | Muse with direct services |
+| [Charging trial](design/evaluation.md#ev-charging-trial) | Muse alone | Muse with Flatcode |
 | --- | ---: | ---: |
-| Independent checks passed before and after the change | 194/194 each | 194/194 each |
-| Planted bugs caught by project tests | 10/12 | 10/12 |
-| Maintainability scores from two AI reviewers | 17 and 17 out of 20 | 18 and 19 out of 20 |
-| Output tokens including failed attempts | 7,361 | 10,640 |
-| Median runtime on 100,000 lines | 57.2 ms | 64.8 ms |
+| Independent cases passed before and after the change | 200/200 each | 200/200 each |
+| Correct bill on 100,000 records at both stages | Yes | Yes |
+| Planted bugs caught after the change | 12/12 | 12/12 |
+| Source files changed for peak pricing | 1 | 2 |
+| Output tokens including repairs | 10,994 | 14,137 |
 
-The reviewers liked the shared revision rule and tests that followed a request from input to printed bill. They still found extra layers. The plain code was identical to the earlier trial, yet its score moved by one point. A small lead on one task is encouraging and uncertain.
+The model wrote fewer lines with Flatcode, but it split peak pricing between billing and reporting. It then rewrote the reporting file twice to fix arithmetic in its own tests. The bills were already right. Both versions needed three repair attempts across the two stages.
 
-**Can we reuse the tests even when the model writes its own code?** Both apps missed a bug that turned a huge bill into a small one. One also missed an older stock count replacing a newer one. The other missed a cancelled request coming back to life.
+## Can we share tests without sharing code?
 
-We wrote [examples](../examples/checks/pantry.toml) of what should go in and what should print. Flatcode generated 20 tests from them. We added the same file to each app without changing its code. [Both suites went from 10 to 12 bugs caught](design/evaluation.md#portable-regression-replay). We knew the misses when we wrote the examples. The next test is to agree on examples before either app is built and see what they catch on a fresh task.
+In a [food-bank replay](design/evaluation.md#portable-regression-replay), adding the same tests to both apps raised detection from 10 to 12 bugs out of 12. We already knew the misses.
+
+For charging, we wrote the [examples](../examples/checks/meter.toml) **before** either build. The 13 generated tests caught five bugs independently. Both projects already caught all five. This trial showed we could reuse checks across designs, with no extra bugs caught.
+
+This trial required whole files. The next experiment should use Flatcode’s existing test editor to correct just the failing test. Keep pricing rules together and measure whether this reduces repairs on a task where the model still makes mistakes.
 
 [Detailed experiments and limitations](design/evaluation.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)
