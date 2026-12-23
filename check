@@ -19,9 +19,20 @@ check_rust() {
 case "${1-all}" in
     docs) check_docs ;;
     rust) check_rust ;;
+    properties)
+        cd validation
+        cargo fmt --all --check
+        cargo clippy --locked --all-targets -- -D warnings
+        cargo test --locked
+        ;;
+    kani)
+        cd validation
+        cargo metadata --locked --format-version 1 --no-deps >/dev/null
+        cargo kani --tests --harness symbolic:: --output-format terse
+        ;;
     all)
         check_docs
         check_rust
         ;;
-    *) echo "Usage: ./check [docs|rust|all]" >&2; exit 2 ;;
+    *) echo "Usage: ./check [docs|rust|properties|kani|all]" >&2; exit 2 ;;
 esac

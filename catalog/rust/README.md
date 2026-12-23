@@ -40,6 +40,12 @@ For example, pair [PendingWrite](storage/io/writing/pending_write.rs) with a [sc
 3. **Test both delivery paths.** Export each candidate alone with `flatcode get`. Generate a blueprint with the batch in `components` and check imports, dependencies and regeneration. Run `./check` before pushing.
 4. **Close the batch.** Record what was integrated, combined or rejected against the issue. Use the next real application change to prioritize gaps. Track [registry publication](../../docs/design/snippets.md#registry-publication) separately.
 
+## Check properties across components
+
+From the repo root, run `./check properties` for [Bolero checks](../../validation/lib.rs) against the actual catalog files. Use `./check kani` for the [symbolic subset](../../validation/symbolic.rs) after [installing Kani](https://model-checking.github.io/kani/install-guide.html). These are optional maintainer checks in a separate Cargo workspace. Neither tool is a dependency of generated applications.
+
+Compare against a simpler calculation or a second representation. Generate exact ties, cutoffs and overflows deliberately. Check both the successful answer and when rejection is allowed. Record the domain of each proof, including fixed dimensions or smaller input types. See the [pilot results](../../docs/design/evaluation.md#catalog-property-checks).
+
 ## Write a component
 
 Use Rust directly when a standard operation already fits. For example, use `Iterator::partition` to split a list. Reach for a component when the order of operations, failure handling or interaction deserves its own tests. [Current records](data/records/revisions/current_records.rs) resolve revisions before filtering so a deleted record cannot reappear.

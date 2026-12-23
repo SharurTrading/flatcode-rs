@@ -82,6 +82,8 @@ We then asked Muse to design [greenhouse admission scenarios](design/evaluation.
 
 **Can the blueprint supply the answers?** For tiered prices, yes. We changed the names, limits and rates from water credits to freight bills. The [blueprint calculation](design/evaluation.md#blueprint-rate-checks) matched separate calculations in all 1,362 cases. Both Rust apps passed those same cases. Verus also proved the Rust helper charges exactly the units inside one band and caps the total on overflow. A person still needs to check that the prices and rules are right.
 
+**Can shared checks catch mistakes before code reaches an app?** In a [catalog pilot](design/evaluation.md#catalog-property-checks), random tests caught seven of nine planted bugs. Testing exact boundaries caught the two missed cases. Kani also verified 12 specific rules, including whether a job can finish by its deadline. These checks cover reusable code. Each app still needs tests for its own business decisions.
+
 **What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. Overall code quality remains an open question.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)

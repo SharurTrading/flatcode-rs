@@ -14,6 +14,14 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Catalog property checks
+
+The [validation workspace](../../validation/lib.rs) imports 81 catalog modules directly, including dependencies. On Apple Silicon, `./check properties` passed 198 inherited tests and 44 Bolero 0.13.7 properties configured for 4,096 iterations each. Examples include comparing booking peaks with a minute-by-minute ledger and ranked search with a small table after replacements and deletions. Random samples cannot establish universal correctness.
+
+Kani 0.69.0 with CBMC 6.11.0 verified all 12 [symbolic properties](../../validation/symbolic.rs) with a reachable input for each. The window check uses three full-width unsigned timestamps or durations. Other checks narrow the domain. For example, the audio check fixes stereo 24-bit frames and varies the byte count over `u16`. We stopped a separate full `i64` timestamp proof after five minutes without a verdict. The completed symbolic check covers signed 16-bit seconds around the epoch. Bolero also samples full-width seconds.
+
+We changed one implementation at a time in disposable copies and ran only the relevant new property. The first run detected seven of nine changes. It missed an exclusive start time and rounding every half down. Kani caught the time error. After generating exact starts and half units, the repeat detected all nine. The other changes broke negative seconds, ranking order, FIFO order, search deletion, record size limits, audio sign extension and row boundaries. This is a regression check on known faults, with no estimate of defect rates in new code.
+
 ## Blueprint rate checks
 
 We replayed [water credits](../../examples/blueprints/credits.toml) against the earlier per-unit calculation (362/362 matches). A second generated app used shipment tracking, sequence numbers and accounts. Its first three boxes cost 100 each and the next five cost 25 each, with no bonus. The reference matched a separate price-list calculation on 1,000 randomized inputs (seed 8027). Two scenarios per app went through review, Rust formatting, Clippy and test execution. After comparing the calculations in Python, we also ran all 1,362 cases against Rust using the separate calculations for expected values. All passed. We adapted the previous water handler to call the new Rust band helper and wrote the freight handler by hand. No model benchmark ran in this replay.
