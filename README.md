@@ -14,7 +14,7 @@ For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#n
 
 The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
-**[Proof of concept](docs/proof-of-concept.md)** — In one courier trial, Muse used 59% fewer output tokens with Flatcode. Both libraries passed 22 independent checks. Muse alone caught more planted business bugs. A separate replay confirmed that blueprint updates now preserve the courier code.
+**[Proof of concept](docs/proof-of-concept.md)** — In a tool rental trial, both libraries passed 20 independent checks and caught nine of ten planted faults. Flatcode needed one fewer repair but used 35% more coder output. An earlier courier trial saved 59%.
 
 ## Development
 

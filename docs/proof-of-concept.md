@@ -1,60 +1,54 @@
-# Can a local AI build a courier service with less code to write?
+# Can a local AI build and maintain a tool rental service?
 
-**Muse used 59% fewer output tokens with Flatcode. Both Rust libraries passed all 22 independent checks.** Most of the saving came from building the first version. The project built from scratch caught more of our planted business bugs.
+**Both libraries passed all 20 independent checks. Both caught nine of ten planted pricing bugs.** Flatcode needed one fewer repair, but Muse wrote 35% more output and took longer. This single run showed no advantage in the final scores.
 
 ## One brief, two projects
 
-A courier needs to find parcels and credit customers for late deliveries. A parcel can have several updates. If the latest updates disagree, the courier must flag the parcel and hold the credit.
+A rental shop needs to find equipment and calculate bills. If two updates disagree about a rental, the shop must flag it and hold the charge. Then we added a club discount with different free hours, prices and caps. Muse changed each project separately.
 
 ```mermaid
 flowchart TD
-    A[Same courier brief] --> B[Empty Rust library]
-    A --> C[147-token architect blueprint]
-    C --> D[Flatcode generates records, search and conflict checks]
-    B --> E[Muse writes the whole library]
-    D --> F[Muse adds the credit rules]
-    E --> G[Change its own project]
-    F --> H[Change its own project]
-    G --> I[Same hidden tests]
+    A[Same rental brief] --> B[Empty Rust library]
+    A --> C[151-token blueprint]
+    B --> D[Muse writes everything]
+    C --> E[Flatcode supplies records, search and reconciliation]
+    E --> F[Muse writes billing and tests]
+    D --> G[Add club pricing]
+    F --> H[Add club pricing]
+    G --> I[Same independent checks and planted faults]
     H --> I
-```
-
-Then we changed the rules for air deliveries. Both versions passed all seven new cases on their first attempt. The assisted version needed one cleanup for duplicate branches.
-
-```mermaid
-flowchart LR
-    A[Air parcel delayed] --> B{How long?}
-    B -->|Under 10 minutes| C[No credit]
-    B -->|10 to 59 minutes| D[15% up to 750 cents]
-    B -->|60 minutes or more| E[35% up to 1500 cents]
 ```
 
 ## What changed?
 
-| One paired trial, including repairs | Muse alone | Muse with Flatcode |
+| One paired trial including repairs | Muse alone | Muse with Flatcode |
 | --- | ---: | ---: |
-| Build output tokens | 8,480 | 2,139 |
-| Maintenance output tokens | 2,693 | 2,411 |
-| Total coder output | 11,173 | 4,550 |
-| Total coder input, including reuse | 19,766 | 27,927 |
-| Build repairs + maintenance repairs | 3 + 0 | 1 + 1 |
-| Model and tool time | 12m 58s | 7m 53s |
-| Business faults caught by project tests | 8/8 | 6/8 |
+| First build, independent checks | Did not compile | 15/15 |
+| After the price change | 20/20 | 20/20 |
+| Planted faults caught before → after | 5/5 → 9/10 | 5/5 → 9/10 |
+| Build repairs + maintenance repairs | 2 + 0 | 1 + 0 |
+| Build output tokens | 4,983 | 5,979 |
+| Maintenance output tokens | 2,461 | 4,068 |
+| Total coder output | 7,444 | 10,047 |
+| Total coder input including reuse | 15,598 | 36,736 |
+| Model and tool time | 5m 07s | 8m 22s |
 
-**The biggest gain came from reuse.** Muse alone had to fix reference errors and a search that returned every parcel for punctuation. Flatcode supplied those pieces. Its search indexed words once. Preparing 10,000 current parcels and running 40 searches took 8 ms versus 91 ms. Muse alone calculated credits faster, 2.1 ms versus 3.4 ms.
+The independent checks ask whether the shop gets the right answer. The planted faults ask a different question. If someone breaks a pricing rule later, will the project's own tests warn them? Both missed a bug that gave a lowercase `club:` branch the wrong price at 31 hours.
 
-**The ordinary project had clearer credit calculations.** Its tests also caught two specific mistakes the assisted tests missed, involving lowercase route names at 60 minutes and the cap on a 10,000-cent fee. Both suites caught broader versions of those mistakes.
+**Where reuse helped.** The plain library assembled groups of rentals and compared several layers of references to catch conflicts. The assisted library called `services::agreed(rows)`. It also indexed search terms once. The plain version split every rental into words again on each search.
 
-**What we fixed after the trial.** We had asked Muse to edit a file Flatcode manages, which blocked the next update. The blueprint now registers the credit module. In a fresh replay we added another module, kept the original credit code and passed all 22 checks.
+**Where time went.** Flatcode's first submission passed the independent build checks but three of its own tests expected incorrect prices. The repair included four more lookups and two complete files. The plain version initially failed to compile.
 
-Two reviewer-written tests also brought the assisted project to **8/8 on the known faults**. The table keeps Muse’s original score. We haven’t yet tested whether the new guidance helps Muse catch those mistakes independently.
+**What to try next.** The assisted coder copied 140 unchanged lines of tests into its maintenance response. Let it submit just the new tests, then check that all original tests still run. The earlier courier trial saved 59% of output with Flatcode. We need more than one example in either direction.
 
 ## The two local models
 
-On a 32 GB M2 Max, stock `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` wrote the Rust. A classifier on `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` learned from 1,304 tool requests without snippet code.
+On a 32 GB M2 Max, Muse Glimmer 1.5 30B wrote the code. A classifier trained on 1,304 tool requests using `mlx-community/Jev-Style-0.8B-Decision-v3-mlx-8bit` suggested a lookup for the assisted build.
+
+**Faster generation.** On two short Rust prompts, Muse generated 16.8 tokens per second with drafting off, 28.6 with three draft tokens and 41.8 with seven. All three settings produced identical Rust on those prompts. Both rental projects used seven. Reading files and repairing mistakes still took time.
 
 ### What SQLite changed
 
-The [project index](design/architecture-model.md#navigate-a-generated-project) helps agents find code without repeated `grep` searches. SQLite caches unchanged source information. The courier library runs independently. This trial measured the whole workflow. It cannot isolate the effect of SQLite, the editor or the navigator.
+The [project index](design/architecture-model.md#navigate-a-generated-project) uses SQLite to cache source information across lookups. It helps agents find code without repeated `grep` calls. The generated library runs on its own. This comparison measures the entire workflow and cannot isolate the effect of the index.
 
-[Method and measurements](design/evaluation.md#courier-build-and-maintenance) · [Earlier box office trial with almost identical output totals](design/evaluation.md#box-office-build-and-maintenance)
+[Method and measurements](design/evaluation.md#rental-build-and-maintenance) · [Earlier courier trial](design/evaluation.md#courier-build-and-maintenance)
