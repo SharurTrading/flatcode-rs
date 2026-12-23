@@ -2,6 +2,7 @@
 
 mod acceptance;
 mod assignments;
+mod commands;
 mod delivery;
 mod edit;
 mod evidence;

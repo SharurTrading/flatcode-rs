@@ -1144,3 +1144,49 @@ impl Session {
     assert!(!apply(plan, &app, false).status.success());
     assert!(!verify_contracts(plan, &app).status.success());
 }
+
+#[test]
+fn console_routes_validate_before_mutation_and_survive_an_upgrade() {
+    use std::{io::Write as _, process::Stdio};
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("counter");
+    let plan = root.path().join("counter.toml");
+    let design = format!(
+        "console = \"desk\"\nexports = [\"desk\"]\n{}\n[commands]\nadd = [\"units\"]\n",
+        include_str!("../examples/blueprints/direct.toml")
+    );
+    fs::write(&plan, &design).unwrap();
+    success(apply(&plan, &app, false));
+    let desk = app.join("src/desk.rs");
+    let source = fs::read_to_string(&desk)
+        .unwrap()
+        .replace("Session {}", "Session { pub(crate) total: u64 }");
+    fs::write(desk, source).unwrap();
+    let add = "pub(crate) fn add(state: &mut crate::desk::Session, units: u64) -> bool { state.total=state.total.saturating_add(units); true }";
+    fs::write(app.join("src/add.rs"), add).unwrap();
+    fs::write(&plan, format!("{design}\n[queries]\ntotal = []\n")).unwrap();
+    success(apply(&plan, &app, false));
+    assert_eq!(fs::read_to_string(app.join("src/add.rs")).unwrap(), add);
+    fs::write(
+        app.join("src/total.rs"),
+        "pub(crate) fn total(state: &crate::desk::Session) -> String { state.total.to_string() }",
+    )
+    .unwrap();
+    let mut child = Command::new("cargo")
+        .args(["run", "--offline", "--locked", "--quiet"])
+        .current_dir(&app)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"ADD 3\nADD 4 extra\nADD +1\nADD 18446744073709551616\nADD\nTOTAL\n")
+        .unwrap();
+    assert_eq!(
+        success(child.wait_with_output().unwrap()),
+        "OK\nERR\nERR\nERR\nERR\n3\n"
+    );
+}

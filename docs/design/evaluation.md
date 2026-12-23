@@ -14,6 +14,22 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Freight trial
+
+One assisted build with stock Muse Glimmer 1.5 30B UD-Q4_K_XL (greedy, seed 505, low reasoning, DFlash2 draft 7). The architect supplied the [initial blueprint](../../examples/blueprints/freight.toml), service signatures, protocol, independent Python calculator and test designs. Flatcode generated dispatch, typed handler stubs, pricing components and checks. Muse wrote the business services, journal, handlers and service tests.
+
+| Release | Histories passed | Commands checked | Change to existing application code |
+| --- | ---: | ---: | --- |
+| Orders, prepaid credit and stock | 44/44 | 11,122 | Initial build |
+| Refunds and rerouting | 45/45 | 11,139 | None, two new handlers |
+| Transfers with partial arrivals | 46/46 | 12,955 | One session field and its initializer, four new files |
+
+Each release replayed 40 seeded histories (1410–1449) plus directed cases. We checked every reply and the journal across a restart. We corrected a harness split that sent an extra blank command after the six-command overflow case and rescored. Separately, the same journal survived both upgrades and a final restart in 12 variations of one order flow and 40 mixed histories built from the same seeds.
+
+Six architect-defined scenarios vary one resource with a single success threshold. The [helper](../../tools/console_scenarios.py) searches the independent calculator for the first success and checks both neighbours too. All 18 cases passed. Each of seven targeted faults compiled and changed an observable reply. Cargo caught funding, receipt capacity and a tied price revision. The boundary checks caught the first two plus reservation, refund, rerouting and shipment faults. This is targeted coverage. A separate replay of the missed lending bug caught it at 85 cents, with 84 and 86 unaffected.
+
+Muse corrected a quote type mismatch after compiler feedback. The architect repaired a test with an impossible input, a zero default capacity, journal handling and a lint, and qualified an ambiguous edit. The single-writer app clones entire collections to keep rejected operations from changing state. There was no load test, crash-safety evaluation or unaided control.
+
 ## Lending desk trial
 
 One local run used stock Muse Glimmer 1.5 30B UD-Q4_K_XL with the power auction settings. The architect supplied the [blueprint](../../examples/blueprints/lending.toml), service boundaries, protocol and an independent Python reference. Muse filled Rust modules and later supplied targeted edits. Flatcode generated the console, records, tariff selection and pricing tests from the declared charges.

@@ -18,7 +18,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | Fewer output tokens | Describe the architecture once and generate the repeated code that connects it. |
 | Less duplicated validation | Share component checks and their results so teams can focus on integration and business rules. |
 
-In the [lending trial](docs/proof-of-concept.md#can-the-same-model-maintain-what-it-built), local Muse added account freezes and renewals to a working app. All 12 upgrade histories preserved existing data. Adding tests that restarted the app raised fault detection from 4/9 to 8/9.
+In the [freight trial](docs/proof-of-concept.md#can-the-same-model-maintain-what-it-built), local Muse added refunds and rerouting without changing existing business files. The app’s Rust tests caught 3 of 7 planted faults. Adding independent checks around exact limits caught all 7 together.
 
 ## Quick start
 

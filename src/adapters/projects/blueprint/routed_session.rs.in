@@ -1,0 +1,19 @@
+use crate::commands::{Reply, dispatch};
+use std::io;
+
+#[derive(Default)]
+pub struct Session {}
+
+impl Session {
+    pub fn open() -> io::Result<Self> {
+        Ok(Self::default())
+    }
+
+    pub fn execute(&mut self, line: &str) -> io::Result<String> {
+        Ok(match dispatch(self, line) {
+            Some(Reply::Read(text)) => text,
+            Some(Reply::Write(true)) => "OK".to_owned(),
+            _ => "ERR".to_owned(),
+        })
+    }
+}

@@ -1,0 +1,16 @@
+pub mod commands {
+    #[derive(Debug, PartialEq, Eq)]
+    pub enum Reply {
+        Read(String),
+        Write(bool),
+    }
+
+    PARSER
+    pub fn dispatch(state: &mut crate::SESSION::Session, line: &str) -> Option<Reply> {
+        let fields: Vec<_> = line.split_ascii_whitespace().collect();
+        Some(match fields.as_slice() {
+            ARMS
+            _ => return None,
+        })
+    }
+}

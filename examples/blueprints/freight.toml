@@ -1,0 +1,37 @@
+project = "freight"
+architecture = "onion"
+console = "office"
+exports = ["office", "stock", "wallets", "rates", "journal", "orders"]
+
+[records.Tariff]
+id = "u64"
+revision = "u64"
+cents = "u64"
+[services.current_rates]
+pattern = "latest"
+record = "Tariff"
+[records.Shipment]
+units = "u64"
+cents = "u64"
+[modules.quote]
+responsibility = "Calculate the shipment cost."
+input = "Shipment"
+output = "u64"
+charge = {quantity = "units", unit_price = "cents"}
+[modules.quote.examples.basic]
+given = { units = 6, cents = 9 }
+[modules.quote.examples.overflow]
+given = { units = 9223372036854775807, cents = 3 }
+
+[commands]
+limit = ["depot", "sku", "cap"]
+receive = ["depot", "sku", "units"]
+credit = ["customer", "amount"]
+rate = ["sku", "revision", "cents"]
+book = ["id", "customer", "depot", "sku", "units"]
+ship = ["id", "units"]
+cancel = ["id"]
+[queries]
+balance = ["customer"]
+shelf = ["depot", "sku"]
+order = ["id"]

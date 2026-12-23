@@ -130,6 +130,24 @@ For a numeric rule, add `charge = { quantity = "days", unit_price = "daily_cents
 
 For stateful interactions, the [console scenario helper](../../tools/console_scenarios.py) takes command lists from a coder and a separate trusted reference callable from the architect. Use `freeze(sessions, reference)` with fresh reference state per scenario. Save the returned pairs for review. Then `replay(binary, scenario)` checks each reply, restarting the trusted executable between sessions in one temporary directory. These are supplemental checks.
 
+### Wire commands to handlers
+
+With a console, declare writes and reads as in the [freight blueprint](../../examples/blueprints/freight.toml).
+
+```toml
+[commands]
+receive = ["depot", "sku", "units"]
+
+[queries]
+shelf = ["depot", "sku"]
+```
+
+`RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods.
+
+Choose routing on the first apply. Later applies preserve session and handler files, so review their signatures if arguments change. For persistence, the application owns replay and durable writes. Only append accepted commands. Check restarts separately.
+
+For a final command that starts succeeding at a threshold, use `threshold_cases(commands, new_reference, maximum)` in the [console helper](../../tools/console_scenarios.py). Supply a function from value to command list and a factory for fresh reference state. Setup must always succeed. The helper finds the first successful value and checks expectations for its immediate neighbours within bounds. Replay the frozen cases against the app.
+
 ## Hand off a workflow result
 
 When one generated workflow supplies the inputs to a business function, wire it before asking for code. The [Rust handoff helper](../../tools/workflow_handoff.py) reads structured JSON with `flatcode show handoff.intake --plan design.toml` and checks the record and workflow bindings against the applied index. For example, an architect with a parcel intake workflow and an exported `refunds` module can use the following.

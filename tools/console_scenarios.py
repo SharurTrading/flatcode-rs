@@ -42,3 +42,38 @@ def replay(binary: Path, scenario: list) -> None:
             )
             if result.stdout != expected:
                 raise AssertionError(f"session {index}: expected {expected!r}, got {result.stdout!r}")
+
+
+def threshold_cases(
+    commands: Callable[[int], list[str]],
+    new_reference: Callable[[], Callable[[str], str]],
+    maximum: int,
+    accepted: str = "OK",
+) -> dict[int, list]:
+    """Find the first success for a monotone final command, then freeze its neighbours.
+
+    The architect supplies a valid setup at every value. Each probe starts with
+    fresh reference state. No result from the application selects the boundary.
+    """
+    if maximum < 1:
+        raise ValueError("expected a positive upper bound")
+
+    def probe(value: int) -> list:
+        case = freeze([commands(value)], new_reference())
+        if any(reply != accepted for _, reply in case[0][:-1]):
+            raise ValueError(f"setup rejected at {value}")
+        return case
+
+    low, high = 0, maximum
+    if probe(high)[0][-1][1] != accepted:
+        raise ValueError("upper bound must succeed")
+    while low < high:
+        middle = (low + high) // 2
+        if probe(middle)[0][-1][1] == accepted:
+            high = middle
+        else:
+            low = middle + 1
+    return {
+        value: probe(value)
+        for value in range(max(0, low - 1), min(maximum, low + 1) + 1)
+    }

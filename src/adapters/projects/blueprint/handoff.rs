@@ -36,6 +36,7 @@ pub(super) fn task(plan: &Blueprint, name: Option<&str>) -> io::Result<String> {
 pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, String>> {
     render::validate_names(plan)?;
     let mut entries = BTreeMap::new();
+    super::commands::tasks(plan, &mut entries);
     if plan.console.is_none() {
         entries.insert(
             "module.main".into(),
@@ -94,6 +95,10 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
     }
     for module in &plan.exports {
         if plan.console.as_ref() == Some(module) {
+            if !plan.commands.is_empty() || !plan.queries.is_empty() {
+                entries.insert(format!("module.{module}"),format!("src/{module}.rs | Define shared Session state. Preserve crate::commands::dispatch(self, line) and its Read(String) and Write(bool) replies. Keep storage in the application."));
+                continue;
+            }
             entries.insert(format!("module.{module}"),format!("src/{module}.rs | Implement Session::open() -> std::io::Result<Self> and execute(&mut self, line: &str) -> std::io::Result<String>. Return one reply per line. The driver owns stdin and stdout."));
             continue;
         }

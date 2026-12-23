@@ -4,9 +4,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 if __package__:
-    from .console_scenarios import freeze, replay
+    from .console_scenarios import freeze, replay, threshold_cases
 else:
-    from console_scenarios import freeze, replay
+    from console_scenarios import freeze, replay, threshold_cases
 
 
 class ConsoleScenarios(unittest.TestCase):
@@ -34,3 +34,30 @@ done
                 freeze(sessions, str)
         with self.assertRaises(ValueError):
             freeze([["input"]], lambda _: "one\ntwo")
+
+    def test_exact_balance_and_both_neighbours_use_fresh_wallets(self):
+        def wallet():
+            balance = 0
+
+            def execute(line):
+                nonlocal balance
+                if line.startswith("SET "):
+                    balance = int(line.split()[1])
+                    return "OK"
+                return "OK" if balance >= 47 else "ERR"
+
+            return execute
+
+        cases = threshold_cases(lambda n: [f"SET {n}", "PAY"], wallet, 100)
+        self.assertEqual({n: rows[0][-1][1] for n, rows in cases.items()},
+                         {46: "ERR", 47: "OK", 48: "OK"})
+        with self.assertRaisesRegex(ValueError, "setup rejected"):
+            threshold_cases(lambda n: ["PAY", "PAY"], wallet, 100)
+        with self.assertRaisesRegex(ValueError, "upper bound"):
+            threshold_cases(lambda n: [f"SET {n}", "PAY"], wallet, 46)
+
+    def test_threshold_neighbours_stay_within_bounds(self):
+        for edge in (0, 10):
+            cases = threshold_cases(lambda n: [str(n)],
+                                    lambda: lambda s: "OK" if int(s) >= edge else "ERR", 10)
+            self.assertEqual(list(cases), [0, 1] if edge == 0 else [9, 10])

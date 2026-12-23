@@ -27,16 +27,19 @@ A billing helper can prove it will never wrap a huge bill into a small one. It c
 
 ## Can the same model maintain what it built?
 
-**A lending desk kept its records through two upgrades.** Local Muse built a [lending app](../examples/blueprints/lending.toml) with prepaid accounts, reservations and a journal. It then added account freezes and renewals. All 12 [upgrade histories](design/evaluation.md#lending-desk-trial) passed. The journal and generated command loop stayed unchanged.
+**A local model extended a freight app twice.** Flatcode generated the command parser and connected each operation to a Rust function. Muse added refunds and rerouting in two new files. Every existing business file stayed unchanged. Transfers needed two lines in the existing session to track goods in transit.
 
-The [power auction](design/evaluation.md#power-auction-trial) had exposed two problems. Muse duplicated the app inside its entry point and miscalculated test answers. This time Flatcode supplied the entry point. Muse proposed commands, and an independent calculator supplied the answers.
+In the [freight trial](design/evaluation.md#freight-trial), all three releases matched an independent calculator across 135 histories, including restarts. We also deliberately broke seven rules, one at a time.
 
 | Checks on the final app | Planted faults caught |
 | --- | ---: |
-| Generated Cargo tests | 4/9 |
-| Cargo plus eight scenarios that restarted the app | 8/9 |
+| Rust tests shipped with the app | 3/7 |
+| Automatically checking just below, at and above six limits | 6/7 |
+| Both together | **7/7** |
 
-Both missed a bug that declined payment when a customer had exactly enough credit. The architect still supplied interfaces, a reference calculator and help with compiler errors. This was one assisted run with no unaided comparison.
+Why check the exact limit? In the [earlier lending trial](design/evaluation.md#lending-desk-trial), a bug refused payment only when a customer had exactly enough money. The new check caught it on replay. In freight, the Rust tests caught a pricing tie that the limit checks missed.
+
+The architect supplied interfaces, a reference calculator and some repairs. This shows how the two kinds of tests complement each other. We haven't measured how unaided Muse would handle this app.
 
 ## Did it help the coder?
 

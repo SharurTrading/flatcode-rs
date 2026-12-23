@@ -109,8 +109,15 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
     {
         return Err(invalid("reserved console module"));
     }
+    super::commands::validate(plan)?;
     let mut exports = BTreeSet::new();
-    for name in plan.exports.iter().chain(plan.modules.keys()) {
+    for name in plan
+        .exports
+        .iter()
+        .chain(plan.modules.keys())
+        .chain(plan.commands.keys())
+        .chain(plan.queries.keys())
+    {
         check_name(name)?;
         if LIBRARY_GROUPS.contains(&name.as_str())
             || matches!(
@@ -133,7 +140,7 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
     Ok(())
 }
 
-fn check_name(name: &str) -> io::Result<()> {
+pub(super) fn check_name(name: &str) -> io::Result<()> {
     if library::is_module_name(name) && !matches!(name, "union" | "macro_rules" | "safe" | "raw") {
         Ok(())
     } else {
@@ -554,13 +561,18 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
         project.seeds.insert(
             path,
             if plan.console.as_ref() == Some(module) {
-                include_bytes!("session.rs.in").to_vec()
+                if plan.commands.is_empty() && plan.queries.is_empty() {
+                    include_bytes!("session.rs.in").to_vec()
+                } else {
+                    include_bytes!("routed_session.rs.in").to_vec()
+                }
             } else {
                 format!("//! Application code for {module}.\n").into_bytes()
             },
         );
     }
     super::assignments::declare(plan, project, &mut root);
+    super::commands::declare(plan, project, &mut root);
     project.add("src/lib.rs", root);
 }
 

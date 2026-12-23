@@ -12,6 +12,10 @@ pub struct Blueprint {
     architecture: Architecture,
     pub(crate) console: Option<String>,
     #[serde(default)]
+    pub(crate) commands: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub(crate) queries: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
     pub(super) features: BTreeMap<String, Feature>,
     #[serde(default)]
     pub(crate) policies: BTreeMap<String, Policy>,
@@ -234,6 +238,9 @@ impl Blueprint {
             }
         }
         self.bind_inputs()?;
+        if self.console.is_none() && (!self.commands.is_empty() || !self.queries.is_empty()) {
+            return Err("commands and queries require a console".into());
+        }
         if let Some(name) = &self.console
             && (!self.exports.contains(name)
                 || self.contracts.contains_key(name)

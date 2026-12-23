@@ -283,3 +283,37 @@ fn lending_rules_compute_expected_amounts_and_reject_configuration_errors() {
         assert!(query(root.path(), &["task"]).is_err(), "{new}");
     }
 }
+
+#[test]
+fn freight_handlers_have_distinct_read_and_write_interfaces() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("blueprint.toml");
+    let plan = include_str!("../examples/blueprints/freight.toml");
+    fs::write(&file, plan).unwrap();
+    assert!(
+        query(root.path(), &["task", "book"])
+            .unwrap()
+            .contains("state: &mut crate::office::Session")
+    );
+    assert!(
+        query(root.path(), &["task", "order"])
+            .unwrap()
+            .contains("state: &crate::office::Session")
+    );
+    assert!(
+        query(root.path(), &["task", "limit"])
+            .unwrap()
+            .contains("limit::limit")
+    );
+    for (from, to) in [
+        ("order =", "ship ="),
+        ("book =", "office ="),
+        ("credit =", "commands ="),
+        ("limit =", "fn ="),
+        ("\"depot\", \"sku\"", "\"sku\", \"sku\""),
+        ("console = \"office\"", ""),
+    ] {
+        fs::write(&file, plan.replacen(from, to, 1)).unwrap();
+        assert!(query(root.path(), &["task"]).is_err(), "{to}");
+    }
+}
