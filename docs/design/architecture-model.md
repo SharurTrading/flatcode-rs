@@ -89,6 +89,23 @@ Commit the blueprint, project and ownership ledger together. The ledger records 
 
 Apply checks formatting, Clippy, inherited cases, generated bindings and doctests in an isolated build of the scaffold with starter policies. The destination's code is never executed by the generator. Run the consuming project's tests after changes, especially after a rename or record change. Policy binding checks cover empty input and compare one synthetic record with the policy’s own answer. Test the business decision independently with real examples. Benchmarks time supported services with fixed inputs. Proof sources and timings do not establish verification.
 
+## Hand off a workflow result
+
+When one generated workflow supplies the inputs to a business function, wire it before asking for code. The [Rust handoff helper](../../tools/workflow_handoff.py) reads the applied workflow and record through `flatcode show`. For example, an architect with a parcel intake workflow and an exported `refunds` module can use the following.
+
+```python
+from tools.workflow_handoff import workflow_handoff
+
+step = workflow_handoff(
+    binary, app, "intake", entry="refunds", handler="pay_customers",
+    output="Vec<(u64, u64)>", parameters={"cap": "u64"},
+)
+```
+
+Use paths for `binary` and `app`. In a disposable copy, put `step.starter` in the untouched `src/refunds.rs` export. The public function takes the raw records and calls intake. The private function receives its result and the cap. The architect supplies trusted Rust types and names. Use an owned return value because the adapter is local to the entry.
+
+Give the worker `step.prompt(rule)`. Review the proposed body and tests before calling `step.apply_approved(binary, app, "refunds", answer)`. The editor checks the starter, applies the body, then opens the new test version. Discard the copy if either edit fails. Format and run strict Clippy, all tests and independent checks before adopting changes. For later changes use the normal editor. For multiple workflows or custom input ownership, use the individual bindings instead.
+
 ## Navigate a generated project
 
 From the generated root, try `flatcode context ready_to_print`. It puts the intended rule beside the current implementation, inputs, likely callers and related tests. If you only know the business terms, start with `flatcode find 'print eligibility'`. Stop when you have enough information.

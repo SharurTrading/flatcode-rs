@@ -14,6 +14,24 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Parcel refund workflow handoff
+
+We gave stock local Muse Glimmer 1.5 30B a Rust library assignment. A parcel earns a refund after late fees. Contradictory records at the highest revision disqualify it. We supplied the blueprint, public and private function names, cap parameter and return type. The [handoff](architecture-model.md#hand-off-a-workflow-result) wired revision selection into the public entry. Only its processed output and the cap went to the worker's function.
+
+We froze 132 constructed cases and 200 seeded cases before the first call. Each session started fresh with the same business rules and scaffold. We checked the business function independently even when model-authored tests failed. Prompt adjustments followed observed failures on this task.
+
+The first response double-checked winners against the disputed IDs. One of nine tests incorrectly treated a newer revision as a conflict. We clarified the distinction. The second response removed the redundant check. Its tests reused a moved vector and expected 640 cents for day 14. We cloned the test input and corrected the expectation to 820 cents (1,000 less six fees of 30). All 30 tests then passed, including 16 scaffold checks.
+
+The third prompt also reminded Muse about vector ownership and arithmetic. Muse calculated the boundary correctly but reused one moved record in a test and manually implemented ceiling division. We applied the compiler's clone suggestion in the test and Clippy's `div_ceil` suggestion in the function. All 29 project tests and 332 independent checks passed after those two edits.
+
+| Prompt | Input / output tokens | Independent checks before edits | First project check |
+| --- | ---: | ---: | --- |
+| Wired workflow | 494 / 2,055 | 332/332 | Incorrect assertion |
+| Clearer dispute rule | 527 / 2,317 | 332/332 | Test compilation failed |
+| Ownership and arithmetic reminder | 555 / 2,204 | 332/332 | Test compilation and Clippy failed |
+
+Each response used the supplied selection result without rebuilding revision selection. These are retries on one supervised task. There was no unwired control, separate test writer or measurement of long-term maintainability.
+
 ## Growers’ auction test selection
 
 We froze the rules, callable interface, 401 independent cases (151 constructed and 250 seeded) and [eight fault descriptions](../auction-faults.csv) before calling stock local Muse Glimmer 1.5 30B. Flatcode supplied revision selection. Muse's first solution passed but duplicated that logic. The reviewer supplied the generated call and removed the unused import. Muse revised the function and kept all 18 business tests alongside five scaffold checks.

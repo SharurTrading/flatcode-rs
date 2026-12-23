@@ -12,7 +12,7 @@ What might break if we change when a job is ready to print? [`flatcode context r
 
 For a focused repair, [`flatcode edit NAME`](docs/design/architecture-model.md#navigate-a-generated-project) returns the function and its version. Add `--tests src/billing/tests.rs` to include helper signatures and test names. The coder can return just a new function body and new tests. Flatcode checks each file version before writing.
 
-The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
+The [workflow handoff](docs/design/architecture-model.md#hand-off-a-workflow-result) can wire the generated code first, so the model writes business rules against the processed records. The application owns its business decisions. There is no Flatcode runtime dependency or model call during generation.
 
 **[Proof of concept](docs/proof-of-concept.md)** — In a supervised cold-chain trial both libraries passed 18 independent checks. With Flatcode, Muse used 32% fewer output tokens for maintenance. It needed a restart during the build and its tests caught one fewer planted fault.
 

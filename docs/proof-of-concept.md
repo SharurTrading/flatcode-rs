@@ -70,6 +70,10 @@ In a [growers’ auction](design/evaluation.md#growers-auction-test-selection), 
 
 A fresh session proposed 26 tests. We rejected one wrong answer. Flatcode tried the other 25 and **kept one extra test to catch all eight bugs**. It bought twelve crates, where the handling fee disappears and cannot mask the billing error. All 401 independent checks still passed. Other bugs could make different tests valuable.
 
+## Will the coder use the generated code?
+
+Muse rewrote part of the auction workflow even with a working example. For [parcel refunds](design/evaluation.md#parcel-refund-workflow-handoff), Flatcode connected the workflow first and handed Muse the agreed returns. All three attempts used that result and passed 332 independent checks. All three also needed help with their own tests. The last needed a small Rust lint fix too.
+
 **What remains open.** We have repeated speedups on specific operations. We still need a fresh comparison where each path designs, builds and maintains its own app from the same rules, followed by a blind review of both codebases. Overall code quality remains an open question.
 
 [Method, measurements and limitations](design/evaluation.md#cold-chain-build-and-maintenance) · [Earlier component benchmarks](design/evaluation.md#stageworks-replay)
