@@ -1,5 +1,5 @@
 //! Guard application edits with a fresh parse and the scaffold writer's lock.
-use super::{index, placement, symbols, sync, test_edit};
+use super::{index, items, symbols, sync, test_edit};
 use crate::{
     adapters::projects::LocalProjects,
     application::navigation::{ProjectEditor, ProjectIndex},
@@ -142,19 +142,19 @@ fn edit_function(
     let version =
         sync::digest(format!("{}\0{}\0{text}", entry.location(), symbol.qualified).as_bytes());
     let Some((expected, body)) = replacement else {
-        let helpers = placement::helpers(text, &function.sig.ident.to_string())?;
+        let helpers = items::helpers(text, &function.sig.ident.to_string())?;
         return Ok(format!("{version}\n{declaration}{helpers}"));
     };
     if expected != version {
         return Err("stale edit, inspect the function again".into());
     }
-    let (body, extra) = placement::split(rust_source(body)?, &function.sig.ident.to_string())?;
+    let (body, extra) = items::split(rust_source(body)?, &function.sig.ident.to_string())?;
     let (body, _) = checked_body(body, declaration, &function)?;
     let mut changed = declaration.to_owned();
     changed.replace_range(function.block.span().byte_range(), body);
     let mut updated = text.clone();
     updated.replace_range(symbol.range.clone(), &changed);
-    let updated = placement::extend(&updated, &extra)?;
+    let updated = items::extend(&updated, &extra)?;
     syn::parse_file(&updated).map_err(|e| e.to_string())?;
     sync::replace_source(root, entry.path, text, &updated).map_err(|e| e.to_string())?;
     Ok(format!("updated {}", entry.location()))

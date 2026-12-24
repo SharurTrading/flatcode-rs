@@ -113,6 +113,11 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
     }
     super::commands::validate(plan)?;
     let mut exports = BTreeSet::new();
+    let sections: BTreeSet<_> = plan
+        .sections
+        .keys()
+        .filter_map(|path| path.split('/').next())
+        .collect();
     let handlers = plan
         .commands
         .keys()
@@ -124,7 +129,7 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
         .chain(plan.modules.keys())
         .cloned()
         .chain(handlers.map(|name| super::placement::handler(name)))
-        .chain(plan.sections.keys().cloned())
+        .chain(sections.into_iter().map(str::to_owned))
     {
         let name = &name;
         check_name(name)?;
@@ -588,8 +593,9 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
     for module in &plan.exports {
         if !plan.tables.is_empty() && plan.console.as_ref() == Some(module) {
             let session = include_str!("routed_session.rs.in")
-                .replace("FIELDS", "pub(crate) tables: crate::commands::Tables");
-            let _ = writeln!(root, "pub mod {module} {{ {session} }}");
+                .replace("FIELDS", "pub(crate) tables: super::tables::Tables");
+            project.add("src/commands/session.rs", session);
+            let _ = writeln!(root, "pub use commands::session as {module};");
             continue;
         }
         let _ = writeln!(root, "pub mod {module};");

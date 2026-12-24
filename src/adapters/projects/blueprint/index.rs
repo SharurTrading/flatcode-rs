@@ -109,7 +109,10 @@ pub(super) fn outline(resolved: &ResolvedBlueprint, seeds: &render::Files) -> io
                     uses.push(format!("record.{}", rule.input));
                     uses.extend(rule.uses.iter().cloned());
                 }
-                if plan.commands.contains_key(id) || plan.queries.contains_key(id) {
+                if plan.commands.contains_key(id)
+                    || plan.queries.contains_key(id)
+                    || plan.helpers.contains_key(id)
+                {
                     format!("src/{}.rs", super::placement::module(plan, id))
                 } else {
                     format!("src/{id}.rs")

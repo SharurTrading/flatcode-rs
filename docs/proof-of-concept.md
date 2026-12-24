@@ -42,7 +42,16 @@ This was one run on a small app. We also fixed a Flatcode bug midway, when it re
 
 **Passing hidden checks did not make the code trustworthy.** Muse alone’s app refuses some valid refunds, and every check missed it. The comparison is not even, though. Muse alone had one attempt, and we improved Flatcode after watching its first one fail. A new app has to confirm this.
 
-**Neither layout is what an engineer would choose.** Muse put everything in one file. Flatcode gave every command its own, which left the same discount calculation in two of them. An architect can now [name the file each command belongs in](design/architecture-model.md#wire-commands-to-handlers). Regrouping a finished harbour app turned 19 files into three of 120 to 143 lines. It still passed its 186 tests and all 41 hidden checks.
+**Neither layout is what an engineer would choose.** Muse put everything in one file. Flatcode gave every command its own, which left the same discount calculation in two of them. An architect can now [lay out folders, files and shared functions](design/architecture-model.md#wire-commands-to-handlers).
+
+```text
+src/stays/mod.rs         declarations and exports only
+src/stays/booking.rs     book, extend and shift
+src/stays/departure.rs   arrive, cancel and leave
+src/stays/pricing.rs     the discount, written once
+```
+
+Flatcode moved a finished harbour app into this layout. Its longest business file is 120 lines, and it still passes its 237 tests and all 85 hidden checks.
 
 ## What has helped most?
 
@@ -53,7 +62,10 @@ That run also had more guidance and more tests, so we [tried it directly](design
 | Harbour, first build from the same blueprint | All at once | In sections |
 | --- | ---: | ---: |
 | Hidden checks | 39/41 | **41/41** |
-| Tests written | 121 | 186 |
+| Planted faults caught by project tests | 8/10 | **10/10** |
+| Tests | 121 | 186 |
+
+After the later change, the app built in sections passed all 85 hidden checks and its tests caught **12 of 12** planted faults.
 
 **The all-at-once app corrupts data and its own tests all pass.** When a fuel order is finished, it saves the vessel under its owner’s ID. The section tests cover that case because the architect’s notes for the fuel section asked what happens after an order closes. This is one run of each, but it agrees with the warehouse result, so an architect managing coders section by section is now our default.
 

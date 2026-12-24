@@ -107,7 +107,7 @@ pub(super) fn source(plan: &Blueprint) -> String {
         );
     }
     format!(
-        "
+        "//! Committed rows and the changes a command stages before they are published.
         use crate::patterns::sparse_transaction::SparseTransaction;
         use std::collections::{{HashMap, hash_map::RandomState}};
 
@@ -117,8 +117,8 @@ pub(super) fn source(plan: &Blueprint) -> String {
         pub struct Changes<'a> {{ {staged} }}
 
         impl<'a> Changes<'a> {{
-            fn begin(tables: &'a mut Tables) -> Self {{ Self {{ {open} }} }}
-            fn publish(self) {{ {publish} }}
+            pub(super) fn begin(tables: &'a mut Tables) -> Self {{ Self {{ {open} }} }}
+            pub(super) fn publish(self) {{ {publish} }}
             {access}
         }}
     "

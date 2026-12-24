@@ -29,7 +29,7 @@ For other new modules give the coder the task and the signatures it needs with [
 
 ## Delegate the work in sections
 
-For anything beyond a few commands, divide the app into sections one engineer could own, such as accounts, bookings and fuel. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, exact limits and interactions its tests must cover. Build and test one section, review it, then start the next. List the same groups under `[sections]` in the blueprint so each becomes one readable file. When two commands share a calculation, tell the coder to write it once as a private helper in that file.
+For anything beyond a few commands, divide the app into sections one engineer could own, such as accounts, bookings and fuel. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, exact limits and interactions its tests must cover. Build and test one section, review it, then start the next. Lay out the same groups under [`[sections]`](../../../docs/design/architecture-model.md#wire-commands-to-handlers) as an engineer would. Use one file for a small group and a folder such as `stays.booking` once a file would pass about 150 lines. Declare a calculation several files need under `[helpers]` and assign it before its callers. When only one file needs it, ask the coder for a private helper there.
 
 ### Hand off one working slice
 

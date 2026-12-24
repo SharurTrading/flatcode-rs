@@ -90,16 +90,22 @@ Both missed a `LEAVE` charge rounded down and an order for reserved fuel. Muse�
 
 A stronger model wrote one blueprint and a brief for three sections from the public harbour brief alone. Muse built it twice with the same blueprint, settings and attempt limits. One run built, tested and corrected each section before the next. The other wrote all 19 handlers, then all its tests. Only the section run saw the architect’s notes on what to test, because they are part of delegating.
 
-| First build | Hidden histories | Named tests |
-| --- | ---: | ---: |
-| In sections | 41/41 | 186 |
-| All at once | 39/41 | 121 |
+| Run | Model calls | Output tokens | Hidden histories | Named tests | Faults caught |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| In sections, first build | 36 | 39,717 | 41/41 | 186 | 10/10 |
+| All at once, first build | 25 | 16,506 | 39/41 | 121 | 8/10 |
+| In sections, change | 8 | 16,305 | 44/44 | 249 | 12/12 |
+| Regrouped into three files, change | 8 | 14,788 | 44/44 | 237 | 12/12 |
+
+The [faults](../../results/harbour-faults.csv) are the same 12, and two apply only after the change. All at once missed a `LEAVE` charge rounded down and an order for reserved fuel, as the second run did. The author of the blueprint and notes had not seen the faults or hidden histories. After the first build we adopted sections and skipped the all-at-once change.
 
 **Both failed histories have one cause.** The all-at-once `PUMP` saves the vessel under its owner’s ID when an order closes, so the vessel still appears to have an open order. Its tests check the order, tank and account afterwards, but never the vessel. The section notes asked for a second order after a full pump, which exposes it.
 
 An app restart stopped the all-at-once run during a call that returned nothing. We resumed it from the same files. Scoring then deadlocked on a long history, so the runner now reads histories from a file. Neither changed a prompt or the code.
 
-**Regrouping.** We applied a blueprint with the architect’s three `[sections]` to the finished section build. Flatcode moved 19 handler files into three of 120 to 143 lines. All 186 tests, strict Clippy and all 41 hidden histories still passed.
+**Shared code.** Both changed apps handle refunds near the `u64` limit. With one file per command, the discount was written in `book.rs` and again in `shift.rs`. We then grouped the first build into three files and repeated the change. Muse was told to write the discount once and did so as a private `stay_price` helper.
+
+**Folders.** We applied a layout with three folders and eight business files to that app. Flatcode moved its 20 commands, made `stay_price` a shared function in `stays/pricing.rs` and added the import. `lib.rs` fell from 366 lines to 15 because generated session, table and dispatch code now has its own folder. The app still passes its 237 tests, strict Clippy and all 85 hidden histories. Muse has not yet written code in this layout.
 
 ## Freight trial
 

@@ -1,9 +1,12 @@
 //! Generate the console parser and dispatch calls from the same argument list as the handlers.
 use super::{
-    placement::{handler, module},
+    placement::{exported, handler, module, rust_path, shared, shared_paths},
     render::{Project, check_name},
 };
-use crate::{adapters::projects::snapshot::invalid, domain::blueprint::Blueprint};
+use crate::{
+    adapters::projects::snapshot::invalid,
+    domain::blueprint::{Blueprint, View},
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
@@ -43,13 +46,7 @@ pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
             }
         }
     }
-    for section in plan.sections.keys() {
-        if matches!(section.as_str(), "commands" | "lib" | "main")
-            || plan.contracts.contains_key(section)
-        {
-            return Err(invalid(format!("reserved section {section}")));
-        }
-    }
+    super::placement::validate(plan)?;
     for (name, args, _) in routes(plan) {
         check_name(&handler(name))?;
         if name == "commands" || plan.contracts.contains_key(name) {
@@ -145,13 +142,16 @@ pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
             .get(name)
             .map_or_else(String::new, |rule| format!("Rule: {rule}\n"));
         let methods = super::tables::guidance(plan, query);
-        let helpers = super::helpers::guidance(plan);
         let (module, handler) = (module(plan, name), handler(name));
+        let shared = shared(plan, &module);
+        let helpers = super::helpers::guidance(plan);
+        let target = rust_path(&module);
         entries.insert(
             format!("module.{name}"),
-            format!("src/{module}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {module}::{handler}.{checks}{helpers}{methods}"),
+            format!("src/{module}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {target}::{handler}.{checks}{shared}{helpers}{methods}"),
         );
     }
+    super::placement::helper_tasks(plan, entries);
 }
 
 fn guard_source(plan: &Blueprint, name: &str, args: &[String]) -> String {
@@ -176,12 +176,7 @@ fn guard_source(plan: &Blueprint, name: &str, args: &[String]) -> String {
             .map(|key| format!("arg_{key}"))
             .collect::<Vec<_>>()
             .join(", ");
-        let key = if plan.tables[table].keys.len() == 1 {
-            keys
-        } else {
-            format!("({keys})")
-        };
-        reject.push(format!("changes.{table}.get(&{key}).is_some()"));
+        reject.push(format!("changes.get_{table}({keys}).is_some()"));
     }
     let _ = writeln!(
         source,
@@ -189,6 +184,30 @@ fn guard_source(plan: &Blueprint, name: &str, args: &[String]) -> String {
         reject.join(" || ")
     );
     source
+}
+
+fn view_arm(name: &str, args: &[String], view: &View) -> String {
+    let mut pattern = format!("\"{}\"", name.to_ascii_uppercase());
+    let mut keys = Vec::new();
+    for i in 0..args.len() {
+        let _ = write!(pattern, ", value{i}");
+        keys.push(format!("number(value{i})?"));
+    }
+    let template = std::iter::repeat_n("{}", view.fields.len())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let fields = view
+        .fields
+        .iter()
+        .map(|field| format!("row.{field}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "[{pattern}] => Reply::Read(changes.get_{}({}).map_or_else(|| {:?}.to_owned(), |row| format!({template:?}, {fields}))),\n",
+        view.table,
+        keys.join(", "),
+        view.missing
+    )
 }
 
 pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String) {
@@ -199,34 +218,14 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
     let mut arms = String::new();
     for (name, args, query) in routes(plan) {
         if let Some(view) = plan.views.get(name) {
-            let mut pattern = format!("\"{}\"", name.to_ascii_uppercase());
-            let mut keys = Vec::new();
-            for i in 0..args.len() {
-                let _ = write!(pattern, ", value{i}");
-                keys.push(format!("number(value{i})?"));
-            }
-            let template = std::iter::repeat_n("{}", view.fields.len())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let fields = view
-                .fields
-                .iter()
-                .map(|field| format!("row.{field}"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            let _ = writeln!(
-                arms,
-                "[{pattern}] => Reply::Read(changes.get_{}({}).map_or_else(|| {:?}.to_owned(), |row| format!({template:?}, {fields}))),",
-                view.table,
-                keys.join(", "),
-                view.missing
-            );
+            arms.push_str(&view_arm(name, args, view));
             continue;
         }
         let (module, handler) = (module(plan, name), handler(name));
         let signature = signature(plan, session, name, args, query);
         let parameters = super::tables::parameters(plan, args)
             .into_iter()
+            .chain(shared_paths(plan, &module))
             .fold(String::from("state"), |all, arg| format!("{all}, {arg}"));
         let mut pattern = format!("\"{}\"", name.to_ascii_uppercase());
         let mut call = String::from(if plan.tables.is_empty() {
@@ -248,43 +247,54 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
         let stub = format!(
             "{signature} {{\n    let _ = ({parameters},);\n    todo!(\"implement {name}\")\n}}\n"
         );
-        if project.add_handler(&module, handler.clone(), stub) {
-            let _ = writeln!(root, "mod {module};");
-        }
+        project.add_handler(&module, handler, stub);
         let kind = if query { "Read" } else { "Write" };
         let result = if !query && !plan.tables.is_empty() {
             ".is_some()"
         } else {
             ""
         };
-        let reply = format!("Reply::{kind}(crate::{module}::{handler}({call}){result})");
+        let reply = format!("Reply::{kind}({}({call}){result})", exported(plan, name));
         if guards.is_empty() {
             let _ = writeln!(arms, "[{pattern}] => {reply},");
         } else {
             let _ = writeln!(arms, "[{pattern}] => {{ {guards} {reply} }},");
         }
     }
-    project.seed_handlers(plan);
     let parser = if routes(plan).any(|(_, args, _)| !args.is_empty()) {
         "fn number(value: &str) -> Option<u64> { if !value.bytes().all(|byte| byte.is_ascii_digit()) {return None;} value.parse().ok() }"
     } else {
         ""
     };
-    let (tables, begin, finish) = if plan.tables.is_empty() {
-        (String::new(), "Some(", ")")
-    } else {
+    let routed = !plan.tables.is_empty();
+    let (imports, owner, begin, finish) = if routed {
         (
-            super::tables::source(plan),
+            "use super::tables::Changes;",
+            "super::session::Session".to_owned(),
             "let mut changes = Changes::begin(&mut state.tables); let reply =",
             "; if matches!(reply, Reply::Write(true)) { changes.publish(); } Some(reply)",
         )
+    } else {
+        ("", format!("crate::{session}::Session"), "Some(", ")")
     };
-    let source = include_str!("commands.rs.in")
+    let source = include_str!("dispatch.rs.in")
+        .replace("IMPORTS", imports)
         .replace("BEGIN", begin)
         .replace("FINISH", finish)
         .replace("PARSER", parser)
-        .replace("SESSION", session)
-        .replace("TABLES", &tables)
+        .replace("SESSION", &owner)
         .replace("ARMS", &arms);
-    root.push_str(&source);
+    project.add("src/commands/dispatch.rs", source);
+    let mut exports = String::from("mod dispatch;\n");
+    if routed {
+        exports.push_str("pub mod session;\nmod tables;\n");
+        project.add("src/commands/tables.rs", super::tables::source(plan));
+    }
+    exports.push_str("\npub use dispatch::{Reply, dispatch};\n");
+    if routed {
+        exports.push_str("pub use tables::Changes;\n");
+    }
+    project.add("src/commands/mod.rs", exports);
+    root.push_str("pub mod commands;\n");
+    project.seed_handlers(plan, root);
 }

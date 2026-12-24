@@ -15,9 +15,11 @@ pub struct Blueprint {
     pub(crate) commands: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub(crate) rules: BTreeMap<String, String>,
-    /// Module name to the commands whose handlers it holds.
+    #[serde(default, deserialize_with = "super::sections::read")]
+    pub(crate) sections: super::sections::Sections,
+    /// Shared function name to its parameters and return type.
     #[serde(default)]
-    pub(crate) sections: BTreeMap<String, Vec<String>>,
+    pub(crate) helpers: BTreeMap<String, String>,
     #[serde(default)]
     pub(crate) guards: BTreeMap<String, Guards>,
     #[serde(default)]

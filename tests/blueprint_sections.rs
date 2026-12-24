@@ -152,17 +152,18 @@ fn grouping_moves_finished_handlers_into_the_section() {
 }
 
 #[test]
-fn a_finished_handler_is_never_replaced_by_a_stub_in_another_section() {
+fn a_finished_command_moves_to_its_new_section() {
     let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("app");
     apply(root.path(), &format!("{PLAN}{SECTIONS}"));
+    edit(&app, "transit::send", SEND);
     let split = "\n[sections]\ntransit = [\"lose\"]\narrivals = [\"send\"]\n";
-    fs::write(root.path().join("plan.toml"), format!("{PLAN}{split}")).unwrap();
-    let error = fails(root.path(), &["apply", "plan.toml", "--out", "app"], "");
-    assert!(
-        error.contains("send is already in src/transit.rs"),
-        "{error}"
-    );
-    assert!(!root.path().join("app/src/arrivals.rs").exists());
+    apply(root.path(), &format!("{PLAN}{split}"));
+    let read = |name: &str| fs::read_to_string(app.join("src").join(name)).unwrap();
+    assert!(read("arrivals.rs").contains("state.put_parcels(id,"));
+    assert!(!read("transit.rs").contains("fn send("));
+    assert!(read("transit.rs").contains("fn lose("));
+    compiles(&app);
 }
 
 #[test]
@@ -220,6 +221,16 @@ fn a_section_must_name_each_handler_once() {
         ("lose = [\"send\"]", "duplicate library export lose"),
         ("domain = [\"send\"]", "reserved library export domain"),
         ("main = [\"send\"]", "reserved section main"),
+        ("transit.mod = [\"send\"]", "got \"mod\""),
+        ("transit = {}", "name at least one"),
+        (
+            "transit = [\"send\"]\n[helpers]\nfee = \"() -> u64\"",
+            "list it in a section",
+        ),
+        (
+            "transit = [\"send\", \"fee\"]\n[helpers]\nfee = \"days\"",
+            "helpers.fee",
+        ),
     ] {
         fs::write(
             root.path().join("plan.toml"),
@@ -250,4 +261,232 @@ fn unrelated_application_code_does_not_block_a_new_command() {
     let grown = plan.replace("lose = [\"id\"]", "lose = [\"id\"]\nfind = [\"id\"]");
     let report = apply(root.path(), &grown);
     assert!(report.contains("src/find.rs"), "{report}");
+}
+
+/// Two finished commands that share one private calculation and an import.
+fn finished_transit(root: &Path) -> std::path::PathBuf {
+    let app = root.join("app");
+    apply(root, &format!("{PLAN}{SECTIONS}"));
+    fs::write(
+        app.join("src/transit.rs"),
+        r"use crate::domain::Parcel;
+
+pub(crate) fn send(state: &mut crate::commands::Changes<'_>, id: u64, depot: u64) -> Option<()> {
+    let depot = nearest(depot);
+    state.put_parcels(id, Parcel { depot });
+    Some(())
+}
+
+// Lost parcels go back to the first depot.
+pub(crate) fn lose(state: &mut crate::commands::Changes<'_>, id: u64) -> Option<()> {
+    let mut parcel = state.get_parcels(id)?;
+    parcel.depot = nearest(first());
+    state.put_parcels(id, parcel);
+    Some(())
+}
+
+fn nearest(depot: u64) -> u64 {
+    depot.max(1)
+}
+
+fn first() -> u64 {
+    1
+}
+",
+    )
+    .unwrap();
+    compiles(&app);
+    app
+}
+
+fn compiles(app: &Path) {
+    let output = Command::new("cargo")
+        .args(["check", "--offline", "--locked", "--quiet"])
+        .current_dir(app)
+        .env_remove("CARGO_TARGET_DIR")
+        .output()
+        .unwrap();
+    let errors = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{errors}");
+    assert!(!errors.contains("unused import"), "{errors}");
+    let format = Command::new("cargo")
+        .args(["fmt", "--check"])
+        .current_dir(app)
+        .output()
+        .unwrap();
+    assert!(
+        format.status.success(),
+        "{}",
+        String::from_utf8_lossy(&format.stdout)
+    );
+}
+
+const FOLDER: &str = "
+[sections]
+transit.outbound = [\"send\"]
+transit.returns.lost = [\"lose\"]
+transit.routing = [\"nearest\"]
+
+[helpers]
+nearest = \"(depot: u64) -> u64\"
+";
+
+#[test]
+fn a_section_can_be_a_folder_whose_mod_file_only_exports() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = format!("{PLAN}{FOLDER}\n[rules]\nnearest = \"Depot 0 means depot 1.\"\n");
+    apply(root.path(), &plan);
+    let src = root.path().join("app/src");
+    for path in ["transit/mod.rs", "transit/returns/mod.rs"] {
+        let source = fs::read_to_string(src.join(path)).unwrap();
+        let code: Vec<_> = source
+            .lines()
+            .filter(|line| !line.is_empty() && !line.starts_with("//!"))
+            .collect();
+        assert!(
+            code.iter()
+                .all(|line| line.starts_with("mod ") || line.starts_with("pub(crate) use ")),
+            "{source}"
+        );
+    }
+    assert!(src.join("transit/returns/lost.rs").exists());
+    assert!(!src.join("transit.rs").exists());
+    let task = |name| passes(root.path(), &["task", name, "--plan", "plan.toml"], "");
+    let send = task("send");
+    assert!(send.contains("src/transit/outbound.rs |"), "{send}");
+    assert!(
+        send.contains("Edit target: transit::outbound::send."),
+        "{send}"
+    );
+    assert!(
+        send.contains("crate::transit::routing::nearest(depot: u64) -> u64"),
+        "{send}"
+    );
+    let nearest = task("nearest");
+    assert!(
+        nearest.contains("src/transit/routing.rs | pub(super) fn nearest(depot: u64) -> u64"),
+        "{nearest}"
+    );
+    assert!(nearest.contains("Depot 0 means depot 1."), "{nearest}");
+    let app = root.path().join("app");
+    edit(&app, "transit::routing::nearest", "{ depot.max(1) }");
+    edit(
+        &app,
+        "transit::outbound::send",
+        "{ let _ = (state, id, depot); None }",
+    );
+}
+
+#[test]
+fn the_crate_root_only_declares_modules() {
+    let root = tempfile::tempdir().unwrap();
+    apply(root.path(), PLAN);
+    let source = fs::read_to_string(root.path().join("app/src/lib.rs")).unwrap();
+    for line in source
+        .lines()
+        .filter(|line| !line.starts_with("//!") && !line.is_empty())
+    {
+        assert!(line.ends_with(';') || line.starts_with("#!["), "{line}");
+    }
+    for name in ["mod", "dispatch", "tables", "session"] {
+        assert!(
+            root.path()
+                .join(format!("app/src/commands/{name}.rs"))
+                .exists()
+        );
+    }
+}
+
+#[test]
+fn a_finished_file_splits_into_a_folder_and_back() {
+    let root = tempfile::tempdir().unwrap();
+    let app = finished_transit(root.path());
+    apply(root.path(), &format!("{PLAN}{FOLDER}"));
+    let read = |name: &str| fs::read_to_string(app.join("src/transit").join(name)).unwrap();
+    assert!(!app.join("src/transit.rs").exists());
+    assert!(read("outbound.rs").contains("use crate::domain::Parcel;"));
+    assert!(read("outbound.rs").contains("use crate::transit::routing::nearest;"));
+    let lost = read("returns/lost.rs");
+    assert!(lost.contains("fn first() -> u64") && lost.contains("// Lost parcels go back"));
+    assert!(!lost.contains("Parcel;"), "{lost}");
+    assert!(read("routing.rs").contains("pub(super) fn nearest(depot: u64) -> u64"));
+    compiles(&app);
+
+    let joined = "\n[sections]\ntransit.all = [\"send\", \"lose\", \"nearest\"]\n\n[helpers]\nnearest = \"(depot: u64) -> u64\"\n";
+    apply(root.path(), &format!("{PLAN}{joined}"));
+    let all = read("all.rs");
+    assert!(all.find("fn send(").unwrap() < all.find("fn lose(").unwrap());
+    assert!(!app.join("src/transit/routing.rs").exists());
+    compiles(&app);
+}
+
+#[test]
+fn splitting_asks_the_architect_to_place_code_two_files_need() {
+    let root = tempfile::tempdir().unwrap();
+    let app = finished_transit(root.path());
+    let before = fs::read_to_string(app.join("src/transit.rs")).unwrap();
+    let split = "\n[sections]\ntransit.outbound = [\"send\"]\ntransit.lost = [\"lose\"]\n";
+    fs::write(root.path().join("plan.toml"), format!("{PLAN}{split}")).unwrap();
+    let error = fails(root.path(), &["apply", "plan.toml", "--out", "app"], "");
+    assert!(
+        error.contains("nearest") && error.contains("[helpers]"),
+        "{error}"
+    );
+    assert_eq!(
+        fs::read_to_string(app.join("src/transit.rs")).unwrap(),
+        before
+    );
+    assert!(!app.join("src/transit").exists());
+}
+
+#[test]
+fn moving_a_shared_function_leaves_calls_to_similar_names_alone() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = |sections: &str| {
+        format!(
+            "{PLAN}\n[sections]\ntransit.outbound = [\"send\", \"lose\"]\n{sections}\n[helpers]\nnearest = \"(depot: u64) -> u64\"\nnearest_open = \"(depot: u64) -> u64\"\n"
+        )
+    };
+    apply(
+        root.path(),
+        &plan("transit.routing = [\"nearest\", \"nearest_open\"]\n"),
+    );
+    let transit = root.path().join("app/src/transit");
+    fs::write(
+        transit.join("routing.rs"),
+        "pub(super) fn nearest(depot: u64) -> u64 {\n    depot.max(1)\n}\n\npub(super) fn nearest_open(depot: u64) -> u64 {\n    depot.max(2)\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        transit.join("outbound.rs"),
+        "use crate::transit::routing::nearest_open;
+
+pub(crate) fn send(state: &mut crate::commands::Changes<'_>, id: u64, depot: u64) -> Option<()> {
+    let depot = crate::transit::routing::nearest(depot);
+    state.put_parcels(id, crate::domain::Parcel { depot });
+    Some(())
+}
+
+pub(crate) fn lose(state: &mut crate::commands::Changes<'_>, id: u64) -> Option<()> {
+    let depot = nearest_open(id);
+    state.put_parcels(id, crate::domain::Parcel { depot });
+    Some(())
+}
+",
+    )
+    .unwrap();
+    apply(
+        root.path(),
+        &plan("transit.depots = [\"nearest\"]\ntransit.routing = [\"nearest_open\"]\n"),
+    );
+    let outbound = fs::read_to_string(transit.join("outbound.rs")).unwrap();
+    assert!(
+        outbound.contains("use crate::transit::routing::nearest_open;"),
+        "{outbound}"
+    );
+    assert!(
+        outbound.contains("crate::transit::depots::nearest(depot)"),
+        "{outbound}"
+    );
+    compiles(&root.path().join("app"));
 }

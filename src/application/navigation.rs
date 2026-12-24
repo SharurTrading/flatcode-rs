@@ -56,7 +56,7 @@ impl ProjectIndex {
         if entry.source.managed || !entry.path.starts_with("src/") || symbol.test {
             return Err("only application functions under src can be edited".into());
         }
-        if name != symbol.name && name != symbol.qualified {
+        if name != symbol.name && name != symbol.qualified && !entry.at(name) {
             return Err("edit by function name or qualified name".into());
         }
         Ok(entry)
@@ -168,6 +168,19 @@ impl<'a> Entry<'a> {
         } else {
             self.path
         }
+    }
+
+    /// Match a full module path such as `stays::booking::book`.
+    pub(crate) fn at(self, name: &str) -> bool {
+        let file = self
+            .path
+            .strip_prefix("src/")
+            .and_then(|path| path.strip_suffix(".rs"));
+        self.symbol
+            .zip(name.rsplit_once("::"))
+            .is_some_and(|(symbol, (module, function))| {
+                symbol.name == function && file == Some(module.replace("::", "/").as_str())
+            })
     }
 
     pub fn location(self) -> String {
@@ -322,6 +335,7 @@ impl ProjectIndex {
             .filter(|e| e.name() == name)
             .chain(self.symbols().filter(|e| {
                 e.symbol.is_some_and(|s| s.qualified == name)
+                    || e.at(name)
                     || (name.starts_with(e.path) && e.location() == name)
             }))
             .collect();

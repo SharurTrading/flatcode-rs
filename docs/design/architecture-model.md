@@ -164,16 +164,34 @@ State each decision in one line under `[rules]`. `flatcode task send` then shows
 send = "Move free units to another depot. Refuse more than its remaining capacity."
 ```
 
-Name the file each command belongs in under `[sections]`. A command left out gets a file of its own.
+Name the module each command belongs in under `[sections]`. A list is a file and a dotted name is a folder, to any depth. A command left out gets a file of its own.
 
 ```toml
 [sections]
-transfers = ["send", "receive", "cancel"]
+accounts = ["deposit", "withdraw"]
+stays.booking = ["book", "extend"]
+stays.departure = ["leave", "cancel"]
+stays.pricing = ["stay_price"]
+
+[helpers]
+stay_price = "(days: u64, rate: u64) -> Option<u64>"
 ```
 
-This puts all three functions in `src/transfers.rs`, in that order, so they can share private helpers. The coder edits `transfers::send` and may return the whole function with new private helpers or imports. Flatcode adds the helpers to the same file and the imports to the top. The next assignment in that file lists the helpers already there.
+```text
+src/lib.rs             module declarations
+src/accounts.rs
+src/commands/          generated session, tables and dispatch
+src/stays/mod.rs       declarations and exports, kept up to date
+src/stays/booking.rs
+src/stays/departure.rs
+src/stays/pricing.rs
+```
 
-Adding a command to a section appends its starter and leaves finished functions alone. Grouping commands that already have their own files moves the finished code across and removes the old files. Moving a finished command between sections is a manual edit, and `apply` stops with its current location.
+**Shared functions.** Declare a calculation that several files need under `[helpers]` and list it in a section. Functions in the same folder, or below it, can call it. Give it a line in `[rules]` and assign it first with `flatcode task stay_price`. The commands that can call it then show its signature.
+
+**Helpers for one file.** A coder may return a whole function with new private helpers, constants or imports. Flatcode adds them to that file and lists the helpers in its next assignment.
+
+**Regrouping.** Change `[sections]` and apply again. Finished functions move with their comments and the imports they need, and new commands arrive as starters. A private helper follows the only file that uses it. When two files need it, `apply` stops and asks for it under `[helpers]`. It then moves the function, makes it `pub(super)` and adds the imports. Compile and run `flatcode verify` afterwards, because `apply` does not check application code.
 
 In `[scenarios]`, give each business rule a sequence of input and expected reply pairs. Each sequence starts with an empty session. Include a read after a rejected write to catch partial updates. Keep the blueprint outside the app and run `flatcode verify PLAN --out APP` after implementation.
 

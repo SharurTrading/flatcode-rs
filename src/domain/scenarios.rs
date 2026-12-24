@@ -5,8 +5,11 @@ use std::collections::BTreeSet;
 impl Blueprint {
     pub(super) fn check_rules(&self) -> Result<(), String> {
         for (name, rule) in &self.rules {
-            if !self.commands.contains_key(name) && !self.queries.contains_key(name) {
-                return Err(format!("rules.{name}: expected a command or query"));
+            if !self.commands.contains_key(name)
+                && !self.queries.contains_key(name)
+                && !self.helpers.contains_key(name)
+            {
+                return Err(format!("rules.{name}: expected a command, query or helper"));
             }
             if rule.trim().is_empty() || rule.contains(['\n', '\r']) {
                 return Err(format!("rules.{name}: write one line"));

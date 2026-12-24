@@ -226,7 +226,12 @@ fn generated_path(path: &str) -> bool {
     match path.split('/').collect::<Vec<_>>().as_slice() {
         ["Cargo.toml" | "Cargo.lock" | "rust-toolchain.toml"]
         | ["src", "lib.rs" | "search.rs" | "scheduled_total.rs"]
-        | ["src", "policies", "mod.rs"]
+        | [
+            "src",
+            "commands",
+            "dispatch.rs" | "session.rs" | "tables.rs",
+        ]
+        | ["src", .., "mod.rs"]
         | ["benches", "workloads.rs"]
         | ["tests", "blueprint.rs" | "flatcode_modules.rs"] => true,
         [
@@ -263,6 +268,7 @@ fn check_application_files(
     root: &Path,
     project: &super::render::Project,
     historical: &BTreeSet<&str>,
+    old: &Manifest,
 ) -> io::Result<()> {
     if project.fixed_console {
         let main = "src/main.rs";
@@ -276,7 +282,9 @@ fn check_application_files(
     }
     for path in &project.exports {
         let stem = path.trim_end_matches(".rs");
-        if file_metadata(root, &format!("{stem}/mod.rs"))?.is_some() {
+        let folder = format!("{stem}/mod.rs");
+        let removed = old.managed.contains_key(&folder) && !project.managed.contains_key(&folder);
+        if !removed && file_metadata(root, &folder)?.is_some() {
             return Err(invalid(format!("conflicting module {stem}/mod.rs")));
         }
     }
@@ -302,10 +310,7 @@ fn check_application_files(
     Ok(())
 }
 
-fn placement_changes(
-    root: &Path,
-    placed: super::placement::Placed,
-) -> io::Result<Changes<'static>> {
+fn placement_changes(root: &Path, placed: super::relocate::Placed) -> io::Result<Changes<'static>> {
     let retired = placed.retired.into_iter().map(|path| (path, None));
     placed
         .files
@@ -350,7 +355,7 @@ fn plan<'a>(
         return Err(invalid("a seed path cannot be managed"));
     }
 
-    let placed = super::placement::place(root, project, &historical)?;
+    let placed = super::relocate::place(root, project, &historical)?;
     let mut changes = BTreeMap::new();
     for (path, recorded) in &old.managed {
         let existing = read_file(root, path)?
@@ -391,7 +396,7 @@ fn plan<'a>(
     }
     historical.retain(|path| !placed.retired.contains(*path));
     changes.extend(placement_changes(root, placed)?);
-    check_application_files(root, project, &historical)?;
+    check_application_files(root, project, &historical, &old)?;
     let next = Manifest {
         outline: outline.clone(),
         version: VERSION,
