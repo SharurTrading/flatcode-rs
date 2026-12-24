@@ -15,6 +15,9 @@ pub struct Blueprint {
     pub(crate) commands: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub(crate) rules: BTreeMap<String, String>,
+    /// Module name to the commands whose handlers it holds.
+    #[serde(default)]
+    pub(crate) sections: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub(crate) guards: BTreeMap<String, Guards>,
     #[serde(default)]
@@ -465,6 +468,7 @@ impl Blueprint {
         self.check_tables()?;
         self.check_guards()?;
         self.check_rules()?;
+        self.check_sections()?;
         if self.tables.is_empty()
             && self.services.is_empty()
             && self.factories.is_empty()

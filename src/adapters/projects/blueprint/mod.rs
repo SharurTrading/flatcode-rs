@@ -11,6 +11,7 @@ mod guide;
 mod handoff;
 mod helpers;
 mod index;
+mod placement;
 mod render;
 mod symbol_cache;
 mod symbols;

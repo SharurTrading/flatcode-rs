@@ -18,6 +18,8 @@ pub(super) struct Project {
     pub seeds: Files,
     pub required: BTreeSet<String>,
     pub exports: BTreeSet<String>,
+    /// Handler files, each with its function names and starting code.
+    pub handlers: BTreeMap<String, Vec<(String, String)>>,
     pub fixed_console: bool,
 }
 
@@ -111,13 +113,18 @@ fn validate_exports(plan: &Blueprint) -> io::Result<()> {
     }
     super::commands::validate(plan)?;
     let mut exports = BTreeSet::new();
-    let handlers = plan.commands.keys().chain(plan.queries.keys());
+    let handlers = plan
+        .commands
+        .keys()
+        .chain(plan.queries.keys())
+        .filter(|name| !plan.views.contains_key(*name) && plan.section(name).is_none());
     for name in plan
         .exports
         .iter()
         .chain(plan.modules.keys())
         .cloned()
-        .chain(handlers.map(|name| super::commands::handler(name)))
+        .chain(handlers.map(|name| super::placement::handler(name)))
+        .chain(plan.sections.keys().cloned())
     {
         let name = &name;
         check_name(name)?;

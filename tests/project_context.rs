@@ -368,7 +368,11 @@ fn changing_a_body_preserves_docs_signature_and_neighbors_and_refreshes_reads() 
     fs::write(&path, source).unwrap();
     let view = query(root, "edit", "pricing::price").unwrap();
     let (version, decl) = view.split_once('\n').unwrap();
-    assert_eq!(decl.trim_end(), query(root, "read", "price").unwrap());
+    let declaration = query(root, "read", "price").unwrap();
+    assert_eq!(
+        decl.trim_end(),
+        format!("{declaration}\n// In this file: fn other()")
+    );
     let changed = replace_body(root, "price", version, "{ n.saturating_mul(2) }\n");
     assert!(changed.status.success(), "{changed:?}");
     let expected = source.replace("{ n }", "{ n.saturating_mul(2) }");
@@ -577,7 +581,7 @@ fn rejected_test_batches_leave_the_module_unchanged() {
 }
 
 #[test]
-fn fenced_function_edits_keep_the_original_signature_and_reject_extra_items() {
+fn fenced_function_edits_keep_the_original_signature_and_reject_public_items() {
     let project = pricing_project();
     let root = project.path();
     let view = query(root, "edit", "price").unwrap();
@@ -586,7 +590,8 @@ fn fenced_function_edits_keep_the_original_signature_and_reject_extra_items() {
         "fn other(n:u64)->u64 {n}",
         "fn price(n:u32)->u64 {n.into()}",
         "#[inline] fn price(n:u64)->u64 {n}",
-        "fn price(n:u64)->u64 {n} fn other() {}",
+        "fn price(n:u64)->u64 {n} pub fn other() {}",
+        "fn price(n:u64)->u64 {n} struct Other;",
         "```python\n{ n }\n```",
         "```rust\n{ n }\n```\n```\n{ n }\n```",
     ] {

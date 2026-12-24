@@ -86,6 +86,21 @@ Both missed a `LEAVE` charge rounded down and an order for reserved fuel. Muse�
 
 **Found after scoring.** Standalone’s `LEAVE`, `CANCEL` and `PUMP` add the full amount to the owner’s balance before subtracting the charge. Near the `u64` limit they refuse requests whose final balances fit. We found this by reading the code, and no hidden history covers it. The second Flatcode app handles all three. The library is one 1,280-line file, tests included. The [call log](../../results/harbour.csv) lists every counted call.
 
+### Harbour in sections
+
+A stronger model wrote one blueprint and a brief for three sections from the public harbour brief alone. Muse built it twice with the same blueprint, settings and attempt limits. One run built, tested and corrected each section before the next. The other wrote all 19 handlers, then all its tests. Only the section run saw the architect’s notes on what to test, because they are part of delegating.
+
+| First build | Hidden histories | Named tests |
+| --- | ---: | ---: |
+| In sections | 41/41 | 186 |
+| All at once | 39/41 | 121 |
+
+**Both failed histories have one cause.** The all-at-once `PUMP` saves the vessel under its owner’s ID when an order closes, so the vessel still appears to have an open order. Its tests check the order, tank and account afterwards, but never the vessel. The section notes asked for a second order after a full pump, which exposes it.
+
+An app restart stopped the all-at-once run during a call that returned nothing. We resumed it from the same files. Scoring then deadlocked on a long history, so the runner now reads histories from a file. Neither changed a prompt or the code.
+
+**Regrouping.** We applied a blueprint with the architect’s three `[sections]` to the finished section build. Flatcode moved 19 handler files into three of 120 to 143 lines. All 186 tests, strict Clippy and all 41 hidden histories still passed.
+
 ## Freight trial
 
 One assisted build with stock Muse Glimmer 1.5 30B UD-Q4_K_XL (greedy, seed 505, low reasoning, DFlash2 draft 7). The architect supplied the [initial blueprint](../../examples/blueprints/freight.toml), service signatures, protocol, independent Python calculator and test designs. Flatcode generated dispatch, typed handler stubs, pricing components and checks. Muse wrote the business services, journal, handlers and service tests.

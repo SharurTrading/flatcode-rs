@@ -1,9 +1,9 @@
 //! Generate the console parser and dispatch calls from the same argument list as the handlers.
-use super::render::{Project, check_name};
-use crate::{
-    adapters::projects::{library::is_reserved, snapshot::invalid},
-    domain::blueprint::Blueprint,
+use super::{
+    placement::{handler, module},
+    render::{Project, check_name},
 };
+use crate::{adapters::projects::snapshot::invalid, domain::blueprint::Blueprint};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
@@ -15,15 +15,6 @@ fn routes(plan: &Blueprint) -> impl Iterator<Item = (&String, &Vec<String>, bool
         .iter()
         .map(|(k, v)| (k, v, false))
         .chain(plan.queries.iter().map(|(k, v)| (k, v, true)))
-}
-
-/// Rust keywords make natural console commands, so only the generated identifier changes.
-pub(super) fn handler(name: &str) -> String {
-    if is_reserved(name) {
-        format!("{name}_")
-    } else {
-        name.to_owned()
-    }
 }
 
 pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
@@ -52,7 +43,15 @@ pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
             }
         }
     }
+    for section in plan.sections.keys() {
+        if matches!(section.as_str(), "commands" | "lib" | "main")
+            || plan.contracts.contains_key(section)
+        {
+            return Err(invalid(format!("reserved section {section}")));
+        }
+    }
     for (name, args, _) in routes(plan) {
+        check_name(&handler(name))?;
         if name == "commands" || plan.contracts.contains_key(name) {
             return Err(invalid(format!("reserved or duplicate route {name}")));
         }
@@ -147,10 +146,10 @@ pub(super) fn tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
             .map_or_else(String::new, |rule| format!("Rule: {rule}\n"));
         let methods = super::tables::guidance(plan, query);
         let helpers = super::helpers::guidance(plan);
-        let handler = handler(name);
+        let (module, handler) = (module(plan, name), handler(name));
         entries.insert(
             format!("module.{name}"),
-            format!("src/{handler}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {handler}::{handler}.{checks}{helpers}{methods}"),
+            format!("src/{module}.rs | {signature}\n{rule}{guidance} Parsing and dispatch are generated. Edit target: {module}::{handler}.{checks}{helpers}{methods}"),
         );
     }
 }
@@ -224,10 +223,7 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
             );
             continue;
         }
-        let handler = handler(name);
-        let _ = writeln!(root, "mod {handler};");
-        let path = format!("src/{handler}.rs");
-        project.exports.insert(path.clone());
+        let (module, handler) = (module(plan, name), handler(name));
         let signature = signature(plan, session, name, args, query);
         let parameters = super::tables::parameters(plan, args)
             .into_iter()
@@ -249,24 +245,26 @@ pub(super) fn declare(plan: &Blueprint, project: &mut Project, root: &mut String
                 let _ = write!(call, ", arg_{arg}");
             }
         }
-        project.seeds.insert(
-            path,
-            format!("{signature} {{ let _ = ({parameters},); todo!(\"implement {name}\") }}\n")
-                .into_bytes(),
+        let stub = format!(
+            "{signature} {{\n    let _ = ({parameters},);\n    todo!(\"implement {name}\")\n}}\n"
         );
+        if project.add_handler(&module, handler.clone(), stub) {
+            let _ = writeln!(root, "mod {module};");
+        }
         let kind = if query { "Read" } else { "Write" };
         let result = if !query && !plan.tables.is_empty() {
             ".is_some()"
         } else {
             ""
         };
-        let reply = format!("Reply::{kind}(crate::{handler}::{handler}({call}){result})");
+        let reply = format!("Reply::{kind}(crate::{module}::{handler}({call}){result})");
         if guards.is_empty() {
             let _ = writeln!(arms, "[{pattern}] => {reply},");
         } else {
             let _ = writeln!(arms, "[{pattern}] => {{ {guards} {reply} }},");
         }
     }
+    project.seed_handlers(plan);
     let parser = if routes(plan).any(|(_, args, _)| !args.is_empty()) {
         "fn number(value: &str) -> Option<u64> { if !value.bytes().all(|byte| byte.is_ascii_digit()) {return None;} value.parse().ok() }"
     } else {

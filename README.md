@@ -14,7 +14,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 
 | Goal | How Flatcode helps |
 | --- | --- |
-| Code a person can read | Each business rule lives in its own small file. Generated code handles parsing, storage and rollback. |
+| Code a person can read | Related business rules share one file, named by the architect. Generated code handles parsing, storage and rollback. |
 | Building blocks you can trust | Reuse components with named tests. Some also have property checks or formal proofs. |
 | Tests that catch mistakes | Name every command your examples never show being accepted or refused. |
 

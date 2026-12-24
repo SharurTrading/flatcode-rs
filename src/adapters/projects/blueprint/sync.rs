@@ -302,6 +302,23 @@ fn check_application_files(
     Ok(())
 }
 
+fn placement_changes(
+    root: &Path,
+    placed: super::placement::Placed,
+) -> io::Result<Changes<'static>> {
+    let retired = placed.retired.into_iter().map(|path| (path, None));
+    placed
+        .files
+        .into_iter()
+        .map(|(path, bytes)| (path, Some(Cow::Owned(bytes))))
+        .chain(retired)
+        .map(|(path, after)| {
+            let before = read_file(root, &path)?;
+            Ok((path, Change { before, after }))
+        })
+        .collect()
+}
+
 fn plan<'a>(
     root: &Path,
     project: &'a super::render::Project,
@@ -311,7 +328,7 @@ fn plan<'a>(
     let seeds = &project.seeds;
     let original = read_file(root, STATE)?;
     let old = load_manifest(original.as_ref())?;
-    let historical: BTreeSet<&str> = old.seeds.iter().map(String::as_str).collect();
+    let mut historical: BTreeSet<&str> = old.seeds.iter().map(String::as_str).collect();
     if historical.len() != old.seeds.len() {
         return Err(invalid("duplicate seed path"));
     }
@@ -333,6 +350,7 @@ fn plan<'a>(
         return Err(invalid("a seed path cannot be managed"));
     }
 
+    let placed = super::placement::place(root, project, &historical)?;
     let mut changes = BTreeMap::new();
     for (path, recorded) in &old.managed {
         let existing = read_file(root, path)?
@@ -371,6 +389,8 @@ fn plan<'a>(
             },
         );
     }
+    historical.retain(|path| !placed.retired.contains(*path));
+    changes.extend(placement_changes(root, placed)?);
     check_application_files(root, project, &historical)?;
     let next = Manifest {
         outline: outline.clone(),

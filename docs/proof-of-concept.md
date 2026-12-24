@@ -38,15 +38,24 @@ This was one run on a small app. We also fixed a Flatcode bug midway, when it re
 | Planted faults caught by project tests | 7/12 | **10/12** |
 | Refund bug found by reading the code | Yes | No |
 | Uses the tested rounding component | No | Yes |
-| Longest file with business rules, lines | 1,280, about 420 of them tests | 53 |
+| Business rules | One 1,280-line file, about 420 of them tests | 20 files, one per command |
 
 **Passing hidden checks did not make the code trustworthy.** Muse alone’s app refuses some valid refunds, and every check missed it. The comparison is not even, though. Muse alone had one attempt, and we improved Flatcode after watching its first one fail. A new app has to confirm this.
+
+**Neither layout is what an engineer would choose.** Muse put everything in one file. Flatcode gave every command its own, which left the same discount calculation in two of them. An architect can now [name the file each command belongs in](design/architecture-model.md#wire-commands-to-handlers). Regrouping a finished harbour app turned 19 files into three of 120 to 143 lines. It still passed its 186 tests and all 41 hidden checks.
 
 ## What has helped most?
 
 **Letting an architect delegate the work in sections.** In a [warehouse app](design/evaluation.md#architect-led-warehouse-retest), a stronger model set the module boundaries and said what to test. Local Muse then wrote one file at a time. The app’s tests caught 10 of 10 planted faults, up from 6 when Muse planned the work itself.
 
-That run also had more guidance and more tests, so we can’t yet say how much the delegation contributed. The harbour runs so far have worked differently, with Muse as its own architect. Next we’ll give Muse the same blueprint twice, once in sections and once all together.
+That run also had more guidance and more tests, so we [tried it directly](design/evaluation.md#harbour-in-sections). A stronger model wrote one harbour blueprint and Muse built it twice.
+
+| Harbour, first build from the same blueprint | All at once | In sections |
+| --- | ---: | ---: |
+| Hidden checks | 39/41 | **41/41** |
+| Tests written | 121 | 186 |
+
+**The all-at-once app corrupts data and its own tests all pass.** When a fuel order is finished, it saves the vessel under its owner’s ID. The section tests cover that case because the architect’s notes for the fuel section asked what happens after an order closes. This is one run of each, but it agrees with the warehouse result, so an architect managing coders section by section is now our default.
 
 ## What have the other trials shown?
 
@@ -62,6 +71,6 @@ That run also had more guidance and more tests, so we can’t yet say how much t
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
 3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
-4. **Test delegation in sections.** This is running now. Muse gets the same harbour blueprint twice, and we compare planted faults and how easy the code is to review.
+4. **Let the architect manage two coders.** One writes a section’s code while the other writes its tests from the architect’s notes. Both start fresh at the next section. We’ll time this, then try it on a new app.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

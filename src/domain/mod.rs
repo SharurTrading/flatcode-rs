@@ -8,4 +8,5 @@ mod features;
 pub(crate) mod grouped_rates;
 mod scenarios;
 pub(crate) mod scheduled_total;
+mod sections;
 pub mod snippets;

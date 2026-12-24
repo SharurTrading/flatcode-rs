@@ -29,13 +29,15 @@ For other new modules give the coder the task and the signatures it needs with [
 
 ## Delegate the work in sections
 
-For anything beyond a few commands, divide the app into sections one engineer could own, such as accounts, bookings and fuel. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, exact limits and interactions its tests must cover. Build and test one section, review it, then start the next.
+For anything beyond a few commands, divide the app into sections one engineer could own, such as accounts, bookings and fuel. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, exact limits and interactions its tests must cover. Build and test one section, review it, then start the next. List the same groups under `[sections]` in the blueprint so each becomes one readable file. When two commands share a calculation, tell the coder to write it once as a private helper in that file.
 
 ### Hand off one working slice
 
 Keep the full plan with the architect. Give the coder one behaviour, its edit target, the interfaces it needs and the observable result. Use `flatcode task` for the existing contract. For example, assign releasing a reservation and check both the available stock and the customer’s balance.
 
-A single model can play both roles. Start a fresh coding context for each slice. Return the change and check results to the architect, who runs the independent scenarios and earlier regression tests before assigning dependent work. Route a missing interface back to the architect.
+Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next section. A separate fresh context writes the section’s tests from the rules and notes, never from the code. With two coders, one can write the code while the other writes its tests. Do not give two coders the same file.
+
+Return the change and check results to the architect, who runs the independent scenarios and earlier regression tests before assigning dependent work. Route a missing interface back to the architect. After an action finishes something, have the tests try the next step, such as a second order once the first closes. A single model can play every role in separate contexts.
 
 For a change request, write only the new or replaced entries, combine them with `flatcode merge PLAN CHANGE` and assign the commands whose rules or stored fields changed.
 

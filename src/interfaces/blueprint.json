@@ -2,7 +2,7 @@
   "architecture": "onion",
   "fields": ["u64", "text", "ids", "bool"],
   "defaults": {"key": "id", "revision": "revision"},
-  "console": {"commands":"write handlers", "guards":{"positive":"argument", "distinct":"two arguments", "unused":"table keyed by command arguments"}, "queries":"read handlers", "rules":"one line per command or query, shown with its task", "tables":"record with one or two u64 keys, publish on Some(())", "defaults":"all fields of a record, max for u64::MAX", "views":"query with matching keys, ordered u64 fields and missing reply", "scenarios":"named sequences of input and expected reply pairs"},
+  "console": {"commands":"write handlers", "guards":{"positive":"argument", "distinct":"two arguments", "unused":"table keyed by command arguments"}, "queries":"read handlers", "rules":"one line per command or query, shown with its task", "sections":"module name with the commands it holds, otherwise one file per command", "tables":"record with one or two u64 keys, publish on Some(())", "defaults":"all fields of a record, max for u64::MAX", "views":"query with matching keys, ordered u64 fields and missing reply", "scenarios":"named sequences of input and expected reply pairs"},
   "features": {
     "repository": {"required":["record"], "optional":["key","source","result","capabilities","text","policy"], "capabilities":["search","pagination"], "current":"first per key"},
     "versioned_repository": {"required":["record"], "optional":["key","revision","source","result","capabilities","text","policy"], "capabilities":["search","pagination","history","change_tracking"], "current":"highest revision, first tie"},

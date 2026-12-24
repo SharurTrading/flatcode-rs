@@ -164,6 +164,17 @@ State each decision in one line under `[rules]`. `flatcode task send` then shows
 send = "Move free units to another depot. Refuse more than its remaining capacity."
 ```
 
+Name the file each command belongs in under `[sections]`. A command left out gets a file of its own.
+
+```toml
+[sections]
+transfers = ["send", "receive", "cancel"]
+```
+
+This puts all three functions in `src/transfers.rs`, in that order, so they can share private helpers. The coder edits `transfers::send` and may return the whole function with new private helpers or imports. Flatcode adds the helpers to the same file and the imports to the top. The next assignment in that file lists the helpers already there.
+
+Adding a command to a section appends its starter and leaves finished functions alone. Grouping commands that already have their own files moves the finished code across and removes the old files. Moving a finished command between sections is a manual edit, and `apply` stops with its current location.
+
 In `[scenarios]`, give each business rule a sequence of input and expected reply pairs. Each sequence starts with an empty session. Include a read after a rejected write to catch partial updates. Keep the blueprint outside the app and run `flatcode verify PLAN --out APP` after implementation.
 
 `apply` and `verify` list **scenario gaps**, the commands never shown accepted or never refused by their own rule. Refusals the dispatcher makes from the arguments alone don’t count. An empty list means each command has one example of each kind. It does not mean every condition is tested, so still refuse each condition separately and try each limit exactly and one past.
