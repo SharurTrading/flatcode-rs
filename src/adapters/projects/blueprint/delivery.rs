@@ -14,7 +14,8 @@ use crate::application::blueprint::{BlueprintStore, Delivery, ResolvedBlueprint}
 
 fn stage(resolved: &ResolvedBlueprint, project: &mut Project, root: &Path) -> io::Result<()> {
     project.write(root)?;
-    fs::write(root.join("Cargo.lock"), files::DEPENDENCIES)?;
+    let versions = files::versions(!resolved.design().test_libraries.is_empty());
+    fs::write(root.join("Cargo.lock"), versions)?;
     let tools = Toolchain::open(root)?;
     tools.cargo(&["tree", "--offline", "--depth", "0"])?;
     tools.cargo(&["fmt", "--all"])?;

@@ -35,7 +35,17 @@ Strict Clippy and formatting passed on both releases. The architect edited no ap
 
 **Both releases missed the same planted fault.** No test tries to retire a reserved item. The tests try most other states, and the property test never sends `RETIRE`.
 
-**What the property test adds.** After each of 30,000 random requests it checks that money, items and parts still add up. The architect wrote 12 faults that depend on combinations of commands. The scenarios missed eight, and the property test caught seven of those. It was not needed for any of the 13 planted faults. The architect wanted Bolero, but Flatcode blocks extra test dependencies, so the test has its own small random generator.
+**What the property test adds.** After each of 30,000 random requests it checks that money, items and parts still add up. The architect wrote 12 faults that depend on combinations of commands. The scenarios missed eight, and the property test caught seven of those. It was not needed for any of the 13 planted faults. The architect wanted Bolero, but Flatcode blocked extra test dependencies, so the test has its own small random generator.
+
+**Fixed after scoring.** The trial exposed five problems in Flatcode.
+
+- Invalid text stopped a generated app. It now gets `ERR`.
+- Shared functions could not name the app’s records in the short form.
+- `--help` failed on most commands.
+- Generated apps could not use a test library. An architect can now choose Bolero.
+- `flatcode merge` could not remove an entry.
+
+The finished hire shop, regenerated with these fixes, still passes its 170 tests. The scores above come from the version before them.
 
 **Limits.** This is one run with no comparison, and the change is a smaller task than the first build. The architect is a frontier model that did much of the checking. We did not test whether it would do as well writing these 506 lines itself. The person running the trial wrote the reference, the faults and Flatcode’s recent changes.
 

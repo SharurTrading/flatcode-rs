@@ -43,7 +43,7 @@ Write the tests yourself, before the code. Local models write good handlers but 
 2. Try each command in every state its record can be in, not only the likely ones.
 3. Confirm the new tests fail for the right reason, then assign the code. The coder gets the rule, the files and the failing tests, and never edits a test.
 4. When the tests pass, break the code one line at a time in a copy. A change no test notices is a missing test, unless it has no visible effect.
-5. Where totals must always agree, such as money paid in against money held, add a property test that sends random requests and checks them after each one. Include every write command.
+5. Where totals must always agree, such as money paid in against money held, add a property test that sends random requests and checks them after each one. Include every write command. Set `test_libraries = ["bolero"]` if you want generated inputs and shorter failing cases.
 
 One author can misread a rule in both the calculation and the tests, so have someone else confirm any ambiguous rule.
 

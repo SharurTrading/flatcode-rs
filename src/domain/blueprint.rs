@@ -44,6 +44,9 @@ pub struct Blueprint {
     pub(crate) factories: BTreeMap<String, Factory>,
     #[serde(default)]
     pub(crate) components: Vec<String>,
+    /// Libraries only the application's own tests may use.
+    #[serde(default)]
+    pub(crate) test_libraries: std::collections::BTreeSet<String>,
     #[serde(skip)]
     pub(crate) module_order: Vec<String>,
     #[serde(default)]

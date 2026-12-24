@@ -116,6 +116,42 @@ fn help_exits_successfully() {
 }
 
 #[test]
+fn each_command_explains_itself() {
+    for command in [
+        "merge",
+        "task",
+        "show",
+        "verify",
+        "edit",
+        "edit-tests",
+        "map",
+        "find",
+        "read",
+        "context",
+        "trace",
+        "impact",
+        "tests",
+        "evidence",
+        "changes",
+        "diagnose",
+        "issues",
+    ] {
+        for flag in ["--help", "-h"] {
+            let output = flatcode().args([command, flag]).output().unwrap();
+            let help = String::from_utf8(output.stdout).unwrap();
+            assert!(output.status.success(), "{command} {flag}");
+            assert_eq!(output.stderr, b"", "{command} {flag}");
+            assert!(!help.is_empty(), "{command}");
+            for line in help.lines() {
+                assert_eq!(line.split_whitespace().nth(1), Some(command), "{help}");
+            }
+        }
+    }
+    let unknown = flatcode().args(["nonsense", "--help"]).output().unwrap();
+    assert_eq!(unknown.status.code(), Some(2));
+}
+
+#[test]
 fn unknown_argument_exits_with_usage_error() {
     let output = flatcode().arg("nonsense").output().expect("run flatcode");
 

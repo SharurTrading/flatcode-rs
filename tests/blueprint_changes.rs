@@ -264,3 +264,39 @@ fn an_incomplete_default_explains_when_to_omit_it() {
         "{error}"
     );
 }
+
+#[test]
+fn a_change_can_remove_entries() {
+    let root = project(
+        "remove = [\"scenarios.sent\", \"guards.send\"]\n\n[scenarios]\nlost = [[\"PLACE 2\", \"-\"]]\n",
+    );
+    let output = flatcode(root.path(), &["merge", "plan.toml", "change.toml"]);
+    let merged = text(&output);
+    assert!(
+        !merged.contains("sent =") && !merged.contains("remove"),
+        "{merged}"
+    );
+    assert!(!merged.contains("positive"), "{merged}");
+    assert!(merged.contains("lost = ") && merged.contains("# Architect note"));
+    let notes = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        notes.contains("Removed: scenarios.sent, guards.send"),
+        "{notes}"
+    );
+}
+
+#[test]
+fn removing_an_unknown_entry_is_an_error() {
+    for (entry, reason) in [
+        ("\"scenarios.nothing\"", "scenarios.nothing"),
+        ("\"nothing.sent\"", "nothing.sent"),
+        ("\"project.name\"", "project.name"),
+        ("7", "remove"),
+    ] {
+        let root = project(&format!("remove = [{entry}]\n"));
+        let output = flatcode(root.path(), &["merge", "plan.toml", "change.toml"]);
+        assert!(!output.status.success(), "{entry}");
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains(reason), "{error}");
+    }
+}

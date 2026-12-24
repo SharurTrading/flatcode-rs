@@ -54,14 +54,45 @@ fn combine(
     }
 }
 
+/// Drop the entries a change lists as `remove = ["scenarios.old_name"]`.
+fn remove(base: &mut DocumentMut, change: &mut DocumentMut) -> Result<Vec<String>, String> {
+    let Some(listed) = change.remove("remove") else {
+        return Ok(Vec::new());
+    };
+    let entries = listed
+        .as_array()
+        .and_then(|entries| entries.iter().map(|entry| entry.as_str()).collect())
+        .ok_or("remove: expected a list of entries such as [\"scenarios.old_name\"]")?;
+    let mut removed = Vec::new();
+    for entry in Vec::<&str>::into_iter(entries) {
+        let missing = || format!("remove: the blueprint has no {entry}");
+        let mut sections: Vec<_> = entry.split('.').collect();
+        let name = sections.pop().ok_or_else(missing)?;
+        let mut place: &mut dyn TableLike = base.as_table_mut();
+        for section in sections {
+            place = place
+                .get_mut(section)
+                .and_then(Item::as_table_like_mut)
+                .ok_or_else(missing)?;
+        }
+        place.remove(name).ok_or_else(missing)?;
+        removed.push(entry.to_owned());
+    }
+    Ok(removed)
+}
+
 pub(super) fn run(plan: &str, change: &str) -> ExitCode {
     let merged = read(plan).and_then(|mut base| {
-        let change = read(change)?;
+        let mut change = read(change)?;
+        let removed = remove(&mut base, &mut change)?;
         let mut replaced = Vec::new();
         combine(base.as_table_mut(), change.as_table(), "", &mut replaced);
-        Ok((base.to_string(), replaced))
+        Ok((base.to_string(), removed, replaced))
     });
-    super::projects::print_result(merged.map(|(text, replaced)| {
+    super::projects::print_result(merged.map(|(text, removed, replaced)| {
+        if !removed.is_empty() {
+            let _ = writeln!(io::stderr().lock(), "Removed: {}", removed.join(", "));
+        }
         if !replaced.is_empty() {
             let _ = writeln!(io::stderr().lock(), "Replaced: {}", replaced.join(", "));
         }

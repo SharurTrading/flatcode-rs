@@ -1,4 +1,4 @@
-use std::{fs, io, path::Path};
+use std::{collections::BTreeSet, fs, io, path::Path};
 
 use crate::{
     adapters::LocalPages,
@@ -10,6 +10,46 @@ pub(super) const TOKIO_DEPENDENCY: &str =
 pub(super) const UI_DEPENDENCY: &str = r#"eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }"#;
 pub(super) const TOOLCHAIN: &str = include_str!("../../../rust-toolchain.toml");
 pub(super) const DEPENDENCIES: &str = include_str!("../../../Cargo.lock");
+const VALIDATION_DEPENDENCIES: &str = include_str!("../../../validation/Cargo.lock");
+
+/// Test libraries an architect can choose, at the versions that check the catalog.
+const TEST_LIBRARIES: &[(&str, &str)] = &[("bolero", r#"bolero = "=0.13.7""#)];
+
+pub(super) fn test_library(name: &str) -> io::Result<&'static str> {
+    TEST_LIBRARIES
+        .iter()
+        .find(|(supported, _)| *supported == name)
+        .map(|(_, dependency)| *dependency)
+        .ok_or_else(|| {
+            let supported: Vec<_> = TEST_LIBRARIES.iter().map(|(name, _)| *name).collect();
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!(
+                    "test_libraries: {name} is not supported. Choose from {}",
+                    supported.join(", ")
+                ),
+            )
+        })
+}
+
+/// Locked versions for a generated app. Cargo drops the ones it does not use.
+pub(super) fn versions(test_libraries: bool) -> String {
+    let mut lock = DEPENDENCIES.to_owned();
+    if test_libraries {
+        const PACKAGE: &str = "[[package]]\n";
+        let identity = |package: &str| package.lines().take(2).collect::<Vec<_>>().join("\n");
+        let known: BTreeSet<_> = DEPENDENCIES.split(PACKAGE).map(identity).collect();
+        for package in VALIDATION_DEPENDENCIES.split(PACKAGE).skip(1) {
+            if !known.contains(&identity(package)) {
+                lock.push('\n');
+                lock.push_str(PACKAGE);
+                lock.push_str(package.trim_end());
+                lock.push('\n');
+            }
+        }
+    }
+    lock
+}
 
 pub(super) fn materialize(root: &Path, build: &Build) -> io::Result<()> {
     fs::write(root.join("rust-toolchain.toml"), TOOLCHAIN)?;

@@ -187,7 +187,7 @@ src/stays/departure.rs
 src/stays/pricing.rs
 ```
 
-**Shared functions.** Declare a calculation that several files need under `[helpers]` and list it in a section. Functions in the same folder, or below it, can call it. Give it a line in `[rules]` and assign it first with `flatcode task stay_price`. The commands that can call it then show its signature.
+**Shared functions.** Declare a calculation that several files need under `[helpers]` and list it in a section. Functions in the same folder, or below it, can call it. A signature can use the app’s own records, such as `(hire: &mut Hire) -> Option<()>`. Give it a line in `[rules]` and assign it first with `flatcode task stay_price`. The commands that can call it then show its signature.
 
 **Helpers for one file.** A coder may return a whole function with new private helpers, constants or imports. Flatcode adds them to that file and lists the helpers in its next assignment.
 
@@ -197,6 +197,10 @@ In `[scenarios]`, give each business rule a sequence of input and expected reply
 
 Scenarios become tests that mirror `src`. Each goes in the file for the last command it runs, so an example ending in `LEAVE` sits in `tests/scenarios/stays/departure.rs`. Examples that run no command stay in `main.rs`. Run one module’s tests with `cargo test --test scenarios stays::departure`. Flatcode owns these files, so put your own tests beside the `scenarios` folder.
 
+**Property tests.** Set `test_libraries = ["bolero"]` above the tables to let those tests use [Bolero](https://github.com/camshaft/bolero). For example, `tests/invariants.rs` could send random requests and check that no money appears or vanishes. Flatcode pins the version that checks its own catalog and adds it only as a development dependency. It works offline, so download it once from this checkout with `cargo fetch --locked --manifest-path validation/Cargo.toml`.
+
+**Invalid input.** A line that is not valid UTF-8 gets `ERR` like any other bad request, and the app carries on.
+
 `apply` and `verify` first name any command, handwritten query or shared function with **no business rule yet**. They also list **scenario gaps**, the commands never shown accepted or never refused by their own rule. Refusals the dispatcher makes from the arguments alone don’t count. An empty list means each command has one example of each kind. It does not mean every condition is tested, so still refuse each condition separately and try each limit exactly and one past.
 
 To change a plan, write only the new or replaced entries and merge them.
@@ -205,7 +209,7 @@ To change a plan, write only the new or replaced entries and merge them.
 flatcode merge blueprint.toml change.toml > next.toml
 ```
 
-Sections combine, other values replace the original. Comments stay and replaced entries are listed on stderr. Neither input file changes. Remove entries by hand. Review `next.toml` before applying it, then reassign each command whose rule or stored fields changed.
+Sections combine, other values replace the original. Comments stay and replaced entries are listed on stderr. Neither input file changes. To drop entries, put `remove = ["scenarios.old_name"]` at the top of the change. Review `next.toml` before applying it, then reassign each command whose rule or stored fields changed.
 
 Choose routing on the first apply. Later applies preserve session and handler files, so review their signatures if arguments change. For persistence, the application owns replay and durable writes. Only append accepted commands. Check restarts separately.
 

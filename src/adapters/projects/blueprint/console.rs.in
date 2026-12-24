@@ -4,8 +4,9 @@ use std::io::{self, BufRead, Write};
 fn main() -> io::Result<()> {
     let mut session = Session::open()?;
     let mut output = io::stdout().lock();
-    for line in io::stdin().lock().lines() {
-        writeln!(output, "{}", session.execute(&line?)?)?;
+    for line in io::stdin().lock().LINES {
+        let line = TEXT;
+        writeln!(output, "{}", session.execute(&line)?)?;
         output.flush()?;
     }
     Ok(())

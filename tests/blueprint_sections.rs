@@ -490,3 +490,20 @@ pub(crate) fn lose(state: &mut crate::commands::Changes<'_>, id: u64) -> Option<
     );
     compiles(&root.path().join("app"));
 }
+
+#[test]
+fn a_shared_function_can_take_the_apps_own_records() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = "\n[sections]\ntransit.outbound = [\"send\"]\ntransit.lost = [\"lose\"]\ntransit.routing = [\"redirect\"]\n\n[helpers]\nredirect = \"(parcel: &mut Parcel, others: Vec<crate::domain::Parcel>) -> Option<Parcel>\"\n";
+    apply(root.path(), &format!("{PLAN}{plan}"));
+    compiles(&root.path().join("app"));
+    let task = passes(
+        root.path(),
+        &["task", "redirect", "--plan", "plan.toml"],
+        "",
+    );
+    assert!(
+        task.contains("(parcel: &mut crate::domain::Parcel, others: Vec<crate::domain::Parcel>) -> Option<crate::domain::Parcel>"),
+        "{task}"
+    );
+}

@@ -12,7 +12,7 @@ use crate::application::{
 const USAGE: &str = "USAGE:
     flatcode apply BLUEPRINT.toml --out DIRECTORY [--preview | --reuse]
     flatcode apply --capabilities    JSON vocabulary
-    flatcode merge BLUEPRINT.toml CHANGE.toml    Print the combined blueprint
+    flatcode merge BLUEPRINT.toml CHANGE.toml    Print the combined blueprint. remove = ['scenarios.NAME'] drops entries
     flatcode task [NAME] [--plan FILE]    Business files and checks
     flatcode show [NAME] [--plan FILE]    Generated types and calls
     flatcode verify TRUSTED.toml --out DIRECTORY    Run independent checks on trusted code
@@ -42,6 +42,7 @@ pub fn run(
             super::projects::print_result(Ok(format!("flatcode {}", crate::version())))
         }
         ("-h" | "--help", []) => help(),
+        (_, [flag]) if matches!(flag.as_str(), "-h" | "--help") => command_help(action),
         ("map" | "issues" | "changes" | "show" | "task", []) => inspect(projects, action, rest),
         ("edit-tests", [file]) => {
             super::projects::print_result(projects.edit_tests(file, None, None))
@@ -109,8 +110,6 @@ pub fn run(
             };
             run_plan(file, directory, delivery, projects)
         }
-        ("apply", [flag]) if matches!(flag.as_str(), "-h" | "--help") => apply_help(),
-        ("get", [flag]) if matches!(flag.as_str(), "-h" | "--help") => help(),
         ("get", args)
             if args.iter().all(|arg| {
                 !arg.starts_with('-')
@@ -205,6 +204,24 @@ fn run_plan(
 
 fn help() -> ExitCode {
     super::projects::print_result(Ok(format!("{USAGE}\n\n{}", super::project_map::HELP)))
+}
+
+fn command_help(action: &str) -> ExitCode {
+    match action {
+        "apply" => return apply_help(),
+        "get" => return help(),
+        _ => {}
+    }
+    let lines: Vec<_> = USAGE
+        .lines()
+        .chain(super::project_map::HELP.lines())
+        .map(str::trim)
+        .filter(|line| line.split_whitespace().take(2).eq(["flatcode", action]))
+        .collect();
+    if lines.is_empty() {
+        return usage_error("unrecognised argument");
+    }
+    super::projects::print_result(Ok(lines.join("\n")))
 }
 
 fn usage_error(reason: &str) -> ExitCode {

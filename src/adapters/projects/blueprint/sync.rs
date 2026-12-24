@@ -186,7 +186,8 @@ fn check_application_files(
     if project.fixed_console {
         let main = "src/main.rs";
         if let Some(existing) = read_file(root, main)? {
-            if existing.bytes != project.seeds[main] {
+            let untouched = old.console_digest.as_deref() == Some(&digest(&existing.bytes));
+            if existing.bytes != project.seeds[main] && !untouched {
                 return Err(invalid("console entry point differs from architect plan"));
             }
         } else if historical.contains(main) {
@@ -235,6 +236,22 @@ fn placement_changes(root: &Path, placed: super::relocate::Placed) -> io::Result
             Ok((path, Change { before, after }))
         })
         .collect()
+}
+
+/// Replace an outdated entry point. `check_application_files` refuses one somebody edited.
+fn console_change<'a>(
+    root: &Path,
+    project: &'a super::render::Project,
+) -> io::Result<Option<Change<'a>>> {
+    let Some(next) = project.seeds.get("src/main.rs") else {
+        return Ok(None);
+    };
+    let outdated = read_file(root, "src/main.rs")?
+        .filter(|before| project.fixed_console && before.bytes != *next);
+    Ok(outdated.map(|before| Change {
+        before: Some(before),
+        after: Some(Cow::Borrowed(next)),
+    }))
 }
 
 fn plan<'a>(
@@ -306,6 +323,9 @@ fn plan<'a>(
                 after: Some(Cow::Borrowed(bytes)),
             },
         );
+    }
+    if let Some(change) = console_change(root, project)? {
+        changes.insert("src/main.rs".into(), change);
     }
     historical.retain(|path| !placed.retired.contains(*path));
     changes.extend(placement_changes(root, placed)?);

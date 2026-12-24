@@ -653,7 +653,18 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     }
     if let Some(module) = &plan.console {
         project.fixed_console = true;
+        // Numeric commands refuse a line with invalid text. Other consoles stop, because they could store it.
+        let (lines, text) = if plan.commands.is_empty() && plan.queries.is_empty() {
+            ("lines()", "line?")
+        } else {
+            (
+                r"split(b'\n')",
+                "String::from_utf8_lossy(&line?).into_owned()",
+            )
+        };
         main = include_str!("console.rs.in")
+            .replace("LINES", lines)
+            .replace("TEXT", text)
             .replace("PACKAGE", &plan.project)
             .replace("MODULE", module)
             + &main;
@@ -693,6 +704,13 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     for dep in library::dependencies(library) {
         manifest.push_str(dep);
         manifest.push('\n');
+    }
+    if !plan.test_libraries.is_empty() {
+        manifest.push_str("\n[dev-dependencies]\n");
+        for name in &plan.test_libraries {
+            manifest.push_str(files::test_library(name)?);
+            manifest.push('\n');
+        }
     }
     if !bench.trim().is_empty() {
         project.add("benches/workloads.rs", bench);

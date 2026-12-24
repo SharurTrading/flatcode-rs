@@ -78,9 +78,9 @@ Yes, with an architect who reviews its work. Through a [small tool](../README.md
 
 ## What’s next?
 
-1. **Fix what the hire shop exposed.** Invalid text stops a generated app instead of getting `ERR`. Shared functions cannot name the app’s own records in the short form. Some `--help` options do not work.
-2. **Let the architect choose validation crates.** Flatcode blocks extra test dependencies, so a generated app cannot use Bolero yet.
-3. **Test every state.** A list of the states each command was tried in would have shown the missed fault.
+1. **Try the new test options on another app.** The hire shop exposed [five problems](design/evaluation.md#hire-shop-trial), now fixed. An architect can choose Bolero for a generated app, but no trial has used it yet.
+2. **Test every state.** A list of the states each command was tried in would have shown the missed fault.
+3. **Prove the shared calculations.** Generated apps have tests but no formal proofs.
 4. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

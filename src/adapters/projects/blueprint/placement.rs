@@ -36,6 +36,24 @@ pub(super) fn exported(plan: &Blueprint, name: &str) -> String {
     format!("crate::{outer}::{}", handler(name))
 }
 
+/// Spell the app's records in full, so a starter compiles without an import.
+fn qualified(plan: &Blueprint, signature: &str) -> String {
+    let part_of_name = |c: char| c.is_alphanumeric() || c == '_';
+    let mut text = String::new();
+    let mut rest = signature.trim();
+    while let Some(start) = rest.find(part_of_name) {
+        text.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let end = rest.find(|c| !part_of_name(c)).unwrap_or(rest.len());
+        if plan.records.contains_key(&rest[..end]) && !text.ends_with("::") {
+            text.push_str("crate::domain::");
+        }
+        text.push_str(&rest[..end]);
+        rest = &rest[end..];
+    }
+    text + rest
+}
+
 fn helper(name: &str, signature: &str) -> io::Result<String> {
     let invalid_signature = || {
         invalid(format!(
@@ -95,6 +113,7 @@ pub(super) fn shared(plan: &Blueprint, module: &str) -> String {
         if text.is_empty() {
             text.push_str("\nShared functions. Call one instead of repeating its calculation:");
         }
+        let signature = qualified(plan, signature);
         let _ = write!(text, "\ncrate::{}::{name}{signature}", rust_path(home));
         if let Some(rule) = plan.rules.get(name) {
             let _ = write!(text, "\n{rule}");
@@ -106,6 +125,7 @@ pub(super) fn shared(plan: &Blueprint, module: &str) -> String {
 pub(super) fn helper_tasks(plan: &Blueprint, entries: &mut BTreeMap<String, String>) {
     for (name, signature) in &plan.helpers {
         let module = module(plan, name);
+        let signature = qualified(plan, signature);
         let rule = plan
             .rules
             .get(name)
@@ -132,7 +152,7 @@ impl Project {
     /// Write starters in reading order, exports-only `mod.rs` files and the root declarations.
     pub(super) fn seed_handlers(&mut self, plan: &Blueprint, root: &mut String) {
         for (name, signature) in &plan.helpers {
-            if let Ok(stub) = helper(name, signature) {
+            if let Ok(stub) = helper(name, &qualified(plan, signature)) {
                 self.add_handler(&module(plan, name), name.clone(), stub);
             }
         }
