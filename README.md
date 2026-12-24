@@ -56,7 +56,7 @@ claude mcp add --scope user muse -- python3 "$PWD/tools/muse_coder.py"
 codex mcp add muse -- python3 "$PWD/tools/muse_coder.py"
 ```
 
-In Codex, also set `tool_timeout_sec = 1800` under `[mcp_servers.muse]`, because its default limit is one minute. The tool expects the [model files and settings](docs/design/evaluation.md#local-settings-for-handler-work) from our tests. Then ask, for example, “Plan this change and give the coding to Muse.”
+In Codex, also set `tool_timeout_sec = 1800` under `[mcp_servers.muse]`, because its default limit is one minute. The tool expects the [model files and settings](docs/design/evaluation.md#local-settings-for-handler-work) from our tests. The tool tells the app to use Muse only when you ask, for example “Plan this change and give the coding to Muse.”
 
 ## What to tell your coding agent
 

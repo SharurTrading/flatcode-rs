@@ -196,7 +196,8 @@ TOOLS = [
     {
         "name": "assign",
         "description": (
-            "Hand coding work to Muse, a free coding model on this computer. You are the architect: decide the "
+            "Use only when the user asks for Muse, a local model or local coders. Never choose it yourself. "
+            "Hands coding work to Muse, a free coding model on this computer. You are the architect: decide the "
             "design, give each coder one small, complete assignment with its rules and limits, then review the diff "
             "and run the tests yourself. Assignments in one call run side by side. Have one coder write a section's "
             "code and another write its tests from your rules, not from the code. A coder remembers its earlier "
