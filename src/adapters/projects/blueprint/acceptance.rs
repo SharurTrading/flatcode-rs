@@ -90,7 +90,13 @@ fn add_checks(
     checks: &Path,
     project: &mut Project,
 ) -> io::Result<String> {
-    let mut main = fs::read_to_string(root.join("src/main.rs"))?;
+    // Checks call the crate as its users do. A library without a program borrows an empty one.
+    let entry = root.join("src/main.rs");
+    let mut main = if project.library && !entry.try_exists()? {
+        String::from("fn main() {}\n")
+    } else {
+        fs::read_to_string(&entry)?
+    };
     let mut report = String::new();
     for (module, contract) in &plan.contracts {
         let path = checks.join(format!("{module}.rs"));
@@ -133,7 +139,7 @@ fn add_checks(
         fs::write(file, source)?;
     }
     main.insert_str(0, &super::safety::crate_rule());
-    fs::write(root.join("src/main.rs"), main)?;
+    fs::write(entry, main)?;
     Ok(report)
 }
 
@@ -144,7 +150,9 @@ pub(super) fn verify(
     destination: &Path,
     blueprint: &Path,
 ) -> io::Result<String> {
-    if plan.contracts.is_empty() && plan.modules.is_empty() && plan.scenarios.is_empty() {
+    let own_tests =
+        plan.contracts.is_empty() && plan.modules.is_empty() && plan.scenarios.is_empty();
+    if own_tests && !project.library {
         return Err(invalid("no application contracts to verify"));
     }
     let trusted = blueprint.canonicalize()?;
@@ -181,6 +189,14 @@ pub(super) fn verify(
     let unmentioned = super::helpers::unmentioned(plan, &project.managed, root)?;
     let inputs = inventory(root)?;
     let passed = delivery::check(project, root, super::safety::UNFINISHED)?;
+    if own_tests {
+        if passed.is_subset(&project.required) {
+            return Err(invalid(
+                "no tests of the application itself. Add some in tests/",
+            ));
+        }
+        report.push_str("The plan holds no examples, so these are the application's own tests. Review them too.\n");
+    }
     if inventory(root)? != inputs {
         return Err(invalid("staged application changed during verification"));
     }

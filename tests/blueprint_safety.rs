@@ -59,63 +59,111 @@ fn verify(before: &str, statements: &str) -> Result<String, String> {
     flatcode(root.path(), &["verify", "plan.toml", "--out", "app"])
 }
 
+/// Each mistake, how it is written and the check that must name it.
+const MISTAKES: &[(&str, &str, &str)] = &[
+    (
+        "unwrap",
+        "    let _depot = Some(depot).filter(|&d| d > 0).unwrap();",
+        "unwrap_used",
+    ),
+    (
+        "expect",
+        "    let _depot = Some(depot).filter(|&d| d > 0).expect(\"a depot\");",
+        "expect_used",
+    ),
+    (
+        "panic",
+        "    if depot == 0 {\n        panic!(\"no depot\");\n    }",
+        "clippy::panic",
+    ),
+    (
+        "unreachable",
+        "    if depot == 0 {\n        unreachable!();\n    }",
+        "unreachable",
+    ),
+    (
+        "todo",
+        "    if depot == 0 {\n        todo!();\n    }",
+        "todo",
+    ),
+    (
+        "exit",
+        "    if depot == 0 {\n        std::process::exit(1);\n    }",
+        "exit",
+    ),
+    (
+        "abort",
+        "    if depot == 0 {\n        std::process::abort();\n    }",
+        "abort",
+    ),
+    (
+        "endless loop",
+        "    if depot == 0 {\n        loop {\n            std::thread::yield_now();\n        }\n    }",
+        "infinite_loop",
+    ),
+    (
+        "overflow",
+        "    let depot = depot + id;",
+        "arithmetic_side_effects",
+    ),
+    (
+        "indexing",
+        "    let depot = [depot, id].as_slice()[usize::from(depot == 0)];",
+        "indexing_slicing",
+    ),
+    (
+        "lossy cast",
+        "    let depot = u64::from(depot as u32);",
+        "cast_possible_truncation",
+    ),
+    (
+        "unchecked sum",
+        "    let depot = [depot, id].iter().sum();",
+        "Iterator::sum",
+    ),
+    (
+        "unchecked power",
+        "    let depot = depot.pow(2);",
+        "u64::pow",
+    ),
+    (
+        "split past the end",
+        "    let depot = [depot, id].split_at(1).0.len() as u64;",
+        "split_at",
+    ),
+    ("assert", "    assert!(depot > 0, \"no depot\");", "assert"),
+    (
+        "lock held while work runs",
+        "    let queue = std::sync::Mutex::new(vec![depot]);\n    match queue.lock().ok()?.pop() {\n        Some(next) => drop(queue.try_lock().ok()?.pop().filter(|&other| other == next)),\n        None => return None,\n    }",
+        "significant_drop_in_scrutinee",
+    ),
+    (
+        "failure becomes a default",
+        "    let depot = depot.to_string().parse::<u64>().unwrap_or_default();",
+        "unwrap_or_default",
+    ),
+    (
+        "failure becomes a made-up value",
+        "    let depot = depot.to_string().parse::<u64>().unwrap_or(1);",
+        "Result::unwrap_or",
+    ),
+    (
+        "missing becomes a default",
+        "    let depot = Some(depot).filter(|&d| d > 0).unwrap_or_default();",
+        "unwrap_or_default",
+    ),
+    (
+        "catch-all arm",
+        "    let depot = match depot.cmp(&id) {\n        std::cmp::Ordering::Less => id,\n        _ => depot,\n    };",
+        "wildcard_enum_match_arm",
+    ),
+];
+
 #[test]
 fn verification_refuses_code_that_can_panic_or_never_finish() {
-    let mistakes = [
-        (
-            "unwrap",
-            "    let _depot = Some(depot).filter(|&d| d > 0).unwrap();",
-            "unwrap_used",
-        ),
-        (
-            "expect",
-            "    let _depot = Some(depot).filter(|&d| d > 0).expect(\"a depot\");",
-            "expect_used",
-        ),
-        (
-            "panic",
-            "    if depot == 0 {\n        panic!(\"no depot\");\n    }",
-            "clippy::panic",
-        ),
-        (
-            "unreachable",
-            "    if depot == 0 {\n        unreachable!();\n    }",
-            "unreachable",
-        ),
-        (
-            "todo",
-            "    if depot == 0 {\n        todo!();\n    }",
-            "todo",
-        ),
-        (
-            "exit",
-            "    if depot == 0 {\n        std::process::exit(1);\n    }",
-            "exit",
-        ),
-        (
-            "abort",
-            "    if depot == 0 {\n        std::process::abort();\n    }",
-            "abort",
-        ),
-        (
-            "endless loop",
-            "    if depot == 0 {\n        loop {\n            std::thread::yield_now();\n        }\n    }",
-            "infinite_loop",
-        ),
-        (
-            "overflow",
-            "    let depot = depot + id;",
-            "arithmetic_side_effects",
-        ),
-        (
-            "indexing",
-            "    let depot = [depot, id].as_slice()[usize::from(depot == 0)];",
-            "indexing_slicing",
-        ),
-    ];
     let mut unnoticed = Vec::new();
     thread::scope(|scope| {
-        for batch in mistakes.chunks(4) {
+        for batch in MISTAKES.chunks(4) {
             let checks: Vec<_> = batch
                 .iter()
                 .map(|&(name, statements, lint)| {
@@ -135,19 +183,33 @@ fn verification_refuses_code_that_can_panic_or_never_finish() {
 
 #[test]
 fn verification_refuses_code_that_switches_a_rule_off() {
-    let error = verify(
-        "#[allow(clippy::unwrap_used)]\n",
-        "    let _depot = Some(depot).filter(|&d| d > 0).unwrap();",
-    )
-    .unwrap_err();
-    assert!(
-        error.contains("src/send.rs") && error.contains("clippy::unwrap_used"),
-        "{error}"
-    );
+    thread::scope(|scope| {
+        let attempts = [
+            "#[allow(clippy::unwrap_used)]\n",
+            "#[allow(unused_must_use)]\n",
+            "#[expect(unused_must_use)]\n",
+            "#[cfg_attr(all(), allow(unused_must_use))]\n",
+        ]
+        .map(|attribute| {
+            let body = "    std::fs::remove_file(\"missing\");";
+            (attribute, scope.spawn(move || verify(attribute, body)))
+        });
+        for (attribute, attempt) in attempts {
+            let error = attempt.join().unwrap().unwrap_err();
+            assert!(
+                error.contains("src/send.rs:3") && error.contains("switches off a check"),
+                "{attribute}{error}"
+            );
+        }
+    });
 }
 
 #[test]
 fn checked_code_passes() {
-    let report = verify("", "    let depot = depot.checked_add(0)?;").unwrap();
+    let report = verify(
+        "/// Send a parcel. Nothing here may #[allow(warnings)].\n",
+        "    let depot = depot.checked_add(0)?;",
+    )
+    .unwrap();
     assert!(report.contains("named tests passed"), "{report}");
 }

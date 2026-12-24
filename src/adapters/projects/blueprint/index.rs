@@ -36,7 +36,7 @@ fn patterns(resolved: &ResolvedBlueprint) -> io::Result<Vec<AppliedPattern>> {
         })
         .collect::<io::Result<BTreeSet<_>>>()?;
     let mut patterns = BTreeMap::new();
-    for pin in resolved.library().pins() {
+    for pin in resolved.pins() {
         let item = Item::lookup(pin).ok_or_else(|| invalid("unknown resolved pattern"))?;
         let module = library::module(pin)?;
         let names = |values: &[&str]| values.iter().map(|&s| s.to_owned()).collect();

@@ -17,21 +17,32 @@ const TEST_LIBRARIES: &[(&str, &str)] = &[
     ("bolero", r#"bolero = "=0.13.7""#),
     (
         "tokio",
-        r#"tokio = { version = "=1.54.2", features = ["macros", "rt", "sync", "test-util", "time"] }"#,
+        r#"tokio = { version = "=1.54.2", features = ["macros", "rt", "rt-multi-thread", "sync", "test-util", "time"] }"#,
     ),
 ];
 
+/// Libraries an application can depend on without choosing a component.
+const LIBRARIES: &[(&str, &str)] = &[("tokio", TOKIO_DEPENDENCY)];
+
+pub(super) fn library(name: &str) -> io::Result<&'static str> {
+    choose("libraries", LIBRARIES, name)
+}
+
 pub(super) fn test_library(name: &str) -> io::Result<&'static str> {
-    TEST_LIBRARIES
+    choose("test_libraries", TEST_LIBRARIES, name)
+}
+
+fn choose(field: &str, choices: &[(&str, &'static str)], name: &str) -> io::Result<&'static str> {
+    choices
         .iter()
         .find(|(supported, _)| *supported == name)
         .map(|(_, dependency)| *dependency)
         .ok_or_else(|| {
-            let supported: Vec<_> = TEST_LIBRARIES.iter().map(|(name, _)| *name).collect();
+            let supported: Vec<_> = choices.iter().map(|(name, _)| *name).collect();
             io::Error::new(
                 io::ErrorKind::InvalidInput,
                 format!(
-                    "test_libraries: {name} is not supported. Choose from {}",
+                    "{field}: {name} is not supported. Choose from {}",
                     supported.join(", ")
                 ),
             )

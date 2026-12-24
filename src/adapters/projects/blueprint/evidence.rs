@@ -24,7 +24,7 @@ fn observe(resolved: &ResolvedBlueprint, project: &Project, root: &Path) -> io::
     fingerprint(&(
         impact::context()?,
         include_str!("evidence.rs"),
-        library::fingerprints(resolved.library())?,
+        library::fingerprints(resolved.pins())?,
         &project.required,
         inventory(root)?,
         profile::blueprint(root)?,

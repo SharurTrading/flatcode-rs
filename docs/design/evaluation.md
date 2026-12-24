@@ -29,6 +29,26 @@ From these trials we kept the methods and the lessons, then removed the apps and
 
 These are single runs, several without a comparison, and we changed Flatcode during some of them.
 
+### Courier relay trial
+
+The app is a `tokio` library with 16 rules covering retries, timeouts, order for each customer, crashes in the sender and shutdown. We fixed the brief, 39 hidden checks and 15 faults before either build began. Our own reference passed every check, and the checks noticed every fault. The [raw results](../../results/relay.csv) list each check and fault.
+
+| | Claude architect, Muse coder, Flatcode | Muse alone |
+| --- | ---: | ---: |
+| Hidden checks | 39/39 | 37/39 |
+| Planted faults caught by the app’s own tests | 15/15 | 9/15 |
+| Tests | 61 | 14 |
+| Muse calls | 13 | 7 of 16 allowed |
+| Public code in the requested module | Yes | No, scored through an adapter |
+
+- **With Claude**, two of Muse’s four first drafts were fine. One did not compile because Muse guessed how `tokio` behaves, and one worked but was too tangled. Claude wrote the blueprint and tests but no application code.
+- **Alone**, Muse stopped once its tests passed. A retry that was due while every worker was busy made it spin forever. A very long wait overflowed the clock and crashed. Its tests did not notice messages overtaking a retry, or sends that kept running after an abort. Its review of its own code found none of this.
+- **Muse as architect** had a blueprint and one test file after 19 turns and about 75 minutes, so we cancelled it. Faults in our runner cost several restarts, and other work slowed the computer. It shows nothing about whether Muse can do the job.
+
+This is one run of each. Claude designed, tested and reviewed the first build, so the gap measures the whole team and not Flatcode alone. There was no later change. We replaced the scoring script partway through, because a crash made it lose count, and scored both builds with the new one.
+
+The trial also found problems in Flatcode, fixed afterwards. A library needed a component it did not use and an empty `main.rs`, could not ask for `tokio` directly and could not be verified by its own tests.
+
 ### What the coder logs show
 
 We read the saved Muse logs from the grants, harbour and hire shop trials.

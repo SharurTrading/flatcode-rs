@@ -1,6 +1,6 @@
 use super::super::{examples, export, files, library, proofs, snapshot::invalid};
 use crate::{
-    application::{blueprint::ResolvedBlueprint, transactions::Library},
+    application::blueprint::ResolvedBlueprint,
     domain::blueprint::{Blueprint, Field, Pattern, Service},
 };
 use std::fmt::Write as _;
@@ -21,6 +21,8 @@ pub(super) struct Project {
     /// Handler files, each with its function names and starting code.
     pub handlers: BTreeMap<String, Vec<(String, String)>>,
     pub fixed_console: bool,
+    /// Other crates call this one, so it has no program of its own.
+    pub library: bool,
 }
 
 impl Project {
@@ -48,9 +50,9 @@ impl Project {
         self.add(format!("src/{group}/mod.rs"), source);
     }
 
-    fn patterns(&mut self, library: &Library) -> io::Result<()> {
+    fn patterns(&mut self, resolved: &ResolvedBlueprint) -> io::Result<()> {
         let mut names = BTreeSet::new();
-        for pin in library.pins() {
+        for pin in resolved.pins() {
             let module = library::module(pin)?;
             if !names.insert(module.to_owned()) {
                 return Err(invalid(format!("duplicate pattern name {module}")));
@@ -77,6 +79,9 @@ impl Project {
             }
         }
         self.declarations("patterns", &names, false);
+        if let Some(source) = self.managed.get_mut("src/patterns/mod.rs") {
+            source.splice(0..0, super::safety::component_exception().into_bytes());
+        }
         Ok(())
     }
 
@@ -477,11 +482,13 @@ use std::collections::BTreeMap;
 
 pub(super) fn render(resolved: &ResolvedBlueprint) -> io::Result<Project> {
     let plan = resolved.design();
-    let library = resolved.library();
     validate_names(plan)?;
-    let mut project = Project::default();
-    project.patterns(library)?;
-    if project.required.is_empty() {
+    let mut project = Project {
+        library: super::guide::library(plan),
+        ..Project::default()
+    };
+    project.patterns(resolved)?;
+    if project.required.is_empty() && !project.library {
         return Err(invalid("no inherited checks"));
     }
     let mut records = String::new();
@@ -566,12 +573,16 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
         super::workflow::render(&mut project, plan)?;
     }
     library_root(&mut project, plan);
-    manifest(&mut project, plan, library)?;
+    manifest(&mut project, resolved)?;
     Ok(project)
 }
 
 fn library_root(project: &mut Project, plan: &Blueprint) {
-    let mut root = super::guide::crate_docs(plan);
+    let mut root = if project.library {
+        format!("//! The `{}` library.\n", plan.project)
+    } else {
+        super::guide::crate_docs(plan)
+    };
     root.push_str("#![forbid(unsafe_code)]\n");
     root.push_str(&super::safety::crate_rule());
     if plan.scheduled_totals().next().is_some() {
@@ -580,9 +591,6 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
     }
     for group in LIBRARY_GROUPS {
         if project.managed.contains_key(&format!("src/{group}/mod.rs")) {
-            if *group == "patterns" {
-                root.push_str(&super::safety::component_exception());
-            }
             let _ = writeln!(root, "pub mod {group};");
         }
     }
@@ -625,7 +633,8 @@ fn library_root(project: &mut Project, plan: &Blueprint) {
     project.add("src/lib.rs", root);
 }
 
-fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::Result<()> {
+fn manifest(project: &mut Project, resolved: &ResolvedBlueprint) -> io::Result<()> {
+    let plan = resolved.design();
     project.add("rust-toolchain.toml", files::TOOLCHAIN);
     project
         .seeds
@@ -675,9 +684,11 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
     } else {
         main.push_str("fn main() {}\n");
     }
-    project
-        .seeds
-        .insert("src/main.rs".into(), main.as_bytes().to_vec());
+    if !project.library {
+        project
+            .seeds
+            .insert("src/main.rs".into(), main.as_bytes().to_vec());
+    }
     let (mut tests, bench) = super::fixtures::workloads(plan);
     for (module, total) in plan.scheduled_totals() {
         super::total::checks(
@@ -701,11 +712,28 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
         }
         project.add("tests/blueprint.rs", tests);
     }
+    let mut manifest = package(resolved)?;
+    if !bench.trim().is_empty() {
+        project.add("benches/workloads.rs", bench);
+        manifest.push_str("\n[[bench]]\nname = \"workloads\"\nharness = false\n");
+    }
+    super::safety::settings(project, plan, &mut manifest);
+    project.add("Cargo.toml", manifest);
+    Ok(())
+}
+
+/// The generated crate's name and the libraries its plan allows.
+fn package(resolved: &ResolvedBlueprint) -> io::Result<String> {
+    let plan = resolved.design();
     let mut manifest = format!(
         "[package]\nname = \"{}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\n",
         plan.project
     );
-    for dep in library::dependencies(library) {
+    let mut dependencies = library::dependencies(resolved.pins());
+    for name in &plan.libraries {
+        dependencies.insert(files::library(name)?);
+    }
+    for dep in dependencies {
         manifest.push_str(dep);
         manifest.push('\n');
     }
@@ -716,11 +744,5 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
             manifest.push('\n');
         }
     }
-    if !bench.trim().is_empty() {
-        project.add("benches/workloads.rs", bench);
-        manifest.push_str("\n[[bench]]\nname = \"workloads\"\nharness = false\n");
-    }
-    super::safety::settings(project, &mut manifest);
-    project.add("Cargo.toml", manifest);
-    Ok(())
+    Ok(manifest)
 }

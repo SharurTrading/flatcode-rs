@@ -1,0 +1,109 @@
+build,kind,item,result
+claude_and_muse,hidden check,many_threads_agree,pass
+claude_and_muse,hidden check,r01_each_setting_is_checked_in_order,pass
+claude_and_muse,hidden check,r02_a_failed_send_frees_its_worker,pass
+claude_and_muse,hidden check,r02_no_more_than_workers_run,pass
+claude_and_muse,hidden check,r03_customers_do_not_wait_for_each_other,pass
+claude_and_muse,hidden check,r03_next_starts_after_giving_up,pass
+claude_and_muse,hidden check,r03_one_customer_goes_in_order,pass
+claude_and_muse,hidden check,r04_a_ready_retry_beats_newer_messages,pass
+claude_and_muse,hidden check,r04_oldest_accepted_goes_first,pass
+claude_and_muse,hidden check,r05_rejection_is_final,pass
+claude_and_muse,hidden check,r06_huge_waits_do_not_overflow,pass
+claude_and_muse,hidden check,r06_one_attempt_never_retries,pass
+claude_and_muse,hidden check,r06_the_last_attempt_can_succeed,pass
+claude_and_muse,hidden check,r06_waiting_frees_the_worker,pass
+claude_and_muse,hidden check,r06_waits_double_up_to_the_longest,pass
+claude_and_muse,hidden check,r06_zero_waits_and_many_attempts_finish,pass
+claude_and_muse,hidden check,r07_a_huge_timeout_is_allowed,pass
+claude_and_muse,hidden check,r07_a_slow_send_is_stopped_and_retried,pass
+claude_and_muse,hidden check,r07_just_under_the_limit_succeeds,pass
+claude_and_muse,hidden check,r08_panics_are_rejections,pass
+claude_and_muse,hidden check,r09_queue_counts_running_and_waiting,pass
+claude_and_muse,hidden check,r10_a_waiting_id_is_a_duplicate,pass
+claude_and_muse,hidden check,r10_duplicates,pass
+claude_and_muse,hidden check,r11_a_refused_message_leaves_no_trace,pass
+claude_and_muse,hidden check,r11_reasons_are_ordered,pass
+claude_and_muse,hidden check,r12_everything_is_settled_with_the_ticket,pass
+claude_and_muse,hidden check,r13_an_empty_drain_returns,pass
+claude_and_muse,hidden check,r13_drain_finishes_retries_and_refuses_new,pass
+claude_and_muse,hidden check,r13_drain_waits_until_polled,pass
+claude_and_muse,hidden check,r14_abort_cancels_every_stage,pass
+claude_and_muse,hidden check,r14_abort_is_quick,pass
+claude_and_muse,hidden check,r15_abort_cuts_drain_short,pass
+claude_and_muse,hidden check,r15_leaving_a_drain_keeps_it_closed,pass
+claude_and_muse,hidden check,r15_leaving_an_abort_still_aborts,pass
+claude_and_muse,hidden check,r15_repeats_agree,pass
+claude_and_muse,hidden check,r16_a_dropped_ticket_changes_nothing,pass
+claude_and_muse,hidden check,r16_dropping_after_drain_leaves_nothing,pass
+claude_and_muse,hidden check,r16_dropping_the_relay_stops_everything,pass
+claude_and_muse,hidden check,the_relay_can_be_shared,pass
+claude_and_muse,planted fault,one worker too many,caught
+claude_and_muse,planted fault,customer overtakes a waiting retry,caught
+claude_and_muse,planted fault,lowest customer first,caught
+claude_and_muse,planted fault,one attempt too many,caught
+claude_and_muse,planted fault,waits are not capped,caught
+claude_and_muse,planted fault,waits do not double,caught
+claude_and_muse,planted fault,a timeout is final,caught
+claude_and_muse,planted fault,a panic is retried,caught
+claude_and_muse,planted fault,queue ignores running and waiting,caught
+claude_and_muse,planted fault,a delivered id is accepted again,caught
+claude_and_muse,planted fault,a rejected id is refused,caught
+claude_and_muse,planted fault,full is reported before duplicate,caught
+claude_and_muse,planted fault,drain abandons waiting retries,caught
+claude_and_muse,planted fault,abort leaves sends running,caught
+claude_and_muse,planted fault,dropping the relay stops nothing,caught
+muse_alone,hidden check,many_threads_agree,pass
+muse_alone,hidden check,r01_each_setting_is_checked_in_order,pass
+muse_alone,hidden check,r02_a_failed_send_frees_its_worker,pass
+muse_alone,hidden check,r02_no_more_than_workers_run,pass
+muse_alone,hidden check,r03_customers_do_not_wait_for_each_other,pass
+muse_alone,hidden check,r03_next_starts_after_giving_up,pass
+muse_alone,hidden check,r03_one_customer_goes_in_order,pass
+muse_alone,hidden check,r04_a_ready_retry_beats_newer_messages,never finished
+muse_alone,hidden check,r04_oldest_accepted_goes_first,pass
+muse_alone,hidden check,r05_rejection_is_final,pass
+muse_alone,hidden check,r06_huge_waits_do_not_overflow,fail
+muse_alone,hidden check,r06_one_attempt_never_retries,pass
+muse_alone,hidden check,r06_the_last_attempt_can_succeed,pass
+muse_alone,hidden check,r06_waiting_frees_the_worker,pass
+muse_alone,hidden check,r06_waits_double_up_to_the_longest,pass
+muse_alone,hidden check,r06_zero_waits_and_many_attempts_finish,pass
+muse_alone,hidden check,r07_a_huge_timeout_is_allowed,pass
+muse_alone,hidden check,r07_a_slow_send_is_stopped_and_retried,pass
+muse_alone,hidden check,r07_just_under_the_limit_succeeds,pass
+muse_alone,hidden check,r08_panics_are_rejections,pass
+muse_alone,hidden check,r09_queue_counts_running_and_waiting,pass
+muse_alone,hidden check,r10_a_waiting_id_is_a_duplicate,pass
+muse_alone,hidden check,r10_duplicates,pass
+muse_alone,hidden check,r11_a_refused_message_leaves_no_trace,pass
+muse_alone,hidden check,r11_reasons_are_ordered,pass
+muse_alone,hidden check,r12_everything_is_settled_with_the_ticket,pass
+muse_alone,hidden check,r13_an_empty_drain_returns,pass
+muse_alone,hidden check,r13_drain_finishes_retries_and_refuses_new,pass
+muse_alone,hidden check,r13_drain_waits_until_polled,pass
+muse_alone,hidden check,r14_abort_cancels_every_stage,pass
+muse_alone,hidden check,r14_abort_is_quick,pass
+muse_alone,hidden check,r15_abort_cuts_drain_short,pass
+muse_alone,hidden check,r15_leaving_a_drain_keeps_it_closed,pass
+muse_alone,hidden check,r15_leaving_an_abort_still_aborts,pass
+muse_alone,hidden check,r15_repeats_agree,pass
+muse_alone,hidden check,r16_a_dropped_ticket_changes_nothing,pass
+muse_alone,hidden check,r16_dropping_after_drain_leaves_nothing,pass
+muse_alone,hidden check,r16_dropping_the_relay_stops_everything,pass
+muse_alone,hidden check,the_relay_can_be_shared,pass
+muse_alone,planted fault,one worker too many,caught
+muse_alone,planted fault,customer overtakes a waiting retry,missed
+muse_alone,planted fault,lowest customer first,missed
+muse_alone,planted fault,one attempt too many,caught
+muse_alone,planted fault,waits are not capped,caught
+muse_alone,planted fault,waits do not double,caught
+muse_alone,planted fault,a timeout is final,caught
+muse_alone,planted fault,a panic is retried,caught
+muse_alone,planted fault,queue ignores running and waiting,missed
+muse_alone,planted fault,a delivered id is accepted again,caught
+muse_alone,planted fault,a rejected id is refused,caught
+muse_alone,planted fault,full is reported before duplicate,caught
+muse_alone,planted fault,drain abandons waiting retries,missed
+muse_alone,planted fault,abort leaves sends running,missed
+muse_alone,planted fault,dropping the relay stops nothing,missed

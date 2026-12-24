@@ -37,7 +37,7 @@ pub(super) fn assignments(plan: &Blueprint) -> io::Result<BTreeMap<String, Strin
     render::validate_names(plan)?;
     let mut entries = BTreeMap::new();
     super::commands::tasks(plan, &mut entries);
-    if plan.console.is_none() {
+    if plan.console.is_none() && !super::guide::library(plan) {
         entries.insert(
             "module.main".into(),
             "src/main.rs | Wire the application entry point.".into(),
@@ -141,7 +141,7 @@ pub(super) fn show(resolved: &ResolvedBlueprint, name: Option<&str>) -> io::Resu
     }
     // Keep advisory results out of the persisted binding digests.
     let mut view = bindings;
-    for item in resolved.library().roots() {
+    for item in resolved.roots() {
         let key = format!("pattern.{}", library::module(item.pin)?);
         if let Some(detail) = view.get_mut(&key) {
             let _ = write!(detail, "\n{}", item.evidence());
@@ -191,7 +191,7 @@ pub(super) fn calls(resolved: &ResolvedBlueprint) -> io::Result<BTreeMap<String,
         ));
     }
     let namespace = format!("{package}::patterns::");
-    for item in resolved.library().roots() {
+    for item in resolved.roots() {
         let module = library::module(item.pin)?;
         let detail = format!("{}\n{}\n{}", item.binding, item.interface, item.assumption);
         entries.insert(

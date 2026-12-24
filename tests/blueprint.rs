@@ -718,7 +718,7 @@ fn application_checks_use_the_external_plan_and_actual_code_without_writing_the_
     assert!(!verify_contracts(&plan, &project).status.success());
 
     let calculation = project.join("src/costing.rs");
-    let source = "pub fn price(packs: &[u64]) -> u64 {\n    packs.iter().sum()\n}\n";
+    let source = "pub fn price(packs: &[u64]) -> u64 {\n    packs.iter().copied().fold(0, u64::saturating_add)\n}\n";
     fs::write(&calculation, source).unwrap();
     fs::write(
         project.join("src/main.rs"),
@@ -734,7 +734,10 @@ fn application_checks_use_the_external_plan_and_actual_code_without_writing_the_
 
     fs::write(
         &calculation,
-        source.replace("packs.iter().sum()", "packs.iter().sum::<u64>() / 2"),
+        source.replace(
+            "packs.iter().copied().fold(0, u64::saturating_add)",
+            "packs.iter().copied().fold(0, u64::saturating_add) / 2",
+        ),
     )
     .unwrap();
     let reapplied = success(apply(&plan, &project, false));
@@ -889,7 +892,7 @@ fn empty_order() { assert_eq!(reports::costing::price(&[]), 0); }
     let costing = project.join("src/costing.rs");
     fs::write(
         &costing,
-        "pub fn price(packs: &[u64]) -> u64 {\n    packs.iter().sum()\n}\n",
+        "pub fn price(packs: &[u64]) -> u64 {\n    packs.iter().copied().fold(0, u64::saturating_add)\n}\n",
     )
     .unwrap();
     success(verify_contracts(&plan, &project));
@@ -1342,7 +1345,9 @@ valid_meeting = [
     fs::write(app.join("src/reserve.rs"), r"pub(crate) fn reserve(state: &mut crate::commands::Changes<'_>, day: u64, _host: u64, room: u64, _guest: u64, minutes: u64) -> Option<()> {
         let meeting = crate::domain::Meeting { minutes };
         state.put_schedule(room, day, meeting);
-        assert_eq!(state.get_schedule(room, day), Some(meeting));
+        if state.get_schedule(room, day) != Some(meeting) {
+            return None;
+        }
         Some(())
     }").unwrap();
     success(

@@ -75,8 +75,12 @@ fn helper(name: &str, signature: &str) -> io::Result<String> {
             syn::FnArg::Receiver(_) => return Err(invalid_signature()),
         }
     }
+    let optional = matches!(&function.sig.output, syn::ReturnType::Type(_, kind)
+        if matches!(&**kind, syn::Type::Path(kind)
+            if kind.path.segments.last().is_some_and(|last| last.ident == "Option")));
+    let refusal = if optional { "#[must_use]\n" } else { "" };
     Ok(format!(
-        "pub(super) {declaration} {{\n    let _ = ({parameters});\n    todo!(\"implement {name}\")\n}}\n"
+        "{refusal}pub(super) {declaration} {{\n    let _ = ({parameters});\n    todo!(\"implement {name}\")\n}}\n"
     ))
 }
 

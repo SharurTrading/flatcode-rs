@@ -199,9 +199,23 @@ Scenarios become tests that mirror `src`. Each goes in the file for the last com
 
 **Property tests.** Set `test_libraries = ["bolero"]` above the tables to let those tests use [Bolero](https://github.com/camshaft/bolero). The [tool shed’s test](../../examples/toolshed/invariants.rs) sends random requests and checks that no money appears or vanishes. Flatcode pins the version that checks its own catalog and adds it only as a development dependency. It works offline, so download it once from this checkout with `cargo fetch --locked --manifest-path validation/Cargo.toml`.
 
-**Tests of waiting code.** An app that uses a `runtime` component gets `tokio`. Add `"tokio"` to `test_libraries` so its tests can start with `#[tokio::test(start_paused = true)]`. Timeouts and retries then run at once and give the same result every time.
+**Tests of waiting code.** Set `libraries = ["tokio"]` for an app that waits, unless it already uses a `runtime` component. Add `"tokio"` to `test_libraries` so its tests can start with `#[tokio::test(start_paused = true)]`. Timeouts and retries then run at once and give the same result every time.
 
-**Code that must not crash or hang.** Outside tests, a generated app cannot use `unwrap`, `expect`, `panic!`, `unreachable!`, `exit`, `abort` or a loop that never ends. Its own code cannot use unchecked arithmetic or unchecked indexing either. The rules live in the generated `Cargo.toml`, `clippy.toml` and `lib.rs`, so `cargo clippy` shows them straight away. `flatcode verify` enforces them, refuses leftover `todo!` starters and refuses code that switches a rule off. It cannot see every endless wait, such as a loop that retries a lock forever, so still read loops and waits. Existing apps get the rules the next time you run `flatcode apply`.
+**Libraries.** A plan with `exports` and no `console`, services or workflows is a library. It needs no component and gets no `main.rs`. If the plan has no examples or contracts, `verify` runs the tests in `tests/` and says they are the application’s own, so review them too. It refuses a library with no tests.
+
+**Code that must not crash, hang or hide a failure.** These rules cover the app’s own code outside tests.
+
+| Refused | Instead |
+| --- | --- |
+| `unwrap`, `expect`, `panic!`, `assert!`, `unreachable!`, `exit`, `abort`, unchecked indexing, `split_at` | Return `None` or an error |
+| `unwrap_or` and `unwrap_or_default` on a `Result` | Return the error, or write out the case the rule allows |
+| `unwrap_or_default` on an `Option`, unless the plan has `[defaults]` | Refuse, or name the value |
+| `_ =>` when matching an enum | Name every variant |
+| Unchecked arithmetic, `sum`, `pow` and `as` casts that can lose data | `checked_add`, `try_fold`, `try_from` |
+| A lock held for a whole `match` or `while let` | Take the value out first |
+| A loop that never ends, leftover `todo!` and any `allow` or `expect` attribute | Finish or fix the code |
+
+The rules live in the generated `Cargo.toml`, `clippy.toml` and `lib.rs`, so `cargo clippy` shows most of them straight away. `flatcode verify` enforces them all. They cannot see everything, such as a retry loop on a lock or a default returned from a text match, so still read the code. Existing apps get the rules the next time you run `flatcode apply`.
 
 **Invalid input.** A line that is not valid UTF-8 gets `ERR` like any other bad request, and the app carries on.
 

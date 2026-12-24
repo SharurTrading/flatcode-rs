@@ -55,7 +55,7 @@ pub(super) fn check(
     if let Some(missing) = project.required.difference(&tests).next() {
         return Err(invalid(format!("required check did not pass: {missing}")));
     }
-    if project.required.is_empty() {
+    if project.required.is_empty() && !project.library {
         return Err(invalid("no inherited checks"));
     }
     export::passed(&tools.cargo(&["test", "--frozen", "--doc", "--", "--format=pretty"])?)?;
@@ -149,11 +149,7 @@ fn deliver(
     {
         report.push_str("\nVerus specifications included. Proofs not run.");
     }
-    if resolved
-        .library()
-        .pins()
-        .any(|pin| pin.starts_with("ui.egui."))
-    {
+    if resolved.pins().any(|pin| pin.starts_with("ui.egui.")) {
         report.push_str("\nReview appearance in the running application.");
     }
     if project.managed.contains_key("benches/workloads.rs") {

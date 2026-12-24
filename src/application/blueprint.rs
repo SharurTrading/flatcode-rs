@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 /// ```
 pub struct ResolvedBlueprint {
     design: Blueprint,
-    library: Library,
+    library: Option<Library>,
 }
 
 impl ResolvedBlueprint {
@@ -27,10 +27,14 @@ impl ResolvedBlueprint {
         &self.design
     }
 
-    /// The selected roots and their complete set of dependencies.
-    #[must_use]
-    pub fn library(&self) -> &Library {
-        &self.library
+    /// Explicitly selected components. A plain library may choose none.
+    pub(crate) fn roots(&self) -> impl Iterator<Item = &'static Item> + '_ {
+        self.library.iter().flat_map(Library::roots)
+    }
+
+    /// Every component the application receives, including dependencies.
+    pub fn pins(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.library.iter().flat_map(Library::pins)
     }
 }
 
@@ -121,8 +125,11 @@ pub fn generate(
         roots.insert(item.pin, item);
     }
     let mut roots = roots.into_values();
-    let primary = roots.next().ok_or("no patterns selected")?;
-    let library = Library::from_items(primary, roots.collect()).map_err(|e| e.to_string())?;
+    let library = roots
+        .next()
+        .map(|primary| Library::from_items(primary, roots.collect()))
+        .transpose()
+        .map_err(|e| e.to_string())?;
     store.deliver(
         &ResolvedBlueprint { design, library },
         destination,

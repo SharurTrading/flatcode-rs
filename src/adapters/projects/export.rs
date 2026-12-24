@@ -196,7 +196,7 @@ fn validate(
         fingerprint(&(
             impact::context()?,
             pin,
-            library::fingerprints(library)?,
+            library::fingerprints(library.pins())?,
             cases,
             profile::export(root, tools)?,
             inventory(root)?,
@@ -307,7 +307,7 @@ fn standalone(
     if private {
         cases.insert("private_index_returns_matching_ids".into());
     }
-    let deps = library::dependencies(library)
+    let deps = library::dependencies(library.pins())
         .into_iter()
         .collect::<Vec<_>>()
         .join("\n");

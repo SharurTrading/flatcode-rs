@@ -510,3 +510,18 @@ fn a_shared_function_can_take_the_apps_own_records() {
         "{task}"
     );
 }
+
+#[test]
+fn a_shared_function_that_can_refuse_warns_when_its_answer_is_ignored() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = format!(
+        "{PLAN}\n[sections]\ntransit = [\"send\", \"fee\", \"zone\"]\n[helpers]\nfee = \"(depot: u64) -> Option<u64>\"\nzone = \"(depot: u64) -> u64\"\n"
+    );
+    apply(root.path(), &plan);
+    let source = fs::read_to_string(root.path().join("app/src/transit.rs")).unwrap();
+    assert!(
+        source.contains("#[must_use]\npub(super) fn fee("),
+        "{source}"
+    );
+    assert_eq!(source.matches("#[must_use]").count(), 1, "{source}");
+}

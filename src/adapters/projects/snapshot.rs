@@ -132,7 +132,7 @@ fn collect(root: &Path, path: &Path, files: &mut BTreeMap<String, String>) -> io
 
 fn module_inputs(build: &Build) -> io::Result<BTreeMap<String, String>> {
     match build {
-        Build::Library(library) => super::library::fingerprints(library),
+        Build::Library(library) => super::library::fingerprints(library.pins()),
         Build::Pages(_) | Build::Application(_) => Ok(BTreeMap::new()),
     }
 }

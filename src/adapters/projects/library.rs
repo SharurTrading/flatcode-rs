@@ -67,10 +67,10 @@ impl Source {
     }
 }
 
-pub(super) fn fingerprints(library: &Library) -> io::Result<BTreeMap<String, String>> {
-    library
-        .pins()
-        .map(|pin| Ok((pin.to_owned(), fingerprint(pin)?)))
+pub(super) fn fingerprints(
+    pins: impl Iterator<Item = &'static str>,
+) -> io::Result<BTreeMap<String, String>> {
+    pins.map(|pin| Ok((pin.to_owned(), fingerprint(pin)?)))
         .collect()
 }
 
@@ -148,9 +148,9 @@ pub(super) fn module(pin: &str) -> io::Result<&str> {
         .ok_or_else(|| invalid("missing module name"))
 }
 
-pub(super) fn dependencies(library: &Library) -> BTreeSet<&'static str> {
+pub(super) fn dependencies(pins: impl Iterator<Item = &'static str>) -> BTreeSet<&'static str> {
     let mut dependencies = BTreeSet::new();
-    for pin in library.pins() {
+    for pin in pins {
         if pin.starts_with("ui.egui.") {
             dependencies.insert(super::files::UI_DEPENDENCY);
         }
@@ -190,7 +190,7 @@ pub(super) fn materialize(src: &Path, library: &Library) -> io::Result<String> {
         src.join("lib.rs"),
         format!("//! Application components.\n\n{declarations}\n"),
     )?;
-    let deps = dependencies(library)
+    let deps = dependencies(library.pins())
         .into_iter()
         .collect::<Vec<_>>()
         .join("\n");

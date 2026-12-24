@@ -3,6 +3,19 @@
 use crate::domain::blueprint::{Blueprint, Pattern};
 use std::fmt::Write as _;
 
+/// A plan that only exports modules, with nothing for a program to wire.
+pub(super) fn library(plan: &Blueprint) -> bool {
+    !plan.exports.is_empty()
+        && plan.console.is_none()
+        && plan
+            .contracts
+            .keys()
+            .all(|module| plan.exports.contains(module))
+        && plan.services.is_empty()
+        && plan.factories.is_empty()
+        && plan.workflows.is_empty()
+}
+
 pub(super) fn crate_docs(plan: &Blueprint) -> String {
     let mut guide = String::new();
     append(&mut guide, plan);
@@ -71,16 +84,17 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
         return;
     }
     let package = &plan.project;
-    if plan.exports.is_empty() && plan.modules.is_empty() {
-        let _ = write!(
-            report,
-            "\nUse {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."
-        );
-    } else {
-        let _ = write!(
-            report,
-            "\nUse crate::domain inside exported modules and {package}::domain in src/main.rs."
-        );
+    if !plan.records.is_empty() {
+        let wiring = if plan.exports.is_empty() && plan.modules.is_empty() {
+            format!(
+                "Use {package}::domain for records. Wire src/main.rs. Put calculations in a named sibling module."
+            )
+        } else {
+            format!(
+                "Use crate::domain inside exported modules and {package}::domain in src/main.rs."
+            )
+        };
+        let _ = write!(report, "\n{wiring}");
     }
     for (name, workflow) in &plan.workflows {
         workflow_call(report, plan, name, workflow);
@@ -103,9 +117,10 @@ pub(super) fn append(report: &mut String, plan: &Blueprint) {
     {
         report.push_str("\nWaves are earliest first. On success plan.blocked lists all reachable missing or excluded IDs and cycle members.\nErr means the remaining graph still has missing inputs or cycles after filtering.");
     }
-    report.push_str(
-        "\nTest your rules and integration separately. See tests/blueprint.rs for binding checks.",
-    );
+    report.push_str("\nTest your rules and integration separately.");
+    if !plan.services.is_empty() || !plan.factories.is_empty() || !plan.workflows.is_empty() {
+        report.push_str(" See tests/blueprint.rs for binding checks.");
+    }
 }
 
 pub(super) fn impact(report: &mut String, plan: &Blueprint, changes: &super::sync::Report) {

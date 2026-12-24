@@ -44,6 +44,9 @@ pub struct Blueprint {
     pub(crate) factories: BTreeMap<String, Factory>,
     #[serde(default)]
     pub(crate) components: Vec<String>,
+    /// Libraries the application may use directly.
+    #[serde(default)]
+    pub(crate) libraries: std::collections::BTreeSet<String>,
     /// Libraries only the application's own tests may use.
     #[serde(default)]
     pub(crate) test_libraries: std::collections::BTreeSet<String>,
@@ -478,8 +481,11 @@ impl Blueprint {
             && self.services.is_empty()
             && self.factories.is_empty()
             && self.components.is_empty()
+            && self.exports.is_empty()
         {
-            return Err("declare at least one service, factory or component".into());
+            return Err(
+                "declare at least one service, factory, component or exported module".into(),
+            );
         }
         for (name, fields) in &self.records {
             if fields.is_empty() {
