@@ -29,6 +29,19 @@ From these trials we kept the methods and the lessons, then removed the apps and
 
 These are single runs, several without a comparison, and we changed Flatcode during some of them.
 
+### What the coder logs show
+
+We read the saved Muse logs from the grants, harbour and hire shop trials.
+
+| Pattern | Evidence | What it means |
+| --- | --- | --- |
+| **One confusing name caused most early failures** | In the first harbour run, 8 of 19 functions did not compile first time. Seven gave an ID and its row the same name. After arguments became `berth_id`, 10 of 69 functions in four later runs needed a repair, only two of them for compiler errors. | Fix the assignment before blaming the model. |
+| **References are mostly untested** | Generated functions get copies of rows, so they rarely borrow anything. When Muse wrote the whole grants and harbour apps, its compiler errors included mixing up values and references, borrowing twice and borrowing from a value that was already gone. | Measure this before giving Muse such code. |
+| **Tests took most of the coders’ time** | In the hire shop, 70% of coder time went on tests, and 77 expected replies were flagged as wrong. | The architect writes the tests. |
+| **Some checks could never fail** | The hire shop architect found needless checks in most sections. The behavior was correct. | The coder guide now forbids them. Review still has to look. |
+
+These trials used one model and generated functions without `async`, so they say nothing about traits, lifetimes or concurrency. The later harbour builds also had other improvements, so the new names may not explain the whole drop.
+
 ### Record a new trial
 
 1. Fix the brief, hidden checks, planted faults and later change before anyone starts. Leave Flatcode alone until scoring ends.

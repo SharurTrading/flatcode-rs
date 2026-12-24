@@ -20,7 +20,7 @@ Five needs were missing from the original plan.
 | Added | Problem it solves |
 | --- | --- |
 | **Scenario gaps**: `apply` and `verify` name commands never shown accepted or refused | Both grants apps missed the same four faults. The report names three of the commands involved. |
-| **Distinct argument names**: `berth` arrives as `berth_id` | Muse named the loaded row after its argument. That caused its one failure in grants, then stopped several commands from compiling in a larger app. |
+| **Distinct argument names**: `berth` arrives as `berth_id` | Muse named the loaded row after its argument. That caused its one failure in grants, then [seven of eight compile failures](docs/design/evaluation.md#what-the-coder-logs-show) in the first harbour run. |
 | **Components in assignments**: `task` shows the checked helpers the architect chose, and `verify` names any left unmentioned | Muse wrote its own rounding because no assignment told it a tested version existed. |
 | **`flatcode merge`**: combine a plan with only the new entries | Muse rewrote the whole blueprint to add one command. |
 | **Folders, files and shared functions** in `[sections]` and `[helpers]` | One file per command left the same discount in two files, and `lib.rs` held 366 lines, nearly all generated. |

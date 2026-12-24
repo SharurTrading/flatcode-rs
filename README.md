@@ -22,6 +22,8 @@ Speed and token use matter less. A local model can afford a second attempt, but 
 
 The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-we-learned). In the [latest trial](docs/proof-of-concept.md#where-we-are), Claude planned an equipment hire shop and local Muse wrote the code. The app passed all 59 hidden checks, then all 64 after a later change. Its own tests caught 12 of the 13 faults we planted. This was one run with no comparison.
 
+So far Muse has mostly written plain business rules. [Next](docs/proof-of-concept.md#whats-next) we will measure how it handles borrowing, traits and `async`, and use the coder logs to simplify the tools.
+
 ## Quick start
 
 From this checkout with Rust 1.100.1, generate the [dispatch example](examples/blueprints/dispatch.toml). Generation runs locally without a model. The app has no Flatcode runtime dependency.

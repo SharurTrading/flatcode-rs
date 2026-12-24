@@ -31,6 +31,7 @@ It had no comparison run, and a frontier model did much of the checking. Neither
 | --- | --- |
 | Delegating one section at a time gives better code and tests | The blueprint groups commands into files and folders, and each section is reviewed before the next |
 | Muse writes good code and unreliable tests | The architect writes the tests and the coder never edits them |
+| [One confusing name](design/evaluation.md#what-the-coder-logs-show) caused seven of the eight compile failures in the first harbour run | IDs arrive as `berth_id`, and coder logs guide what we simplify next |
 | Examples rarely show a request being refused | `apply` and `verify` name every command never shown accepted or refused |
 | Rare combinations slip past examples | The architect can choose Bolero to send random requests |
 | Models rewrite helpers that already exist | Each assignment shows the shared functions and tested components it can call |
@@ -44,9 +45,14 @@ The reused code has its own evidence. Verus verified [16 functions](design/evalu
 
 We cleared out the old trial apps and data to start fresh. The [full record](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md) stays in Git history.
 
-1. **Run a new trial** with the current [architect](../.agents/skills/flatcode-architect/SKILL.md) and [coder](../.agents/skills/flatcode-coder/SKILL.md) guides and Bolero from the start. No trial has used them together yet.
-2. **Test every state.** A list of the states each command was tried in would have shown the hire shop’s missed fault.
-3. **Prove the shared calculations.** Generated apps have tests but no formal proofs.
-4. **Keep Flatcode small.** New features need evidence from a trial.
+A frontier model such as Claude or GPT designs the app, writes the tests and reviews the work. Cheap local coders write the code. The next steps make that routine and find its limits.
+
+1. **Record every assignment.** Save what each coder was asked, what it changed, how it failed and what the architect had to fix. The Muse tool keeps none of this yet.
+2. **Find out what Muse can write.** So far it has mostly written plain business rules. Remove the bodies of catalog components that use borrowing, lifetimes, traits, threads and `async`, then have Muse rewrite them against the existing tests.
+3. **Route work by the results.** Give Muse the patterns it handles. Use tested components or the architect for the rest.
+4. **Trim the tools.** Remove scripts the workflow no longer needs, then fix the mistakes that repeat in the logs.
+5. **Run a new trial** with the current [architect](../.agents/skills/flatcode-architect/SKILL.md) and [coder](../.agents/skills/flatcode-coder/SKILL.md) guides, Bolero and an app that needs `async`. Compare it with Muse working alone.
+
+Later, list the states each command was tested in and prove the shared calculations.
 
 [How we run trials](design/evaluation.md#record-a-new-trial) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)
