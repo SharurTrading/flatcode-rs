@@ -19,7 +19,7 @@ Code you can read, trust and maintain, even when a small model wrote it. That ma
 
 ## Quick start
 
-1. Install Rust 1.100.1, then run this in the checkout.
+1. Install Rust 1.101.0, then run this in the checkout.
 
    ```sh
    cargo install --path . --locked --bin flatcode

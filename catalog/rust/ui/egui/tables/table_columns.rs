@@ -53,13 +53,11 @@ impl TableColumns {
         }
         if visible {
             self.hidden.remove(&id)
-        } else if columns
-            .iter()
-            .any(|column| column.id != id && self.visible(column.id))
-        {
-            self.hidden.insert(id)
         } else {
-            false
+            columns
+                .iter()
+                .any(|column| column.id != id && self.visible(column.id))
+                && self.hidden.insert(id)
         }
     }
 }
