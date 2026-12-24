@@ -1,10 +1,23 @@
 # Can a local model build on code we’ve already checked?
 
-**Yes, when a strong model designs the app, writes the tests and reviews the work.**
+**Yes, when a strong model designs the app, writes the tests and reviews the work. It has not saved money yet.**
 
-## Where we are
+## Does it save money?
 
-The latest trial was a [courier relay](design/evaluation.md#courier-relay-trial), an `async` library with retries, timeouts and shutdown. We fixed the hidden checks and planted faults first.
+**No. In our first [cost trial](design/evaluation.md#box-office-cost-trial), Flatcode cost 74% more than Claude Opus alone.** Both built the same box office app and made the same two later changes. Only Opus costs money, priced at API rates.
+
+| | Opus alone | Opus designs and tests, Muse codes, with Flatcode |
+| --- | ---: | ---: |
+| First build | **$1.62** | $2.51 |
+| Two later changes | **$1.71** | $3.27 |
+| Hidden checks | All passed | All passed |
+| Planted faults caught by the app’s own tests | 30/30 | 30/30 |
+
+Muse’s code was good, but writing it would have cost Opus only about $0.21. Design, tests, review and reading are the real cost, and Flatcode added to them. This was one small app and one run of each.
+
+## Does it help a local model?
+
+An earlier trial was a [courier relay](design/evaluation.md#courier-relay-trial), an `async` library with retries, timeouts and shutdown. We fixed the hidden checks and planted faults first.
 
 | | Claude designs and tests, Muse codes, with Flatcode | Muse alone |
 | --- | ---: | ---: |
@@ -30,6 +43,8 @@ This was one run of each, and it does not separate Flatcode’s effect from Clau
 
 ## What’s next?
 
-1. **Use it on real work.** Build a feature of Flatcode itself this way, and have a person review the code.
-2. **Fix what the logs repeat.** Simplify whatever causes the same mistake twice.
-3. **Check the catalog’s indexing.** About 650 places in our components need a safe call or a stated reason.
+1. **Cut what the architect reads and writes.** Shorten the guides, the blueprint and the tool’s output, then repeat the cost trial.
+2. **Try a cheaper architect.** Test whether Flatcode lets a smaller Claude model match Opus alone for less.
+3. **Use it on real work.** Build a feature of Flatcode itself this way, and have a person review the code.
+4. **Fix what the logs repeat.** Simplify whatever causes the same mistake twice.
+5. **Check the catalog’s indexing.** About 650 places in our components need a safe call or a stated reason.

@@ -29,6 +29,38 @@ From these trials we kept the methods and the lessons, then removed the apps and
 
 These are single runs, several without a comparison, and we changed Flatcode during some of them.
 
+### Box office cost trial
+
+Does Flatcode with a free local coder cost less than Claude Opus working alone? **Not here. It cost 74% more, for the same measured quality.**
+
+The app is a theatre box office with 21 write commands. It covers bookings, memberships, vouchers, refunds and payouts. Both sides used Opus 5.6 at high effort, with the same brief, file tools and quality bar. Opus alone never heard of Flatcode or Muse. With Flatcode, Muse wrote the function bodies and Opus did the rest. Each change went to a new session. We fixed the brief, hidden checks, 18 faults and both changes first, and Flatcode did not change during the trial.
+
+| Stage | Opus alone | Opus, Flatcode and Muse |
+| --- | ---: | ---: |
+| First build | **$1.62**, 14 min | $2.51, 12 min |
+| Add a command | **$1.00**, 3 min | $1.71, 6 min |
+| Change three rules | **$0.71**, 1 min | $1.56, 6 min |
+| **Total** | **$3.33**, 18 min | $5.78, 24 min |
+| Hidden checks after each stage | 59/59, 64/64, 68/68 | 59/59, 64/64, 68/68 |
+| Planted faults caught, first build and final app | 14/14, 16/16 | 14/14, 16/16 |
+| Tests at the end | 84 | 120 |
+
+| Opus tokens, all stages | Opus alone | Opus, Flatcode and Muse |
+| --- | ---: | ---: |
+| Uncached input | 44, under $0.01 | 98, under $0.01 |
+| Cache writes | 215,265, $1.72 | 381,439, $3.05 |
+| Cached input | 1,047,226, $0.21 | 4,151,883, $0.83 |
+| Output | 69,745, $1.39 | 94,698, $1.89 |
+
+- **Muse saved little.** It wrote 10,646 tokens in 12 assignments, worth $0.21 at Opus prices. Application code is a small part of the bill. Thinking, tests, checks and reading cost far more, and the architect still pays for those.
+- **Flatcode added reading and writing.** Opus read the guides, a 59 KB blueprint and the tool’s output, then wrote the design, the assignments and longer tests.
+- **Muse did its part.** All 12 assignments were accepted, and Opus only tidied them.
+- **Both apps read well.** Opus alone gave every refusal a name. Flatcode’s commands can only answer “refused”, and they cannot list a table’s rows, so finding the next show needed an extra index table.
+
+Costs use the [published prices](https://platform.claude.com/docs/en/about-claude/pricing) per million tokens: $4 uncached input, $8 one-hour cache write, $0.20 cached input and $20 output. They match the session’s own totals. A subscription is not billed this way. With five-minute cache writes at $5, the gap would be similar.
+
+This is one app that fits easily in Opus’s context, with one run of each. It says nothing about larger projects or a cheaper architect. We wrote the brief, the checks, the faults and Flatcode, and read the code ourselves. The [raw results](../../results/box-office.csv) have every count.
+
 ### Courier relay trial
 
 The app is a `tokio` library with 16 rules covering retries, timeouts, order for each customer, crashes in the sender and shutdown. We fixed the brief, 39 hidden checks and 15 faults before either build began. Our own reference passed every check, and the checks noticed every fault. The [raw results](../../results/relay.csv) list each check and fault.

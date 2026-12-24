@@ -15,6 +15,8 @@
 
 Code you can read, trust and maintain, even when a small model wrote it. That matters more to us than speed or token use.
 
+**It does not save money yet.** In our [first cost trial](docs/proof-of-concept.md#does-it-save-money), a strong model alone matched Flatcode’s quality for less. Its use today is getting dependable code from a free local model, with a strong model in charge.
+
 ## Quick start
 
 1. Install Rust 1.100.1, then run this in the checkout.
