@@ -49,9 +49,9 @@ We cleared out the old trial apps and data to start fresh. The [full record](htt
 
 A frontier model such as Claude or GPT designs the app, writes the tests and reviews the work. Cheap local coders write the code. The next steps make that routine and find its limits.
 
-1. **Trim the tools.** Remove scripts the workflow no longer needs. The Muse tool now records every assignment, so fix the mistakes that repeat in those logs.
-2. **Check the catalog’s indexing.** Generated apps cannot index without a check. About 650 places in our own components still can, and each needs a safe call or a stated reason.
-3. **Run a new trial** with the current [architect](../.agents/skills/flatcode-architect/SKILL.md) and [coder](../.agents/skills/flatcode-coder/SKILL.md) guides, Bolero and an app that needs `async`. Compare it with Muse working alone.
+1. **Run a new trial** with the current [architect](../.agents/skills/flatcode-architect/SKILL.md) and [coder](../.agents/skills/flatcode-coder/SKILL.md) guides, Bolero and an app that needs `async`. Compare it with Muse working alone.
+2. **Fix what the logs repeat.** The Muse tool now records every assignment. Simplify whatever causes the same mistake twice.
+3. **Check the catalog’s indexing.** Generated apps cannot index without a check. About 650 places in our own components still can, and each needs a safe call or a stated reason.
 
 Later, list the states each command was tested in and prove the shared calculations.
 

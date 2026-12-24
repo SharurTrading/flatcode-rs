@@ -34,35 +34,6 @@ Give the architect the business request, project vocabulary, acceptance cases an
 
 For example, 13 jobs at six per page give two full pages or three pages to display every job. Bind `floor_div(dividend, divisor)` to `full_pages_for_items(item_count, page_size)` only for full pages. Reject zero at the caller. A request to display every job needs a different contract.
 
-### Train tool selection
-
-The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [rental experiment](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#rental-build-and-maintenance) keeps navigation training separate from the coder.
-
-V4 teaches the same commands an agent uses in a generated project. From a trusted checkout, use Python 3.12 or newer and two fresh output directories. The [first generator](../../tools/tool_training.py) exercises the CLI in disposable projects. The [second](../../tools/worker_v4_data.py) adds [maintenance tasks](architecture-model.md#navigate-a-generated-project) and multi-turn recovery cases.
-
-```sh
-cargo build --locked --bin flatcode
-python3 tools/tool_training.py target/tool-data
-python3 tools/worker_v4_data.py target/tool-data target/worker-v4
-```
-
-Use **only** `target/worker-v4/train.jsonl` (22,715 conversations) for training and `valid.jsonl` (528 conversations) for evaluation during training. Use the model’s chat template for the `messages` rows. V4 already includes the original examples. The model learns commands and arguments, including how to recover from missing or ambiguous names. It receives no snippet implementations as training targets.
-
-Keep `evaluation/` out of training and validation. The manifest reports counts by operation and project family. Navigation examples use distinct businesses across splits but share two workflow shapes and templated phrasing. Measure generalization separately on unseen applications and unprompted descriptions.
-
-For a blind comparison, [export prompts](../../tools/worker_score.py) without the final answer. Collect one JSON object per line with the supplied integer `id` and the model’s raw `reply`. Score both the stock and tuned models on the same prompts. Repeat for `challenge` and `recovery`.
-
-```sh
-python3 tools/worker_score.py target/worker-v4/evaluation/test.jsonl > prompts.jsonl
-python3 tools/worker_score.py target/worker-v4/evaluation/test.jsonl --replies replies.jsonl
-```
-
-The scorer compares parsed arguments without executing proposals. Missing responses remain in the total. Matching the first two words alone can miss a wrong selector or a missing preview flag. Inspect rejections and unexpected requests for approval separately.
-
-For live use, run [the guard](../../tools/tool_guard.py) from the generated root with one proposal on stdin. Writes and Cargo require the trusted caller to supply the independently approved argument list to `run_proposal`. The guard covers only routed calls. Keep the worker away from direct shell and filesystem access.
-
-The earlier [Gemma comparison](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#earlier-measurements) used 9,155 conversations and the [V3 vocabulary](../../tools/worker_trial.py). Its score applies only to that experiment.
-
 ### Preview before generating
 
 For the [job runner](architecture-model.md#the-job-runner), the architect should be able to hand back a preview this short.

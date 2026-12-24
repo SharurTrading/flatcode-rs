@@ -11,7 +11,6 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 | Generate a Rust project | [Quick start](../README.md#quick-start) and [blueprint vocabulary](design/architecture-model.md#blueprint-vocabulary) |
 | Maintain a generated app | [Trace a rule to files, callers and tests](design/architecture-model.md#navigate-a-generated-project) |
 | See the results | [What local models have built and what we learned](proof-of-concept.md) |
-| Train a tool specialist | [Generate V4 tool examples and score held-out replies](design/development-lifecycle.md#train-tool-selection) |
 | Understand the roadmap | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
 | Teach an architect to use a scaffold | [Business names and slot handoff](design/development-lifecycle.md#how-to-brief-the-architect) |
 | Plan a Rust snippet batch | [Choose gaps, review candidates and test delivery](../catalog/rust/README.md#plan-the-next-batch) |

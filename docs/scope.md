@@ -10,7 +10,7 @@ Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on
 
 ## Rust MVP
 
-The [blueprint](design/architecture-model.md#blueprint-vocabulary) is the starting point. The architect specifies the design and acceptance conditions. Flatcode resolves dependencies and generates Rust with tests. A coding agent implements the business rules. A [tool specialist](design/development-lifecycle.md#train-tool-selection) can retrieve assignments and interfaces as the catalog grows.
+The [blueprint](design/architecture-model.md#blueprint-vocabulary) is the starting point. The architect specifies the design and acceptance conditions. Flatcode resolves dependencies and generates Rust with tests. A coding agent implements the business rules.
 
 The [proof of concept](proof-of-concept.md) reports what we measured. The original pilot below sets broader targets for publication, the job runner and repeated comparisons.
 

@@ -23,7 +23,7 @@ Speed and token use matter less. A local model can afford a second attempt, but 
 
 The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-we-learned). In the [latest trial](docs/proof-of-concept.md#where-we-are), Claude planned an equipment hire shop and local Muse wrote the code. The app passed all 59 hidden checks, then all 64 after a later change. Its own tests caught 12 of the 13 faults we planted. This was one run with no comparison.
 
-Given the types, signatures and tests, Muse also [handled](docs/design/evaluation.md#what-muse-can-write) borrowing, traits, threads and `async`. Its code still needs reading, because the tests missed some mistakes. [Next](docs/proof-of-concept.md#whats-next) we will simplify the tools and try an app that needs `async`.
+Given the types, signatures and tests, Muse also [handled](docs/design/evaluation.md#what-muse-can-write) borrowing, traits, threads and `async`. Its code still needs reading, because the tests missed some mistakes. [Next](docs/proof-of-concept.md#whats-next) we will try a whole app that needs `async`.
 
 ## Quick start
 

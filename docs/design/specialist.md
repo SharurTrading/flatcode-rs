@@ -81,6 +81,8 @@ Use unseen projects with renamed rules, ambiguous names, broken builds and chang
 
 ## Fine-tuning and routing
 
+We trained small models to choose Flatcode commands, then stopped, because Muse and the architect can call them directly. The [scripts](https://github.com/SharurTrading/flatcode-rs/tree/4e2ff01df069114de14ae2252428f74838a994ef/tools) stay in Git history.
+
 Use exact calls for known items. Try a generic model on ambiguous requests first. If the [search comparison](evaluation.md#testing-catalog-search) exposes a recurring problem after the API stabilizes, try fine-tuning. Choose the smallest local model and quantization that meet the agreed quality and latency targets on the intended hardware.
 
 Use permitted, redacted examples of requests, clarifying questions, typed queries, tool responses, rejected candidates and independently reviewed selections. Include cases where nothing fits. Record provenance and permissions under Q3 below. Keep evaluation tasks separate. The model suggests a plan. The engine rechecks IDs, compatibility and evidence against current inputs.
