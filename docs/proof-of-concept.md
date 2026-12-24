@@ -51,7 +51,7 @@ src/stays/departure.rs   arrive, cancel and leave
 src/stays/pricing.rs     the discount, written once
 ```
 
-Flatcode moved a finished harbour app into this layout. Its longest business file is 120 lines, and it still passes its 237 tests and all 85 hidden checks.
+Flatcode moved a finished harbour app into this layout. Its longest business file is 120 lines, and it still passes its 237 tests and all 85 hidden checks. The generated tests [follow the same folders](design/architecture-model.md#wire-commands-to-handlers), written as input and reply pairs.
 
 ## What has helped most?
 

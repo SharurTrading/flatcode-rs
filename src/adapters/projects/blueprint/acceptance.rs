@@ -171,8 +171,9 @@ pub(super) fn verify(
             let _ = writeln!(report, "{module}.{case} (example) passed");
         }
     }
-    for name in plan.scenarios.keys() {
-        project.required.insert(format!("scenario_{name}"));
+    for (name, steps) in &plan.scenarios {
+        let test = super::scenarios::test_name(plan, name, steps);
+        project.required.insert(test);
         let _ = writeln!(report, "{name} (console scenario) passed");
     }
     let unmentioned = super::helpers::unmentioned(plan, &project.managed, root)?;

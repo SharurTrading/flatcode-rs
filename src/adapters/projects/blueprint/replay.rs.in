@@ -1,0 +1,11 @@
+//! The architect's examples, in files that mirror the application's modules.
+MODULES
+/// Send each line to a new session and compare its reply.
+#[track_caller]
+fn replay(steps: &[(&str, &str)]) {
+    let mut session = SESSION::default();
+    for (step, (line, expected)) in (1..).zip(steps) {
+        let reply = session.execute(line).expect("command failed");
+        assert_eq!(reply, *expected, "step {step}: {line}");
+    }
+}

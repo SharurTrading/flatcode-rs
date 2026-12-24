@@ -16,6 +16,7 @@ mod pieces;
 mod placement;
 mod relocate;
 mod render;
+mod scenarios;
 mod symbol_cache;
 mod symbols;
 mod sync;

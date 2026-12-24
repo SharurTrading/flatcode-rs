@@ -195,6 +195,8 @@ src/stays/pricing.rs
 
 In `[scenarios]`, give each business rule a sequence of input and expected reply pairs. Each sequence starts with an empty session. Include a read after a rejected write to catch partial updates. Keep the blueprint outside the app and run `flatcode verify PLAN --out APP` after implementation.
 
+Scenarios become tests that mirror `src`. Each goes in the file for the last command it runs, so an example ending in `LEAVE` sits in `tests/scenarios/stays/departure.rs`. Examples that run no command stay in `main.rs`. Run one module’s tests with `cargo test --test scenarios stays::departure`. Flatcode owns these files, so put your own tests beside the `scenarios` folder.
+
 `apply` and `verify` list **scenario gaps**, the commands never shown accepted or never refused by their own rule. Refusals the dispatcher makes from the arguments alone don’t count. An empty list means each command has one example of each kind. It does not mean every condition is tested, so still refuse each condition separately and try each limit exactly and one past.
 
 To change a plan, write only the new or replaced entries and merge them.

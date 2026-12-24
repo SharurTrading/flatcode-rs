@@ -105,7 +105,7 @@ An app restart stopped the all-at-once run during a call that returned nothing. 
 
 **Shared code.** Both changed apps handle refunds near the `u64` limit. With one file per command, the discount was written in `book.rs` and again in `shift.rs`. We then grouped the first build into three files and repeated the change. Muse was told to write the discount once and did so as a private `stay_price` helper.
 
-**Folders.** We applied a layout with three folders and eight business files to that app. Flatcode moved its 20 commands, made `stay_price` a shared function in `stays/pricing.rs` and added the import. `lib.rs` fell from 366 lines to 15 because generated session, table and dispatch code now has its own folder. The app still passes its 237 tests, strict Clippy and all 85 hidden histories. Muse has not yet written code in this layout.
+**Folders.** We applied a layout with three folders and eight business files to that app. Flatcode moved its 20 commands, made `stay_price` a shared function in `stays/pricing.rs` and added the import. `lib.rs` fell from 366 lines to 15 because generated session, table and dispatch code now has its own folder. The app still passes its 237 tests, strict Clippy and all 85 hidden histories. Its scenarios were one generated file of 12,977 lines. They are now 3,309 lines in 11 files that mirror `src`, written as input and reply pairs. Muse has not yet written code in this layout.
 
 ## Freight trial
 

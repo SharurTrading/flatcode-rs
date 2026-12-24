@@ -59,7 +59,7 @@ impl<'a> Destinations<'a> {
         String::from_utf8(bytes.clone()).map_err(|e| e.to_string())
     }
 
-    /// Handlers take `state` first and shared functions are `pub(super)`, unlike other code.
+    /// Handlers take the session state first and shared functions are `pub(super)`, unlike other code.
     fn holds(&self, file: &syn::File) -> bool {
         file.items.iter().any(|item| {
             let Item::Fn(item) = item else { return false };
@@ -68,10 +68,21 @@ impl<'a> Destinations<'a> {
                 return matches!(&item.vis, Visibility::Restricted(scope) if scope.path.is_ident("super"));
             }
             self.of.contains_key(name.as_str())
-                && matches!(item.sig.inputs.first(), Some(syn::FnArg::Typed(input))
-                    if matches!(&*input.pat, syn::Pat::Ident(name) if name.ident == "state"))
+                && item.sig.inputs.first().is_some_and(takes_state)
         })
     }
+}
+
+/// A handler that ignores its state may name it `_`, so the type counts too.
+fn takes_state(input: &syn::FnArg) -> bool {
+    let syn::FnArg::Typed(input) = input else {
+        return false;
+    };
+    let named = matches!(&*input.pat, syn::Pat::Ident(name) if name.ident == "state");
+    let typed = matches!(&*input.ty, syn::Type::Reference(state)
+        if matches!(&*state.elem, syn::Type::Path(state)
+            if state.path.segments.last().is_some_and(|name| name.ident == "Changes" || name.ident == "Session")));
+    named || typed
 }
 
 fn module(path: &str) -> String {
