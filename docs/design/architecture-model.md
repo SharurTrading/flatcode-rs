@@ -199,6 +199,8 @@ Scenarios become tests that mirror `src`. Each goes in the file for the last com
 
 **Property tests.** Set `test_libraries = ["bolero"]` above the tables to let those tests use [Bolero](https://github.com/camshaft/bolero). The [tool shed’s test](../../examples/toolshed/invariants.rs) sends random requests and checks that no money appears or vanishes. Flatcode pins the version that checks its own catalog and adds it only as a development dependency. It works offline, so download it once from this checkout with `cargo fetch --locked --manifest-path validation/Cargo.toml`.
 
+**Tests of waiting code.** An app that uses a `runtime` component gets `tokio`. Add `"tokio"` to `test_libraries` so its tests can start with `#[tokio::test(start_paused = true)]`. Timeouts and retries then run at once and give the same result every time.
+
 **Code that must not crash or hang.** Outside tests, a generated app cannot use `unwrap`, `expect`, `panic!`, `unreachable!`, `exit`, `abort` or a loop that never ends. Its own code cannot use unchecked arithmetic or unchecked indexing either. The rules live in the generated `Cargo.toml`, `clippy.toml` and `lib.rs`, so `cargo clippy` shows them straight away. `flatcode verify` enforces them, refuses leftover `todo!` starters and refuses code that switches a rule off. It cannot see every endless wait, such as a loop that retries a lock forever, so still read loops and waits. Existing apps get the rules the next time you run `flatcode apply`.
 
 **Invalid input.** A line that is not valid UTF-8 gets `ERR` like any other bad request, and the app carries on.

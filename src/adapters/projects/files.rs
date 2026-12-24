@@ -13,7 +13,13 @@ pub(super) const DEPENDENCIES: &str = include_str!("../../../Cargo.lock");
 const VALIDATION_DEPENDENCIES: &str = include_str!("../../../validation/Cargo.lock");
 
 /// Test libraries an architect can choose, at the versions that check the catalog.
-const TEST_LIBRARIES: &[(&str, &str)] = &[("bolero", r#"bolero = "=0.13.7""#)];
+const TEST_LIBRARIES: &[(&str, &str)] = &[
+    ("bolero", r#"bolero = "=0.13.7""#),
+    (
+        "tokio",
+        r#"tokio = { version = "=1.54.2", features = ["macros", "rt", "sync", "test-util", "time"] }"#,
+    ),
+];
 
 pub(super) fn test_library(name: &str) -> io::Result<&'static str> {
     TEST_LIBRARIES

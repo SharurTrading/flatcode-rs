@@ -64,7 +64,9 @@ Write them yourself, before the code. Local models write good handlers but often
 5. Confirm the new tests fail for the right reason, then assign the code.
 6. When they pass, break the code one line at a time in a copy. A change no test notices is a missing test, unless it has no visible effect.
 
-**Property tests.** Set `test_libraries = ["bolero"]` above the tables and add a file such as `tests/invariants.rs`. The [tool shed test](../../../examples/toolshed/invariants.rs) sends random requests and checks the money after each one. Include every write command. Keep the numbers small so that requests meet the same records. Fix the number of iterations. Bolero is the only supported library and never becomes a dependency of the app itself. It needs [one download](../../../docs/design/architecture-model.md#wire-commands-to-handlers).
+**Property tests.** Set `test_libraries = ["bolero"]` above the tables and add a file such as `tests/invariants.rs`. The [tool shed test](../../../examples/toolshed/invariants.rs) sends random requests and checks the money after each one. Include every write command. Keep the numbers small so that requests meet the same records. Fix the number of iterations. Bolero never becomes a dependency of the app itself. It needs [one download](../../../docs/design/architecture-model.md#wire-commands-to-handlers).
+
+**Waiting code.** For retries, timeouts and shutdown, add `"tokio"` to `test_libraries` and pause the clock in each test. Never test with a real sleep. Check what happens to work that is queued, running and waiting to retry when the app drains, aborts or is dropped.
 
 One author can misread a rule in both the calculation and the tests, so have someone else confirm any ambiguous rule.
 

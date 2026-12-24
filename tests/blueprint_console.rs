@@ -128,6 +128,29 @@ fn the_architect_can_choose_a_test_library() {
 }
 
 #[test]
+fn tests_of_waiting_code_can_pause_the_clock() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = format!(
+        "test_libraries = [\"tokio\"]\ncomponents = [\"runtime.bounded_spawn_gate@0.1.0\"]\n{PLAN}"
+    );
+    apply(root.path(), &plan).unwrap();
+    let app = root.path().join("app");
+    fs::create_dir_all(app.join("tests")).unwrap();
+    fs::write(
+        app.join("tests/waiting.rs"),
+        "//! An hour passes at once on a paused clock.\n\n#[tokio::test(start_paused = true)]\nasync fn an_hour_passes_at_once() {\n    let started = tokio::time::Instant::now();\n    tokio::time::sleep(std::time::Duration::from_secs(3600)).await;\n    assert_eq!(started.elapsed().as_secs(), 3600);\n}\n",
+    )
+    .unwrap();
+    let args = ["test", "--offline", "--locked", "--test", "waiting"];
+    let output = run("cargo", &app, &args, b"");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn an_unsupported_test_library_is_refused_by_name() {
     let root = tempfile::tempdir().unwrap();
     let error = apply(
