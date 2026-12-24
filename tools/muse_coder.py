@@ -3,6 +3,7 @@
 
 Muse starts on the first assignment and unloads after 15 idle minutes. Every
 client shares one model server, so Claude Code and Codex can both be connected.
+Each assignment is logged on this computer so repeated mistakes can be found.
 """
 
 import concurrent.futures
@@ -21,6 +22,7 @@ from pathlib import Path
 
 PORT = int(os.environ.get("MUSE_PORT", "58493"))
 STATE = Path(os.environ.get("MUSE_STATE", Path.home() / ".cache/muse-coder"))
+LOG = Path(os.environ.get("MUSE_LOG", Path.home() / ".local/share/muse-coder/assignments.jsonl"))
 LLAMA_SERVER = os.environ.get("MUSE_LLAMA_SERVER", str(Path.home() / ".unsloth/llama.cpp/llama-server"))
 MODELS = Path.home() / ".cache/huggingface/hub/models--unsloth--Muse-Glimmer-1.5-30B-GGUF/snapshots"
 LANES = 4
@@ -45,6 +47,7 @@ Put any question or concern in one or two sentences after the files."""
 FILE_BLOCK = re.compile(r"^<<<FILE (.+?)\n(.*?)^>>>FILE", re.S | re.M)
 
 conversations = {}
+written = {}
 
 
 class AssignmentError(Exception):
@@ -112,18 +115,47 @@ def inside(project, name):
     return path
 
 
-def ask(messages):
+def diff(name, before, after):
+    return list(difflib.unified_diff(before.splitlines(), after.splitlines(), name, name, lineterm=""))
+
+
+def architect_changes(project, names):
+    """Show edits made since a coder last wrote these files."""
+    changes = []
+    for name in names:
+        path = inside(project, name)
+        if path in written:
+            changes += diff(name, written[path], path.read_text() if path.exists() else "")
+    return "\n".join(changes)
+
+
+def log(entry):
+    """Append one assignment and return a note if that failed."""
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with os.fdopen(os.open(LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600), "a") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            file.write(json.dumps(entry) + "\n")
+        return ""
+    except OSError as error:
+        return f"\n(not logged: {error})"
+
+
+def ask(messages, usage):
     body = json.dumps({"messages": messages, "temperature": 0, "max_tokens": MAX_REPLY_TOKENS,
                        "reasoning_effort": "low"}).encode()
     request = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", body,
                                      {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=CALL_SECONDS) as reply:
-            choice = json.load(reply)["choices"][0]
+            answer = json.load(reply)
     except urllib.error.HTTPError as error:
         raise AssignmentError(f"Muse refused the request: {error.read().decode(errors='replace')[:400]}") from error
     except OSError as error:
         raise AssignmentError(f"Muse stopped responding: {error}") from error
+    counts = answer.get("usage", {})
+    usage.update(prompt_tokens=counts.get("prompt_tokens"), reply_tokens=counts.get("completion_tokens"))
+    choice = answer["choices"][0]
     if choice["finish_reason"] == "length":
         raise AssignmentError("Muse ran out of reply space. Give it a smaller assignment.")
     return choice["message"]["content"]
@@ -152,25 +184,32 @@ def save(project, allowed, reply):
         before = path.read_text() if path.exists() else ""
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(contents)
-        changes += difflib.unified_diff(before.splitlines(), contents.splitlines(), name, name, lineterm="")
+        written[path] = contents
+        changes += diff(name, before, contents)
     if len(changes) > MAX_DIFF_LINES:
         changes = [*changes[:MAX_DIFF_LINES], f"... {len(changes) - MAX_DIFF_LINES} more changed lines; read the files."]
     return "\n".join([*changes, FILE_BLOCK.sub("", reply).strip()]).strip()
 
 
 def run_one(project, assignment):
-    key = (str(project), assignment["coder"])
+    coder, allowed = assignment["coder"], assignment.get("write", [])
+    key = (str(project), coder)
     history = [] if assignment.get("fresh") else conversations.get(key, [])
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "project": str(project), "coder": coder,
+             "turn": len(history) // 2 + 1, "task": assignment["task"], "read": assignment.get("read", []),
+             "write": allowed}
+    started = time.monotonic()
     try:
+        entry["architect_changes"] = architect_changes(project, allowed)
         messages = [*history, {"role": "user", "content": prompt(project, assignment, not history)}]
-        started = time.monotonic()
-        reply = ask(messages)
+        reply = ask(messages, entry)
         conversations[key] = [*messages, {"role": "assistant", "content": reply}]
-        allowed = assignment.get("write", [])
-        result = save(project, allowed, reply) if allowed else reply
-        return True, f"## {assignment['coder']} finished in {time.monotonic() - started:.0f}s\n{result}"
+        ok, result = True, save(project, allowed, reply) if allowed else reply
     except (AssignmentError, OSError, UnicodeDecodeError) as error:
-        return False, f"## {assignment['coder']} failed\n{error}"
+        ok, result = False, str(error)
+    seconds = round(time.monotonic() - started)
+    note = log({**entry, "seconds": seconds, "ok": ok, "result": result})
+    return ok, f"## {coder} {f'finished in {seconds}s' if ok else 'failed'}\n{result}{note}"
 
 
 def assign(arguments):

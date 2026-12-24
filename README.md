@@ -60,6 +60,8 @@ codex mcp add muse -- python3 "$PWD/tools/muse_coder.py"
 
 In Codex, also set `tool_timeout_sec = 1800` under `[mcp_servers.muse]`, because its default limit is one minute. The tool expects the [model files and settings](docs/design/evaluation.md#local-settings-for-handler-work) from our tests. The tool tells the app to use Muse only when you ask, for example “Plan this change and give the coding to Muse.”
 
+Every assignment is saved to `~/.local/share/muse-coder/assignments.jsonl` on your computer. Each line holds the request, the diff or error, the time taken and any edits the architect made to those files since the last assignment. The log contains your code, so keep it private.
+
 ## What to tell your coding agent
 
 > Sketch the business rules and acceptance cases first. Use business names in the blueprint. Generate the project, implement the assigned rules and test the public behaviour independently.
