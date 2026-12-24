@@ -37,6 +37,8 @@ Keep the full plan with the architect. Give the coder one behaviour, its edit ta
 
 Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next section. A separate fresh context writes the section’s tests from the rules and notes, never from the code. With two coders, one can write the code while the other writes its tests. Do not give two coders the same file.
 
+After each repair, reread the tests as well as the code. A coder can make a failing check pass by weakening it.
+
 Return the change and check results to the architect, who runs the independent scenarios and earlier regression tests before assigning dependent work. Route a missing interface back to the architect. After an action finishes something, have the tests try the next step, such as a second order once the first closes. A single model can play every role in separate contexts.
 
 For a change request, write only the new or replaced entries, combine them with `flatcode merge PLAN CHANGE` and assign the commands whose rules or stored fields changed.

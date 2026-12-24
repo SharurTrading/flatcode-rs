@@ -19,4 +19,14 @@ modules! {
         requires: &[],
         aliases: &["confined join", "path traversal guard", "safe join"],
     }
+    "storage.folder_children@0.1.0" => "folder_children.rs" {
+        binding: stringify!(use app_components::folder_children::folder_children;),
+        interface: "folder_children<'a>(paths:impl IntoIterator<Item=&'a str>)->BTreeMap<&'a str,BTreeSet<&'a str>>",
+        name: "Folder contents from file paths",
+        purpose: "List the direct children of every folder named by a set of relative paths.",
+        assumption: "Paths are relative, non-empty and separated by single forward slashes. The root folder is the empty string. A name may be both a file and a folder.",
+        example: "folder_children([\"stays/booking\", \"accounts\"])",
+        requires: &[],
+        aliases: &["folder tree", "directory listing from paths", "module tree", "path hierarchy"],
+    }
 }

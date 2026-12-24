@@ -12,12 +12,14 @@ use super::{
     library::is_module_name,
     snapshot::{digest, install_new, invalid, inventory},
 };
-use crate::application::transactions::{ExportKind, StageFile, StageReceipt};
+use crate::{
+    application::transactions::{ExportKind, StageFile, StageReceipt},
+    folder_children::folder_children,
+};
 
 type ModuleTree<'a> = BTreeMap<&'a str, BTreeSet<&'a str>>;
 
 fn module_tree<'a>(paths: impl IntoIterator<Item = &'a str>) -> io::Result<ModuleTree<'a>> {
-    let mut tree = ModuleTree::new();
     let mut leaves = BTreeSet::new();
     for path in paths {
         let stem = path
@@ -30,12 +32,9 @@ fn module_tree<'a>(paths: impl IntoIterator<Item = &'a str>) -> io::Result<Modul
         if !leaves.insert(stem) {
             return Err(invalid(format!("duplicate stage module path {path:?}")));
         }
-        let mut module = stem;
-        while let Some((parent, name)) = module.rsplit_once('/') {
-            tree.entry(parent).or_default().insert(name);
-            module = parent;
-        }
     }
+    let mut tree = folder_children(leaves.iter().copied());
+    tree.remove("");
     if let Some(stem) = leaves.into_iter().find(|stem| tree.contains_key(stem)) {
         return Err(invalid(format!(
             "stage module file conflicts with directory {stem:?}"

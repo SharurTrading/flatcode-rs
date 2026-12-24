@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""MCP server that lets an architect hand coding assignments to a local Muse.
+
+Muse starts on the first assignment and unloads after 15 idle minutes. Every
+client shares one model server, so Claude Code and Codex can both be connected.
+"""
+
+import concurrent.futures
+import difflib
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+PORT = int(os.environ.get("MUSE_PORT", "58493"))
+STATE = Path(os.environ.get("MUSE_STATE", Path.home() / ".cache/muse-coder"))
+LLAMA_SERVER = os.environ.get("MUSE_LLAMA_SERVER", str(Path.home() / ".unsloth/llama.cpp/llama-server"))
+MODELS = Path.home() / ".cache/huggingface/hub/models--unsloth--Muse-Glimmer-1.5-30B-GGUF/snapshots"
+LANES = 4
+IDLE_SECONDS = 900
+START_SECONDS = 180
+CALL_SECONDS = 1500
+MAX_REPLY_TOKENS = 12000
+MAX_DIFF_LINES = 400
+SETTINGS = (
+    "--spec-type draft-dflash2 --spec-draft-n-max 7 -fa on --swa-full -b 2048 -ub 2048 "
+    f"-c 65536 -np {LANES} -kvu --host 127.0.0.1 --sleep-idle-seconds {IDLE_SECONDS}"
+).split()
+
+RULES = """You are a coder working for an architect. Do only the assignment.
+Write clear, simple code that a person can review. Do not change behaviour you were not asked to change.
+For every file you are asked to write, reply with its complete new contents in exactly this form:
+<<<FILE path
+contents
+>>>FILE
+Put any question or concern in one or two sentences after the files."""
+
+FILE_BLOCK = re.compile(r"^<<<FILE (.+?)\n(.*?)^>>>FILE", re.S | re.M)
+
+conversations = {}
+
+
+class AssignmentError(Exception):
+    """A problem the architect can act on."""
+
+
+def healthy():
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=5) as reply:
+            return reply.status == 200
+    except (urllib.error.URLError, OSError):
+        return False
+
+
+def model_files():
+    for folder in sorted(MODELS.glob("*")):
+        model = folder / "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf"
+        helper = folder / "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf"
+        if model.exists() and helper.exists():
+            return model, helper
+    raise AssignmentError(f"The Muse model files are missing from {MODELS}")
+
+
+def ensure_running():
+    """Start Muse once, even when several clients ask at the same moment."""
+    STATE.mkdir(parents=True, exist_ok=True)
+    with open(STATE / "lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if healthy():
+            return
+        model, helper = model_files()
+        with open(STATE / "server.log", "w") as log:
+            server = subprocess.Popen(
+                [LLAMA_SERVER, "-m", str(model), "-md", str(helper), "--port", str(PORT), *SETTINGS],
+                stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
+            )
+        (STATE / "pid").write_text(str(server.pid))
+        deadline = time.monotonic() + START_SECONDS
+        while not healthy():
+            if server.poll() is not None or time.monotonic() > deadline:
+                server.kill()
+                tail = (STATE / "server.log").read_text(errors="replace")[-600:]
+                raise AssignmentError(f"Muse did not start:\n{tail}")
+            time.sleep(0.5)
+
+
+def stop():
+    """Stop only the server this tool started."""
+    pid_file = STATE / "pid"
+    if not pid_file.exists():
+        return "Muse was not started by this tool."
+    pid = int(pid_file.read_text())
+    command = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout
+    pid_file.unlink()
+    if "llama-server" not in command or str(PORT) not in command:
+        return "Muse is not running."
+    os.kill(pid, signal.SIGTERM)
+    return "Muse stopped."
+
+
+def inside(project, name):
+    path = (project / name).resolve()
+    if not path.is_relative_to(project) or ".git" in path.relative_to(project).parts:
+        raise AssignmentError(f"{name} is outside the project")
+    return path
+
+
+def ask(messages):
+    body = json.dumps({"messages": messages, "temperature": 0, "max_tokens": MAX_REPLY_TOKENS,
+                       "reasoning_effort": "low"}).encode()
+    request = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", body,
+                                     {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=CALL_SECONDS) as reply:
+            choice = json.load(reply)["choices"][0]
+    except urllib.error.HTTPError as error:
+        raise AssignmentError(f"Muse refused the request: {error.read().decode(errors='replace')[:400]}") from error
+    except OSError as error:
+        raise AssignmentError(f"Muse stopped responding: {error}") from error
+    if choice["finish_reason"] == "length":
+        raise AssignmentError("Muse ran out of reply space. Give it a smaller assignment.")
+    return choice["message"]["content"]
+
+
+def prompt(project, assignment, first):
+    parts = [RULES] if first else []
+    for name in assignment.get("read", []):
+        parts.append(f"File {name}:\n{inside(project, name).read_text()}")
+    for name in assignment.get("write", []):
+        path = inside(project, name)
+        parts.append(f"File to write, {name}, currently:\n{path.read_text()}" if path.exists()
+                     else f"File to write, {name}, does not exist yet.")
+    return "\n\n".join([*parts, f"Assignment:\n{assignment['task']}"])
+
+
+def save(project, allowed, reply):
+    """Write only the files the architect named and return what changed."""
+    blocks = dict(FILE_BLOCK.findall(reply))
+    unexpected, missing = sorted(set(blocks) - set(allowed)), sorted(set(allowed) - set(blocks))
+    if unexpected or missing:
+        raise AssignmentError(f"Nothing was written. Missing files: {missing}. Files not assigned: {unexpected}.\n{reply}")
+    changes = []
+    for name, contents in blocks.items():
+        path = inside(project, name)
+        before = path.read_text() if path.exists() else ""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents)
+        changes += difflib.unified_diff(before.splitlines(), contents.splitlines(), name, name, lineterm="")
+    if len(changes) > MAX_DIFF_LINES:
+        changes = [*changes[:MAX_DIFF_LINES], f"... {len(changes) - MAX_DIFF_LINES} more changed lines; read the files."]
+    return "\n".join([*changes, FILE_BLOCK.sub("", reply).strip()]).strip()
+
+
+def run_one(project, assignment):
+    key = (str(project), assignment["coder"])
+    history = [] if assignment.get("fresh") else conversations.get(key, [])
+    try:
+        messages = [*history, {"role": "user", "content": prompt(project, assignment, not history)}]
+        started = time.monotonic()
+        reply = ask(messages)
+        conversations[key] = [*messages, {"role": "assistant", "content": reply}]
+        allowed = assignment.get("write", [])
+        result = save(project, allowed, reply) if allowed else reply
+        return True, f"## {assignment['coder']} finished in {time.monotonic() - started:.0f}s\n{result}"
+    except (AssignmentError, OSError, UnicodeDecodeError) as error:
+        return False, f"## {assignment['coder']} failed\n{error}"
+
+
+def assign(arguments):
+    project = Path(arguments["project"]).resolve()
+    assignments = arguments["assignments"]
+    if not project.is_dir():
+        raise AssignmentError(f"{project} is not a folder")
+    coders = [item["coder"] for item in assignments]
+    writes = [inside(project, name) for item in assignments for name in item.get("write", [])]
+    if len(set(coders)) != len(coders):
+        raise AssignmentError("Each assignment needs a different coder.")
+    if len(set(writes)) != len(writes):
+        raise AssignmentError("Two coders cannot write the same file.")
+    ensure_running()
+    with concurrent.futures.ThreadPoolExecutor(LANES) as lanes:
+        results = list(lanes.map(lambda item: run_one(project, item), assignments))
+    return "\n\n".join(text for _, text in results), any(ok for ok, _ in results)
+
+
+TEXT = {"type": "string"}
+PATHS = {"type": "array", "items": TEXT}
+TOOLS = [
+    {
+        "name": "assign",
+        "description": (
+            "Hand coding work to Muse, a free coding model on this computer. You are the architect: decide the "
+            "design, give each coder one small, complete assignment with its rules and limits, then review the diff "
+            "and run the tests yourself. Assignments in one call run side by side. Have one coder write a section's "
+            "code and another write its tests from your rules, not from the code. A coder remembers its earlier "
+            "assignments; pass fresh for each new section. Muse sees only the files you list."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "required": ["project", "assignments"],
+            "properties": {
+                "project": {**TEXT, "description": "Absolute path of the project folder"},
+                "assignments": {
+                    "type": "array", "minItems": 1, "maxItems": LANES,
+                    "items": {
+                        "type": "object",
+                        "required": ["coder", "task"],
+                        "properties": {
+                            "coder": {**TEXT, "description": "Name of the coder, such as stays-code or stays-tests"},
+                            "task": {**TEXT, "description": "What to do, with the business rules and exact limits"},
+                            "read": {**PATHS, "description": "Files to show the coder, relative to the project"},
+                            "write": {**PATHS, "description": "Files the coder replaces. Leave out to get a text reply"},
+                            "fresh": {"type": "boolean", "description": "Forget this coder's earlier assignments"},
+                        },
+                    },
+                },
+            },
+        },
+    },
+    {
+        "name": "stop",
+        "description": "Unload Muse now to free memory. It also unloads after 15 idle minutes.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+]
+
+
+def call(params):
+    try:
+        if params["name"] == "assign":
+            text, ok = assign(params["arguments"])
+        elif params["name"] == "stop":
+            text, ok = stop(), True
+        else:
+            raise AssignmentError(f"Unknown tool {params['name']}")
+    except (AssignmentError, KeyError) as error:
+        text, ok = str(error), False
+    return {"content": [{"type": "text", "text": text}], "isError": not ok}
+
+
+def respond(request):
+    method, params = request.get("method"), request.get("params") or {}
+    if method == "initialize":
+        return {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
+                "serverInfo": {"name": "muse-coder", "version": "1"}}
+    if method == "tools/list":
+        return {"tools": TOOLS}
+    if method == "tools/call":
+        return call(params)
+    return {} if method == "ping" else None
+
+
+def main():
+    for line in sys.stdin:
+        request = json.loads(line)
+        if "id" not in request:
+            continue
+        result = respond(request)
+        reply = {"result": result} if result is not None else {"error": {"code": -32601, "message": "Unknown method"}}
+        print(json.dumps({"jsonrpc": "2.0", "id": request["id"], **reply}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

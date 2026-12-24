@@ -14,6 +14,24 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Muse on Flatcode’s own code
+
+We gave local Muse three changes to this repository through [muse_coder.py](../../tools/muse_coder.py). Claude Opus wrote each assignment, reviewed every diff and ran the checks. One coder wrote the code. For new behaviour, a second wrote the tests from the rules without seeing it.
+
+| Job | First attempt | Accepted after |
+| --- | --- | --- |
+| Name commands with no business rule | Code correct. The tests did not compile. | Two test repairs. The finished tests catch 6 of 6 planted faults. |
+| Write [`folder_children`](../../catalog/rust/storage/paths/lexical/folder_children.rs) and use it in two files | A missing type, then folder names with a trailing slash | One code repair, two repairs to the property check and two simplifications by the architect |
+| Move the filesystem code out of an 837-line file | Every line moved unchanged | Three visibility and import fixes by the architect |
+
+**Checks caught the logic bug.** Two example tests and the property check each rejected the trailing slash.
+
+**Review caught a check that had stopped checking.** Asked to remove some arithmetic, Muse rewrote the property check so that about 99% of the generated names were `c`. It still passed. Reread a test after every repair, even when it is green.
+
+**Muse writes more code than it needs.** Its first use of `folder_children` in one file was no shorter than the code it replaced. The architect cut it to two lines.
+
+The largest job took 8 minutes while other checks were running, and used about 60% of the reply limit. These are three jobs chosen by the reviewer, so they show what is possible rather than a success rate.
+
 ## Grants trial
 
 One run per path at `ba01029` with stock local Muse Glimmer 1.5 30B UD-Q4_K_XL (greedy, seed 505, low effort, 1,048,576 context, Q4 KV, DFlash2 draft 7). The app tracks donations with matching funds, campaign goals, transfers and payouts. We hashed the brief, hidden change request, reference calculator, 77 scoring histories and eight fault descriptions before the first model answer arrived.
@@ -515,7 +533,7 @@ The earlier LayerFit MLX 3-bit model averaged 17.6 tokens/s in a separate run. D
 
 ### Local settings for handler work
 
-[Fifteen setups](../../results/muse-settings.csv) wrote the same harbour commands on the 32 GB M2 Max, one pass each. Each prompt is about 2,550 tokens and shares its first 1,800 with the others. The runs below wrote four commands. Reply lengths differ, so compare the writing rate as well as the total.
+[Seventeen setups](../../results/muse-settings.csv) wrote the same harbour commands on the 32 GB M2 Max, one pass each. Each prompt is about 2,550 tokens and shares its first 1,800 with the others. The runs below wrote four commands. Reply lengths differ, so compare the writing rate as well as the total.
 
 | Setup | Lanes | Seconds | Tokens/s while writing |
 | --- | ---: | ---: | ---: |
@@ -526,20 +544,22 @@ The earlier LayerFit MLX 3-bit model averaged 17.6 tokens/s in a separate run. D
 | GGUF with helper, tuned | 1 | **53.8** | **39.5** |
 | GGUF with helper, tuned | 2 | **51.2** | |
 | GGUF with helper, tuned, 128k context | 2 | 146.8 | |
+| GGUF with helper, tuned | 4 | **41.2** | |
+| GGUF with helper, 256k compressed context | 4 | 75.6 | |
 
 **Reading cost more than writing.** In the first MLX run, 75 of 96 seconds went on rereading the brief. `--swa-full` keeps the whole sliding window, so later calls reuse any shared opening without changing the prompt. Tuning also raised the prefill batch to 2,048 and left the cache uncompressed. Guessing 7 tokens beat 4 and 15.
 
 **The helper needs a matching model.** In MLX it had about two tokens accepted per block. It slowed the 3-bit build to 19.3 tokens/s, and raised the 4-bit build from 17.9 to 23.7 in a shorter two-command run with a 26.6 GB peak. The GGUF helper had about four or five accepted.
 
-**Memory limits lanes.** The tuned GGUF needs 17.6 GB of model files plus 5 GB. Two lanes sharing 64k use the same memory but save only 5%. At 128k the extra memory reaches 13 GB and the Mac swaps. MLX 3-bit is the smallest at 14 GB.
+**Memory limits lanes.** The tuned GGUF needs 17.6 GB of model files plus 5 GB. Two or four lanes sharing 64k use about the same memory. Two save only 5%, but four save 23%. At 128k the extra memory reaches 13 GB and the Mac swaps. MLX 3-bit is the smallest at 14 GB.
 
-We put the commands from eight of these setups into the harbour app. All 237 tests passed each time. These are now our settings for Muse.
+We put the commands from eight of these setups into the harbour app. All 237 tests passed each time. These are now our settings for Muse, with four coders sharing one 64k context.
 
 ```sh
 llama-server -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
   -md dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf \
   --spec-type draft-dflash2 --spec-draft-n-max 7 \
-  -fa on --swa-full -b 2048 -ub 2048 -c 65536 -np 2 -kvu
+  -fa on --swa-full -b 2048 -ub 2048 -c 65536 -np 4 -kvu
 ```
 
 ## Courier build and maintenance

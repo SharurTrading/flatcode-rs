@@ -825,6 +825,8 @@ pub mod fixed_width_scalar_fields;
 pub mod flap_detector;
 #[path = "../catalog/rust/data/geometry/grid/flatten_ragged_rows.rs"]
 pub mod flatten_ragged_rows;
+#[path = "../catalog/rust/storage/paths/lexical/folder_children.rs"]
+pub mod folder_children;
 #[path = "../catalog/rust/data/validation/records/foreign_key_issues.rs"]
 pub mod foreign_key_issues;
 #[path = "../catalog/rust/data/trees/forest/forest_depths.rs"]

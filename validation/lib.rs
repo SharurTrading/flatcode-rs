@@ -81,6 +81,8 @@ mod file_part_span;
 mod fit_grid_cell_widths;
 #[path = "../catalog/rust/data/layout/viewport/fit_grid_columns.rs"]
 mod fit_grid_columns;
+#[path = "../catalog/rust/storage/paths/lexical/folder_children.rs"]
+mod folder_children;
 #[path = "../catalog/rust/search/text/terms/fuzzy_term_match.rs"]
 mod fuzzy_term_match;
 #[path = "../catalog/rust/data/time/civil/gregorian_date_epoch_days.rs"]
@@ -147,6 +149,7 @@ mod ordinal_to_month_day;
 mod page_range;
 #[path = "../catalog/rust/data/text/formats/parse_json_pointer.rs"]
 mod parse_json_pointer;
+mod paths;
 #[path = "../catalog/rust/data/media/audio/pcm_decode_i24_le.rs"]
 mod pcm_decode_i24_le;
 #[path = "../catalog/rust/data/media/audio/pcm_encode_i24_le.rs"]

@@ -18,6 +18,33 @@ impl Blueprint {
         Ok(())
     }
 
+    /// Names still needing a business rule.
+    pub(crate) fn unruled(&self) -> Vec<&str> {
+        if self.tables.is_empty() {
+            return Vec::new();
+        }
+        let mut names = Vec::new();
+        names.extend(
+            self.commands
+                .keys()
+                .filter(|name| !self.rules.contains_key(*name))
+                .map(String::as_str),
+        );
+        names.extend(
+            self.queries
+                .keys()
+                .filter(|name| !self.views.contains_key(*name) && !self.rules.contains_key(*name))
+                .map(String::as_str),
+        );
+        names.extend(
+            self.helpers
+                .keys()
+                .filter(|name| !self.rules.contains_key(*name))
+                .map(String::as_str),
+        );
+        names
+    }
+
     /// Commands whose scenarios never show them accepted, then never refused by their own rule.
     pub(crate) fn scenario_gaps(&self) -> [Vec<&str>; 2] {
         let mut accepted = BTreeSet::new();

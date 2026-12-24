@@ -242,7 +242,7 @@ pub(super) fn place(
         if *path == "src/main.rs" || Path::new(path).extension().is_none_or(|kind| kind != "rs") {
             continue;
         }
-        let Some(bytes) = super::sync::project_bytes(root, path)? else {
+        let Some(bytes) = super::disk::project_bytes(root, path)? else {
             continue;
         };
         let text = String::from_utf8(bytes).map_err(|_| invalid("expected UTF-8 source"))?;

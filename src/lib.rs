@@ -15,11 +15,13 @@ pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
-// Use the same graph operations for internal validation and exported rebuild plans.
+// Flatcode uses its own catalog components, so exported projects get the same code.
 #[path = "../catalog/rust/data/graphs/dependencies/affected_consumers.rs"]
 mod affected_consumers;
 #[path = "../catalog/rust/data/graphs/planning/dependency_layers.rs"]
 mod dependency_layers;
+#[path = "../catalog/rust/storage/paths/lexical/folder_children.rs"]
+mod folder_children;
 #[path = "../catalog/rust/data/graphs/dependencies/missing_dependencies.rs"]
 mod missing_dependencies;
 #[path = "../catalog/rust/data/graphs/traversal/reachable_nodes.rs"]

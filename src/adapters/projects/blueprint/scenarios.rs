@@ -6,6 +6,7 @@ use super::{
 use crate::{
     adapters::projects::{snapshot::run, toolchain::Toolchain},
     domain::blueprint::Blueprint,
+    folder_children::folder_children,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -56,20 +57,9 @@ fn files(plan: &Blueprint, console: &str) -> BTreeMap<String, String> {
         }
         .push_str(&test(name, steps));
     }
-    let mut outer = BTreeSet::new();
-    let mut folders: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for path in modules.keys() {
-        let mut child = path.as_str();
-        while let Some((folder, name)) = child.rsplit_once('/') {
-            folders
-                .entry(folder.to_owned())
-                .or_default()
-                .insert(name.to_owned());
-            child = folder;
-        }
-        outer.insert(child.to_owned());
-    }
-    let declare = |names: &BTreeSet<String>| {
+    let mut folders = folder_children(modules.keys().map(String::as_str));
+    let outer = folders.remove("").unwrap_or_default();
+    let declare = |names: &BTreeSet<&str>| {
         names.iter().fold(String::new(), |mut source, name| {
             let _ = writeln!(source, "mod {name};");
             source
@@ -77,18 +67,18 @@ fn files(plan: &Blueprint, console: &str) -> BTreeMap<String, String> {
     };
     let replay = include_str!("replay.rs.in")
         .replace("SESSION", &format!("{}::{console}::Session", plan.project));
-    let mut files: BTreeMap<_, _> = modules
-        .into_iter()
-        .map(|(module, source)| (format!("{module}.rs"), source.trim_start().to_owned()))
+    let mut files: BTreeMap<_, _> = folders
+        .iter()
+        .map(|(folder, names)| (format!("{folder}/mod.rs"), declare(names)))
         .collect();
-    files.extend(
-        folders
-            .iter()
-            .map(|(folder, names)| (format!("{folder}/mod.rs"), declare(names))),
-    );
     files.insert(
         "main.rs".into(),
         replay.replace("MODULES", &declare(&outer)) + &unplaced,
+    );
+    files.extend(
+        modules
+            .iter()
+            .map(|(module, source)| (format!("{module}.rs"), source.trim_start().to_owned())),
     );
     files
 }

@@ -1,5 +1,5 @@
 //! Narrow edits to application test modules.
-use super::{edit::checked_body, sync};
+use super::{disk, edit::checked_body, sync};
 use std::{collections::BTreeSet, fmt::Write as _, path::Path};
 use syn::{Item, ItemFn, ext::IdentExt as _, spanned::Spanned as _};
 
@@ -144,6 +144,6 @@ pub(super) fn edit(
         append(text, items, at, super::edit::rust_source(input)?)?
     };
     syn::parse_str::<syn::File>(&updated).map_err(|e| e.to_string())?;
-    sync::replace_source(root, path, text, &updated).map_err(|e| e.to_string())?;
+    disk::replace_source(root, path, text, &updated).map_err(|e| e.to_string())?;
     Ok(format!("updated {path}"))
 }

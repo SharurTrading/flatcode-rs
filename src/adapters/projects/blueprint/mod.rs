@@ -4,6 +4,7 @@ mod acceptance;
 mod assignments;
 mod commands;
 mod delivery;
+mod disk;
 mod edit;
 mod evidence;
 mod fixtures;

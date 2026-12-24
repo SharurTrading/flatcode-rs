@@ -1,5 +1,5 @@
 //! Keep design notes with the existing generation manifest. Never use notes to choose files to read.
-use super::{handoff, render, symbol_cache::SymbolCache, symbols, sync};
+use super::{disk, handoff, render, symbol_cache::SymbolCache, symbols, sync};
 use crate::{
     adapters::projects::{LocalProjects, library, snapshot::invalid},
     application::{
@@ -239,7 +239,7 @@ fn source_paths(
     ];
     let mut paths = std::collections::BTreeSet::new();
     while let Some(folder) = pending.pop() {
-        if !sync::directory_exists(&root.join(&folder))? {
+        if !disk::directory_exists(&root.join(&folder))? {
             continue;
         }
         let entries = match fs::read_dir(root.join(&folder)) {
@@ -292,7 +292,7 @@ fn inspect_paths(
     }
     let cache = SymbolCache::open(root);
     for path in paths {
-        let Some(bytes) = sync::project_bytes(root, &path)? else {
+        let Some(bytes) = disk::project_bytes(root, &path)? else {
             continue;
         };
         let hash = sync::digest(&bytes);

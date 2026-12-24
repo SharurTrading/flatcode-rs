@@ -67,6 +67,7 @@ pub(super) fn validate(plan: &Blueprint) -> io::Result<()> {
 
 /// Name what the examples leave open, so the architect can settle it before coding starts.
 pub(super) fn gaps(plan: &Blueprint) -> String {
+    let unruled = plan.unruled();
     let [accepted, refused] = plan.scenario_gaps();
     let mut text = String::new();
     for (label, names) in [("accepted", accepted), ("refused by its rule", refused)] {
@@ -74,10 +75,21 @@ pub(super) fn gaps(plan: &Blueprint) -> String {
             let _ = write!(text, " Never {label}: {}.", names.join(", "));
         }
     }
-    if text.is_empty() {
-        return text;
+    let mut result = String::new();
+    if !unruled.is_empty() {
+        let _ = write!(
+            result,
+            "\nNo business rule yet: {}. Add one line for each under [rules].",
+            unruled.join(", ")
+        );
     }
-    format!("\nScenario gaps.{text} Add independent examples, including exact limits.")
+    if !text.is_empty() {
+        let _ = write!(
+            result,
+            "\nScenario gaps.{text} Add independent examples, including exact limits."
+        );
+    }
+    result
 }
 
 fn signature(plan: &Blueprint, session: &str, name: &str, args: &[String], query: bool) -> String {

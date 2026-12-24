@@ -53,3 +53,11 @@ Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",deposit,
 Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",sell,2563,1795,178,25.81,13.28,51.2
 Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",berth,2577,1795,240,6.62,14.0,51.2
 Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",rate,2557,1795,151,6.34,5.79,51.2
+Unsloth GGUF UD-Q4_K_XL,4,"64k f16 cache, 7 guesses, swa-full, ub 2048",deposit,2536,1795,88,28.5,7.41,41.2
+Unsloth GGUF UD-Q4_K_XL,4,"64k f16 cache, 7 guesses, swa-full, ub 2048",rate,2557,1795,151,28.5,11.19,41.2
+Unsloth GGUF UD-Q4_K_XL,4,"64k f16 cache, 7 guesses, swa-full, ub 2048",sell,2563,1795,178,28.99,11.63,41.2
+Unsloth GGUF UD-Q4_K_XL,4,"64k f16 cache, 7 guesses, swa-full, ub 2048",berth,2577,0,240,28.5,12.69,41.2
+Unsloth GGUF UD-Q4_K_XL,4,"256k q4_0 cache, 7 guesses",deposit,2536,0,144,53.49,18.1,75.6
+Unsloth GGUF UD-Q4_K_XL,4,"256k q4_0 cache, 7 guesses",rate,2557,0,152,63.18,10.95,75.6
+Unsloth GGUF UD-Q4_K_XL,4,"256k q4_0 cache, 7 guesses",berth,2577,0,138,63.95,10.19,75.6
+Unsloth GGUF UD-Q4_K_XL,4,"256k q4_0 cache, 7 guesses",sell,2563,145,179,63.56,12.06,75.6

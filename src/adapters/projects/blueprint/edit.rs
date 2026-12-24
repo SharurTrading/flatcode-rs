@@ -1,5 +1,5 @@
 //! Guard application edits with a fresh parse and the scaffold writer's lock.
-use super::{index, items, symbols, sync, test_edit};
+use super::{disk, index, items, symbols, sync, test_edit};
 use crate::{
     adapters::projects::LocalProjects,
     application::navigation::{ProjectEditor, ProjectIndex},
@@ -61,7 +61,7 @@ fn with_project(
 ) -> Result<String, String> {
     let root = std::env::current_dir().map_err(|e| e.to_string())?;
     let parent = root.parent().ok_or("missing project parent")?;
-    let _lock = sync::lock(parent).map_err(|e| e.to_string())?;
+    let _lock = disk::lock(parent).map_err(|e| e.to_string())?;
     let project = index::read(&root)
         .map_err(|e| e.to_string())?
         .ok_or("run in a generated project")?;
@@ -156,6 +156,6 @@ fn edit_function(
     updated.replace_range(symbol.range.clone(), &changed);
     let updated = items::extend(&updated, &extra)?;
     syn::parse_file(&updated).map_err(|e| e.to_string())?;
-    sync::replace_source(root, entry.path, text, &updated).map_err(|e| e.to_string())?;
+    disk::replace_source(root, entry.path, text, &updated).map_err(|e| e.to_string())?;
     Ok(format!("updated {}", entry.location()))
 }

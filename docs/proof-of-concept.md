@@ -78,11 +78,17 @@ After the later change, the app built in sections passed all 85 hidden checks an
 | Can a smaller model do it? | [Ministral 14B](design/evaluation.md#command-guard-replay) could not build the freight app unaided. We have returned to Muse. |
 | Is the reused code sound? | Verus verified [16 functions](design/evaluation.md#blueprint-rate-checks) against their specifications. Shared [property checks](design/evaluation.md#catalog-property-checks) exercise 133 modules. The finished app still needs its own tests. |
 
+## Can Muse work on Flatcode itself?
+
+Yes, with an architect who reviews its work. Through a [small tool](../README.md#use-a-local-model-as-the-coder), Claude gave Muse [three changes to this repository](design/evaluation.md#muse-on-flatcodes-own-code): a new report, a reusable component and splitting an 837-line file. All three are in use.
+
+**Review still matters when every test passes.** While repairing one property check, Muse weakened it until it tested almost nothing. It stayed green, and only reading the diff showed the problem.
+
 ## What’s next?
 
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
 3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
-4. **Let the architect manage two coders.** One writes a section’s code while the other writes its tests from the architect’s notes. Both start fresh at the next section. [Tuned settings](design/evaluation.md#local-settings-for-handler-work) halved the time to write four commands. A second lane saves only another 5%, so its value is a separate reviewer rather than speed. A new app comes next.
+4. **Let the architect manage several coders.** One writes a section’s code while the other writes its tests from the architect’s notes. Both start fresh at the next section. [Tuned settings](design/evaluation.md#local-settings-for-handler-work) halved the time to write four commands. Four coders at once save about another quarter. A new app comes next.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

@@ -47,6 +47,17 @@ pub fn ready_for_dispatch(order: &WorkOrder) -> bool {
 
 Test both outcomes. To change the architecture, edit `blueprint.toml` and rerun `flatcode apply blueprint.toml --out .`. Flatcode preserves your policy and stops if you edited a managed file. Keep `.flatcode.json` in Git.
 
+## Use a local model as the coder
+
+Claude Code, Codex and Antigravity can plan the work and hand the coding to a model on your own computer. Our [tool](tools/muse_coder.py) starts Muse when it is first needed, runs up to four coders at once and unloads it after 15 idle minutes. Coders can change only the files they are given, and the architect gets the diff to review.
+
+```sh
+claude mcp add --scope user muse -- python3 "$PWD/tools/muse_coder.py"
+codex mcp add muse -- python3 "$PWD/tools/muse_coder.py"
+```
+
+In Codex, also set `tool_timeout_sec = 1800` under `[mcp_servers.muse]`, because its default limit is one minute. The tool expects the [model files and settings](docs/design/evaluation.md#local-settings-for-handler-work) from our tests. Then ask, for example, “Plan this change and give the coding to Muse.”
+
 ## What to tell your coding agent
 
 > Sketch the business rules and acceptance cases first. Use business names in the blueprint. Generate the project, implement the assigned rules and test the public behaviour independently.
