@@ -25,22 +25,20 @@ STATE = Path(os.environ.get("MUSE_STATE", Path.home() / ".cache/muse-coder"))
 LOG = Path(os.environ.get("MUSE_LOG", Path.home() / ".local/share/muse-coder/assignments.jsonl"))
 LLAMA_SERVER = os.environ.get("MUSE_LLAMA_SERVER", str(Path.home() / ".unsloth/llama.cpp/llama-server"))
 MODELS = Path.home() / ".cache/huggingface/hub/models--unsloth--Muse-Glimmer-1.5-30B-GGUF/snapshots"
-LANES = 4
+MOST_CODERS = 4
+USUAL_CODERS = 2
+CODER_CONTEXT = 153600
 IDLE_SECONDS = 900
 START_SECONDS = 180
 CALL_SECONDS = 1500
 MAX_REPLY_TOKENS = 12000
 MAX_DIFF_LINES = 400
-SETTINGS = (
-    "--spec-type draft-dflash2 --spec-draft-n-max 7 -fa on --swa-full -b 2048 -ub 2048 "
-    f"-c 65536 -np {LANES} -kvu --host 127.0.0.1 --sleep-idle-seconds {IDLE_SECONDS}"
-).split()
-
 RULES = """You are a coder working for an architect. Do only the assignment.
 Write clear, simple code that a person can review. Do not change behaviour you were not asked to change.
 Call the functions you are shown instead of rewriting them.
 Outside tests, never use unwrap, expect, panic, unreachable, exit, abort or a loop that cannot end. Return an error or a refusal.
 Never invent a value to fill a case that cannot happen. Arrange the code so it needs no branch.
+If such a case can still occur, return an error the caller can tell from a normal refusal. A bare return, continue, None, Ok(()) or log line hides it.
 Never add an allow attribute or swap in a similar call to get past a lint. If the design forces one of these, say so after the files.
 For every file you are asked to write, reply with its complete new contents in exactly this form:
 <<<FILE path
@@ -66,6 +64,15 @@ def healthy():
         return False
 
 
+def settings(coders):
+    """Server options that give each coder its own context."""
+    return (
+        "--spec-type draft-dflash2 --spec-draft-n-max 7 -fa on -b 2048 -ub 2048 -ctk q8_0 -ctv q8_0 "
+        f"-c {coders * CODER_CONTEXT} -np {coders} -no-kvu --cache-ram 2048 "
+        f"--host 127.0.0.1 --sleep-idle-seconds {IDLE_SECONDS}"
+    ).split()
+
+
 def model_files():
     for folder in sorted(MODELS.glob("*")):
         model = folder / "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf"
@@ -75,8 +82,11 @@ def model_files():
     raise AssignmentError(f"The Muse model files are missing from {MODELS}")
 
 
-def ensure_running():
-    """Start Muse once, even when several clients ask at the same moment."""
+def ensure_running(coders):
+    """Start Muse once, even when several clients ask at the same moment.
+
+    A running server keeps its size, and extra requests wait their turn.
+    """
     STATE.mkdir(parents=True, exist_ok=True)
     with open(STATE / "lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -85,7 +95,7 @@ def ensure_running():
         model, helper = model_files()
         with open(STATE / "server.log", "w") as log:
             server = subprocess.Popen(
-                [LLAMA_SERVER, "-m", str(model), "-md", str(helper), "--port", str(PORT), *SETTINGS],
+                [LLAMA_SERVER, "-m", str(model), "-md", str(helper), "--port", str(PORT), *settings(coders)],
                 stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
             )
         (STATE / "pid").write_text(str(server.pid))
@@ -198,16 +208,19 @@ def save(project, allowed, reply):
 def run_one(project, assignment):
     coder, allowed = assignment["coder"], assignment.get("write", [])
     key = (str(project), coder)
-    history = [] if assignment.get("fresh") else conversations.get(key, [])
+    feature = assignment["feature"]
+    last_feature, history = conversations.get(key, (feature, []))
+    if last_feature != feature:
+        history = []
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "project": str(project), "coder": coder,
-             "turn": len(history) // 2 + 1, "task": assignment["task"], "read": assignment.get("read", []),
-             "write": allowed}
+             "feature": feature, "turn": len(history) // 2 + 1, "task": assignment["task"],
+             "read": assignment.get("read", []), "write": allowed}
     started = time.monotonic()
     try:
         entry["architect_changes"] = architect_changes(project, allowed)
         messages = [*history, {"role": "user", "content": prompt(project, assignment, not history)}]
         reply = ask(messages, entry)
-        conversations[key] = [*messages, {"role": "assistant", "content": reply}]
+        conversations[key] = (feature, [*messages, {"role": "assistant", "content": reply}])
         ok, result = True, save(project, allowed, reply) if allowed else reply
     except (AssignmentError, OSError, UnicodeDecodeError) as error:
         ok, result = False, str(error)
@@ -219,6 +232,9 @@ def run_one(project, assignment):
 def assign(arguments):
     project = Path(arguments["project"]).resolve()
     assignments = arguments["assignments"]
+    at_once = arguments.get("at_once", USUAL_CODERS)
+    if not 1 <= at_once <= MOST_CODERS:
+        raise AssignmentError(f"at_once must be 1 to {MOST_CODERS}.")
     if not project.is_dir():
         raise AssignmentError(f"{project} is not a folder")
     coders = [item["coder"] for item in assignments]
@@ -227,8 +243,8 @@ def assign(arguments):
         raise AssignmentError("Each assignment needs a different coder.")
     if len(set(writes)) != len(writes):
         raise AssignmentError("Two coders cannot write the same file.")
-    ensure_running()
-    with concurrent.futures.ThreadPoolExecutor(LANES) as lanes:
+    ensure_running(at_once)
+    with concurrent.futures.ThreadPoolExecutor(at_once) as lanes:
         results = list(lanes.map(lambda item: run_one(project, item), assignments))
     return "\n\n".join(text for _, text in results), any(ok for ok, _ in results)
 
@@ -242,26 +258,33 @@ TOOLS = [
             "Use only when the user asks for Muse, a local model or local coders. Never choose it yourself. "
             "Hands coding work to Muse, a free coding model on this computer. You are the architect: decide the "
             "design, give each coder one small, complete assignment with its rules and limits, then review the diff "
-            "and run the tests yourself. Assignments in one call run side by side. Have one coder write a section's "
-            "code and another write its tests from your rules, not from the code. A coder remembers its earlier "
-            "assignments; pass fresh for each new section. Muse sees only the files you list."
+            "and run the tests yourself. Two assignments in a call run at once unless you set at_once. Have one coder write a section's "
+            "code and another write its tests from your rules, not from the code. Each coder has its own context. It "
+            "remembers its earlier assignments for the same feature and starts empty on a new one. Muse sees only "
+            "the files you list."
         ),
         "inputSchema": {
             "type": "object",
             "required": ["project", "assignments"],
             "properties": {
                 "project": {**TEXT, "description": "Absolute path of the project folder"},
+                "at_once": {
+                    "type": "integer", "minimum": 1, "maximum": MOST_CODERS, "default": USUAL_CODERS,
+                    "description": "Coders working at once. Muse needs about 20 GB for two and 1.3 GB for each one "
+                                   "more. Before going above two, check that enough memory is free and that no build "
+                                   "or test suite will run. To add coders to a running Muse, call stop first",
+                },
                 "assignments": {
-                    "type": "array", "minItems": 1, "maxItems": LANES,
+                    "type": "array", "minItems": 1, "maxItems": MOST_CODERS,
                     "items": {
                         "type": "object",
-                        "required": ["coder", "task"],
+                        "required": ["coder", "feature", "task"],
                         "properties": {
                             "coder": {**TEXT, "description": "Name of the coder, such as stays-code or stays-tests"},
+                            "feature": {**TEXT, "description": "Feature or section this belongs to. A new name clears this coder's context"},
                             "task": {**TEXT, "description": "What to do, with the business rules and exact limits"},
                             "read": {**PATHS, "description": "Files to show the coder, relative to the project"},
                             "write": {**PATHS, "description": "Files the coder replaces. Leave out to get a text reply"},
-                            "fresh": {"type": "boolean", "description": "Forget this coder's earlier assignments"},
                         },
                     },
                 },

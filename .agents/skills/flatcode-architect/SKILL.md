@@ -55,7 +55,7 @@ Write them yourself, before the code. Local models write good handlers but often
 1. Work out every reply with an independent calculation of the rules, such as a short script.
 2. For each condition, refuse a request that fails only that condition, then read back the state.
 3. Try each limit exactly and one past. Test rounding with numbers that leave a remainder. For refunds and transfers, include a final balance that fits when adding the full amount first would not.
-4. Send unknown and missing values, and check they are refused. A default in their place looks like success. Write down the facts that must always hold, such as “held money equals open loans”, and test them after every step.
+4. Send unknown and missing values, and check they are refused. A default in their place looks like success. Write down the facts that must always hold, such as “held money equals open loans”, and test them after every step. Where a broken fact can be set up, test that it is reported and that nothing was saved.
 5. Try each command in every state its record can be in. After something finishes, try the next step, such as a second loan once the first is returned.
 6. Confirm the new tests fail for the right reason, then assign the code.
 7. When they pass, break the code one line at a time in a copy. A change no test notices is a missing test, unless it has no visible effect.
@@ -76,11 +76,13 @@ One author can misread a rule in both the calculation and the tests, so have som
 Build and test one section, review it, then start the next. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, limits and interactions its tests cover.
 
 - Choose signatures that leave no impossible case. If a coder has to fill one, it will crash, wait forever or invent a value. For example, accept `FnOnce` when a function is called once.
-- Give each state its own enum variant holding only its data, instead of flags or a magic number. Return `Result` with a named error when callers must tell a refusal from a broken fact.
+- Give each state its own enum variant holding only its data, instead of flags or a magic number.
+- An impossible case is never permission to invent a value or drop the work. If types cannot rule it out, return `Result` with a named error, and have the caller handle it. `None` is right only when absence or refusal is a normal outcome.
 - Local Muse can write borrowing, traits, threads and `async` when you supply the types, signatures and tests. Read every line that locks, waits, retries or shuts down, because [tests missed those mistakes](../../../docs/design/evaluation.md#what-muse-can-write).
 - Give the coder one section at a time with `flatcode task NAME`, its failing tests and any file it must read. Keep the full plan with you.
-- Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next.
+- Give every assignment its feature name. The coder remembers its work on that feature, including the helpers it wrote, and starts empty on the next one.
 - Several coders can work at once on independent files. Never give two coders the same file.
+- Use two local coders at once. Before allowing more with `at_once`, check free memory. Do not run builds or large test suites while they work on a machine that is short of it.
 - The coder never edits a test. If one does write or repair tests, reread them each time, because it can make a failing check pass by weakening it.
 - Read the finished code. Look for checks that can never fail, unused lines and calculations that repeat a shared function.
 - Use local Muse only when the user asks for it.

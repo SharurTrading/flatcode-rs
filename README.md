@@ -68,19 +68,22 @@ The tool starts the model with these settings, so Unsloth can stay closed.
 llama-server -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
   -md dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf \
   --spec-type draft-dflash2 --spec-draft-n-max 7 \
-  -fa on --swa-full -b 2048 -ub 2048 -c 65536 -np 4 -kvu \
+  -fa on -b 2048 -ub 2048 -ctk q8_0 -ctv q8_0 \
+  -c 307200 -np 2 -no-kvu --cache-ram 2048 \
   --host 127.0.0.1 --port 58493 --sleep-idle-seconds 900
 ```
 
 | Setting | Value |
 | --- | --- |
-| Coders | Up to 4, sharing one 64k context |
+| Coders | 2 at once, or up to 4 if the architect finds enough free memory |
+| Context | 150k for each coder, stored in 8-bit |
+| Context reset | Kept for assignments on the same feature, cleared when the feature changes |
 | Each request | Temperature 0, low reasoning effort, up to 12,000 tokens in a reply |
-| Memory | About 23 GB, so avoid heavy work beside it |
+| Memory | About 20 GB with 2 coders and 23 GB with 4 |
 | Idle | Unloads after 15 minutes |
 | Log | Every assignment, including your code, in `~/.local/share/muse-coder/assignments.jsonl` on your computer |
 
-These were the [fastest settings we tested](docs/design/evaluation.md#local-settings-for-handler-work). Change them in [`tools/muse_coder.py`](tools/muse_coder.py).
+[How we chose these settings](docs/design/evaluation.md#local-settings-for-handler-work). Change them in [`tools/muse_coder.py`](tools/muse_coder.py).
 
 ## What the architect writes
 

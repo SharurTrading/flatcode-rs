@@ -151,7 +151,20 @@ Seventeen setups wrote the same four commands of a trial app on the 32 GB M2 Max
 
 **Memory limits lanes.** The tuned GGUF needs 17.6 GB of model files plus 5 GB. Two or four lanes sharing 64k use about the same memory. Two save only 5%, but four save 23%. At 128k the extra memory reaches 13 GB and the Mac swaps. MLX 3-bit is the smallest at 14 GB.
 
-We put the commands from eight of these setups into the app. All 237 tests passed each time. The tuned setup with four lanes is now our [setup for Muse](../../README.md#use-a-free-local-coder).
+We put the commands from eight of these setups into the app. All 237 tests passed each time. ### A context for each coder
+
+The fastest setup shares 64k between all coders. We gave each one its own context instead, and ran the same four commands together once per setup. Memory excludes 17.6 GB of model files.
+
+| Context per coder | Stored as | Memory | First turn, seconds | Second turn, seconds |
+| --- | --- | ---: | ---: | ---: |
+| 64k shared by four | 16-bit | 4.9 GB | **45** | 7.0 |
+| 128k | 16-bit | 8.7 GB, swapped | 101 | |
+| 128k | 8-bit | 4.4 GB | 79 | 6.7 |
+| **150k** | 8-bit | **5.0 GB** | 78 | 7.2 |
+| 256k | 8-bit | 10.0 GB, swapped | 143 | 14.6 |
+| 256k | 4-bit | 4.6 GB | 78 | 7.3 |
+
+Our [setup for Muse](../../README.md#use-a-free-local-coder) is now 150k each in 8-bit, with two coders at once by default to leave memory for tests. We passed over 4-bit because heavier compression risks accuracy in long contexts, which these short commands do not test. The first turn is slower because coders no longer reuse one reading of the same brief. Muse reads about 160 tokens a second, so filling 150k would take over 15 minutes. The largest of our 75 logged assignments used 15,317 tokens.
 
 ## Compare against a Rust starter
 

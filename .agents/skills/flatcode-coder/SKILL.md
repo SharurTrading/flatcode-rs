@@ -36,9 +36,9 @@ pub(crate) fn lend(state: &mut Changes<'_>, member_id: u64, tool_id: u64) -> Opt
 
 - **Refuse with `None` or `?`.** Nothing is saved unless you return `Some(())`. There is no commit or rollback to write.
 - **Save every row you change.** A getter returns a copy. Save each row under its own key, not the key of a related record.
-- **Never turn a failure into a value.** Return the error or `None`. Do not use `unwrap_or_default`, a made-up number or a default variant such as `Status::Open` for something that failed, is missing or is not recognised. A default is right only when the rule names it.
+- **Never turn a failure into a value.** Do not use `unwrap_or_default`, a made-up number or a default variant such as `Status::Open` for something that failed, is missing or is not recognised. A default is right only when the rule names it.
 - **Name every variant** in a `match`. A `_ =>` arm hides the next one somebody adds.
-- **Do not hide a broken fact.** If stored rows contradict each other, refuse and tell the architect. A quiet `else { return }` or `saturating_sub` buries the bug.
+- **Never disguise a broken fact.** If a case should be impossible, such as stored rows that contradict each other, return an error the caller can tell from a normal refusal. A bare `return`, `continue`, `None`, `Ok(())`, `saturating_sub` or log line makes the bug look like nothing happened. A command can only refuse with `None`, so do that and tell the architect which fact broke.
 - **Never crash or hang.** No `unwrap`, `expect`, `panic!`, `assert!`, `unreachable!`, `exit`, `abort`, or loop that may not end. `remove`, `insert`, `chunks` and `RefCell` borrows can panic too, so check first. `flatcode verify` refuses most of these.
 - **Do not work around a rule.** Never add an `allow` attribute, swap in a similar call or invent a value for a case that cannot happen. If the signature forces one of these, stop and tell the architect.
 - **Use checked arithmetic**, `try_fold` instead of `sum`, and `try_from` instead of `as`. Take a charge off before adding a refund, so a balance near the largest number does not fail halfway. Multiply before dividing, or 15% of 199 becomes 15 instead of 29.

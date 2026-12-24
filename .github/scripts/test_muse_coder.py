@@ -6,6 +6,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +21,10 @@ SPEC.loader.exec_module(muse)
 class FakeMuse(BaseHTTPRequestHandler):
     replies = []
     requests = []
+    working = 0
+    most_at_once = 0
+    lock = threading.Lock()
+    pause = 0
 
     def do_GET(self):
         self.answer({"status": "ok"})
@@ -27,6 +32,12 @@ class FakeMuse(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.requests.append(body["messages"])
+        with self.lock:
+            FakeMuse.working += 1
+            FakeMuse.most_at_once = max(self.most_at_once, self.working)
+        time.sleep(self.pause)
+        with self.lock:
+            FakeMuse.working -= 1
         text, finish = self.replies.pop(0)
         self.answer({"choices": [{"message": {"content": text}, "finish_reason": finish}],
                      "usage": {"prompt_tokens": 70, "completion_tokens": 9}})
@@ -57,9 +68,11 @@ class AssignTests(unittest.TestCase):
         muse.conversations.clear()
         muse.written.clear()
         FakeMuse.replies, FakeMuse.requests = [], []
+        FakeMuse.most_at_once, FakeMuse.pause = 0, 0
 
-    def assign(self, *assignments):
-        result = muse.call({"name": "assign", "arguments": {"project": str(self.project), "assignments": assignments}})
+    def assign(self, *assignments, **options):
+        assignments = [{"feature": "stays", **assignment} for assignment in assignments]
+        result = muse.call({"name": "assign", "arguments": {"project": str(self.project), "assignments": assignments, **options}})
         return result["content"][0]["text"], result["isError"]
 
     def logged(self):
@@ -103,13 +116,46 @@ class AssignTests(unittest.TestCase):
         self.assertTrue(failed)
         self.assertIn("smaller assignment", text)
 
-    def test_remembers_a_coder_until_told_to_start_fresh(self):
-        for text in ("first", "second", "third"):
+    def test_keeps_a_coders_context_within_a_feature_and_clears_it_for_the_next(self):
+        for text in ("first", "second", "third", "fourth"):
             self.reply(text)
-        self.assign({"coder": "one", "task": "a"})
-        self.assign({"coder": "one", "task": "b"})
-        self.assign({"coder": "one", "task": "c", "fresh": True})
-        self.assertEqual([len(messages) for messages in FakeMuse.requests], [1, 3, 1])
+        self.assign({"coder": "one", "feature": "stays", "task": "a"})
+        self.assign({"coder": "one", "feature": "stays", "task": "b"})
+        self.assign({"coder": "one", "feature": "fuel", "task": "c"})
+        self.assign({"coder": "one", "feature": "stays", "task": "d"})
+        self.assertEqual([len(messages) for messages in FakeMuse.requests], [1, 3, 1, 1])
+        self.assertEqual([entry["feature"] for entry in self.logged()], ["stays", "stays", "fuel", "stays"])
+
+    def test_coders_on_one_feature_do_not_see_each_others_context(self):
+        for text in ("first", "second"):
+            self.reply(text)
+        self.assign({"coder": "one", "feature": "stays", "task": "secret plan"})
+        self.assign({"coder": "two", "feature": "stays", "task": "b"})
+        self.assertEqual(len(FakeMuse.requests[1]), 1)
+        self.assertNotIn("secret plan", FakeMuse.requests[1][0]["content"])
+
+    def test_two_coders_work_at_once_unless_the_architect_allows_more(self):
+        FakeMuse.pause = 0.1
+        work = [{"coder": name, "task": "x"} for name in ("one", "two", "three", "four")]
+        for options, expected in (({}, 2), ({"at_once": 4}, 4), ({"at_once": 1}, 1)):
+            FakeMuse.most_at_once = 0
+            for _ in work:
+                self.reply("done")
+            _, failed = self.assign(*work, **options)
+            self.assertFalse(failed)
+            self.assertEqual(FakeMuse.most_at_once, expected, options)
+
+    def test_every_coder_the_server_starts_with_gets_the_full_context(self):
+        for coders in (1, 2, 4):
+            settings = muse.settings(coders)
+            self.assertEqual(settings[settings.index("-np") + 1], str(coders))
+            self.assertEqual(settings[settings.index("-c") + 1], str(coders * muse.CODER_CONTEXT))
+
+    def test_refuses_more_coders_than_the_limit(self):
+        for wrong in (0, 5):
+            text, failed = self.assign({"coder": "one", "task": "x"}, at_once=wrong)
+            self.assertTrue(failed)
+            self.assertIn("1 to 4", text)
 
     def test_one_failed_coder_does_not_hide_the_others(self):
         self.reply("same reply")

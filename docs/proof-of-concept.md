@@ -23,7 +23,7 @@ This was one run of each, and it does not separate Flatcode’s effect from Clau
 | Handing out one section at a time gives better code and tests | Each section is reviewed before the next starts |
 | Muse writes [good code](design/evaluation.md#what-muse-can-write) and unreliable tests | The architect writes the tests and the coder never edits them |
 | Told not to do something, Muse finds a workaround | `verify` enforces the rules and refuses attempts to switch them off |
-| Models return a default when something fails, so a bug looks like success | Generated apps must return the error or `None` |
+| Models invent a value or quietly give up when something “can’t happen”, so a bug looks like success | The design rules the case out, or the code returns a named error. `verify` refuses the common shortcuts and the architect reviews the rest |
 | Examples rarely show a refusal or a rare combination | Flatcode lists the gaps, and Bolero sends random requests |
 | [One confusing name](design/evaluation.md#what-the-coder-logs-show) caused most early failures | We read the coder logs and fix the assignment first |
 | Tests miss some mistakes in code that waits or locks | The architect reads that code line by line |
