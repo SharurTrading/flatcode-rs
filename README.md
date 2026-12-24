@@ -16,11 +16,11 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | --- | --- |
 | Code a person can read | The architect lays out folders and files as in any Rust repository. Generated code handles parsing, storage and rollback. |
 | Building blocks you can trust | Reuse components with named tests. Some also have property checks or formal proofs. |
-| Tests that catch mistakes | Name every command your examples never show being accepted or refused. |
+| Tests that catch mistakes | The architect writes the tests and the coder cannot change them. Flatcode names every command your examples never show being accepted or refused. |
 
 Speed and token use matter less. A local model can afford a second attempt, but a person still has to trust the result.
 
-The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-has-helped-most). In the latest trial, local Muse built a harbour app twice from the same blueprint. In sections it passed every hidden check, and the app’s own tests caught all 12 faults we planted after a later change. Built all at once, it saved records under the wrong ID and its own tests still passed. These are single runs, and a new app has to confirm them.
+The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-has-helped-most). In the [latest trial](docs/proof-of-concept.md#does-the-whole-workflow-hold-up-on-a-new-app), Claude planned an equipment hire shop and local Muse wrote the code. The app passed all 59 hidden checks, then all 64 after a later change. Its own tests caught 12 of the 13 faults we planted. This was one run with no comparison.
 
 ## Quick start
 

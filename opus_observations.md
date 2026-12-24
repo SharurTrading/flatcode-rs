@@ -12,7 +12,7 @@ This page is for whoever plans the next change to generated command handlers. Th
 | Describe each field and list the rows each command uses | Dropped | In grants, Muse’s one failed command confused two variables, not the meaning of a field. |
 | Load and save rows in generated code | Dropped | Muse got eight of nine commands right first time with the current calls. |
 | Check one handler from given rows | Deferred | Running the public examples as each command was finished gave enough feedback. |
-| Declare facts that always hold | Deferred | The four faults missed in grants were untested refusals and limits. Facts such as `held <= balance` would not reveal most of them. |
+| Declare facts that always hold | Now in the architect guide, as an ordinary test file | In the [hire shop](docs/design/evaluation.md#hire-shop-trial), such a test caught seven of eight combination faults that the scenarios missed. |
 | Retest after each step | **Kept** | It changed this plan. |
 
 Five needs were missing from the original plan.
@@ -30,10 +30,10 @@ The [reference](docs/design/architecture-model.md#wire-commands-to-handlers) exp
 ## Ideas to revisit only with evidence
 
 - **Rows as handler parameters.** Ministral misused the row calls and failed most often on commands that change two rows. Reconsider this if a model we intend to use does the same.
-- **Generated command sequences.** On the freight reference, sequences checked against declared facts caught 8 of 12 planted faults. The scenarios alone caught 6, and both together caught 11. One author chose the faults and the facts.
+- **Generating that test from the blueprint.** The hire shop’s was 390 lines, mostly sending requests and reading state back. Reconsider this once a second app needs the same code.
 - **Checking one handler alone.** Reconsider this if repairs become the main cost.
 
 ## Known limits
 
 - The gap report asks for one refusal per command. It cannot tell whether every condition was tested.
-- A model that writes expected replies gets some wrong, so they need a reference or an independent reading of the rules.
+- Local models get expected replies wrong. Muse’s hire shop tests had 77 flagged, so the architect now writes the tests.

@@ -35,9 +35,19 @@ For anything beyond a few commands, divide the app into sections one engineer co
 
 Keep the full plan with the architect. Give the coder one behaviour, its edit target, the interfaces it needs and the observable result. Use `flatcode task` for the existing contract. For example, assign releasing a reservation and check both the available stock and the customer’s balance.
 
-Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next section. A separate fresh context writes the section’s tests from the rules and notes, never from the code. With two coders, one can write the code while the other writes its tests. Do not give two coders the same file.
+Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next section. Several coders can work at once on independent files. Do not give two coders the same file.
 
-After each repair, reread the tests as well as the code. A coder can make a failing check pass by weakening it.
+Write the tests yourself, before the code. Local models write good handlers but often get expected replies wrong.
+
+1. Work out every reply with an independent calculation of the rules, such as a short script.
+2. Try each command in every state its record can be in, not only the likely ones.
+3. Confirm the new tests fail for the right reason, then assign the code. The coder gets the rule, the files and the failing tests, and never edits a test.
+4. When the tests pass, break the code one line at a time in a copy. A change no test notices is a missing test, unless it has no visible effect.
+5. Where totals must always agree, such as money paid in against money held, add a property test that sends random requests and checks them after each one. Include every write command.
+
+One author can misread a rule in both the calculation and the tests, so have someone else confirm any ambiguous rule.
+
+If a coder does write or repair tests, reread them each time. It can make a failing check pass by weakening it.
 
 Return the change and check results to the architect, who runs the independent scenarios and earlier regression tests before assigning dependent work. Route a missing interface back to the architect. After an action finishes something, have the tests try the next step, such as a second order once the first closes. A single model can play every role in separate contexts.
 

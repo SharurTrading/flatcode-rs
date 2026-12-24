@@ -14,6 +14,31 @@ Use the agent’s final usage counters for each run. Report input, its cached po
 
 For desktop work, inspect the running application at wide and compact sizes. Check contrast, clipping, missing glyphs, focus, selection and error recovery. Drive a real action while work is stalled. A passing widget test alone cannot establish usability.
 
+## Hire shop trial
+
+A fresh Claude Opus architect and local Muse built an equipment hire shop from its brief. The app has 23 write commands and seven queries for bookings, bonds, late fees, debts, repairs and spare parts. The later request adds a `SWAP` command and caps the late fee.
+
+We fixed the brief, change request, 123 scoring histories and 13 fault descriptions before the architect started. Flatcode stayed at one version throughout. The architect was told not to look for hidden checks, saw no scores and received the change after the first build was scored.
+
+| Release | Hidden histories | Named tests | Planted faults caught | Muse jobs | Muse time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First build | 59/59 | 143 | 11/12 | 12 | 75 min |
+| Change | 64/64 | 170 | 12/13 | 2 | 5 min |
+
+Strict Clippy and formatting passed on both releases. The architect edited no application code. The finished business rules are 506 lines in seven files, the longest 163. We read all of them and found nothing wrong. The [job log](../../results/hire.csv) and [faults](../../results/hire-faults.csv) list each row.
+
+**The two stages divided the work differently.** In the first build, Muse wrote the code and, in fresh contexts, the tests. During that build the maintainer proposed that the architect should own the tests. We recorded that before scoring anything and used it for the change.
+
+**Muse’s code was better than its tests.** In the first build the architect found no wrong behaviour in the code. Its own calculation of the rules flagged 77 expected replies in Muse’s tests, mostly sums that left out a bond or a second hire. It gave Muse the corrected figures, so those tests are partly the architect’s work. In the change, Muse’s `SWAP` saved the old item under the number of its kind. Eight scenarios and the property test failed, and one repair fixed it.
+
+**The architect’s tests had gaps too.** One scenario was refused for the wrong reason, and its first correction missed a sum that wraps round. Breaking the code on purpose, one line at a time, exposed both.
+
+**Both releases missed the same planted fault.** No test tries to retire a reserved item. The tests try most other states, and the property test never sends `RETIRE`.
+
+**What the property test adds.** After each of 30,000 random requests it checks that money, items and parts still add up. The architect wrote 12 faults that depend on combinations of commands. The scenarios missed eight, and the property test caught seven of those. It was not needed for any of the 13 planted faults. The architect wanted Bolero, but Flatcode blocks extra test dependencies, so the test has its own small random generator.
+
+**Limits.** This is one run with no comparison, and the change is a smaller task than the first build. The architect is a frontier model that did much of the checking. We did not test whether it would do as well writing these 506 lines itself. The person running the trial wrote the reference, the faults and Flatcode’s recent changes.
+
 ## Muse on Flatcode’s own code
 
 We gave local Muse three changes to this repository through [muse_coder.py](../../tools/muse_coder.py). Claude Opus wrote each assignment, reviewed every diff and ran the checks. One coder wrote the code. For new behaviour, a second wrote the tests from the rules without seeing it.

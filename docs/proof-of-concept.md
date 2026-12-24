@@ -28,30 +28,22 @@ We gave local Muse Glimmer 1.5 30B the same unfamiliar app twice. It matches don
 
 This was one run on a small app. We also fixed a Flatcode bug midway, when it rejected a command called `MOVE`.
 
-## Does it hold up on a larger app?
+## Does the whole workflow hold up on a new app?
 
-**Yes, after fixes.** We tried a [harbour office](design/evaluation.md#harbour-trial) with 19 commands, about twice as many as grants. Flatcode’s first attempt never compiled, because Muse kept giving a loaded record the same name as its ID. We fixed that and three other problems, then ran it again.
+**Yes, in one run.** For the [hire shop trial](design/evaluation.md#hire-shop-trial), Claude was the architect and Muse did the coding, one section at a time. The app has 23 commands for bookings, bonds, late fees, debts and repairs. We fixed the hidden checks and planted faults first and left Flatcode alone until the end.
 
-| Harbour, after a later change | Muse alone | Muse with Flatcode, second attempt |
+| Hire shop | First build | After a later change |
 | --- | ---: | ---: |
-| Hidden checks | 85/85 | 85/85 |
-| Planted faults caught by project tests | 7/12 | **10/12** |
-| Refund bug found by reading the code | Yes | No |
-| Uses the tested rounding component | No | Yes |
-| Business rules | One 1,280-line file, about 420 of them tests | 20 files, one per command |
+| Hidden checks | **59/59** | **64/64** |
+| Planted faults caught by project tests | 11/12 | 12/13 |
+| Business rules | 472 lines in 7 files | 506 lines in 7 files |
+| Application code edited by the architect | None | None |
 
-**Passing hidden checks did not make the code trustworthy.** Muse alone’s app refuses some valid refunds, and every check missed it. The comparison is not even, though. Muse alone had one attempt, and we improved Flatcode after watching its first one fail. A new app has to confirm this.
+**Muse writes good code and unreliable tests.** The architect found no wrong behaviour in the first build’s code, but flagged 77 expected replies in Muse’s tests. For the change, the architect wrote the tests and Muse wrote only code. Those tests caught Muse’s one bug at once, and it took a single repair.
 
-**Neither layout is what an engineer would choose.** Muse put everything in one file. Flatcode gave every command its own, which left the same discount calculation in two of them. An architect can now [lay out folders, files and shared functions](design/architecture-model.md#wire-commands-to-handlers).
+**One gap remains.** Neither set of tests tries to retire an item that is reserved. This trial also had no comparison run, and a frontier model did much of the checking.
 
-```text
-src/stays/mod.rs         declarations and exports only
-src/stays/booking.rs     book, extend and shift
-src/stays/departure.rs   arrive, cancel and leave
-src/stays/pricing.rs     the discount, written once
-```
-
-Flatcode moved a finished harbour app into this layout. Its longest business file is 120 lines, and it still passes its 237 tests and all 85 hidden checks. The generated tests [follow the same folders](design/architecture-model.md#wire-commands-to-handlers), written as input and reply pairs.
+An earlier [harbour app](design/evaluation.md#harbour-trial) with 19 commands shows what can go wrong. Flatcode’s first attempt never compiled. After fixes, its second passed all 85 hidden checks and its tests caught 10 of 12 faults. Muse alone also passed all 85, but its tests caught 7, and its app refuses some valid refunds.
 
 ## What has helped most?
 
@@ -67,7 +59,7 @@ That run also had more guidance and more tests, so we [tried it directly](design
 
 After the later change, the app built in sections passed all 85 hidden checks and its tests caught **12 of 12** planted faults.
 
-**The all-at-once app corrupts data and its own tests all pass.** When a fuel order is finished, it saves the vessel under its owner’s ID. The section tests cover that case because the architect’s notes for the fuel section asked what happens after an order closes. This is one run of each, but it agrees with the warehouse result, so an architect managing coders section by section is now our default.
+**The all-at-once app corrupts data and its own tests all pass.** When a fuel order is finished, it saves the vessel under its owner’s ID. The section tests cover that case because the architect’s notes for the fuel section asked what happens after an order closes. This is one run of each, but it agrees with the warehouse result, so an architect managing coders section by section is now our default. Since the hire shop, the architect also writes the tests.
 
 ## What have the other trials shown?
 
@@ -86,9 +78,9 @@ Yes, with an architect who reviews its work. Through a [small tool](../README.md
 
 ## What’s next?
 
-1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
-2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
-3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
-4. **Let the architect manage several coders.** One writes a section’s code while the other writes its tests from the architect’s notes. Both start fresh at the next section. [Tuned settings](design/evaluation.md#local-settings-for-handler-work) halved the time to write four commands. Four coders at once save about another quarter. A new app comes next.
+1. **Fix what the hire shop exposed.** Invalid text stops a generated app instead of getting `ERR`. Shared functions cannot name the app’s own records in the short form. Some `--help` options do not work.
+2. **Let the architect choose validation crates.** Flatcode blocks extra test dependencies, so a generated app cannot use Bolero yet.
+3. **Test every state.** A list of the states each command was tried in would have shown the missed fault.
+4. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)
