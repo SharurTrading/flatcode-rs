@@ -2,7 +2,7 @@
 
 > What we kept, dropped and built from the original plan, and the evidence behind each choice.
 
-This page is for whoever plans the next change to generated command handlers. The first version proposed five steps from reading the freight example. The [grants trial](docs/design/evaluation.md#grants-trial) then showed which problems were real for local Muse.
+This page is for whoever plans the next change to generated command handlers. The first version proposed five steps from reading the freight example. The [grants trial](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#grants-trial) then showed which problems were real for local Muse.
 
 ## Decisions
 
@@ -12,7 +12,7 @@ This page is for whoever plans the next change to generated command handlers. Th
 | Describe each field and list the rows each command uses | Dropped | In grants, Muse’s one failed command confused two variables, not the meaning of a field. |
 | Load and save rows in generated code | Dropped | Muse got eight of nine commands right first time with the current calls. |
 | Check one handler from given rows | Deferred | Running the public examples as each command was finished gave enough feedback. |
-| Declare facts that always hold | Now in the architect guide, as an ordinary test file | In the [hire shop](docs/design/evaluation.md#hire-shop-trial), such a test caught seven of eight combination faults that the scenarios missed. |
+| Declare facts that always hold | Now in the architect guide, as an ordinary test file | In the [hire shop](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#hire-shop-trial), such a test caught seven of eight combination faults that the scenarios missed. |
 | Retest after each step | **Kept** | It changed this plan. |
 
 Five needs were missing from the original plan.

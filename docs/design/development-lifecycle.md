@@ -36,7 +36,7 @@ For example, 13 jobs at six per page give two full pages or three pages to displ
 
 ### Train tool selection
 
-The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [rental experiment](evaluation.md#rental-build-and-maintenance) keeps navigation training separate from the coder.
+The [tool experiment](https://github.com/SharurTrading/flatcode-rs/issues/9) trains a small model to propose one command per turn. Learn the interface from examples and retrieve implementations from the current catalog. The [rental experiment](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#rental-build-and-maintenance) keeps navigation training separate from the coder.
 
 V4 teaches the same commands an agent uses in a generated project. From a trusted checkout, use Python 3.12 or newer and two fresh output directories. The [first generator](../../tools/tool_training.py) exercises the CLI in disposable projects. The [second](../../tools/worker_v4_data.py) adds [maintenance tasks](architecture-model.md#navigate-a-generated-project) and multi-turn recovery cases.
 
@@ -61,7 +61,7 @@ The scorer compares parsed arguments without executing proposals. Missing respon
 
 For live use, run [the guard](../../tools/tool_guard.py) from the generated root with one proposal on stdin. Writes and Cargo require the trusted caller to supply the independently approved argument list to `run_proposal`. The guard covers only routed calls. Keep the worker away from direct shell and filesystem access.
 
-The earlier [Gemma comparison](evaluation.md#earlier-measurements) used 9,155 conversations and the [V3 vocabulary](../../tools/worker_trial.py). Its score applies only to that experiment.
+The earlier [Gemma comparison](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#earlier-measurements) used 9,155 conversations and the [V3 vocabulary](../../tools/worker_trial.py). Its score applies only to that experiment.
 
 ### Preview before generating
 
@@ -103,7 +103,7 @@ For an existing app, start with a [project lookup](architecture-model.md#navigat
 2. **Implementer.** Read the full plan. Use `flatcode task` for assignments and `flatcode show` for generated interfaces. A tool specialist can supply those lookups. Give the coding model the owned file, imports, signature and a failure case. Implement the business rule and test it in the generated project.
 3. **Reviewer.** Check the combined application against the approved plan. Send the failing case and diagnostic back to the implementer. Return architecture mismatches to the architect. Accept only after required checks and review pass.
 
-We [tested splitting navigation and implementation](evaluation.md#warehouse-change) between two local models. The earlier [stage coordinator](../../src/interfaces/stage.rs) supports a separate experiment with file layout and delivery.
+We [tested splitting navigation and implementation](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#warehouse-change) between two local models. The earlier [stage coordinator](../../src/interfaces/stage.rs) supports a separate experiment with file layout and delivery.
 
 For parallel features, fix shared types and state ownership once. Start each agent from the same revision with its own files. For a shared library, send the relevant `flatcode-dev handoff DIRECTORY MODULE…` output. Return interface conflicts to the architect. In Rust, check a shared function with a caller-owned signature such as `const _: SelectPage = dispatch::select_page;` and run `cargo test` and `cargo clippy --all-targets -- -D warnings` across feature boundaries.
 

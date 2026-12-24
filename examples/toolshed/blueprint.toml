@@ -1,0 +1,93 @@
+# A shared tool shed. Members pay in, borrow a tool against its deposit and pay for late returns.
+project = "toolshed"
+architecture = "onion"
+console = "desk"
+exports = ["desk"]
+test_libraries = ["bolero"]
+
+[records.Member]
+balance = "u64"
+held = "u64"
+
+# A tool on the shelf has borrower 0.
+[records.Tool]
+deposit = "u64"
+borrower = "u64"
+
+[tables]
+members = { record = "Member", keys = ["member"] }
+tools = { record = "Tool", keys = ["tool"] }
+
+[defaults.Member]
+balance = 0
+held = 0
+
+[commands]
+pay_in = ["member", "amount"]
+add = ["tool", "deposit"]
+lend = ["member", "tool"]
+take_back = ["tool", "days"]
+
+[queries]
+account = ["member"]
+tool = ["tool"]
+quote = ["tool", "days"]
+
+[views]
+account = { table = "members", fields = ["balance", "held"], missing = "0 0" }
+tool = { table = "tools", fields = ["deposit", "borrower"], missing = "-" }
+
+# A dotted name is a folder. Flatcode writes its mod.rs.
+[sections]
+accounts = ["pay_in"]
+shed.stock = ["add", "quote"]
+shed.loans = ["lend", "take_back"]
+shed.fees = ["late_fee"]
+
+[helpers]
+late_fee = "(tool: &Tool, days: u64) -> Option<u64>"
+
+[guards]
+pay_in = { positive = "amount" }
+add = { positive = "deposit", unused = "tools" }
+
+[rules]
+pay_in = "Add the amount to the member's balance. Refuse if balance and held together would pass the largest u64."
+add = "Put a new tool on the shelf."
+lend = "Move the deposit from balance to held and record the borrower. Refuse member 0, a tool already out or a balance below the deposit."
+take_back = "Release the deposit, keep the late fee and put the tool back on the shelf. Refuse a tool that is not out."
+quote = "Print the late fee for that many days, or - for an unknown tool or a fee that does not fit."
+late_fee = "Nothing for the first 7 days, then 2 for each further day, never more than the deposit. None if the sum does not fit."
+
+[scenarios]
+largest_balance_accepted_one_more_refused = [
+    ["PAY_IN 1 18446744073709551614", "OK"], ["PAY_IN 1 1", "OK"], ["PAY_IN 1 1", "ERR"],
+    ["ACCOUNT 1", "18446744073709551615 0"],
+]
+held_money_counts_towards_the_largest_balance = [
+    ["ADD 5 10", "OK"], ["PAY_IN 1 18446744073709551615", "OK"], ["LEND 1 5", "OK"], ["PAY_IN 1 1", "ERR"],
+    ["ACCOUNT 1", "18446744073709551605 10"],
+]
+a_tool_number_is_used_once = [["ADD 5 10", "OK"], ["ADD 5 20", "ERR"], ["TOOL 5", "10 0"]]
+exact_deposit_accepted_one_less_refused = [
+    ["ADD 5 10", "OK"], ["PAY_IN 1 9", "OK"], ["LEND 1 5", "ERR"], ["TOOL 5", "10 0"],
+    ["PAY_IN 1 1", "OK"], ["LEND 1 5", "OK"], ["ACCOUNT 1", "0 10"], ["TOOL 5", "10 1"],
+]
+a_tool_already_out_is_refused = [
+    ["ADD 5 10", "OK"], ["PAY_IN 1 10", "OK"], ["PAY_IN 2 10", "OK"], ["LEND 1 5", "OK"], ["LEND 2 5", "ERR"],
+    ["ACCOUNT 2", "10 0"], ["TOOL 5", "10 1"],
+]
+member_zero_cannot_borrow = [["ADD 5 10", "OK"], ["PAY_IN 0 10", "OK"], ["LEND 0 5", "ERR"], ["ACCOUNT 0", "10 0"]]
+seven_days_free_then_two_a_day_up_to_the_deposit = [
+    ["ADD 5 5", "OK"], ["QUOTE 5 0", "0"], ["QUOTE 5 7", "0"], ["QUOTE 5 8", "2"], ["QUOTE 5 9", "4"],
+    ["QUOTE 5 10", "5"], ["QUOTE 5 18446744073709551615", "-"], ["QUOTE 6 8", "-"],
+]
+a_returned_tool_can_go_out_again = [
+    ["ADD 5 10", "OK"], ["TAKE_BACK 5 8", "ERR"], ["PAY_IN 1 12", "OK"], ["LEND 1 5", "OK"],
+    ["TAKE_BACK 5 8", "OK"], ["ACCOUNT 1", "10 0"], ["TOOL 5", "10 0"], ["TAKE_BACK 5 8", "ERR"],
+    ["LEND 1 5", "OK"], ["ACCOUNT 1", "0 10"],
+]
+one_member_can_borrow_two_tools = [
+    ["ADD 5 10", "OK"], ["ADD 6 3", "OK"], ["PAY_IN 1 13", "OK"], ["LEND 1 5", "OK"], ["LEND 1 6", "OK"],
+    ["ACCOUNT 1", "0 13"], ["TAKE_BACK 5 0", "OK"], ["ACCOUNT 1", "10 3"], ["TOOL 6", "3 1"],
+]

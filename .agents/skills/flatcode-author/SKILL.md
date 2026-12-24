@@ -1,6 +1,6 @@
 ---
 name: flatcode-author
-description: Use when adding, reviewing or batch-testing reusable Rust snippets and compositions in Flatcode's development catalog. For an application that consumes Flatcode, use flatcode-architect.
+description: Use when adding, reviewing or batch-testing reusable Rust snippets and compositions in Flatcode's development catalog. For an application that consumes Flatcode, use flatcode-architect to design it and flatcode-coder to write its rules.
 ---
 
 # Flatcode Author
@@ -27,7 +27,16 @@ If the behavior exists, reuse it. If only the interaction is untested, add a sce
 
 ## Check what ships
 
-Match each guarantee to [evidence appropriate to the risk](../../../docs/design/snippets.md#how-much-validation-is-enough). Cover boundaries and failures. Compare state transitions with a reference. Exercise relevant shutdown and interleaving cases. Benchmark measurable performance claims. For [cross-component properties](../../../catalog/rust/README.md#check-properties-across-components), run `./check properties`. Generate exact boundaries alongside random inputs. Use `./check kani` for the symbolic subset and Verus for precise invariants. Report each proof’s scope. Name headless interaction tests after the exact module followed by the behavior. [Refresh the catalog snapshot](../../../docs/design/evaluation.md#catalog-snapshot) only after reviewing the complete run.
+Match each guarantee to [evidence appropriate to the risk](../../../docs/design/snippets.md#how-much-validation-is-enough).
+
+| Check | Use it for | Run |
+| --- | --- | --- |
+| Named tests beside the code | Every behaviour, boundary and failure | `cargo test --test components` |
+| [Bolero property](../../../catalog/rust/README.md#check-properties-across-components) in `validation/` | Calculations and state changes over many inputs, compared with a simpler reference | `./check properties` |
+| Kani | Every input within a small stated range | `./check kani` |
+| Verus | An exact rule for all inputs | `python3 tools/check_proofs.py target/debug/flatcode-dev` |
+
+Generate exact boundaries alongside random inputs. Break the component on purpose and confirm that a check notices. Reread a check after every repair, because it can pass by testing almost nothing. Report each proof’s scope. Exercise relevant shutdown and interleaving cases. Benchmark measurable performance claims. Name headless interaction tests after the exact module followed by the behavior. [Refresh the catalog snapshot](../../../docs/design/evaluation.md#catalog-snapshot) only after reviewing the complete run.
 
 Export each candidate by ID with `flatcode get`. Try a short engineering term separately and check which component it returns. Pin the batch in a disposable blueprint's top-level `components`. Generate, test the wiring and regenerate to check local edits survive. Report what was reused, added or rejected and which checks ran. Keep [registry publication](../../../docs/design/snippets.md#registry-publication) separate.
 

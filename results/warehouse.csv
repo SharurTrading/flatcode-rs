@@ -1,5 +1,0 @@
-navigation,selector,selector_requests,lookups,invalid_paths,truncated_reads,lookup_bytes,coder_input_tokens,reused_input_tokens,fresh_input_tokens,coder_output_tokens,seconds,build,inherited_passed,added_passed,added_total,hidden_passed,hidden_total,new_failures_per_six_faults,format,strict_clippy
-ordinary,none,0,3,0,2,33236,17573,7106,10467,4445,283.2,failed,unrun,unrun,7,unrun,25,unrun,failed,failed
-optional,v5,0,3,0,2,33236,18135,7558,10577,4897,403.25,passed,64,8,9,25,25,2,failed,failed
-index,v5,1,10,2,1,32071,31956,21937,10019,5207,369.8,failed,unrun,unrun,7,unrun,25,unrun,failed,failed
-index,v6,1,3,0,1,32849,18303,8079,10224,5028,350.58,passed,64,8,9,25,25,2,failed,failed

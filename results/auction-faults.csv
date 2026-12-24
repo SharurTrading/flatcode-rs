@@ -1,9 +1,0 @@
-fault,original_failures,additional_failures,selected_suite_failures,independent_failures
-exclude bids priced exactly at reserve,2,6,3,36
-reverse buyer ID priority on equal prices,1,1,1,204
-disallow partial allocations (skip bids exceeding remaining stock),2,5,2,199
-exclude partially filled bid from clearing price,2,5,2,108
-charge handling at exactly 12,1,2,1,26
-charge handling for complete groups only,4,17,4,171
-charge lowest winner maximum instead of reserve when all eligible demands fill,10,10,10,113
-wrap multiplication on bill overflow,0,1,1,38

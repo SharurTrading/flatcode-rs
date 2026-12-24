@@ -1,57 +1,114 @@
 ---
 name: flatcode-architect
-description: Use when designing, generating, changing or verifying an application with Flatcode blueprints, handing a business rule to a coding agent, or choosing a standalone Flatcode component. For catalog development, use flatcode-author.
+description: Use when designing, generating, changing or verifying an application with Flatcode blueprints, handing a business rule to a coding agent, or choosing a standalone Flatcode component. For writing an assigned function, use flatcode-coder. For catalog development, use flatcode-author.
 ---
 
 # Flatcode Architect
 
-Read the assigned rule and acceptance conditions. For architecture decisions review the full plan. For a known task use the smallest relevant view first.
+You own the design, the tests and the review. A [coder](../flatcode-coder/SKILL.md) fills in the functions you assign.
 
-## Plan in business terms
+| You need | Start with |
+| --- | --- |
+| An app that takes commands and changes records | [Design a command app](#design-a-command-app) and the [tool shed example](../../../examples/toolshed/blueprint.toml) |
+| Lookups, latest revisions, search or scheduling over records in memory | [Services and workflows](#services-and-workflows) |
+| One decision about one record | [Modules](../../../docs/design/architecture-model.md#assign-a-business-rule) |
+| One tested component | `flatcode get ID` |
 
-Sketch the rule in pseudocode before choosing patterns. For example, “Keep the latest revision of each order, then exclude cancelled orders.” Filtering first could bring an old order back. Capture that case as an independent check.
+Every command explains itself with `--help`. `flatcode apply --capabilities` lists the blueprint vocabulary.
 
-Use `flatcode --help` for current commands, `flatcode apply --help` for a starter and `flatcode apply --capabilities` for supported designs. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. Let Flatcode resolve dependencies. For a standalone component, pass the known ID to `flatcode get`. If you only know the engineering term, check the returned identity and assumptions before choosing a fresh file for `--out`. Give the next agent the resolved ID.
+## Design a command app
+
+1. **Sketch each rule in pseudocode.** “Keep the latest revision of each order, then exclude cancelled orders” matters, because filtering first could bring an old order back.
+2. **Choose the records.** Name the stored field behind every condition and later calculation. A handler can only read rows by key, so “has no live stay” needs a flag or count.
+3. **Declare `[tables]`, `[commands]` and `[queries]`.** Rows change together or not at all. Use `[views]` for simple reads, `[defaults]` for missing rows and `[guards]` for positive amounts, distinct arguments and unused keys.
+4. **State every other decision in `[rules]`.** One line each, including what to refuse. The coder sees this line and little else.
+5. **Search the catalog for shared calculations**, such as rounding a product up. List exact matches in `components`. Assignments then show how to call them, and `verify` names any the app never mentions.
+6. **Lay out the files**, then write the tests, both below.
+7. **Preview, then generate.** `apply` names commands without a rule and commands your scenarios never show accepted or refused. Close both lists before assigning code.
+
+## Lay it out like a repository
+
+Group commands as an engineer would, by what they own.
+
+```toml
+[sections]
+accounts = ["pay_in"]               # src/accounts.rs
+shed.stock = ["add", "quote"]       # src/shed/stock.rs
+shed.loans = ["lend", "take_back"]  # src/shed/loans.rs
+shed.fees = ["late_fee"]            # src/shed/fees.rs
+
+[helpers]
+late_fee = "(tool: &Tool, days: u64) -> Option<u64>"
+```
+
+- **Files and folders.** Use one file for a small group. Move to a folder once a file would pass about 150 lines. Folders can nest.
+- **Exports.** Flatcode writes each `mod.rs` with declarations and exports only, and `lib.rs` with module declarations. Never put code there.
+- **Shared functions.** Declare a calculation several files need under `[helpers]`, list it in a section and give it a rule. Files in its folder or below can call it. Assign it before its callers. When only one file needs it, let the coder add a private function.
+- **Tests.** Scenarios land in `tests/scenarios/` in the same folders as the code. Your own test files go beside that folder.
+- **Regrouping.** Change `[sections]` and apply again. Finished functions move with their comments and imports.
+
+## Write the tests
+
+Write them yourself, before the code. Local models write good handlers but often get expected replies wrong.
+
+| Check | Use it for |
+| --- | --- |
+| `[scenarios]` | Every rule, refusal and exact limit |
+| Bolero property test | Facts that must hold after any sequence, such as money paid in matching money held, and calculations over a wide range |
+| Catalog component with a proof | Arithmetic someone has already proved. The proof covers the component, not your app. |
+
+1. Work out every reply with an independent calculation of the rules, such as a short script.
+2. For each condition, refuse a request that fails only that condition, then read back the state.
+3. Try each limit exactly and one past. Test rounding with numbers that leave a remainder. For refunds and transfers, include a final balance that fits when adding the full amount first would not.
+4. Try each command in every state its record can be in. After something finishes, try the next step, such as a second loan once the first is returned.
+5. Confirm the new tests fail for the right reason, then assign the code.
+6. When they pass, break the code one line at a time in a copy. A change no test notices is a missing test, unless it has no visible effect.
+
+**Property tests.** Set `test_libraries = ["bolero"]` above the tables and add a file such as `tests/invariants.rs`. The [tool shed test](../../../examples/toolshed/invariants.rs) sends random requests and checks the money after each one. Include every write command. Keep the numbers small so that requests meet the same records. Fix the number of iterations. Bolero is the only supported library and never becomes a dependency of the app itself. It needs [one download](../../../docs/design/architecture-model.md#wire-commands-to-handlers).
+
+One author can misread a rule in both the calculation and the tests, so have someone else confirm any ambiguous rule.
+
+## Delegate the work in sections
+
+Build and test one section, review it, then start the next. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, limits and interactions its tests cover.
+
+- Give the coder one section at a time with `flatcode task NAME`, its failing tests and any file it must read. Keep the full plan with you.
+- Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next.
+- Several coders can work at once on independent files. Never give two coders the same file.
+- The coder never edits a test. If one does write or repair tests, reread them each time, because it can make a failing check pass by weakening it.
+- Read the finished code. Look for checks that can never fail, unused lines and calculations that repeat a shared function.
+- Use local Muse only when the user asks for it.
+
+A single model can play every role in separate contexts.
+
+## Change an app
+
+Write only the new or replaced entries. To drop entries, list them at the top of the change.
+
+```toml
+remove = ["scenarios.old_limit"]
+```
+
+```sh
+flatcode merge blueprint.toml change.toml > next.toml
+flatcode apply next.toml --out app --preview
+```
+
+Check what was replaced and removed, then apply. Assign the commands whose rules or stored fields changed, and rerun every earlier test. Applying an unchanged plan with a newer Flatcode also updates the generated files.
+
+## Services and workflows
+
+Let Flatcode resolve dependencies. Start with [direct services](../../../examples/blueprints/direct.toml) for independent operations on records in memory. Map common designs to features, finer control to workflow steps and business decisions to named policies or contracts. For a standalone component, pass the known ID to `flatcode get`. If you only know the engineering term, check the returned identity and assumptions before choosing a fresh file for `--out`.
+
+Before drafting a blueprint, pass the assignment briefs together to [design_context](../../../tools/module_choice.py). Use workflows for shared work or a replaceable source. Skip helpers that require collecting data or making a second pass to replace simple arithmetic in an existing loop. Use `assignment_shortlists` when the design is already known. Give the architect each assignment’s offers once, including `evidence`. A passed catalog snapshot describes earlier checks on the component. Ignore stale results and verify the integrated app independently. Use `components` for approved pins and keep ordinary Rust for unmatched work. Pass the current plan on later rounds to skip installed patterns. A schedule needs real prerequisite IDs. Do not add dependency fields to model resource allocation.
 
 When using the [local specialist pool](../../../tools/specialists.py), keep one worker alive across assignments. Treat `defer` as a handoff to the architect. Retry only with new information. Check duplicate ties, conflict fallback, queue overflow and real prerequisites against the rule before accepting a pattern.
 
-Before drafting a blueprint, pass the assignment briefs together to [design_context](../../../tools/module_choice.py). Start with [direct services](../../../examples/blueprints/direct.toml) for independent operations on in-memory records. Use workflows for shared work or a replaceable source. Skip helpers that require collecting data or making a second pass to replace simple arithmetic in an existing loop. Use `assignment_shortlists` when the design is already known. Give the architect each assignment’s offers once, including `evidence`. A passed catalog snapshot describes earlier checks on the component. Ignore stale results and verify the integrated app independently. Use `components` for approved pins and keep ordinary Rust for unmatched work. Pass the current plan on later rounds to skip installed patterns. A schedule needs real prerequisite IDs. Do not add dependency fields to model resource allocation.
-
 For a single-record decision, use [modules](../../../docs/design/architecture-model.md#assign-a-business-rule). Choose examples independently, including ordinary near misses. Give each coder `flatcode task module.NAME --plan FILE`, starting with dependencies. Implement only the body in the assigned file. Keep the generated tests intact and check the real callers.
-
-For a line-oriented app, [generate its console](../../../docs/design/architecture-model.md#generate-a-console-and-calculate-charges). Assign the session, leave main alone. Use `charge` for unit pricing. For stateful tests, ask the coder for input lines only and freeze replies with an independent reference before running the app.
-
-For numeric console protocols, [declare commands and queries](../../../docs/design/architecture-model.md#wire-commands-to-handlers). Use tables for atomic updates, defaults for missing rows and views for simple reads. Use optional command guards for positive amounts, distinct arguments or unused keys. Leave other decisions in Rust, stated in one line each under `[rules]`. Before coding, name the stored field behind every condition and later calculation, and add any that are missing. A handler can only read rows by key, so “has no live stay” needs a flag or count. Declare scenarios independently. For each condition, refuse a request that fails only that condition, then read back the state. Try each limit exactly and one past. Test rounding with numbers that leave a remainder. Close the scenario gaps that `apply` lists before coding. Check expected replies against a reference or a fresh reading of the rules, because a model that writes them gets some wrong. For refunds and transfers, add a case where the final balance fits but adding the full amount first would not. Search the catalog for shared calculations such as rounding a product up, and list exact matches in `components`. Every assignment then shows their signatures, and `verify` names any that no application file mentions. Assign each remaining handler separately. Use its qualified function name with edit. Test exact balances and capacities with `threshold_cases` when the final command has a monotone success boundary.
 
 For a new exported module fed by one applied workflow, use [workflow_handoff](../../../docs/design/architecture-model.md#hand-off-a-workflow-result). Pass the frozen architect blueprint as `plan=trusted_plan`. Put its starter in the untouched export in a disposable copy. Give the coder `step.prompt(rule)` for the business function alone. Review its body before `step.apply_approved(...)`, then format the module. With an approved `grouped_rates` contract (omit `reference`) or a frozen independent reference, use the [scenario pass](../../../tools/scenario_pass.py) so the fresh worker supplies only inputs. Check that each scenario reaches the claimed branch. Otherwise use `step.test_interface()` for the fresh regression pass. Review repaired test proposals again. Leave incorrect expectations to independent review. Confirm the worker uses the processed result without repeating selection or dispute checks.
 
 For other new modules give the coder the task and the signatures it needs with [build_context](../../../tools/tool_guard.py). Library imports already use `crate::`. Check that the executable calls the library, each selected component has a real caller and test modules are registered once. Use `flatcode show NAME --plan FILE` for a specific binding. Inspect implementations only to resolve missing behavior or diagnose a failure.
-
-## Delegate the work in sections
-
-For anything beyond a few commands, divide the app into sections one engineer could own, such as accounts, bookings and fuel. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, exact limits and interactions its tests must cover. Build and test one section, review it, then start the next. Lay out the same groups under [`[sections]`](../../../docs/design/architecture-model.md#wire-commands-to-handlers) as an engineer would. Use one file for a small group and a folder such as `stays.booking` once a file would pass about 150 lines. Declare a calculation several files need under `[helpers]` and assign it before its callers. When only one file needs it, ask the coder for a private helper there.
-
-### Hand off one working slice
-
-Keep the full plan with the architect. Give the coder one behaviour, its edit target, the interfaces it needs and the observable result. Use `flatcode task` for the existing contract. For example, assign releasing a reservation and check both the available stock and the customer’s balance.
-
-Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next section. Several coders can work at once on independent files. Do not give two coders the same file.
-
-Write the tests yourself, before the code. Local models write good handlers but often get expected replies wrong.
-
-1. Work out every reply with an independent calculation of the rules, such as a short script.
-2. Try each command in every state its record can be in, not only the likely ones.
-3. Confirm the new tests fail for the right reason, then assign the code. The coder gets the rule, the files and the failing tests, and never edits a test.
-4. When the tests pass, break the code one line at a time in a copy. A change no test notices is a missing test, unless it has no visible effect.
-5. Where totals must always agree, such as money paid in against money held, add a property test that sends random requests and checks them after each one. Include every write command. Set `test_libraries = ["bolero"]` if you want generated inputs and shorter failing cases.
-
-One author can misread a rule in both the calculation and the tests, so have someone else confirm any ambiguous rule.
-
-If a coder does write or repair tests, reread them each time. It can make a failing check pass by weakening it.
-
-Return the change and check results to the architect, who runs the independent scenarios and earlier regression tests before assigning dependent work. Route a missing interface back to the architect. After an action finishes something, have the tests try the next step, such as a second order once the first closes. A single model can play every role in separate contexts.
-
-For a change request, write only the new or replaced entries, combine them with `flatcode merge PLAN CHANGE` and assign the commands whose rules or stored fields changed.
 
 ## Maintain a generated project
 
@@ -111,7 +168,7 @@ When using a model trained only to select tools, give its lookup results to a co
 
 ## Generate and verify
 
-For a line-based CLI, agree on independent examples before implementation. Use [portable checks](../../../docs/design/architecture-model.md#portable-command-line-checks) for latest-record selection or capped totals even when the model writes the calculation itself. Preserve the examples separately from the implementation and keep hidden acceptance cases independent.
+To test a line-based CLI that Flatcode did not generate, agree on independent examples before implementation. Use [portable checks](../../../docs/design/architecture-model.md#portable-command-line-checks) for latest-record selection or capped totals even when the model writes the calculation itself. Preserve the examples separately from the implementation and keep hidden acceptance cases independent.
 
 When a command can fail after touching a few records in a large hash map, consider `storage.sparse_transaction@0.1.0`. Stage edits with independent value copies, check every condition before committing and test rejection after the first edit. Prefer a direct update when all checks can finish before mutation. Disk writes need a separate recovery plan.
 

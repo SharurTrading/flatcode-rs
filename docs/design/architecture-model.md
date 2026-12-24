@@ -144,7 +144,7 @@ shelf = ["depot", "sku"]
 
 `RECEIVE 1 2 3` calls the new handler in `src/receive.rs` with mutable session access. Return true for success and leave state unchanged on rejection. Queries borrow the session and return one line. The generated dispatcher checks uppercase names, argument counts and unsigned decimal u64 values before calling any handler. The default session replies OK or ERR for writes. Use `flatcode task module.receive` and `flatcode edit receive::receive` to avoid ambiguity with service methods. A command named after a Rust keyword keeps its console name. `MOVE` calls `move_` in `src/move_.rs`. An argument named after a table key gains `_id`, so `berth` arrives as `berth_id` and leaves `berth` free for the row.
 
-When one operation updates several records, declare [tables in the blueprint](../../examples/blueprints/freight_tables.toml). Each table uses one or two unsigned keys. Flatcode owns the session. Handlers receive a temporary set of changes. A getter returns an owned row or `None`. A setter stages a row and returns `()`. Return `Some(())` to publish all changes together. Return `None` or use `?` on a failed calculation to discard them. This covers in-memory rejection. Disk recovery still belongs to the app.
+When one operation updates several records, declare [tables in the blueprint](../../examples/toolshed/blueprint.toml). Each table uses one or two unsigned keys. Flatcode owns the session. Handlers receive a temporary set of changes. A getter returns an owned row or `None`. A setter stages a row and returns `()`. Return `Some(())` to publish all changes together. Return `None` or use `?` on a failed calculation to discard them. This covers in-memory rejection. Disk recovery still belongs to the app.
 
 Use optional guards for rules the dispatcher can check before calling a write handler.
 
@@ -197,7 +197,7 @@ In `[scenarios]`, give each business rule a sequence of input and expected reply
 
 Scenarios become tests that mirror `src`. Each goes in the file for the last command it runs, so an example ending in `LEAVE` sits in `tests/scenarios/stays/departure.rs`. Examples that run no command stay in `main.rs`. Run one module’s tests with `cargo test --test scenarios stays::departure`. Flatcode owns these files, so put your own tests beside the `scenarios` folder.
 
-**Property tests.** Set `test_libraries = ["bolero"]` above the tables to let those tests use [Bolero](https://github.com/camshaft/bolero). For example, `tests/invariants.rs` could send random requests and check that no money appears or vanishes. Flatcode pins the version that checks its own catalog and adds it only as a development dependency. It works offline, so download it once from this checkout with `cargo fetch --locked --manifest-path validation/Cargo.toml`.
+**Property tests.** Set `test_libraries = ["bolero"]` above the tables to let those tests use [Bolero](https://github.com/camshaft/bolero). The [tool shed’s test](../../examples/toolshed/invariants.rs) sends random requests and checks that no money appears or vanishes. Flatcode pins the version that checks its own catalog and adds it only as a development dependency. It works offline, so download it once from this checkout with `cargo fetch --locked --manifest-path validation/Cargo.toml`.
 
 **Invalid input.** A line that is not valid UTF-8 gets `ERR` like any other bad request, and the app carries on.
 
@@ -278,7 +278,7 @@ From the generated root, try `flatcode context ready_to_print`. It puts the inte
 
 **Optional local specialists.** The [Python worker pool](../../tools/specialists.py) loads up to three specialists per process. Set `FLATCODE_MAX_SPECIALISTS=1` for minimum residency or `5` for more reuse. Share one encoder outside the pool. The cap counts loaded specialist bundles, excluding the encoder, coder and framework caches. It does not bound GPU bytes. Calls are serialized. A miss releases the least recently used bundle before loading its replacement. Close the pool when the worker exits.
 
-For one assignment, register [architecture_loaders](../../tools/architecture_choice.py) with `SpecialistPool`. The local client supplies NumPy, trusted model weights and one encoding. Pass the centered option vectors, base logits and ordered labels as a tuple to `architecture_advice(pool, encoded)`. The default [0.96 cutoff](evaluation.md#architecture-specialist-trial) uses the lower of two scores. Low scores skip specialist loading. A specialist can veto a proposal. Return `defer` to the architect for review, `clarify` for missing requirements and `none` for no fit. A pattern suggestion does not authorize generation. This pilot is separate from the Rust CLI.
+For one assignment, register [architecture_loaders](../../tools/architecture_choice.py) with `SpecialistPool`. The local client supplies NumPy, trusted model weights and one encoding. Pass the centered option vectors, base logits and ordered labels as a tuple to `architecture_advice(pool, encoded)`. The default [0.96 cutoff](https://github.com/SharurTrading/flatcode-rs/blob/1300b94fcc03d2c9940036cd86251a7fe429ed79/docs/design/evaluation.md#architecture-specialist-trial) uses the lower of two scores. Low scores skip specialist loading. A specialist can veto a proposal. Return `defer` to the architect for review, `clarify` for missing requirements and `none` for no fit. A pattern suggestion does not authorize generation. This pilot is separate from the Rust CLI.
 
 **Assignment shortlists.** Before the first design, the harness can call `assignment_shortlists(dev_binary, briefs)` once for a map of assignment names to requirements. On a revision supply `plan=Path("blueprint.toml")` to omit generated patterns. The [local helper](../../tools/module_choice.py) needs sibling `flatcode` and `flatcode-dev` binaries from the same build. For example, after `cargo build --locked --bins` run this in the checkout.
 
@@ -328,15 +328,25 @@ The selector works on copies. It keeps required cases, then repeatedly picks the
 
 ## Portable command-line checks
 
-For a Rust binary that reads lines from standard input, an architect can supply [independent examples](../../examples/checks/pantry.toml) without requiring a particular implementation. From the Flatcode checkout, with Python 3.11+ and rustfmt, run the following against a trusted app with a matching binary name.
+For a Rust binary that reads lines from standard input, an architect can supply independent examples without requiring a particular implementation. From the Flatcode checkout, with Python 3.11+ and rustfmt, run the following against a trusted app with a matching binary name.
 
 ```sh
 mkdir -p app/tests
-python3 tools/behavior_checks.py examples/checks/pantry.toml app/tests/behavior.rs
+python3 tools/behavior_checks.py checks.toml app/tests/behavior.rs
 cargo test --manifest-path app/Cargo.toml --test behavior
 ```
 
-Set `binary` to the Cargo target. Each `row` is one line without its newline. Supply exact stdout including final newlines. An optional `prefix` supplies complete input lines before each case.
+```toml
+binary = "rates"
+
+[latest.rate]
+suffix = "SHOW 5\n"
+older = { row = "RATE 5 1 10", output = "10\n" }
+newer = { row = "RATE 5 2 20", output = "20\n" }
+tie = { row = "RATE 5 2 30", output = "30\n" }
+```
+
+Set `binary` to the Cargo target. Each `row` is one line without its newline. Give each row the output it would produce alone. Supply exact stdout including final newlines. An optional `prefix` supplies complete input lines before each case.
 
 - `latest.<name>` checks each record alone and both arrival orders for an older and newer record, a tie with the newer record (first wins), and an optional later withdrawal. Use `suffix` for input after the records.
 - `capped_sum.<name>` takes a known subtotal and three rows with amounts that bring it below, exactly to and above the cap. Use decimal strings for large unsigned values. The generator adds before clamping to `cap` (default `u64::MAX`), substitutes `{total}` once per expected output and prepends optional `output_prefix`.

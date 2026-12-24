@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flatcode Coder"
+  short_description: "Implement assigned functions in a Flatcode app"
+  default_prompt: "Use $flatcode-coder to implement the next assignment in this Flatcode app."

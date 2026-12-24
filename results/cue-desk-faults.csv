@@ -1,7 +1,0 @@
-fault,original,manual_pilot,guarded,revised
-pay blocked,missed,caught,caught,caught
-count case changes,missed,caught,caught,caught
-allow fourth match,missed,caught,caught,caught
-reverse overrun,missed,caught,caught,caught
-reverse overflow,missed,caught,missed,caught
-ignore disputes,missed,caught,caught,caught

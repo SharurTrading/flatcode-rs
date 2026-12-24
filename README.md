@@ -8,7 +8,7 @@ For example, a dispatch app needs to find the latest version of each order, sear
 
 The experiment is simple. Can a small local model produce code a human engineer would be happy to maintain if it can use a growing library of tested components without memorising them?
 
-[Proof of concept](docs/proof-of-concept.md) · [Example blueprints](examples/blueprints/) · Rust [catalog](catalog/rust/README.md)
+[Proof of concept](docs/proof-of-concept.md) · [Example blueprint](examples/toolshed/blueprint.toml) · Rust [catalog](catalog/rust/README.md)
 
 ## What we are trying to achieve
 
@@ -20,7 +20,7 @@ The experiment is simple. Can a small local model produce code a human engineer 
 
 Speed and token use matter less. A local model can afford a second attempt, but a person still has to trust the result.
 
-The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-has-helped-most). In the [latest trial](docs/proof-of-concept.md#does-the-whole-workflow-hold-up-on-a-new-app), Claude planned an equipment hire shop and local Muse wrote the code. The app passed all 59 hidden checks, then all 64 after a later change. Its own tests caught 12 of the 13 faults we planted. This was one run with no comparison.
+The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-we-learned). In the [latest trial](docs/proof-of-concept.md#where-we-are), Claude planned an equipment hire shop and local Muse wrote the code. The app passed all 59 hidden checks, then all 64 after a later change. Its own tests caught 12 of the 13 faults we planted. This was one run with no comparison.
 
 ## Quick start
 
@@ -62,8 +62,8 @@ In Codex, also set `tool_timeout_sec = 1800` under `[mcp_servers.muse]`, because
 
 > Sketch the business rules and acceptance cases first. Use business names in the blueprint. Generate the project, implement the assigned rules and test the public behaviour independently.
 
-For a [warehouse reservation](examples/blueprints/warehouse.toml), the architect specifies what should happen when someone orders four units and only three remain. Flatcode generates the function signature, a [coding assignment](docs/design/architecture-model.md#assign-a-business-rule) and a test that calls the real function.
+For an app that takes commands and changes records, copy the [tool shed blueprint](examples/toolshed/blueprint.toml). It sets out the folders, rules, shared functions and tests. Flatcode generates the project and a [coding assignment](docs/design/architecture-model.md#wire-commands-to-handlers) for each rule.
 
 Try `flatcode context ready_for_dispatch` for the code, callers and related tests from the [project index](docs/design/architecture-model.md#navigate-a-generated-project). Component checks cannot certify the finished app.
 
-[Architect skill](.agents/skills/flatcode-architect/SKILL.md) · [Author skill](.agents/skills/flatcode-author/SKILL.md) · [Blueprint reference](docs/design/architecture-model.md#blueprint-vocabulary) · [Development plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp)
+[Architect skill](.agents/skills/flatcode-architect/SKILL.md) · [Coder skill](.agents/skills/flatcode-coder/SKILL.md) · [Author skill](.agents/skills/flatcode-author/SKILL.md) · [Blueprint reference](docs/design/architecture-model.md#blueprint-vocabulary) · [Development plan](docs/scope.md) · [Repository checks](docs/workflow.md#direct-pushes-through-mvp)

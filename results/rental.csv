@@ -1,8 +1,0 @@
-attempt,input,cached,output,seconds,lookups,selector,build,clippy,tests,hidden,change
-ordinary-build-fix1,4478,350,1447,56.76,0,0,0,101,0,0,-
-ordinary-build-fix2,2600,350,450,26.46,0,0,0,0,0,0,-
-ordinary-build,3201,503,3086,92.65,1,0,101,101,101,101,-
-ordinary-change,5319,688,2461,131.19,2,0,0,0,0,0,0
-indexed-build-fix1,22814,17849,3316,161.5,4,0,0,0,0,0,-
-indexed-build,8542,1393,2663,142.62,3,1,0,101,101,0,-
-indexed-change,5380,1277,4068,198.0,1,0,0,0,0,0,0

@@ -140,3 +140,43 @@ fn an_unsupported_test_library_is_refused_by_name() {
         "{error}"
     );
 }
+
+#[test]
+fn the_toolshed_example_generates_the_documented_layout_and_verifies() {
+    let root = tempfile::tempdir().unwrap();
+    let shed = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/toolshed");
+    let finished = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/toolshed");
+    let plan = fs::read_to_string(shed.join("blueprint.toml")).unwrap();
+    let report = apply(root.path(), &plan).unwrap();
+    assert!(
+        !report.contains("no business rule") && !report.contains("Scenario gaps"),
+        "{report}"
+    );
+    let app = root.path().join("app");
+    let exports = fs::read_to_string(app.join("src/shed/mod.rs")).unwrap();
+    assert_eq!(
+        exports,
+        "mod fees;\nmod loans;\nmod stock;\n\npub(crate) use loans::{lend, take_back};\npub(crate) use stock::{add, quote};\n"
+    );
+    for file in [
+        "accounts.rs",
+        "shed/fees.rs",
+        "shed/loans.rs",
+        "shed/stock.rs",
+    ] {
+        assert!(app.join("src").join(file).exists(), "{file}");
+        fs::copy(finished.join(file), app.join("src").join(file)).unwrap();
+    }
+    fs::copy(shed.join("invariants.rs"), app.join("tests/invariants.rs")).unwrap();
+    let loans = fs::read_to_string(finished.join("shed/loans.rs")).unwrap();
+    let lend = &loans[loans.find("pub(crate) fn lend").unwrap()..];
+    let lend = &lend[..=lend.find("\n}\n").unwrap() + 1];
+    let coder = include_str!("../.agents/skills/flatcode-coder/SKILL.md");
+    assert!(coder.contains(lend), "the coder guide shows other code");
+    let architect = include_str!("../.agents/skills/flatcode-architect/SKILL.md");
+    for line in ["shed.loans = [\"lend\", \"take_back\"]", "late_fee = \"("] {
+        assert!(architect.contains(line) && plan.contains(line), "{line}");
+    }
+    let report = flatcode(root.path(), &["verify", "plan.toml", "--out", "app"]).unwrap();
+    assert!(report.contains("14 named tests passed"), "{report}");
+}

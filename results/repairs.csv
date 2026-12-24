@@ -1,5 +1,0 @@
-task,method,independent_tests_passed,callers_identified,queries,result_bytes,input_tokens,output_tokens,coder_seconds,path,calls
-desk,ordinary,True,2,5,6761,7660,563,83.53,src/policies/ready_to_ship.rs,files  / grep ready_to_ship|is_cancelled|is_paid|Dispatch|dispatch / read src/policies/ready_to_ship.rs / read src/workflows/dispatch.rs / read src/workflows/shipping_desk.rs
-desk,flatcode,True,2,2,2985,1928,484,34.72,src/policies/ready_to_ship.rs,map  / context ready_to_ship
-ledger,ordinary,True,2,4,5209,4784,570,72.48,src/billing.rs,files  / read src/billing.rs / read src/services/current_orders.rs / read src/patterns/latest_by_key.rs
-ledger,flatcode,True,2,4,2726,3698,649,55.84,src/billing.rs,find Suppliers with settled orders are still charged outstanding fees after a later revision / show src/billing.rs / read src/billing.rs / read src/services/current_orders.rs
