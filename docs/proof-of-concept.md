@@ -83,6 +83,6 @@ After the later change, the app built in sections passed all 85 hidden checks an
 1. **Keep Flatcode small.** Muse handled the current handler interface well, so new features need evidence from a trial.
 2. **Ask for refusals as well as successes.** Flatcode now names commands with no accepted or refused example. In a [retest](design/evaluation.md#grants-retest), Muse’s extra scenarios raised detection from 4 to 6 of 8 faults.
 3. **Use checked components for shared calculations.** Muse wrote its own rounding in grants. Assignments now show the components the architect chose, and verification names any the app never mentions.
-4. **Let the architect manage two coders.** One writes a section’s code while the other writes its tests from the architect’s notes. Both start fresh at the next section. We’ll time this, then try it on a new app.
+4. **Let the architect manage two coders.** One writes a section’s code while the other writes its tests from the architect’s notes. Both start fresh at the next section. [Tuned settings](design/evaluation.md#local-settings-for-handler-work) halved the time to write four commands. A second lane saves only another 5%, so its value is a separate reviewer rather than speed. A new app comes next.
 
 [All trials and limits](design/evaluation.md) · [Raw results](../results/README.md) · [How the project index works](design/architecture-model.md#navigate-a-generated-project)

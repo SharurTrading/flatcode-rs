@@ -1,0 +1,55 @@
+model,lanes,settings,command,prompt_tokens,cached_tokens,output_tokens,read_seconds,write_seconds,run_seconds
+LayerFit MLX 3-bit,1,no helper,deposit,2536,149,145,17.23,6.41,96.5
+LayerFit MLX 3-bit,1,no helper,sell,2563,0,124,19.15,5.48,96.5
+LayerFit MLX 3-bit,1,no helper,berth,2577,0,139,19.62,6.23,96.5
+LayerFit MLX 3-bit,1,no helper,rate,2557,0,83,18.72,3.7,96.5
+LayerFit MLX 3-bit,1,"no helper, shared system message",deposit,2537,41,157,17.97,7.32,68.8
+LayerFit MLX 3-bit,1,"no helper, shared system message",sell,2564,1792,214,5.92,9.77,68.8
+LayerFit MLX 3-bit,1,"no helper, shared system message",berth,2578,1792,231,6.66,10.61,68.8
+LayerFit MLX 3-bit,1,"no helper, shared system message",rate,2558,1792,89,6.57,3.95,68.8
+LayerFit MLX 3-bit,2,"no helper, shared system message",deposit,2537,41,88,42.9,7.42,84.2
+LayerFit MLX 3-bit,2,"no helper, shared system message",sell,2564,41,217,42.9,25.29,84.2
+LayerFit MLX 3-bit,2,"no helper, shared system message",rate,2558,1792,90,7.51,7.75,84.2
+LayerFit MLX 3-bit,2,"no helper, shared system message",berth,2578,1792,231,7.76,26.1,84.2
+LayerFit MLX 3-bit,1,helper block 8,deposit,2536,,145,18.26,8.32,
+LayerFit MLX 3-bit,1,helper block 8,sell,2563,,124,18.75,5.96,
+LayerFit MLX 3-bit,1,helper block 8,berth,2577,,132,19.51,5.96,
+LayerFit MLX 3-bit,1,helper block 8,rate,2557,,94,18.71,5.36,
+LayerFit MLX 3-bit,1,4-bit helper block 8,deposit,2536,,145,24.15,9.06,
+LayerFit MLX 3-bit,1,4-bit helper block 8,sell,2563,,124,25.9,6.42,
+mlx-community MLX 4-bit,1,no helper,deposit,2536,,144,21.97,7.76,
+mlx-community MLX 4-bit,1,no helper,sell,2563,,274,23.02,15.64,
+mlx-community MLX 4-bit,1,4-bit helper block 8,deposit,2536,,144,22.44,6.39,
+mlx-community MLX 4-bit,1,4-bit helper block 8,sell,2563,,274,22.58,11.21,
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses",deposit,2536,145,144,22.17,4.25,105.6
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses",sell,2563,145,316,21.08,10.49,105.6
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses",berth,2577,145,135,20.09,4.06,105.6
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses",rate,2557,145,148,19.59,3.87,105.6
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, shared system message",deposit,2537,0,80,20.28,2.87,60.1
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, shared system message",sell,2564,1788,266,6.94,9.68,60.1
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, shared system message",berth,2578,1788,146,6.98,4.57,60.1
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, shared system message",rate,2558,1788,71,6.7,2.06,60.1
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, swa-full",deposit,2536,149,89,19.25,2.5,56.9
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, swa-full",sell,2563,1795,226,6.39,7.11,56.9
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, swa-full",berth,2577,1795,219,6.71,6.65,56.9
+Unsloth GGUF UD-Q4_K_XL,1,"64k q4_0 cache, 7 guesses, swa-full",rate,2557,1795,73,6.41,1.9,56.9
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 7 guesses, swa-full, ub 2048",deposit,2536,149,88,17.87,2.61,53.8
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 7 guesses, swa-full, ub 2048",sell,2563,1795,178,6.28,4.69,53.8
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 7 guesses, swa-full, ub 2048",berth,2577,1795,240,6.63,5.46,53.8
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 7 guesses, swa-full, ub 2048",rate,2557,1795,151,6.39,3.87,53.8
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 15 guesses, swa-full, ub 2048",deposit,2536,149,88,18.59,3.21,56.2
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 15 guesses, swa-full, ub 2048",sell,2563,1795,178,6.16,5.54,56.2
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 15 guesses, swa-full, ub 2048",berth,2577,1795,240,6.41,5.28,56.2
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 15 guesses, swa-full, ub 2048",rate,2557,1795,151,6.18,4.8,56.2
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 4 guesses, swa-full, ub 2048",deposit,2536,149,88,18.1,2.7,60.5
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 4 guesses, swa-full, ub 2048",sell,2563,1795,178,6.33,6.2,60.5
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 4 guesses, swa-full, ub 2048",berth,2577,1795,240,6.72,7.99,60.5
+Unsloth GGUF UD-Q4_K_XL,1,"64k f16 cache, 4 guesses, swa-full, ub 2048",rate,2557,1795,151,6.46,5.97,60.5
+Unsloth GGUF UD-Q4_K_XL,2,"128k f16 cache, 7 guesses, swa-full, ub 2048",deposit,2536,0,88,52.28,19.14,146.8
+Unsloth GGUF UD-Q4_K_XL,2,"128k f16 cache, 7 guesses, swa-full, ub 2048",sell,2563,1795,178,52.28,43.98,146.8
+Unsloth GGUF UD-Q4_K_XL,2,"128k f16 cache, 7 guesses, swa-full, ub 2048",berth,2577,1795,240,14.26,55.42,146.8
+Unsloth GGUF UD-Q4_K_XL,2,"128k f16 cache, 7 guesses, swa-full, ub 2048",rate,2557,1795,151,13.64,36.85,146.8
+Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",deposit,2536,0,88,25.81,4.34,51.2
+Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",sell,2563,1795,178,25.81,13.28,51.2
+Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",berth,2577,1795,240,6.62,14.0,51.2
+Unsloth GGUF UD-Q4_K_XL,2,"64k f16 cache, 7 guesses, swa-full, ub 2048",rate,2557,1795,151,6.34,5.79,51.2

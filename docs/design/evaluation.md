@@ -513,6 +513,35 @@ A separate smoke test used Desktop’s generic DFlash flag. The engine selected 
 
 The earlier LayerFit MLX 3-bit model averaged 17.6 tokens/s in a separate run. Different weights, templates and runtimes make this a deployment comparison. The GGUF-only comparison isolates the draft setting more closely. Hardware load varied and a release build overlapped part of the depth-three run. These rates cannot predict end-to-end speed on a larger project.
 
+### Local settings for handler work
+
+[Fifteen setups](../../results/muse-settings.csv) wrote the same harbour commands on the 32 GB M2 Max, one pass each. Each prompt is about 2,550 tokens and shares its first 1,800 with the others. The runs below wrote four commands. Reply lengths differ, so compare the writing rate as well as the total.
+
+| Setup | Lanes | Seconds | Tokens/s while writing |
+| --- | ---: | ---: | ---: |
+| MLX 3-bit | 1 | 96.5 | 22.5 |
+| MLX 3-bit, shared brief as the system message | 1 | 68.8 | 21.8 |
+| MLX 3-bit, shared brief as the system message | 2 | 84.2 | |
+| GGUF with helper, 64k context | 1 | 105.6 | 32.8 |
+| GGUF with helper, tuned | 1 | **53.8** | **39.5** |
+| GGUF with helper, tuned | 2 | **51.2** | |
+| GGUF with helper, tuned, 128k context | 2 | 146.8 | |
+
+**Reading cost more than writing.** In the first MLX run, 75 of 96 seconds went on rereading the brief. `--swa-full` keeps the whole sliding window, so later calls reuse any shared opening without changing the prompt. Tuning also raised the prefill batch to 2,048 and left the cache uncompressed. Guessing 7 tokens beat 4 and 15.
+
+**The helper needs a matching model.** In MLX it had about two tokens accepted per block. It slowed the 3-bit build to 19.3 tokens/s, and raised the 4-bit build from 17.9 to 23.7 in a shorter two-command run with a 26.6 GB peak. The GGUF helper had about four or five accepted.
+
+**Memory limits lanes.** The tuned GGUF needs 17.6 GB of model files plus 5 GB. Two lanes sharing 64k use the same memory but save only 5%. At 128k the extra memory reaches 13 GB and the Mac swaps. MLX 3-bit is the smallest at 14 GB.
+
+We put the commands from eight of these setups into the harbour app. All 237 tests passed each time. These are now our settings for Muse.
+
+```sh
+llama-server -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
+  -md dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf \
+  --spec-type draft-dflash2 --spec-draft-n-max 7 \
+  -fa on --swa-full -b 2048 -ub 2048 -c 65536 -np 2 -kvu
+```
+
 ## Courier build and maintenance
 
 At `6e465e8` we ran one serial pair with the stock `netprojects/Muse-Glimmer-1.5-30B-LayerFit-MLX-3bit` coder, greedy decoding, low reasoning effort and seed 505. The brief fixed the Rust interfaces, credit function and test file location. Each path started in an empty directory, used only its own files and received full visible Cargo diagnostics. We saved submissions before rustfmt, then built, tested and ran strict Clippy. Neither path had a time, output, lookup or repair limit. Each maintained its own result in a fresh session. The change and independent checks stayed hidden during the build.
