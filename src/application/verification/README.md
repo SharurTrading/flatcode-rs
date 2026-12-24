@@ -16,9 +16,7 @@ The [impact planner](plan.rs) compares the embedded catalog with a prior invento
 
 ## What it does not own
 
-- The [verification design](../../../docs/design/verification.md#result-states) defines result states.
 - [adapters/verifiers](../../adapters/verifiers/README.md) run verification tools directly.
-- The [performance design](../../../docs/design/performance.md) covers benchmark obligations and gates.
 - Validation travels with the snippet, as Law 2 (`LAW-VALIDATION`) requires; see [AGENTS.md](../../../AGENTS.md).
 
 ## Related documents

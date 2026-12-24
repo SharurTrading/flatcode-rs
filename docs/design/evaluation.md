@@ -4,7 +4,7 @@
 
 The [proof of concept](../proof-of-concept.md) reports completed trials. Score tool selection, discovery from descriptions and application correctness separately. Compare ID and descriptive requests against the same newly added components with a frozen model. Check which implementation was delivered even when a command succeeded.
 
-The repeated [Rust pilot](../scope.md#rust-mvp) below remains a separate study. [Performance](performance.md) covers runtime budgets for the generated software.
+The repeated [Rust pilot](../scope.md#rust-mvp) below remains a separate study.
 
 Score correctness first. Save the caller at its first build and at the agreed cutoff. Run the same independent checks on both. Report first-pass behavior, first-pass success including lint and caller tests, repairs and final acceptance separately. A failed solution still costs tokens. Include failed attempts and repairs in the cost per accepted task. If none pass, report the spend and zero acceptances.
 
@@ -226,7 +226,7 @@ Once the engine supports a real change, try extending its catalog in two isolate
 
 A claim of frontier quality needs a larger conventional model under the same acceptance conditions. Broader claims need unseen registry revisions and held-out composition, maintenance, upgrade, refactoring and bug-fix tasks. Report noise, task selection, leakage risks and environment differences.
 
-Measure [evidence reuse](verification.md#registry-cicd-and-downstream-evidence-reuse) separately. Compare accepted registry evidence with imported reruns. Count the cost of producing evidence, duplication avoided by the consumer, deliberate imports and remaining project checks. Investigate a specialist, parallel work or automatic performance selection only against a measured problem.
+Measure evidence reuse separately. Compare accepted registry evidence with imported reruns. Count the cost of producing evidence, duplication avoided by the consumer, deliberate imports and remaining project checks. Investigate a specialist, parallel work or automatic performance selection only against a measured problem.
 
 ## M1 decisions
 
@@ -237,10 +237,3 @@ Measure [evidence reuse](verification.md#registry-cicd-and-downstream-evidence-r
 | Q3 · Sample size | No predictive minimum is established. Use the pilot for feasibility. Broader claims require held-out tasks across the categories above and unseen registry revisions. |
 | Q4 · Inherited evidence | Count each distinct accepted registry obligation once. Report production cost, avoided work, deliberate reruns and later-stage effort separately. |
 | Q5 · Hardware | Compare policies within one hardware and workload profile. Repeat on other targets to detect ranking changes. Limit conclusions to measured environments. |
-
-## Related documents
-
-- [Specialist](specialist.md)
-- [Performance](performance.md)
-- [Verification](verification.md)
-- [Development lifecycle](development-lifecycle.md)

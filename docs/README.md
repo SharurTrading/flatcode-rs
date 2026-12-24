@@ -12,9 +12,9 @@ The [README](../README.md) shows what works today. The [scope](scope.md) separat
 | Maintain a generated app | [Trace a rule to files, callers and tests](design/architecture-model.md#navigate-a-generated-project) |
 | See the results | [What local models have built and what we learned](proof-of-concept.md) |
 | Understand the roadmap | [Rust MVP](scope.md#rust-mvp) and [design choices](design/README.md) |
-| Teach an architect to use a scaffold | [Business names and slot handoff](design/development-lifecycle.md#how-to-brief-the-architect) |
+| Brief an architect | [Architect guide](../.agents/skills/flatcode-architect/SKILL.md) |
 | Plan a Rust snippet batch | [Choose gaps, review candidates and test delivery](../catalog/rust/README.md#plan-the-next-batch) |
-| Decide how much testing to do | [Snippet and architecture checks](design/snippets.md#how-much-validation-is-enough) and [benchmark policy](design/performance.md#performance-requirements-and-policies) |
+| Decide how much testing to do | [Snippet and architecture checks](design/snippets.md#how-much-validation-is-enough) |
 | Compare local models | [Paired trial and decision criteria](design/evaluation.md#first-measurable-slice) |
 | Change Flatcode | [Repository law](../AGENTS.md), [local workflow](workflow.md#direct-pushes-through-mvp) and [review checklist](../.github/REVIEW_CHECKLIST.md) |
 | Write Rust or documentation | [Rust idioms](rust-idioms-and-patterns-review.md) and [Markdown style](markdown-style-guide.md) |

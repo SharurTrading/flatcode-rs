@@ -8,10 +8,6 @@ The `application` layer owns use cases and orchestration. It may depend on the [
 
 [Context](context/README.md) selects interfaces for an assignment. [Verification](verification/README.md) coordinates checks and evidence.
 
-## Design references
-
-The plans for [semantic editing](../../docs/design/semantic-editing.md) and [performance requirements](../../docs/design/performance.md#performance-requirements-and-policies) describe how those use cases fit into the application layer.
-
 ## Related documents
 
 - [Repository README](../../README.md)

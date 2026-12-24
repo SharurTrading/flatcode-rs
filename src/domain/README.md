@@ -8,7 +8,7 @@ The `domain` layer defines the language-neutral model and invariants that the ou
 
 ## Design references
 
-The [architecture model](../../docs/design/architecture-model.md) describes project identity and observed symbols. The [snippet design](../../docs/design/snippets.md#typed-slots) covers slots. See [verification](../../docs/design/verification.md) and [performance](../../docs/design/performance.md) for evidence and measurement policies.
+The [architecture model](../../docs/design/architecture-model.md) describes project identity and observed symbols. The [snippet design](../../docs/design/snippets.md#typed-slots) covers slots.
 
 ## Related documents
 

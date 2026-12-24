@@ -18,14 +18,11 @@ The `snippets` subarea owns the language-neutral snippet package model and how s
 ## Other responsibilities
 
 - The [application catalog](../../application/catalog/mod.rs) handles discovery and selection.
-- [Verifiers](../../adapters/verifiers/README.md) run checks. The [measurement design](../../../docs/design/performance.md#measurement-adapters) covers benchmark tools.
-- See the [architecture model](../../../docs/design/architecture-model.md) for project structure and [semantic editing](../../../docs/design/semantic-editing.md) for planned source edits.
+- [Verifiers](../../adapters/verifiers/README.md) run checks and benchmarks.
+- See the [architecture model](../../../docs/design/architecture-model.md) for project structure.
 
 ## Related documents
 
 - [Domain layer](../README.md)
-- [Validation](../../../docs/design/verification.md#evidence-and-obligations) — guarantees, assumptions, obligations and evidence
-- [Performance](../../../docs/design/performance.md) — performance requirements, benchmarks and measurement evidence
-- [Documentation and comments](../../../docs/design/documentation.md) — API documentation, required sections and examples
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 2 (`LAW-VALIDATION`)

@@ -338,7 +338,7 @@ The selector works on copies. It keeps required cases, then repeatedly picks the
 
 **Choosing a name.** Use a qualified binding like `policy.ready_to_print`, an indexed project path or a returned `path:line` to disambiguate. Search ranks names ahead of matching words in declarations, comments, paths and contracts. It recognizes a small vocabulary of related terms and shows up to 16 hits. If no declaration matches, it looks for all the words in the same source file. For a symptom with four or more distinct keywords like `flatcode find "cancelled orders are still being shipped"`, it can fall back to declarations that contain at least two distinct terms. Treat partial matches as leads. Use `grep` for arbitrary text. A file path reads the full Rust file, including unparseable code. A symbol selects the declaration. Grouped reads label each location in request order. Context excerpts flag truncation.
 
-**Speeding up repeated queries.** To reuse parsed declarations, set `FLATCODE_CACHE_DIR` to an existing private directory outside the checkout. Use an absolute path. Flatcode creates one [disposable SQLite database per checkout](provenance.md#query-index-and-api). With the variable unset it reads the project without a cache.
+**Speeding up repeated queries.** To reuse parsed declarations, set `FLATCODE_CACHE_DIR` to an existing private directory outside the checkout. Use an absolute path. Flatcode creates one disposable SQLite database per checkout. With the variable unset it reads the project without a cache.
 
 **Applied design and current files.** Generation saves names, relationships, handoff details and starter fingerprints in `.flatcode.json`. Use `--plan FILE` with `task` or `show` for a draft. Generate into a fresh directory for an incompatible manifest. Each query inspects current files without executing project code. `changes` compares managed files and initial starters, lists additional local sources and identifies planned callers. It has no Git history. `diagnose` takes an existing message containing a project-relative location. It displays nearby lines and possible tests, even if a build cannot start.
 
@@ -452,9 +452,9 @@ The owner is the lowest architecture node responsible for the entity. An entity 
 
 Stable IDs are opaque. They are never derived from a name, path or line number. A function that moves to another file is still the same entity; replacing its implementation through a new snippet version updates provenance while preserving the entity ID when the architectural role is unchanged. An ID is preserved only while the role and owner are unchanged and the interface change is compatible or approved. Splitting one entity, merging entities or changing the role is an identity decision: the engine records which IDs continue, retires the rest and never reuses them. The basis for a recovered or moved identity is recorded with the decision.
 
-For semantic operations, the engine carries identity through the change. For out-of-band edits, it reindexes the source and attempts deterministic re-identification. Source markers and committed source-binding hints help carry identity and are advisory anchors, not authority: a marker never creates or overrides a committed ID. Missing, duplicate or conflicting markers are drift. When names, paths, signatures and committed hints cannot identify an entity unambiguously, the result is drift for a human or architect to reconcile, not a silently reassigned ID. Storage and marker rules are in [provenance and storage](provenance.md#source-markers).
+For semantic operations, the engine carries identity through the change. For out-of-band edits, it reindexes the source and attempts deterministic re-identification. Source markers and committed source-binding hints help carry identity and are advisory anchors, not authority: a marker never creates or overrides a committed ID. Missing, duplicate or conflicting markers are drift. When names, paths, signatures and committed hints cannot identify an entity unambiguously, the result is drift for a human or architect to reconcile, not a silently reassigned ID.
 
-This illustrative query uses a short alias for the entity ID. Persist the full [opaque identifier](provenance.md#m1-decisions).
+This illustrative query uses a short alias for the entity ID. Persist the full opaque identifier.
 
 ```yaml
 entity:
@@ -484,7 +484,7 @@ Ownership forms a hierarchy. Relationships form a graph over the same entities. 
 
 Relationships can cross ownership boundaries; that is why they are separate from the hierarchy. An edge that crosses a boundary marked as forbidden is an architecture violation.
 
-Documentation overlays that supply project-specific purpose, parameter meanings and units use the same entity IDs. They are architecture state, not local source comments, so they survive an implementation replacement. Observed doc comments are attached to symbols in the symbol model. See [Documentation and comments](documentation.md).
+Documentation overlays that supply project-specific purpose, parameter meanings and units use the same entity IDs. They are architecture state, not local source comments, so they survive an implementation replacement. Observed doc comments are attached to symbols in the symbol model.
 
 ## Architecture shapes
 
@@ -528,13 +528,13 @@ Use [Zed](https://zed.dev/docs/visual-customization) and [Codex](https://openai.
 
 Keep rendering independent of worker progress. Submit commands without waiting on the UI thread. If the bounded queue is full, show that submission is pending or rejected. Keep cancellation and shutdown available even when the job queue is full. Match acknowledgments and outcomes by job ID. Ignore older snapshots once a newer revision has been displayed.
 
-Pause the worker, fill the queue and cancel a queued job from the UI. After the backend confirms cancellation, release the worker and deliver an older snapshot. Check that the job never runs and the UI still shows it as cancelled. Close the app with work outstanding and verify that the supervisor accounts for it. Use a measured workload for any [frame or latency budget](performance.md#performance-requirements-and-policies).
+Pause the worker, fill the queue and cancel a queued job from the UI. After the backend confirms cancellation, release the worker and deliver an older snapshot. Check that the job never runs and the UI still shows it as cancelled. Close the app with work outstanding and verify that the supervisor accounts for it. Use a measured workload for any frame or latency budget.
 
 ## Architecture is an enforced contract
 
 Check port types, direction, multiplicity, capacity and ownership before assembly. Reject an unbounded sender at the bounded port. Reject a worker that writes directly to the store's state. An intentional boundary change needs an approved architecture transaction.
 
-A compatible graph still needs a test that observes **when work starts**. Use a controlled clock and drive the real path from scheduling through dispatch to the worker. Check cancellation, saturation, failure and shutdown on the composed system. Use [measurements](performance.md) for timing budgets and checked analysis for complexity bounds.
+A compatible graph still needs a test that observes **when work starts**. Use a controlled clock and drive the real path from scheduling through dispatch to the worker. Check cancellation, saturation, failure and shutdown on the composed system. Use measurements for timing budgets and checked analysis for complexity bounds.
 
 ## Intended, observed and reconciliation
 
@@ -553,7 +553,7 @@ Drift is reported with its expected owner and required action. Examples:
 | Marker conflict | A marker is duplicated or names an unknown entity | Resolve the identity; never reassign silently |
 | Stale evidence | A contract or dependency changed | Revalidate the affected obligations |
 
-Reconciliation never silently rewrites the intended architecture to match the source. It produces a diff, labels violations, invalidates affected evidence and offers transactions: adopt the observed change, restore the intended design, or supersede the design. Those transactions follow [semantic editing](semantic-editing.md) and are subject to validation.
+Reconciliation never silently rewrites the intended architecture to match the source. It produces a diff, labels violations, invalidates affected evidence and offers transactions: adopt the observed change, restore the intended design, or supersede the design. Those transactions are subject to validation.
 
 A conventional agent that edits source directly is allowed to do so, but it becomes an external change: the engine may adopt it, reject it or require reconciliation. Direct editing is not a way around architecture rules.
 
@@ -584,8 +584,3 @@ Useful views include the architecture hierarchy, dependency and call graphs, dat
 ## Related documents
 
 - [Snippets](snippets.md)
-- [Provenance and storage](provenance.md)
-- [Performance](performance.md)
-- [Documentation and comments](documentation.md)
-- [Semantic editing](semantic-editing.md)
-- [Verification](verification.md)

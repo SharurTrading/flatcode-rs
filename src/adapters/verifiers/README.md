@@ -16,7 +16,6 @@ The [Rust pilot](rust/pages.rs) runs the local page checks. Publication and evid
 ## What it does not own
 
 - Obligations and gating belong to [application/verification](../../application/verification/README.md).
-- The [verification design](../../../docs/design/verification.md#result-states) defines evidence and result states.
 - Language indexing and source edits belong to [language adapters](../languages/README.md).
 
 > [!WARNING]
@@ -32,8 +31,6 @@ A genuinely language-neutral tool adapter can be added at this level; language-s
 
 ## Related documents
 
-- [Measurement design](../../../docs/design/performance.md#measurement-adapters)
-- [Documentation and comments](../../../docs/design/documentation.md)
 - [Adapters layer](../README.md)
 - [Repository README](../../../README.md)
 - [AGENTS.md](../../../AGENTS.md) — repository law, including Law 2 (`LAW-VALIDATION`) and Law 3 (`LAW-LAYERS`)

@@ -6,7 +6,7 @@
 
 ## The goals
 
-Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on the same tasks. Compare correctness, readability and ease of maintenance at a comparable cost per accepted change. Count input and output tokens, including retries. For [shared validation](design/verification.md#registry-cicd-and-downstream-evidence-reuse), separate avoided duplicate work from deliberate reruns and checks the consuming project still owns.
+Measure the [three product goals](../README.md#what-we-are-trying-to-achieve) on the same tasks. Compare correctness, readability and ease of maintenance at a comparable cost per accepted change. Count input and output tokens, including retries. For shared validation, separate avoided duplicate work from deliberate reruns and checks the consuming project still owns.
 
 ## Rust MVP
 
@@ -14,7 +14,7 @@ The [blueprint](design/architecture-model.md#blueprint-vocabulary) is the starti
 
 The [proof of concept](proof-of-concept.md) reports what we measured. The original pilot below sets broader targets for publication, the job runner and repeated comparisons.
 
-For maintenance, the architect can [trace a rule through the project](design/architecture-model.md#navigate-a-generated-project) before delegating an edit. Evaluate [small decision models](design/specialist.md#experiment-with-a-decision-model) as optional clients of the same tools.
+For maintenance, the architect can [trace a rule through the project](design/architecture-model.md#navigate-a-generated-project) before delegating an edit. Evaluate small decision models as optional clients of the same tools.
 
 Can a small local model produce better-tested, more maintainable Rust within the same development budget? Start with a job list, add a worker, then reuse the backend in a service and an egui app. Track progress on [#4](https://github.com/SharurTrading/flatcode-rs/issues/4) after [M1 closeout](#definition-of-done).
 
@@ -24,9 +24,9 @@ Can a small local model produce better-tested, more maintainable Rust within the
 
 Show a reader the generated Rust and the checks that establish why 13 jobs at six per page give two full pages.
 
-1. **Inspect a local fixture.** Read one pinned `numeric.floor_div` package through the [typed API](design/semantic-editing.md#what-the-pilot-api-returns). Return the contract and required checks. Reject an unknown pin, an unchecked guarantee, an unrelated required check or a changed protected input.
-2. **Preview the binding.** Render [`full_pages_for_items(item_count, page_size)`](design/semantic-editing.md#example), docs, examples and tests together. Show the caller’s obligation to reject zero. Reject name collisions. If the goal is to display every job, the architect must choose a different contract.
-3. **Verify in isolation.** Compile the emitted Rust. Require [proof and property checks](design/snippets.md#how-much-validation-is-enough) for both quotient bounds. Report the result at [each stage](design/verification.md#evidence-and-obligations). An unavailable prover returns `Unsupported` and blocks the claim.
+1. **Inspect a local fixture.** Read one pinned `numeric.floor_div` package through the typed API. Return the contract and required checks. Reject an unknown pin, an unchecked guarantee, an unrelated required check or a changed protected input.
+2. **Preview the binding.** Render `full_pages_for_items(item_count, page_size)`, docs, examples and tests together. Show the caller’s obligation to reject zero. Reject name collisions. If the goal is to display every job, the architect must choose a different contract.
+3. **Verify in isolation.** Compile the emitted Rust. Require [proof and property checks](design/snippets.md#how-much-validation-is-enough) for both quotient bounds. Report the result at each stage. An unavailable prover returns `Unsupported` and blocks the claim.
 4. **Commit and replay.** Save source, binding, lock and evidence together. Rebuild with the same pinned inputs, then change a binding and identify stale results. A failed check or a changed base must leave the accepted project untouched.
 
 Start with the contract and check mapping in the [domain](../src/domain/README.md). Test inspection with an in-memory package in the [application](../src/application/README.md). Add [adapters](../src/adapters/README.md) for files, Rust, verification and Git as each step needs them. The demo needs no model, search index or published package.
@@ -38,7 +38,7 @@ Start with the contract and check mapping in the [domain](../src/domain/README.m
 | [Publish one package](workflow.md#registry-cicd-and-consumer-choice) | Run protected checks in isolation. Verify the seal, trusted producer’s attestation and independent batch review before publication. Reuse matching receipts in one checkout and rerun checks in another. Reject stale or altered receipts. |
 | [Find compatible parts](design/snippets.md#how-an-agent-searches) | Resolve a request by ID, ordinary wording and target slot. Explain a missing choice and reject a blocking sender at a nonblocking boundary. Compare a rebuilt index with an incremental update. |
 | [Assemble the runner](design/architecture-model.md#the-job-runner) | Compose the store, scheduler, bounded queue and one supervised worker. Reject unauthorized state writes. Keep scheduling disabled until the eligibility slot is filled. |
-| [Hand off one rule](design/development-lifecycle.md#how-to-brief-the-architect) | Preview business names, ownership and failure cases. Fill `is_due` with the initial rule and verify the five pilot scenarios. Save this working baseline. |
+| Hand off one rule | Preview business names, ownership and failure cases. Fill `is_due` with the initial rule and verify the five pilot scenarios. Save this working baseline. |
 | [Connect a local model](../src/application/context/README.md) | Use a small trial harness to send the slot, contract and examples. Return diagnostics for repairs. Record calls, tokens and elapsed time. Reject edits to protected tests. |
 | [Compare local models](design/evaluation.md#first-measurable-slice) | Run two models on the page binding and rule change, three times each with and without Flatcode. Score all 24 runs, including failures and repairs. Have a reader locate the rule and its failure test without knowing the condition. |
 
@@ -70,7 +70,7 @@ Use the first five rows for the pilot and all eight for the MVP. Before building
 | egui | With the worker paused and the queue full, navigate and edit a form. A submission shows pending or rejected while input remains usable. |
 | Integration | Submit from the UI and observe completion. Then pause the worker and fill the queue. Confirm cancellation before resuming. The job never starts and a stale snapshot cannot undo the displayed cancellation. Request shutdown at capacity and account for every job. |
 
-Test real interactions even when each part passes alone. Add a [benchmark](design/performance.md#performance-requirements-and-policies) when a decision depends on a measurement. Set the workload, hardware and budget before measuring a performance promise.
+Test real interactions even when each part passes alone. Add a benchmark when a decision depends on a measurement. Set the workload, hardware and budget before measuring a performance promise.
 
 ### Counting coverage
 
@@ -78,7 +78,7 @@ Count a distinct published capability once when its pinned version has current r
 
 Report accepted cases and the subset solved entirely by composition against the same list. Record the custom code each case needed. Report model trials separately. Revisit 2,000 after the pilot and again after the first integrated app using gaps, review cost and validation work saved.
 
-**MVP demonstration.** Rebuild from a clean checkout with pinned inputs. Pass all eight cases across the application and run the shared backend checks through both entry points. Show both ways to use published evidence and an independently accepted change spanning the UI and backend. Include the model comparison and [current evidence for each release claim](design/development-lifecycle.md#completeness-gates).
+**MVP demonstration.** Rebuild from a clean checkout with pinned inputs. Pass all eight cases across the application and run the shared backend checks through both entry points. Show both ways to use published evidence and an independently accepted change spanning the UI and backend. Include the model comparison and current evidence for each release claim.
 
 ## Product scope
 

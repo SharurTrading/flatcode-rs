@@ -15,14 +15,12 @@ The [page verifier](pages.rs) runs the emitted Rust tests and doctest. Z3 checks
 
 ## What it does not own
 
-- [application/verification](../../../application/verification/README.md) derives obligations from the [verification model](../../../../docs/design/verification.md#evidence-and-obligations).
+- [application/verification](../../../application/verification/README.md) derives obligations.
 - Adapters do not decide whether a shortcoming is acceptable or whether a timeout is a pass.
 - Language indexing and source editing live in the [Rust language adapter](../../languages/rust/README.md).
 
 ## Related documents
 
-- [Measurement design](../../../../docs/design/performance.md#measurement-adapters)
-- [Documentation and comments](../../../../docs/design/documentation.md)
 - [Verifiers](../README.md)
 - [Adapters layer](../../README.md)
 - [Repository README](../../../../README.md)

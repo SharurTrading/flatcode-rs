@@ -2,7 +2,7 @@
 
 > Render a Rust page calculation with its examples and tests.
 
-The [page renderer](pages.rs) validates names and keeps Rust syntax out of the language-neutral core. The [editing design](../../../../docs/design/semantic-editing.md) describes planned symbol extraction, AST edits and comment preservation.
+The [page renderer](pages.rs) validates names and keeps Rust syntax out of the language-neutral core. Symbol extraction, AST edits and comment preservation are planned.
 
 ## What it does not own
 
@@ -14,8 +14,6 @@ The [page renderer](pages.rs) validates names and keeps Rust syntax out of the l
 
 - [Language adapters](../README.md)
 - [Adapters layer](../../README.md)
-- [Documentation and comments](../../../../docs/design/documentation.md) — rustdoc rendering and preservation
-- [Provenance and storage](../../../../docs/design/provenance.md) — source identity markers
 - [Repository README](../../../../README.md)
 - [AGENTS.md](../../../../AGENTS.md) — repository law, including Law 1 (`STYLE-IDIOMS`) and Law 3 (`LAW-LAYERS`)
 - [Rust idioms and patterns review guide](../../../../docs/rust-idioms-and-patterns-review.md)

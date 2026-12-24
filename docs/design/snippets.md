@@ -68,19 +68,19 @@ Every module needs [readable behavior tests](../../catalog/rust/README.md). Choo
 
 Use a proof when the contract requires one. Passing samples or bounded exploration supports only the stated coverage. Review the bound code, documentation and executable examples alongside the reusable package. For Rust, apply [the idiom guide](../rust-idioms-and-patterns-review.md) to the implementation, validators and generated output.
 
-Skip timing for a pure helper with no performance promise. A latency, throughput or regression requirement needs a protected workload and threshold at the level of the claim. Measure a queue under contention and a service end to end when those budgets apply. A complexity or allocation bound needs appropriate analysis or instrumentation. See [Performance](performance.md#m1-decisions).
+Skip timing for a pure helper with no performance promise. A latency, throughput or regression requirement needs a protected workload and threshold at the level of the claim. Measure a queue under contention and a service end to end when those budgets apply. A complexity or allocation bound needs appropriate analysis or instrumentation.
 
 ## Validation and execution profiles
 
-Bind tests, examples and applicable benchmarks alongside the implementation. Declare the [required suites and execution capabilities](verification.md#execution-profiles-and-tool-choice). A runner must cover them all, using additional adapters if necessary. A caller selects a supported profile or variant and leaves the protected checks intact.
+Bind tests, examples and applicable benchmarks alongside the implementation. Declare the required suites and execution capabilities. A runner must cover them all, using additional adapters if necessary. A caller selects a supported profile or variant and leaves the protected checks intact.
 
 ## Documentation
 
-Ship the [interface documentation and executable examples](documentation.md). Render project purpose, names and units through the same binding. Include required error, panic and safety sections. A missing required section or failing example blocks publication.
+Ship the interface documentation and executable examples. Render project purpose, names and units through the same binding. Include required error, panic and safety sections. A missing required section or failing example blocks publication.
 
 ## Performance and benchmarks
 
-A package may omit performance claims and benchmarks. A project can still require a [measurement](performance.md) on the bound component. A parent budget needs evidence from the parent workload.
+A package may omit performance claims and benchmarks. A project can still require a measurement on the bound component. A parent budget needs evidence from the parent workload.
 
 ## Discovery and compatibility
 
@@ -108,11 +108,11 @@ The Rust MVP uses one catalog and one ranking implementation. The CLI is the def
 3. **Inspect.** Return a short, paged list with exact versions, reasons and gaps. Fetch contracts and evidence on demand. For a shape, expand required children, deduplicate shared dependencies, check their combined constraints and show optional parts separately.
 4. **Preview.** Show bindings, open slots and outstanding checks before the architect selects a plan. If nothing fits, identify the blocking constraint or missing capability. Do not silently relax it.
 
-For “fast search”, first distinguish sorted values from free text. Ask about collection size, update rate, memory and latency when they affect the choice. “Fast” belongs in a query. Only [comparable measurements](performance.md#discovery-and-selection) justify a speed ranking.
+For “fast search”, first distinguish sorted values from free text. Ask about collection size, update rate, memory and latency when they affect the choice. “Fast” belongs in a query. Only comparable measurements justify a speed ranking.
 
 ## Versions and upgrades
 
-Published snippet versions are immutable. An instance records its snippet ID, exact version, parameter bindings, instance ID, generation manifest and generation baseline. The project commits that record and pins the resolved packages, bindings, generated artifacts and registry-stage evidence by digest in `.flatcode/snippets.lock`; the pin covers the whole evidence-bearing package, not only implementation bytes. That provenance lets Flatcode find every entity that uses a snippet and act on them together. The records and lock are specified in [provenance and storage](provenance.md#snippet-provenance-and-the-lockfile).
+Published snippet versions are immutable. An instance records its snippet ID, exact version, parameter bindings, instance ID, generation manifest and generation baseline. The project commits that record and pins the resolved packages, bindings, generated artifacts and registry-stage evidence by digest in `.flatcode/snippets.lock`; the pin covers the whole evidence-bearing package, not only implementation bytes. That provenance lets Flatcode find every entity that uses a snippet and act on them together.
 
 An entity with an active snippet instance is **managed**. A **detached** entity has been deliberately converted to locally owned code: its provenance history is retained, but it no longer receives automatic upgrades or compatibility treatment. Detach is an authority decision, not what happens after an edit, and it does not validate an edit. Filling declared implementation slots is managed composition and links separately identified custom or child entities in a new parent instance. Editing generated code outside an authorized slot produces a `source_modified` finding, and editing protected documentation, validators, contracts or acceptance criteria produces a `protected_artifact_modified` finding.
 
@@ -129,11 +129,11 @@ A `source_modified` finding makes affected inherited evidence not current and re
 | Deprecate | Prevent new instances while existing pinned instances remain |
 | Revalidate | Establish fresh evidence for the current instance |
 
-Instance records are immutable. Upgrade, replace, reconfigure and filling a declared implementation slot create a new instance with a `replaces` link; a slot fill creates a new parent composition and links the child or custom entity it introduces. The entity ID stays with the architectural role, the lock entry records the updated slot bindings and child pins, and old evidence remains historical. An upgrade computes compatibility and impact, applies the migration through a transaction, invalidates affected correctness and performance evidence and revalidates. Breaking upgrades require an explicit architectural decision. Snippet authors can publish newer versions and deprecations, but cannot silently change an existing pin. Management labels, conformance findings and evidence freshness are separate; see [management labels and freshness](provenance.md#management-labels-and-freshness).
+Instance records are immutable. Upgrade, replace, reconfigure and filling a declared implementation slot create a new instance with a `replaces` link; a slot fill creates a new parent composition and links the child or custom entity it introduces. The entity ID stays with the architectural role, the lock entry records the updated slot bindings and child pins, and old evidence remains historical. An upgrade computes compatibility and impact, applies the migration through a transaction, invalidates affected correctness and performance evidence and revalidates. Breaking upgrades require an explicit architectural decision. Snippet authors can publish newer versions and deprecations, but cannot silently change an existing pin. Management labels, conformance findings and evidence freshness are separate.
 
 ## Package layout
 
-Develop Rust modules and tests in the [catalog](../../catalog/rust/README.md). For publication, give each package its own directory under `registry/rust/`, grouped by capability. For example, use `registry/rust/search/text/prefix/trie_lookup/`. Keep shared components in one place and reference them by stable ID. A move must preserve existing [pins and digests](provenance.md#snippet-provenance-and-the-lockfile).
+Develop Rust modules and tests in the [catalog](../../catalog/rust/README.md). For publication, give each package its own directory under `registry/rust/`, grouped by capability. For example, use `registry/rust/search/text/prefix/trie_lookup/`. Keep shared components in one place and reference them by stable ID. A move must preserve existing pins and digests.
 
 This example shows the full package. Include optional directories only when used.
 
@@ -204,10 +204,3 @@ Automated discovery of repeated implementations across repositories can propose 
 ## Related documents
 
 - [Architecture model](architecture-model.md)
-- [Provenance and storage](provenance.md)
-- [Performance](performance.md)
-- [Documentation and comments](documentation.md)
-- [Semantic editing](semantic-editing.md)
-- [Development lifecycle](development-lifecycle.md)
-- [Verification](verification.md)
-- [Specialist](specialist.md)

@@ -17,6 +17,5 @@ The composition root connects these implementations to the application. Policy s
 
 ## Related documents
 
-- [Performance design](../../docs/design/performance.md)
 - [Repository README](../../README.md)
 - [AGENTS.md](../../AGENTS.md) — repository law, including Law 3 (`LAW-LAYERS`)

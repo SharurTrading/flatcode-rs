@@ -10,14 +10,7 @@ The [quick start](../../README.md#quick-start) and [blueprint vocabulary](archit
 | --- | --- | --- |
 | [Architecture](architecture-model.md) | Give job state one owner and connect explicit typed ports. | A rule change crosses unrelated components. |
 | [Snippets](snippets.md) | Start with a known ID, exact pin, declarative bindings and protected checks. | A second use exposes a different contract. |
-| [Development lifecycle](development-lifecycle.md) | Verify one skeleton, then fill one business slot at a time. | Work repeatedly needs context outside its slot. |
-| [Semantic editing](semantic-editing.md) | Preview one change, validate it in isolation and commit or discard it. | Independent edits need coordination. |
-| [Provenance](provenance.md) | Commit identity, bindings, pins and receipts. Rebuild from Git and pinned inputs. | Rebuilding slows the trial or loses information. |
-| [Verification](verification.md) | Report the exact guarantee, stage and reason a check passed or blocked. | A defect escapes or a change invalidates too much work. |
-| [Documentation](documentation.md) | Render names, units and examples from the same bindings as the code. | A reader misunderstands a rule or its failure mode. |
-| [Performance](performance.md) | Test capacity and ordering. Measure speed only for a named decision. | A real workload or budget requires a comparison. |
 | [Evaluation](evaluation.md) | Compare identical tasks with and without the scaffold. | Review the results before adding more patterns. |
-| [Specialist](specialist.md) | Train on tool use and retrieve current component facts by ID. | A descriptive request selects a plausible but incompatible part. |
 
 ## Revising a decision
 

@@ -117,9 +117,9 @@ Submit the [batch manifest and packages](design/snippets.md#registry-publication
 
 ## Registry CI/CD and consumer choice
 
-Before publication, check the two-way guarantee and validator mapping. Run protected checks and applicable benchmarks against the same bindings in isolated workers. The deterministic engine produces [scoped receipts](design/provenance.md#evidence-records). Include them before independent frontier review of the final head. Publish only the reviewed, attested package. The [hosted publication pipeline](https://github.com/SharurTrading/flatcode-rs/issues/4) is still pending.
+Before publication, check the two-way guarantee and validator mapping. Run protected checks and applicable benchmarks against the same bindings in isolated workers. The deterministic engine produces scoped receipts. Include them before independent frontier review of the final head. Publish only the reviewed, attested package. The [hosted publication pipeline](https://github.com/SharurTrading/flatcode-rs/issues/4) is still pending.
 
-Consumers can [trust matching receipts or import and run protected checks](design/verification.md#registry-cicd-and-downstream-evidence-reuse) per obligation. Both paths leave instantiation, composition, project acceptance and target budgets with the consumer.
+Consumers can trust matching receipts or import and run protected checks per obligation. Both paths leave instantiation, composition, project acceptance and target budgets with the consumer.
 
 For a catalog module, build the producer from the clean revision under review. The producer runs the complete suite without the development cache. The revision is a producer declaration that the reviewer must check against the source and build.
 
@@ -149,7 +149,5 @@ The [milestone](scope.md#scope-control) defines the boundary. A maintainer recor
 - [Design documents](design/README.md)
 - [Frontier review checklist](../.github/REVIEW_CHECKLIST.md)
 - [Snippet batches](design/snippets.md#registry-publication)
-- [Verification](design/verification.md)
-- [Provenance and storage](design/provenance.md)
 - [Repository README](../README.md)
 - [AGENTS.md](../AGENTS.md) — repository law
