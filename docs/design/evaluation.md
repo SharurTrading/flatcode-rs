@@ -151,14 +151,7 @@ Seventeen setups wrote the same four commands of a trial app on the 32 GB M2 Max
 
 **Memory limits lanes.** The tuned GGUF needs 17.6 GB of model files plus 5 GB. Two or four lanes sharing 64k use about the same memory. Two save only 5%, but four save 23%. At 128k the extra memory reaches 13 GB and the Mac swaps. MLX 3-bit is the smallest at 14 GB.
 
-We put the commands from eight of these setups into the app. All 237 tests passed each time. These are now our settings for Muse, with four coders sharing one 64k context.
-
-```sh
-llama-server -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
-  -md dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf \
-  --spec-type draft-dflash2 --spec-draft-n-max 7 \
-  -fa on --swa-full -b 2048 -ub 2048 -c 65536 -np 4 -kvu
-```
+We put the commands from eight of these setups into the app. All 237 tests passed each time. The tuned setup with four lanes is now our [setup for Muse](../../README.md#use-a-free-local-coder).
 
 ## Compare against a Rust starter
 

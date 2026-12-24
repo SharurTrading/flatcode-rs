@@ -33,17 +33,54 @@ That is all a person needs. The agent reads its own guide.
 
 ## Use a free local coder
 
-Add this tool once, then say “give the coding to Muse” in your request. The architect still designs, tests and reviews.
+We use **Muse Glimmer 1.5 30B**, a 4-bit GGUF from Unsloth, with a small helper model that guesses ahead. It writes about 40 tokens a second on an M2 Max with 32 GB. The architect still designs, tests and reviews.
+
+1. Install [Unsloth](https://unsloth.ai), which provides `llama-server` in `~/.unsloth/llama.cpp`. We use build 13656. To use another copy, set `MUSE_LLAMA_SERVER` to its path.
+
+2. Download both files, 17.6 GB in total, to the default Hugging Face cache.
+
+   ```sh
+   hf download unsloth/Muse-Glimmer-1.5-30B-GGUF \
+     Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
+     dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf \
+     --revision 3fd47b689ebdc2e160b537717cae869a85e1811a
+   ```
+
+3. Add the tool to Claude Code, Codex or both.
+
+   ```sh
+   claude mcp add --scope user muse -- python3 "$PWD/tools/muse_coder.py"
+   codex mcp add muse -- python3 "$PWD/tools/muse_coder.py"
+   ```
+
+   Codex stops a tool after one minute by default. In `~/.codex/config.toml`, add `tool_timeout_sec` to the section that command created.
+
+   ```toml
+   [mcp_servers.muse]
+   tool_timeout_sec = 1800
+   ```
+
+4. Start a new session and say “give the coding to Muse” in your request.
+
+The tool starts the model with these settings, so Unsloth can stay closed.
 
 ```sh
-claude mcp add --scope user muse -- python3 "$PWD/tools/muse_coder.py"
-codex mcp add muse -- python3 "$PWD/tools/muse_coder.py"
+llama-server -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
+  -md dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf \
+  --spec-type draft-dflash2 --spec-draft-n-max 7 \
+  -fa on --swa-full -b 2048 -ub 2048 -c 65536 -np 4 -kvu \
+  --host 127.0.0.1 --port 58493 --sleep-idle-seconds 900
 ```
 
-- It needs these [model files](docs/design/evaluation.md#local-settings-for-handler-work) and about 21 GB of memory. Avoid heavy work beside it.
-- In Codex, also set `tool_timeout_sec = 1800` under `[mcp_servers.muse]`.
-- Muse runs only when you ask and unloads after 15 idle minutes.
-- Each assignment, including your code, is logged on your computer in `~/.local/share/muse-coder/assignments.jsonl`.
+| Setting | Value |
+| --- | --- |
+| Coders | Up to 4, sharing one 64k context |
+| Each request | Temperature 0, low reasoning effort, up to 12,000 tokens in a reply |
+| Memory | About 23 GB, so avoid heavy work beside it |
+| Idle | Unloads after 15 minutes |
+| Log | Every assignment, including your code, in `~/.local/share/muse-coder/assignments.jsonl` on your computer |
+
+These were the [fastest settings we tested](docs/design/evaluation.md#local-settings-for-handler-work). Change them in [`tools/muse_coder.py`](tools/muse_coder.py).
 
 ## What the architect writes
 
