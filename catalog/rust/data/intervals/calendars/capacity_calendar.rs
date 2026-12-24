@@ -1,6 +1,9 @@
 //! Shared availability for pools with different capacities and usage.
 
-use crate::{grid_availability::grid_availability, weighted_occupancy::weighted_occupancy};
+use crate::{
+    grid_availability::grid_availability, merge_ranges::InvalidRange,
+    weighted_occupancy::weighted_occupancy,
+};
 use std::{num::NonZeroU64, ops::Range};
 
 pub use crate::{grid_availability::GridAvailability, weighted_occupancy::CapacityError};
@@ -59,17 +62,15 @@ impl CapacityCalendar {
     /// Return all shared gaps and at most `limit` alternative bookings.
     /// Candidate starts are multiples of `step` from zero.
     ///
-    /// # Panics
-    /// Only if an internal operation produces a reversed range.
-    #[must_use]
+    /// # Errors
+    /// Returns [`InvalidRange`] for a reversed range. The calendar stores only valid ones.
     pub fn openings(
         &self,
         duration: NonZeroU64,
         step: NonZeroU64,
         limit: usize,
-    ) -> GridAvailability {
+    ) -> Result<GridAvailability, InvalidRange> {
         grid_availability(&self.blocked, self.window.clone(), duration, step, limit)
-            .expect("the calendar stores only valid ranges")
     }
 }
 
@@ -85,7 +86,7 @@ mod tests {
         calendar.include(2, 1, [(1..3, 1), (12..14, 2)]).unwrap();
         let duration = NonZeroU64::new(3).unwrap();
         let step = NonZeroU64::new(2).unwrap();
-        let options = calendar.openings(duration, step, 4);
+        let options = calendar.openings(duration, step, 4).unwrap();
         assert_eq!(options.gaps, [0..5, 8..12, 14..20]);
         assert_eq!(options.slots, [0..3, 2..5, 8..11, 14..17]);
     }
@@ -95,10 +96,10 @@ mod tests {
         let mut calendar = CapacityCalendar::new(1..8).unwrap();
         calendar.include(2, 1, [(3..5, 2)]).unwrap();
         let tick = NonZeroU64::MIN;
-        let before = calendar.openings(tick, tick, 3);
+        let before = calendar.openings(tick, tick, 3).unwrap();
         let rejected = calendar.include(1, 1, [(1..2, 1), (9..11, 1), (10..12, 1)]);
         assert_eq!(rejected, Err(CapacityError::Exceeded(10)));
-        assert_eq!(calendar.openings(tick, tick, 3), before);
+        assert_eq!(calendar.openings(tick, tick, 3).unwrap(), before);
     }
 
     #[test]

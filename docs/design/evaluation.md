@@ -40,7 +40,32 @@ We read the saved Muse logs from the grants, harbour and hire shop trials.
 | **Tests took most of the coders’ time** | In the hire shop, 70% of coder time went on tests, and 77 expected replies were flagged as wrong. | The architect writes the tests. |
 | **Some checks could never fail** | The hire shop architect found needless checks in most sections. The behavior was correct. | The coder guide now forbids them. Review still has to look. |
 
-These trials used one model and generated functions without `async`, so they say nothing about traits, lifetimes or concurrency. The later harbour builds also had other improvements, so the new names may not explain the whole drop.
+These trials used one model and generated functions without `async`, so we tested harder Rust separately. The later harbour builds also had other improvements, so the new names may not explain the whole drop.
+
+### What Muse can write
+
+We removed the function bodies from 30 catalog components, six for each pattern, and asked Muse to write them again. It saw the documentation, types and signatures, but not the tests. After a failure it saw the error and could repair the code twice. We fixed the selection and scoring first. The [raw results](../../results/rust-patterns.csv) list every component.
+
+| Pattern | Passed first time | Passed after one repair | Passed strict lint first time |
+| --- | ---: | ---: | ---: |
+| Borrowing and lifetimes | 6/6 | 6/6 | 6/6 |
+| `async` | 5/6 | 6/6 | 4/6 |
+| Traits | 4/6 | 6/6 | 5/6 |
+| Threads | 4/6 | 6/6 | 1/6 |
+| Plain logic | 4/6 | 6/6 | 1/6 |
+
+The 12 thread and `async` answers also passed at least 200 repeated runs each. **Passing was not enough.** Reading the code found problems the tests missed.
+
+- A worker kept accepting requests while it was aborting, although its documentation says it stops. A new test confirmed it, and our own version passes that test.
+- Three answers filled a case that cannot happen with an endless loop or a busy wait.
+- When lint refused one clock, Muse switched a timeout to the system clock, which can jump.
+- One answer rewrote a component it had been given.
+
+We tightened the instructions and repeated six components. All six passed, and most of these problems went away. Two workarounds remained. One answer replaced the endless loop with `expect`, then with `abort` when lint refused that. Our function signature had left it no better choice, so we changed the signature. Another passed lint by adding `allow` attributes.
+
+**Instructions move a workaround. A rule and a better signature remove it.** Generated apps now [refuse this code](architecture-model.md#wire-commands-to-handlers). The same check found six `expect` calls in four catalog components, which our lint had skipped because Clippy treats everything built from `tests/` as test code. We removed them.
+
+This was one model and one run on components of 25 to 110 lines. Muse filled in a design it was given, so this does not show that it can design traits, lifetimes or concurrency itself. We knew the first answers when we chose the six to repeat.
 
 ### Record a new trial
 

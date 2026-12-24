@@ -35,8 +35,7 @@ impl<T, F: FnOnce(T)> RollbackGuard<T, F> {
     pub fn value(&self) -> &T {
         match &self.value {
             Some(value) => value,
-            // The value is taken only while the guard itself is consumed.
-            None => std::process::abort(),
+            None => consumed(),
         }
     }
 
@@ -44,7 +43,7 @@ impl<T, F: FnOnce(T)> RollbackGuard<T, F> {
     pub fn value_mut(&mut self) -> &mut T {
         match &mut self.value {
             Some(value) => value,
-            None => std::process::abort(),
+            None => consumed(),
         }
     }
 
@@ -59,7 +58,7 @@ impl<T, F: FnOnce(T)> RollbackGuard<T, F> {
         self.rollback.take();
         match self.value.take() {
             Some(value) => value,
-            None => std::process::abort(),
+            None => consumed(),
         }
     }
 
@@ -73,6 +72,15 @@ impl<T, F: FnOnce(T)> RollbackGuard<T, F> {
             rollback(value);
         }
     }
+}
+
+// Safe Rust can only move a value out of a type with `Drop` through an `Option`.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "only a consumed guard is empty, and nothing can call one"
+)]
+fn consumed() -> ! {
+    std::process::abort()
 }
 
 impl<T, F: FnOnce(T)> Drop for RollbackGuard<T, F> {

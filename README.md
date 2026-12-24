@@ -16,13 +16,14 @@ The experiment is simple. Can a small local model produce code a human engineer 
 | --- | --- |
 | Code a person can read | The architect lays out folders and files as in any Rust repository. Generated code handles parsing, storage and rollback. |
 | Building blocks you can trust | Reuse components with named tests. Some also have property checks or formal proofs. |
+| Code that does not crash or hang | Generated apps cannot use `unwrap`, `panic!`, unchecked arithmetic or endless loops. `flatcode verify` refuses them. |
 | Tests that catch mistakes | The architect writes the tests and the coder cannot change them. Flatcode names every command your examples never show being accepted or refused. |
 
 Speed and token use matter less. A local model can afford a second attempt, but a person still has to trust the result.
 
 The best results come from an architect who [delegates one section at a time](docs/proof-of-concept.md#what-we-learned). In the [latest trial](docs/proof-of-concept.md#where-we-are), Claude planned an equipment hire shop and local Muse wrote the code. The app passed all 59 hidden checks, then all 64 after a later change. Its own tests caught 12 of the 13 faults we planted. This was one run with no comparison.
 
-So far Muse has mostly written plain business rules. [Next](docs/proof-of-concept.md#whats-next) we will measure how it handles borrowing, traits and `async`, and use the coder logs to simplify the tools.
+Given the types, signatures and tests, Muse also [handled](docs/design/evaluation.md#what-muse-can-write) borrowing, traits, threads and `async`. Its code still needs reading, because the tests missed some mistakes. [Next](docs/proof-of-concept.md#whats-next) we will simplify the tools and try an app that needs `async`.
 
 ## Quick start
 

@@ -573,12 +573,16 @@ pub fn {name}() -> Result<BoundedQueue<{record}>,ZeroCapacity> {{
 fn library_root(project: &mut Project, plan: &Blueprint) {
     let mut root = super::guide::crate_docs(plan);
     root.push_str("#![forbid(unsafe_code)]\n");
+    root.push_str(&super::safety::crate_rule());
     if plan.scheduled_totals().next().is_some() {
         super::total::types(project);
         root.push_str("pub mod scheduled_total;\n");
     }
     for group in LIBRARY_GROUPS {
         if project.managed.contains_key(&format!("src/{group}/mod.rs")) {
+            if *group == "patterns" {
+                root.push_str(&super::safety::component_exception());
+            }
             let _ = writeln!(root, "pub mod {group};");
         }
     }
@@ -716,6 +720,7 @@ fn manifest(project: &mut Project, plan: &Blueprint, library: &Library) -> io::R
         project.add("benches/workloads.rs", bench);
         manifest.push_str("\n[[bench]]\nname = \"workloads\"\nharness = false\n");
     }
+    super::safety::settings(project, &mut manifest);
     project.add("Cargo.toml", manifest);
     Ok(())
 }

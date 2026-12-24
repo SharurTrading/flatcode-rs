@@ -386,7 +386,10 @@ fn the_crate_root_only_declares_modules() {
         .lines()
         .filter(|line| !line.starts_with("//!") && !line.is_empty())
     {
-        assert!(line.ends_with(';') || line.starts_with("#!["), "{line}");
+        assert!(
+            line.ends_with(';') || line.starts_with('#') && line.ends_with(']'),
+            "{line}"
+        );
     }
     for name in ["mod", "dispatch", "tables", "session"] {
         assert!(

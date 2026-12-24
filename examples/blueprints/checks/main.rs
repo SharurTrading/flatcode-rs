@@ -15,9 +15,11 @@ fn job(id: u64, title: &str) -> Job {
 
 fn browse(query: String) -> Vec<u64> {
     let jobs = vec![job(9, "flyer"), job(1, "poster")];
-    let page = board(jobs.clone(), vec![], "!!!", 0, NonZeroUsize::MAX);
+    let page = board(jobs.clone(), vec![], "!!!", 0, NonZeroUsize::MAX).unwrap();
     assert_eq!(page.total, 0);
-    board(jobs, vec![], &query, 0, NonZeroUsize::MAX).hits
+    board(jobs, vec![], &query, 0, NonZeroUsize::MAX)
+        .unwrap()
+        .hits
 }
 
 fn revisions() {
@@ -33,7 +35,7 @@ fn revisions() {
             ..job(1, "later")
         },
     ];
-    let result = board(jobs, vec![], "ος", 0, NonZeroUsize::MAX);
+    let result = board(jobs, vec![], "ος", 0, NonZeroUsize::MAX).unwrap();
     assert_eq!(result.hits, [1]);
     assert!(result.runs.is_empty());
 }
@@ -47,7 +49,7 @@ fn pickup() {
             ..job(3, "museum")
         },
     ];
-    let result = board(jobs, vec![], "museum", 1, NonZeroUsize::MIN);
+    let result = board(jobs, vec![], "museum", 1, NonZeroUsize::MIN).unwrap();
     assert_eq!(result.pickup_total, 2);
     assert_eq!(result.pickup_hits, [3]);
     assert_eq!(result.total, 3);

@@ -77,11 +77,11 @@ enum State {
 /// ```
 /// use app_components::circuit_breaker::{CircuitBreaker, CircuitError};
 /// let mut breaker = CircuitBreaker::new(1, 10)?;
-/// let mut fail = || Err::<(), _>("failure");
-/// let mut recover = || Ok::<_, &str>(());
-/// assert_eq!(breaker.call(0, &mut fail), Err(CircuitError::Operation("failure")));
-/// assert_eq!(breaker.call(9, &mut recover), Err(CircuitError::Open { retry_after_ticks: 1 }));
-/// assert_eq!(breaker.call(10, &mut recover), Ok(()));
+/// let fail = || Err::<(), _>("failure");
+/// let recover = || Ok::<_, &str>(());
+/// assert_eq!(breaker.call(0, fail), Err(CircuitError::Operation("failure")));
+/// assert_eq!(breaker.call(9, recover), Err(CircuitError::Open { retry_after_ticks: 1 }));
+/// assert_eq!(breaker.call(10, recover), Ok(()));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]
@@ -126,7 +126,7 @@ impl CircuitBreaker {
     pub fn call<T, E>(
         &mut self,
         now_tick: u64,
-        operation: &mut impl FnMut() -> Result<T, E>,
+        operation: impl FnOnce() -> Result<T, E>,
     ) -> Result<T, CircuitError<E>> {
         if self
             .last_observed_tick
@@ -193,74 +193,74 @@ mod tests {
     fn opens_after_consecutive_failures_and_closes_after_recovery() {
         let mut breaker =
             CircuitBreaker::new(2, 10).expect("positive failure threshold and cooldown");
-        let mut fail = || Err::<(), _>("failed");
+        let fail = || Err::<(), _>("failed");
         let calls = Cell::new(0u32);
-        let mut pass = || {
+        let pass = || {
             calls.set(calls.get().saturating_add(1));
             Ok::<_, &str>(())
         };
         assert_eq!(
-            breaker.call(0, &mut fail),
+            breaker.call(0, fail),
             Err(CircuitError::Operation("failed"))
         );
-        assert_eq!(breaker.call(1, &mut pass), Ok(()));
+        assert_eq!(breaker.call(1, pass), Ok(()));
         assert_eq!(
-            breaker.call(2, &mut fail),
-            Err(CircuitError::Operation("failed"))
-        );
-        assert_eq!(
-            breaker.call(3, &mut fail),
+            breaker.call(2, fail),
             Err(CircuitError::Operation("failed"))
         );
         assert_eq!(
-            breaker.call(3, &mut pass),
+            breaker.call(3, fail),
+            Err(CircuitError::Operation("failed"))
+        );
+        assert_eq!(
+            breaker.call(3, pass),
             Err(CircuitError::Open {
                 retry_after_ticks: 10
             })
         );
         assert_eq!(
-            breaker.call(12, &mut pass),
+            breaker.call(12, pass),
             Err(CircuitError::Open {
                 retry_after_ticks: 1
             })
         );
         assert_eq!(
-            breaker.call(11, &mut pass),
+            breaker.call(11, pass),
             Err(CircuitError::ClockMovedBackward)
         );
         assert_eq!(calls.get(), 1);
         assert_eq!(
-            breaker.call(13, &mut fail),
+            breaker.call(13, fail),
             Err(CircuitError::Operation("failed"))
         );
         assert_eq!(
-            breaker.call(22, &mut pass),
+            breaker.call(22, pass),
             Err(CircuitError::Open {
                 retry_after_ticks: 1
             })
         );
-        assert_eq!(breaker.call(23, &mut pass), Ok(()));
+        assert_eq!(breaker.call(23, pass), Ok(()));
         assert_eq!(calls.get(), 2);
         assert_eq!(
-            breaker.call(23, &mut fail),
+            breaker.call(23, fail),
             Err(CircuitError::Operation("failed"))
         );
-        assert_eq!(breaker.call(23, &mut pass), Ok(()));
+        assert_eq!(breaker.call(23, pass), Ok(()));
         assert_eq!(calls.get(), 3);
     }
 
     #[test]
     fn maximum_cooldown_does_not_overflow() {
-        let mut fail = || Err::<(), _>("failed");
-        let mut pass = || Ok::<_, &str>(());
+        let fail = || Err::<(), _>("failed");
+        let pass = || Ok::<_, &str>(());
         let mut extreme =
             CircuitBreaker::new(1, u64::MAX).expect("positive failure threshold and cooldown");
         assert_eq!(
-            extreme.call(u64::MAX, &mut fail),
+            extreme.call(u64::MAX, fail),
             Err(CircuitError::Operation("failed"))
         );
         assert_eq!(
-            extreme.call(u64::MAX, &mut pass),
+            extreme.call(u64::MAX, pass),
             Err(CircuitError::Open {
                 retry_after_ticks: u64::MAX
             })
@@ -268,9 +268,9 @@ mod tests {
         let mut boundary =
             CircuitBreaker::new(1, u64::MAX).expect("positive failure threshold and cooldown");
         assert_eq!(
-            boundary.call(0, &mut fail),
+            boundary.call(0, fail),
             Err(CircuitError::Operation("failed"))
         );
-        assert_eq!(boundary.call(u64::MAX, &mut pass), Ok(()));
+        assert_eq!(boundary.call(u64::MAX, pass), Ok(()));
     }
 }

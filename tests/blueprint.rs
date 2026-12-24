@@ -1097,7 +1097,7 @@ impl Session {
     }
 
     pub fn execute(&mut self, line: &str) -> io::Result<String> {
-        self.0 += 1;
+        self.0 = self.0.saturating_add(1);
         Ok(format!("{} {line}", self.0))
     }
 }

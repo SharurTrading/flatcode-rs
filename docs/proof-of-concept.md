@@ -32,6 +32,8 @@ It had no comparison run, and a frontier model did much of the checking. Neither
 | Delegating one section at a time gives better code and tests | The blueprint groups commands into files and folders, and each section is reviewed before the next |
 | Muse writes good code and unreliable tests | The architect writes the tests and the coder never edits them |
 | [One confusing name](design/evaluation.md#what-the-coder-logs-show) caused seven of the eight compile failures in the first harbour run | IDs arrive as `berth_id`, and coder logs guide what we simplify next |
+| [Muse can write](design/evaluation.md#what-muse-can-write) borrowing, traits, threads and `async` when the design is given. All 30 components passed their tests, 23 of them first time | The architect supplies types, signatures and tests, then reads anything that locks or waits |
+| Told not to do something, Muse finds a workaround, such as an endless loop or `abort` | Generated apps cannot use code that crashes or hangs, and `verify` refuses attempts to switch the rules off |
 | Examples rarely show a request being refused | `apply` and `verify` name every command never shown accepted or refused |
 | Rare combinations slip past examples | The architect can choose Bolero to send random requests |
 | Models rewrite helpers that already exist | Each assignment shows the shared functions and tested components it can call |
@@ -47,11 +49,9 @@ We cleared out the old trial apps and data to start fresh. The [full record](htt
 
 A frontier model such as Claude or GPT designs the app, writes the tests and reviews the work. Cheap local coders write the code. The next steps make that routine and find its limits.
 
-1. **Record every assignment.** Save what each coder was asked, what it changed, how it failed and what the architect had to fix. The Muse tool keeps none of this yet.
-2. **Find out what Muse can write.** So far it has mostly written plain business rules. Remove the bodies of catalog components that use borrowing, lifetimes, traits, threads and `async`, then have Muse rewrite them against the existing tests.
-3. **Route work by the results.** Give Muse the patterns it handles. Use tested components or the architect for the rest.
-4. **Trim the tools.** Remove scripts the workflow no longer needs, then fix the mistakes that repeat in the logs.
-5. **Run a new trial** with the current [architect](../.agents/skills/flatcode-architect/SKILL.md) and [coder](../.agents/skills/flatcode-coder/SKILL.md) guides, Bolero and an app that needs `async`. Compare it with Muse working alone.
+1. **Trim the tools.** Remove scripts the workflow no longer needs. The Muse tool now records every assignment, so fix the mistakes that repeat in those logs.
+2. **Check the catalog’s indexing.** Generated apps cannot index without a check. About 650 places in our own components still can, and each needs a safe call or a stated reason.
+3. **Run a new trial** with the current [architect](../.agents/skills/flatcode-architect/SKILL.md) and [coder](../.agents/skills/flatcode-coder/SKILL.md) guides, Bolero and an app that needs `async`. Compare it with Muse working alone.
 
 Later, list the states each command was tested in and prove the shared calculations.
 

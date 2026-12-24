@@ -51,21 +51,13 @@ impl CircuitBreakingHandler {
     ///
     /// # Panics
     /// Propagates any panic from `handler`; the breaker does not classify
-    /// panics as failures. The one-shot adaptation inside cannot panic
-    /// because [`CircuitBreaker::call`] invokes its operation at most once.
+    /// panics as failures.
     pub fn handle<R, E>(
         &mut self,
         now_tick: u64,
         handler: impl FnOnce() -> Result<R, E>,
     ) -> CircuitOutcome<R, E> {
-        let mut handler = Some(handler);
-        let result = self.breaker.call(now_tick, &mut || {
-            // `CircuitBreaker::call` invokes its operation at most once.
-            handler
-                .take()
-                .expect("circuit breaker invokes the handler at most once")()
-        });
-        match result {
+        match self.breaker.call(now_tick, handler) {
             Ok(value) => CircuitOutcome::Handled(value),
             Err(CircuitError::Open { retry_after_ticks }) => {
                 CircuitOutcome::RejectedOpen { retry_after_ticks }

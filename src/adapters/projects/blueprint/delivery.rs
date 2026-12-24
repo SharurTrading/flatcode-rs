@@ -28,16 +28,21 @@ fn stage(resolved: &ResolvedBlueprint, project: &mut Project, root: &Path) -> io
     super::assignments::fixtures(resolved.design(), project, root)
 }
 
-pub(super) fn check(project: &Project, root: &Path) -> io::Result<BTreeSet<String>> {
+pub(super) fn check(
+    project: &Project,
+    root: &Path,
+    extra_lints: &[&str],
+) -> io::Result<BTreeSet<String>> {
     let tools = Toolchain::open(root)?;
-    tools.cargo(&[
+    let lint = [
         "clippy",
         "--frozen",
         "--all-targets",
         "--",
         "-D",
         "warnings",
-    ])?;
+    ];
+    tools.cargo(&[&lint, extra_lints].concat())?;
     let results = tools.cargo(&[
         "test",
         "--frozen",
@@ -107,7 +112,7 @@ fn deliver(
     };
     let (passed, reused) = match &evidence {
         Some(receipt) => (receipt.count(), receipt.reused),
-        None => (check(&project, scratch.path())?.len(), false),
+        None => (check(&project, scratch.path(), &[])?.len(), false),
     };
     let changes = sync::apply(destination, &project, &outline, false)?;
     let mut follow_up = String::new();

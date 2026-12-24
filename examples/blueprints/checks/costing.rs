@@ -33,7 +33,7 @@ fn unpriced(waves: Vec<Vec<u64>>) -> Vec<u64> {
         }));
         previous.clone_from(wave);
     }
-    let report = board(jobs, vec![], "", 0, NonZeroUsize::MIN);
+    let report = board(jobs, vec![], "", 0, NonZeroUsize::MIN).unwrap();
     assert_eq!(report.runs, waves);
     report.unpriced
 }
@@ -53,7 +53,7 @@ fn quotes() {
         quote(99, 2),
         quote(99, 3),
     ];
-    let report = board(jobs, offers, "", 0, NonZeroUsize::MIN);
+    let report = board(jobs, offers, "", 0, NonZeroUsize::MIN).unwrap();
     assert_eq!(report.unpriced, [2, 3]);
     assert_eq!(report.disputed, [2, 99]);
     assert_eq!(report.cost_cents, 0);
@@ -68,7 +68,8 @@ fn packs() {
                 "",
                 0,
                 NonZeroUsize::MIN,
-            );
+            )
+            .unwrap();
             let expected: u64 = (0..copies.div_ceil(50))
                 .map(|pack| {
                     if pack < 2 {
@@ -90,6 +91,7 @@ fn saturation() {
         "",
         0,
         NonZeroUsize::MIN,
-    );
+    )
+    .unwrap();
     assert_eq!(report.cost_cents, u64::MAX);
 }

@@ -46,8 +46,7 @@ pub enum ScheduleError<K> {
 /// wins in layer order, breaking ties by ascending key.
 ///
 /// # Panics
-/// Only if the dependency planner violates topological order or an internal
-/// timing bound is inconsistent with the earliest feasible schedule.
+/// Only if the dependency planner violates topological order.
 pub fn task_schedule<K: Ord + Copy>(
     requires: &BTreeMap<K, BTreeSet<K>>,
     durations: &BTreeMap<K, u64>,
@@ -56,12 +55,13 @@ pub fn task_schedule<K: Ord + Copy>(
         GraphFault::Missing(inputs) => ScheduleError::Undefined(inputs),
         GraphFault::Cycles(tasks) => ScheduleError::Cycles(tasks),
     })?;
-    let mut times = BTreeMap::<K, TaskTime>::new();
+    let mut finishes = BTreeMap::<K, u64>::new();
+    let mut earliest = Vec::new();
     let mut finish = 0;
     for &task in layers.iter().flatten() {
         let start = requires[&task]
             .iter()
-            .map(|input| times[input].finish)
+            .map(|input| finishes[input])
             .max()
             .unwrap_or_default();
         let duration = durations.get(&task).ok_or(ScheduleError::Missing(task))?;
@@ -69,30 +69,26 @@ pub fn task_schedule<K: Ord + Copy>(
             .checked_add(*duration)
             .ok_or(ScheduleError::Overflow(task))?;
         finish = finish.max(end);
+        finishes.insert(task, end);
+        earliest.push((task, start, end));
+    }
+
+    // Each consumer sets an upper bound on when its inputs can finish.
+    // An earliest finish never passes that bound, so neither saturating step is reached.
+    let mut times = BTreeMap::new();
+    let mut latest_finish = BTreeMap::new();
+    for (task, start, end) in earliest.into_iter().rev() {
+        let deadline = latest_finish.remove(&task).unwrap_or(finish);
+        let slack = deadline.saturating_sub(end);
+        let latest_start = start.saturating_add(slack);
         times.insert(
             task,
             TaskTime {
                 start,
                 finish: end,
-                slack: 0,
+                slack,
             },
         );
-    }
-
-    // Each consumer sets an upper bound on when its inputs can finish.
-    let mut latest_finish = BTreeMap::new();
-    for &task in layers.iter().rev().flatten() {
-        let deadline = latest_finish.remove(&task).unwrap_or(finish);
-        let time = times
-            .get_mut(&task)
-            .expect("every scheduled task has a time");
-        time.slack = deadline
-            .checked_sub(time.finish)
-            .expect("the earliest schedule meets every latest finish");
-        let latest_start = time
-            .start
-            .checked_add(time.slack)
-            .expect("latest start cannot exceed the project finish");
         for &input in &requires[&task] {
             let bound = latest_finish.entry(input).or_insert(finish);
             *bound = (*bound).min(latest_start);

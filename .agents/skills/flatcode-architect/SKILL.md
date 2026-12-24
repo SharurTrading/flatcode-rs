@@ -72,6 +72,8 @@ One author can misread a rule in both the calculation and the tests, so have som
 
 Build and test one section, review it, then start the next. Order them so each relies only on finished ones. For each section write down what it owns, what must stay true, what earlier sections provide and which refusals, limits and interactions its tests cover.
 
+- Choose signatures that leave no impossible case. If a coder has to fill one, it will crash, wait forever or invent a value. For example, accept `FnOnce` when a function is called once.
+- Local Muse can write borrowing, traits, threads and `async` when you supply the types, signatures and tests. Read every line that locks, waits, retries or shuts down, because [tests missed those mistakes](../../../docs/design/evaluation.md#what-muse-can-write).
 - Give the coder one section at a time with `flatcode task NAME`, its failing tests and any file it must read. Keep the full plan with you.
 - Keep one coding context for a whole section, so the coder remembers the helpers it wrote. Start a fresh one for the next.
 - Several coders can work at once on independent files. Never give two coders the same file.

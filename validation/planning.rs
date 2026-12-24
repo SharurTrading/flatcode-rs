@@ -113,11 +113,13 @@ fn shared_slots_respect_both_pools_even_after_a_rejected_update() {
             let width = u64::from(duration % 6).saturating_add(1);
             let grid = u64::from(step % 5).saturating_add(1);
             let limit = usize::from(limit % 8);
-            let result = calendar.openings(
-                NonZeroU64::new(width).expect("positive"),
-                NonZeroU64::new(grid).expect("positive"),
-                limit,
-            );
+            let result = calendar
+                .openings(
+                    NonZeroU64::new(width).expect("positive"),
+                    NonZeroU64::new(grid).expect("positive"),
+                    limit,
+                )
+                .expect("the calendar stores only valid ranges");
             let available =
                 |t: u64| window.contains(&t) && free[usize::try_from(t).expect("small tick")];
             assert!(

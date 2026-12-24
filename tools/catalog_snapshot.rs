@@ -31,7 +31,7 @@ pub(super) fn record_scope(out: &Path) -> io::Result<()> {
     let mut hash = Sha256::new();
     for input in [
         "catalog/rust",
-        "tests/components.rs",
+        "catalog/components.rs",
         "tests/scenarios",
         "validation",
         "Cargo.toml",

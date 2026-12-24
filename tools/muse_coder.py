@@ -38,6 +38,10 @@ SETTINGS = (
 
 RULES = """You are a coder working for an architect. Do only the assignment.
 Write clear, simple code that a person can review. Do not change behaviour you were not asked to change.
+Call the functions you are shown instead of rewriting them.
+Outside tests, never use unwrap, expect, panic, unreachable, exit, abort or a loop that cannot end. Return an error or a refusal.
+Never invent a value to fill a case that cannot happen. Arrange the code so it needs no branch.
+Never add an allow attribute or swap in a similar call to get past a lint. If the design forces one of these, say so after the files.
 For every file you are asked to write, reply with its complete new contents in exactly this form:
 <<<FILE path
 contents

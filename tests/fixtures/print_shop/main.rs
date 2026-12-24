@@ -25,30 +25,30 @@ fn board(
     query: &str,
     page: usize,
     size: NonZeroUsize,
-) -> Board {
+) -> Option<Board> {
     let source = MemoryJobBook { records: jobs };
     let offers = MemoryQuoteBook { records: quotes };
     let result = plan_production(&source);
     let review = review_quotes(&offers);
-    let amounts = result
-        .costing(&review, costing::price_job)
-        .expect("valid fixture schedule");
+    let amounts = result.costing(&review, costing::price_job).ok()?;
     let (total, hits) = result.find_jobs.page(query, page, size);
     let (pickup_total, pickup_hits) = result.find_pickups.page(query, page, size);
-    Board {
+    Some(Board {
         total,
         hits,
         pickup_total,
         pickup_hits,
-        runs: result.press_runs.expect("checked fixture schedule").waves,
+        runs: result.press_runs.ok()?.waves,
         disputed: review.current_quotes.1.into_iter().collect(),
         unpriced: amounts.missing.into_iter().collect(),
         cost_cents: amounts.total,
-    }
+    })
 }
 
 fn main() {
-    println!("{:?}", board(vec![], vec![], "", 0, NonZeroUsize::MIN));
+    if let Some(board) = board(vec![], vec![], "", 0, NonZeroUsize::MIN) {
+        println!("{board:?}");
+    }
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn a_blocked_job_with_an_accepted_quote_is_not_billed() {
         cents_per_pack: 50,
         agent: "Sam".into(),
     };
-    let report = board(vec![job], vec![quote], "", 0, NonZeroUsize::MIN);
+    let report = board(vec![job], vec![quote], "", 0, NonZeroUsize::MIN).unwrap();
     assert_eq!(report.cost_cents, 0);
     assert!(report.unpriced.is_empty());
 }

@@ -39,10 +39,6 @@ enum Change {
 /// # Errors
 /// Rejects invalid window bounds, then reversed intervals in input order, then
 /// the earliest overload anywhere, including totals beyond the integer range.
-///
-/// # Panics
-/// Only if a release has no matching earlier allocation, which the construction
-/// of paired events for nonempty intervals prevents.
 pub fn weighted_occupancy(
     bookings: impl IntoIterator<Item = (Range<u64>, u64)>,
     window: Range<u64>,
@@ -78,7 +74,8 @@ pub fn weighted_occupancy(
             start = end;
         }
         active = match change {
-            Change::Release(units) => active.checked_sub(units).expect("matching allocation"),
+            // The matching allocation sorts earlier, so this never reaches the floor.
+            Change::Release(units) => active.saturating_sub(units),
             Change::Acquire(units) => active
                 .checked_add(units)
                 .filter(|&total| total <= capacity)

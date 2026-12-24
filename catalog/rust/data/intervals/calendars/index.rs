@@ -3,7 +3,7 @@ modules! {
         overflow: Reject,
         architecture: true,
         binding: stringify!(use app_components::capacity_calendar::CapacityCalendar;),
-        interface: "CapacityCalendar::new(window)? · include(capacity, demand, bookings)? -> Peak { units, at } · openings(duration, step, limit) -> GridAvailability { gaps, slots }",
+        interface: "CapacityCalendar::new(window)? · include(capacity, demand, bookings)? -> Peak { units, at } · openings(duration, step, limit)? -> GridAvailability { gaps, slots }",
         name: "Shared capacity calendar",
         purpose: "Find booking times across resources with different quantities and capacities.",
         assumption: "Bookings: (Range<u64>, u64). Zero demand only measures usage. Duration and step: NonZeroU64, grid from zero. app_components::capacity_calendar::CapacityError: InvalidWindow, Reversed(index), Exceeded(tick) at first overload anywhere.",

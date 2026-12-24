@@ -132,6 +132,7 @@ fn add_checks(
         }
         fs::write(file, source)?;
     }
+    main.insert_str(0, &super::safety::crate_rule());
     fs::write(root.join("src/main.rs"), main)?;
     Ok(report)
 }
@@ -163,6 +164,7 @@ pub(super) fn verify(
         return Err(invalid("console entry point differs from architect plan"));
     }
     stage_application(project, root, destination)?;
+    super::safety::unchanged(project, root)?;
     Toolchain::open(root)?.cargo(&["fmt", "--all", "--", "--check"])?;
     let mut report = add_checks(plan, root, &checks, project)?;
     for (module, assignment) in &plan.modules {
@@ -178,7 +180,7 @@ pub(super) fn verify(
     }
     let unmentioned = super::helpers::unmentioned(plan, &project.managed, root)?;
     let inputs = inventory(root)?;
-    let passed = delivery::check(project, root)?;
+    let passed = delivery::check(project, root, super::safety::UNFINISHED)?;
     if inventory(root)? != inputs {
         return Err(invalid("staged application changed during verification"));
     }

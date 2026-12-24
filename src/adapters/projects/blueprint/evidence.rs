@@ -63,7 +63,7 @@ pub(super) fn validate(
     let reused = prior.is_some();
     let passed = match prior {
         Some(passed) => passed,
-        None => super::delivery::check(project, root)?,
+        None => super::delivery::check(project, root, &[])?,
     };
     if inputs != observe(resolved, project, root)? {
         return Err(invalid(

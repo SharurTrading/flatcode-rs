@@ -82,7 +82,7 @@ fn main() {
     assert_eq!(rooms.get(7), Some(&"studio"));
     let mut calendar = CapacityCalendar::new(0..8).unwrap();
     calendar.include(2, 1, [(0..3, 2)]).unwrap();
-    let options = calendar.openings(NonZeroU64::MIN, NonZeroU64::MIN, 1);
+    let options = calendar.openings(NonZeroU64::MIN, NonZeroU64::MIN, 1).unwrap();
     assert_eq!(options.slots.first(), Some(&(3..4)));
 }
 "#,

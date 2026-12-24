@@ -52,7 +52,7 @@ Use Rust directly when a standard operation already fits. For example, use `Iter
 
 Keep inputs, outputs and policy in the caller. A module exposes the smallest useful operation and its assumptions. Use caller-defined ticks for clock arithmetic. Specify a fixed unit when the implementation converts values or calls an API that requires it. Supply a usable import so the caller can name the operation with Rust’s `as` syntax.
 
-To add a module, put the file and its entry together, include it in the [test crate](../../tests/components.rs) and add any new folder to the [folder index](index.rs). Follow the [validation criteria](../../docs/design/snippets.md#how-much-validation-is-enough) before proposing a [registry package](../../docs/design/snippets.md#package-layout).
+To add a module, put the file and its entry together, include it in the [test crate](../components.rs) and add any new folder to the [folder index](index.rs). Follow the [validation criteria](../../docs/design/snippets.md#how-much-validation-is-enough) before proposing a [registry package](../../docs/design/snippets.md#package-layout).
 
 Write each test so a reader can tell what broke from its name. In the [bounded queue](backend/buffering/queues/bounded_queue.rs), `rejects_zero_capacity` stands alone. Rejection and retry belong together because the second step checks ownership of the returned item. Use concrete values, name them in the caller’s terms and make the expected result easy to see. Split unrelated outcomes. Review the assertions alongside the names.
 

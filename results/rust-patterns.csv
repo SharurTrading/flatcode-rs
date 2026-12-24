@@ -1,0 +1,37 @@
+run,pattern,component,lines,attempts,first_try,result,lint,outcomes,seconds
+first,borrowing,command_result_replay,41,1,pass,pass,clean,pass,68
+first,traits,tee_writer,39,2,behaviour,pass,clean,behaviour>pass,175
+first,async,revision_watcher,65,1,pass,pass,clean,pass,225
+first,threads,concurrent_memo_insert,65,1,pass,pass,repaired,pass,121
+first,traits,shared_revision_snapshot,75,1,pass,pass,repaired,pass,96
+first,plain,count_min_counters,27,2,compile,pass,repaired,compile>pass,375
+first,borrowing,schema_drift,22,1,pass,pass,clean,pass,60
+first,plain,inflight_window,94,1,pass,pass,clean,pass,106
+first,async,worker_service,51,2,behaviour,pass,clean,behaviour>pass,601
+first,async,bounded_spawn_gate,80,1,pass,pass,clean,pass,215
+first,threads,job_board,105,2,compile,pass,repaired,compile>pass,487
+first,traits,frame_iterator,61,1,pass,pass,clean,pass,130
+first,threads,countdown_latch,51,2,compile,pass,repaired,compile>pass,288
+first,async,request_with_deadline,31,1,pass,pass,repaired,pass,94
+first,borrowing,import_dry_run_plan,79,1,pass,pass,clean,pass,306
+first,threads,gated_handler,120,1,pass,pass,clean,pass,187
+first,borrowing,csv_export,40,1,pass,pass,clean,pass,153
+first,plain,circuit_breaking_handler,56,1,pass,pass,repaired,pass,334
+first,async,periodic_publisher,26,1,pass,pass,repaired,pass,79
+first,traits,fallible_batches,43,2,behaviour,pass,clean,behaviour>pass,376
+first,threads,sync_latest_value,54,1,pass,pass,repaired,pass,72
+first,plain,atomic_adjustments,20,1,pass,pass,not clean,pass,253
+first,traits,zip_exact,34,1,pass,pass,clean,pass,150
+first,borrowing,change_feed,104,1,pass,pass,clean,pass,153
+first,async,async_priority_queue,96,1,pass,pass,clean,pass,128
+first,traits,front_item_lease,32,1,pass,pass,clean,pass,69
+first,borrowing,faceted_record_index,76,1,pass,pass,clean,pass,147
+first,plain,revision_initialization,43,2,compile,pass,repaired,compile>pass,330
+first,threads,sync_watch,101,1,pass,pass,not clean,pass,153
+first,plain,unsigned_ratio,56,1,pass,pass,not clean,pass,263
+stricter rules,threads,sync_watch,101,1,pass,pass,clean,pass,165
+stricter rules,async,bounded_spawn_gate,80,1,pass,pass,clean,pass,423
+stricter rules,borrowing,import_dry_run_plan,79,2,compile,pass,repaired,compile>pass,294
+stricter rules,plain,revision_initialization,43,1,pass,pass,repaired,pass,339
+stricter rules,plain,unsigned_ratio,56,1,pass,pass,clean,pass,139
+stricter rules,plain,circuit_breaking_handler,56,1,pass,pass,repaired,pass,348

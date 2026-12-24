@@ -36,6 +36,8 @@ pub(crate) fn lend(state: &mut Changes<'_>, member_id: u64, tool_id: u64) -> Opt
 
 - **Refuse with `None` or `?`.** Nothing is saved unless you return `Some(())`. There is no commit or rollback to write.
 - **Save every row you change.** A getter returns a copy. Save each row under its own key, not the key of a related record.
+- **Never crash or hang.** No `unwrap`, `expect`, `panic!`, `unreachable!`, `exit`, `abort`, or loop that may not end. `flatcode verify` refuses most of these.
+- **Do not work around a rule.** Never add an `allow` attribute, swap in a similar call or invent a value for a case that cannot happen. If the signature forces one of these, stop and tell the architect.
 - **Use checked arithmetic.** Take a charge off before adding a refund, so a balance near the largest number does not fail halfway.
 - **Call shared functions and chosen components** from the assignment instead of repeating their calculation.
 - **Name business numbers** with a constant, such as `FREE_DAYS`. Put a helper only this file needs beside the function as a private one. Tell the architect if another file needs it too.

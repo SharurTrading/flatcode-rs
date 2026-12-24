@@ -8,6 +8,7 @@ allow-dbg-in-tests = true
 # Keep time, randomness and identity generation explicit so a run can be replayed.
 disallowed-methods = [
     { path = "std::panic::catch_unwind", reason = "Return a typed error" },
+    { path = "std::process::abort", reason = "Return a typed error" },
     { path = "std::time::SystemTime::now", reason = "Inject the clock" },
     { path = "std::time::Instant::now", reason = "Inject the clock" },
     { path = "clock::LiveClock::new" },

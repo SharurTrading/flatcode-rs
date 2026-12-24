@@ -252,8 +252,9 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
         .collect();
     let root = Path::new("catalog/rust");
     let mut sources = catalog_sources(root);
-    let test_crate = include_str!("components.rs");
-    for module in modules {
+    // Paths in the crate root are relative to `catalog`.
+    let test_crate = include_str!("../catalog/components.rs");
+    let check = |module: &serde_json::Value| {
         assert!(module["interfaces"][0].is_string());
         assert!(module["assumptions"][0].is_string());
         let pin = module["pin"].as_str().expect("pin");
@@ -271,9 +272,8 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
             root.join(module["source_file"].as_str().expect("source path")),
             source
         );
-        assert!(sources.remove(&source), "{pin}");
         assert!(
-            test_crate.contains(&format!(r#""../{}""#, source.display())),
+            test_crate.contains(&format!(r#""rust/{folder}/{name}.rs""#)),
             "{pin}"
         );
         assert_eq!(
@@ -303,7 +303,18 @@ fn catalog_exposes_pinned_previews_with_paging_and_failure_reasons() {
         assert!(binding.ends_with(';'), "{pin}");
         assert_eq!(module["import"], *binding, "{pin}");
         assert_eq!(module["parameters"], serde_json::json!([]), "{pin}");
+    };
+    for module in &modules {
+        let source = module["source_file"].as_str().expect("source path");
+        assert!(sources.remove(&root.join(source)), "{source}");
     }
+    // Each check starts Flatcode twice, so spread them across the processor.
+    let lanes = std::thread::available_parallelism().map_or(4, usize::from);
+    std::thread::scope(|scope| {
+        for share in modules.chunks(modules.len().div_ceil(lanes).max(1)) {
+            scope.spawn(|| share.iter().for_each(|module| check(module)));
+        }
+    });
     assert!(sources.is_empty(), "unindexed sources: {sources:?}");
     let page = browse(&["catalog", "--limit", "2", "--offset", "3", "--json"]);
     assert_eq!(page["results"], serde_json::json!(&rows[3..5]));

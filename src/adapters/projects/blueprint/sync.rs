@@ -140,7 +140,7 @@ fn load_manifest(original: Option<&Original>) -> io::Result<Manifest> {
 // A destination manifest cannot grant permission to prune arbitrary project files.
 fn generated_path(path: &str) -> bool {
     match path.split('/').collect::<Vec<_>>().as_slice() {
-        ["Cargo.toml" | "Cargo.lock" | "rust-toolchain.toml"]
+        ["Cargo.toml" | "Cargo.lock" | "clippy.toml" | "rust-toolchain.toml"]
         | ["src", "lib.rs" | "search.rs" | "scheduled_total.rs"]
         | [
             "src",
